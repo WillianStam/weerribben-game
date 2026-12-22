@@ -119,6 +119,7 @@ Keuze: we testen op een iPhone, als webapp via GitHub Pages. Dat geeft een vaste
 - `game/` is het Godot-project
 - `mapdata/` haalt de echte kaart op en zet hem om voor de game. Bron: BRT TOP10NL en BGT, Kadaster via PDOK (TOP10NL onder CC BY 4.0). De kleuren van het land komen uit de luchtfoto van Beeldmateriaal Nederland (CC BY 4.0)
 - `docs/` is de webversie die GitHub Pages toont
+- `sound/make_sounds.py` maakt alle geluiden zelf, zonder opnames of licenties van anderen
 - `blender/make_models.py` maakt de modellen (boot met schipper, boerderij, knotwilg, boomstam)
 - `game/tests/sim.gd` is een automatische proefvaart die de natuurkunde controleert
 

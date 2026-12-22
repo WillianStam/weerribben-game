@@ -61,4 +61,46 @@ func _run() -> void:
 		if i == 200: await _shot("plank")
 		if i > 262 and b.trick != "" and b.trick_t > 0.3 and b.trick_t < 0.34: break
 	await _shot("plank_trick")
+	# Landing after a ramp, a bump, and the ghost, lying down and upright.
+	main._choose("boat", "boat")
+	for shape in [Vector2i(1266, 585), Vector2i(585, 1266)]:
+		var tag := "staand_" if shape.y > shape.x else ""
+		root.size = shape
+		for i in 4: await process_frame
+		main.play(false)
+		main.set_physics_process(false)
+		main.racing = true
+		main.next_gate = 2
+		var p := Pilot.new()
+		p.at = 420
+		main.boat.place(Map.route[420], Map.route[422] - Map.route[420], 22.0)
+		main.world.arrive(main.boat.pos)
+		main.split = -1.4
+		main.best = 121.3
+		var g = main.ghost
+		g.fetch("bestaat_niet", "boat")
+		g.frames = PackedFloat32Array()
+		for k in 30:
+			var q: Vector2 = Map.route[424 + k / 8]
+			var to: Vector2 = Map.route[426] - Map.route[424]
+			g.frames.append_array([q.x + 3.0, 0.1, q.y, atan2(-to.x, -to.y)])
+		g.total = 99.0
+		var m: Node3D = load("res://models/boat.glb").instantiate()
+		g.add_child(m)
+		for x in m.find_children("*", "MeshInstance3D", true, false): x.material_override = g._paint
+		main.race_time = 0.4
+		for i in 20:
+			p.drive(main.boat, 1.0 / 60.0)
+			main.boat.step(1.0 / 60.0)
+			main.route_at = p.at
+			main._process(1.0 / 60.0)
+			if i % 4 == 0: await process_frame
+		await _shot(tag + "geest")
+		main._on_landed(1.15)
+		for i in 9:
+			main.boat.step(1.0 / 60.0)
+			main._process(1.0 / 60.0)
+			await process_frame
+		await _shot(tag + "landing")
+		g.total = 0.0
 	quit()

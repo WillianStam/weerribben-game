@@ -1,0 +1,84 @@
+extends Node
+## All sound. Loops follow the boat; short sounds are played by name. The files come from sound/make_sounds.py.
+
+const LOOPS := ["motor_boat", "motor_punter", "motor_console", "water", "slide", "reeds", "marsh"]
+const SHORT := ["splash", "plop", "thud", "whoosh", "point", "bank", "gate", "beep", "go", "finish", "click"]
+
+var players := {}
+var level := {}
+var on := true
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for n in LOOPS + SHORT:
+		var p := AudioStreamPlayer.new()
+		var s: AudioStreamWAV = load("res://sounds/%s.wav" % n)
+		if n in LOOPS:
+			s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			s.loop_begin = 0
+			s.loop_end = int(round(s.get_length() * s.mix_rate))
+			level[n] = 0.0
+		else:
+			p.max_polyphony = 3
+		p.stream = s
+		add_child(p)
+		players[n] = p
+
+
+func switch(new_on: bool) -> void:
+	on = new_on
+	if not on:
+		hush()
+
+
+## Silence at once, without waiting for a next frame.
+func hush() -> void:
+	for n in players:
+		players[n].stop()
+		if level.has(n):
+			level[n] = 0.0
+
+
+func one(n: String, pitch := 1.0, volume := 1.0) -> void:
+	if not on or volume < 0.02:
+		return
+	var p: AudioStreamPlayer = players[n]
+	p.pitch_scale = pitch
+	p.volume_db = linear_to_db(volume)
+	p.play()
+
+
+## driving: the game runs. waiting: counting down.
+func update(dt: float, boat, kind: String, board: bool, driving: bool, waiting: bool, away: bool) -> void:
+	var want := {"marsh": 0.0 if away else (0.30 if driving else 0.6)}
+	var speed: float = boat.tow_speed if board else boat.speed
+	var rev: float = speed / boat.type.cruise
+	var pitch := 0.62
+	if waiting:
+		want["motor_" + kind] = 0.22
+	elif driving:
+		# Out of the water the propeller has nothing to push against and the motor races.
+		pitch = 0.62 + 0.42 * rev + (0.10 if boat.boost > 0.0 else 0.0) + (0.32 if boat.airborne and not board else 0.0)
+		want["motor_" + kind] = (0.26 + 0.22 * minf(rev, 1.2)) * (0.55 if board else 1.0)
+		if not boat.airborne:
+			var run := clampf(boat.speed / 26.0, 0.0, 1.2)
+			want["water"] = 0.75 * run * run * (0.3 if boat.on_land else 1.0)
+			want["slide"] = 0.85 * smoothstep(0.12, 0.7, absf(boat.slip)) * minf(run * 1.3, 1.0)
+			if boat.in_reeds:
+				want["reeds"] = 0.9 * minf(run * 1.5, 1.0)
+	for n in LOOPS:
+		var goal: float = want.get(n, 0.0) if on else 0.0
+		level[n] = lerpf(level[n], goal, 1.0 - exp(-(16.0 if goal > level[n] else 9.0) * dt))
+		var p: AudioStreamPlayer = players[n]
+		if level[n] < 0.004:
+			if p.playing:
+				p.stop()
+			continue
+		p.volume_db = linear_to_db(level[n])
+		if n.begins_with("motor") and n.ends_with(kind):
+			p.pitch_scale = lerpf(p.pitch_scale, pitch, 1.0 - exp(-7.0 * dt)) if p.playing else pitch
+		elif n == "water" or n == "slide":
+			p.pitch_scale = 0.8 + 0.35 * clampf(boat.speed / 30.0, 0.0, 1.0)
+		if not p.playing:
+			p.play()

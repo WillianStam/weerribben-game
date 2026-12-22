@@ -25,6 +25,7 @@ void fragment() {
 signal play(race: bool)
 signal choose(mode: String, kind: String)
 signal paused(on: bool)
+signal sound
 
 var root: Control
 var play_ui: Control
@@ -32,6 +33,8 @@ var mini: ColorRect
 var mini_mark: Control
 var dial: Control
 var pause_button: Button
+var sound_button: Button
+var sound_on := true
 var menu: Control
 var card: VBoxContainer
 var middle: BoxContainer
@@ -47,6 +50,8 @@ var _show_next := false
 var _boat := Vector2.ZERO
 var _yaw := 0.0
 var _progress := 0.0
+## Where the ghost sails, or null.
+var _ghost = null
 var s_line := "LEKKERE LIJN"
 var _font: FontVariation
 
@@ -63,7 +68,7 @@ func build() -> void:
 	play_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
 	play_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(play_ui)
-	for d in [["score", 40, 0], ["combo", 28, 0], ["time", 40, 2], ["best", 22, 2], ["message", 46, 1], ["sub", 26, 1], ["count", 130, 1]]:
+	for d in [["score", 40, 0], ["combo", 28, 0], ["time", 40, 2], ["best", 22, 2], ["split", 26, 2], ["message", 46, 1], ["sub", 26, 1], ["count", 130, 1]]:
 		labels[d[0]] = _label(d[1], d[2])
 		play_ui.add_child(labels[d[0]])
 	labels.combo.add_theme_color_override("font_color", Color(1.0, 0.76, 0.32))
@@ -94,8 +99,15 @@ func build() -> void:
 	root.add_child(menu)
 	middle = BoxContainer.new()
 	middle.set_anchors_preset(Control.PRESET_FULL_RECT)
+	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	menu.add_child(middle)
 	_new_panel()
+	# Always within reach, also on top of the menus.
+	sound_button = _button("II", false)
+	sound_button.text = ""
+	sound_button.pressed.connect(sound.emit)
+	sound_button.draw.connect(_draw_speaker)
+	root.add_child(sound_button)
 
 
 func _style(c: Color, radius: int, pad: int) -> StyleBoxFlat:
@@ -274,11 +286,35 @@ func layout(s: Vector2, is_tall: bool) -> void:
 	dial.position = Vector2(s.x * 0.5 - 150, s.y - (150 if tall else 104))
 	pause_button.size = Vector2(72, 72)
 	pause_button.position = Vector2(mx, my + (104 if tall else 96))
+	sound_button.size = pause_button.size
+	sound_button.position = pause_button.position + Vector2(84, 0)
+	_place(labels.split, s.x - mx - d - 316, my + 80, 300)
 
 
 func _place(l: Label, x: float, y: float, w: float) -> void:
 	l.position = Vector2(x, y)
 	l.size = Vector2(w, 50)
+
+
+## True for a touch that belongs to a button and not to the helm.
+func on_button(p: Vector2) -> bool:
+	return pause_button.get_global_rect().has_point(p) or sound_button.get_global_rect().has_point(p)
+
+
+func set_sound(is_on: bool) -> void:
+	sound_on = is_on
+	sound_button.queue_redraw()
+
+
+func _draw_speaker() -> void:
+	var c := sound_button.size * 0.5 + Vector2(-6, 0)
+	sound_button.draw_colored_polygon(PackedVector2Array([c + Vector2(-13, -6), c + Vector2(-5, -6), c + Vector2(5, -15), c + Vector2(5, 15), c + Vector2(-5, 6), c + Vector2(-13, 6)]), CREAM)
+	if sound_on:
+		sound_button.draw_arc(c + Vector2(6, 0), 8, -0.9, 0.9, 12, CREAM, 3.0, true)
+		sound_button.draw_arc(c + Vector2(6, 0), 15, -0.9, 0.9, 16, CREAM, 3.0, true)
+	else:
+		sound_button.draw_line(c + Vector2(11, -7), c + Vector2(25, 7), ORANGE, 4.0, true)
+		sound_button.draw_line(c + Vector2(25, -7), c + Vector2(11, 7), ORANGE, 4.0, true)
 
 
 ## s: everything the dials need this frame.
@@ -290,6 +326,9 @@ func update(dt: float, s: Dictionary) -> void:
 	labels.combo.text = "%d x %d" % [s.pending, s.combo] if s.combo > 0 else ""
 	labels.time.text = s.clock
 	labels.best.text = s.record
+	labels.split.text = "" if is_nan(s.split) else "%+.1f s" % s.split
+	labels.split.add_theme_color_override("font_color", Color(0.62, 0.95, 0.66) if s.split < 0.0 else Color(1.0, 0.72, 0.50))
+	_ghost = s.ghost
 	labels.count.text = s.count
 	_speed = lerpf(_speed, s.speed * 3.6, 1.0 - exp(-8.0 * dt))
 	_flow = lerpf(_flow, s.boat.flow, 1.0 - exp(-10.0 * dt))
@@ -331,5 +370,9 @@ func _draw_marks() -> void:
 		mini_mark.draw_circle(c + d.limit_length(c.x * 0.86), 8.0, INK)
 		mini_mark.draw_circle(c + d.limit_length(c.x * 0.86), 6.0, ORANGE)
 		mini_mark.draw_arc(c, c.x * 0.965, -PI / 2, -PI / 2 + TAU * _progress, 48, ORANGE, 6.0, true)
+	if _ghost != null:
+		var g: Vector2 = (_ghost - _boat).rotated(_yaw) * mini_mark.size.x / 330.0
+		mini_mark.draw_circle(c + g.limit_length(c.x * 0.86), 7.0, INK)
+		mini_mark.draw_circle(c + g.limit_length(c.x * 0.86), 5.0, Color(0.72, 0.93, 1.0))
 	mini_mark.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -13), c + Vector2(9, 9), c + Vector2(0, 4), c + Vector2(-9, 9)]), INK)
 	mini_mark.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -9), c + Vector2(6, 6), c + Vector2(0, 2), c + Vector2(-6, 6)]), Color.WHITE)
