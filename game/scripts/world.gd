@@ -86,6 +86,7 @@ const GROUND := "
 shader_type spatial;
 " + LOOKUP + "
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
+uniform sampler2D photo : source_color, filter_linear, repeat_disable;
 varying vec3 w;
 void vertex() {
 	w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -102,6 +103,9 @@ void fragment() {
 	float fine = texture(noise, w.xz * vec2(0.9, 0.55)).r;
 	vec3 grass = mix(vec3(0.105, 0.195, 0.038), vec3(0.27, 0.32, 0.085), smoothstep(0.30, 0.70, big * 0.6 + mid * 0.4));
 	grass = mix(grass, vec3(0.085, 0.085, 0.035), smoothstep(0.3, 0.8, q.b) * 0.8);
+	// Large colour differences come from the aerial photo: mown reed land, meadows, gardens.
+	vec3 seen = texture(photo, (w.xz - area.xy) / area.zw).rgb;
+	grass = mix(grass, seen * vec3(0.95, 1.0, 0.72), 0.55);
 	grass *= 0.62 + 0.76 * fine;
 	vec3 mud = vec3(0.13, 0.092, 0.050) * (0.6 + 0.8 * fine);
 	vec3 c = mix(mud, grass, smoothstep(0.2, 1.1, d + (mid - 0.5) * 1.2));
@@ -477,6 +481,7 @@ static func _ring(step: float, half: int, hole: int) -> ArrayMesh:
 
 func _land_and_water() -> void:
 	var gm := _shader(GROUND)
+	gm.set_shader_parameter("photo", load("res://map/ground.jpg"))
 	_water = _shader(WATER)
 	var land := [[1.0, 36, 0], [3.0, 36, 10], [9.0, 34, 10], [36.0, 34, 7]]
 	var lake := [[2.5, 26, 0], [7.5, 24, 7], [60.0, 21, 2]]

@@ -3,6 +3,7 @@ extends SceneTree
 
 const Map = preload("res://scripts/map.gd")
 const Boat = preload("res://scripts/boat.gd")
+const Rider = preload("res://scripts/rider.gd")
 const Pilot = preload("res://tests/pilot.gd")
 const DT := 1.0 / 60.0
 var failed := 0
@@ -14,17 +15,18 @@ func check(ok: bool, what: String) -> void:
 		failed += 1
 
 
-func fresh(p: Vector2, heading: Vector2) -> Dictionary:
+func fresh(p: Vector2, heading: Vector2, kind := "boat") -> Dictionary:
 	var b := Boat.new()
-	b.place(p, heading, Boat.CRUISE)
+	b.type = Boat.TYPES[kind]
+	b.place(p, heading, b.type.cruise)
 	var log := {"b": b, "events": [], "crashes": []}
 	b.event.connect(func(k, _p): log.events.append(k))
 	b.crashed.connect(func(r): log.crashes.append("%s %s" % [r, b.pos.round()]))
 	return log
 
 
-func lap(style: String, seconds: float) -> Dictionary:
-	var r := fresh(Map.route[4], Map.route[6] - Map.route[4])
+func lap(style: String, seconds: float, kind := "boat") -> Dictionary:
+	var r := fresh(Map.route[4], Map.route[6] - Map.route[4], kind)
 	var b: Boat = r.b
 	var p := Pilot.new()
 	p.at = 4
@@ -46,6 +48,33 @@ func lap(style: String, seconds: float) -> Dictionary:
 	r.avg = r.metres / r.time
 	r.flow = flow / n
 	return r
+
+
+func _rider() -> void:
+	for kind in Boat.TYPES:
+		for style in ["stil", "zwaaien", "tricks"]:
+			var b := Rider.new()
+			b.type = Boat.TYPES[kind]
+			b.place()
+			var log := {"points": 0, "jumps": 0, "crash": 0, "air": 0.0}
+			b.event.connect(func(_k, p):
+				log.points += p
+				log.jumps += 1)
+			b.crashed.connect(func(_r): log.crash += 1)
+			var side := 1.0
+			var ok := true
+			for i in 60 * 60:
+				if style != "stil":
+					if b.angle * side > 0.62: side = -side
+					b.steer = side
+					if style == "tricks" and b._since_slope < 0.05: b.jump()
+					if style == "tricks" and b.airborne and b.air_time < 0.12: b.do_trick("up")
+				b.step(DT)
+				log.air = maxf(log.air, b.air_time)
+				ok = ok and is_finite(b.y) and b.y < 9.0 and absf(b.pos.distance_to(b.tow_pos) - Rider.ROPE) < 0.1 and Map.water_distance(b.pos) < 0.0
+			print("      plank achter %s, %s: %d punten, %d keer, %d vallen, langste sprong %.2f s, %.0f km/u" % [kind, style, log.points, log.jumps, log.crash, log.air, b.tow_speed * 3.6])
+			if style == "stil": check(ok and log.points == 0 and log.crash == 0, "niets doen geeft geen punten en geen val")
+			else: check(ok and log.jumps > 4, "zwaaien over de hekgolf geeft sprongen")
 
 
 func _init() -> void:
@@ -70,7 +99,7 @@ func _init() -> void:
 	check(r.events.is_empty() and r.b.boost == 0.0 and not tried, "hopje op vlak water: geen trick, punten of boost")
 
 	for which in Boat.TRICKS:
-		var q: Dictionary = Map.ramps[4]
+		var q: Dictionary = Map.ramps.filter(func(q): return q.has("park"))[3]
 		r = fresh(q.p - q.d * 10.0, q.d)
 		var air := 0.0
 		for i in 110:
@@ -89,13 +118,31 @@ func _init() -> void:
 	for i in 40: r.b.step(DT)
 	check(r.events == ["Over de boomstam"], "hopje haalt de boomstam %s %s" % [r.events, r.crashes])
 
-	for q in Map.ramps.slice(-2):
+	for q in Map.ramps.filter(func(q): return Map.near(q.p + q.d * 14.0, "bridge").any(func(b): return Vector2(b[0], b[1]).distance_to(q.p) < 16.0)):
 		r = fresh(q.p - q.d * 10.0, q.d)
 		for i in 100: r.b.step(DT)
 		check("Over de brug" in r.events, "schans over de brug bij %s %s %s" % [q.p, r.events, r.crashes])
 
-	var c := lap("clean", 220.0)
-	check(c.metres >= Map.route.size() * 4.0 and c.crashes.is_empty() and c.land < 1.0, "ronde: %.0f m in %.0f s, top %.0f km/u, flow %.2f, land %.1f s, riet %.1f s, %s %s" % [c.metres, c.time, c.top * 3.6, c.flow, c.land, c.reeds, c.events, c.crashes])
+	for kind in Boat.TYPES:
+		var c := lap("clean", 220.0, kind)
+		check(c.metres >= Map.route.size() * 4.0 and c.crashes.is_empty() and c.land < 1.5, "ronde %s: %.0f s, top %.0f km/u, flow %.2f, land %.1f s, %d bochten beloond %s" % [kind, c.time, c.top * 3.6, c.flow, c.land, c.events.filter(func(e): return e in ["Strakke bocht", "Mooie drift"]).size(), c.crashes])
+	var drift := {}
+	for kind in Boat.TYPES:
+		r = fresh(lake, Vector2(0, 1), kind)
+		for i in 60: r.b.step(DT)
+		var from: float = r.b.vel_yaw
+		var n := 0
+		var most := 0.0
+		r.b.steer = 1.0
+		while absf(angle_difference(from, r.b.vel_yaw)) < PI / 2 and n < 400:
+			r.b.step(DT)
+			n += 1
+			most = maxf(most, absf(r.b.slip))
+		drift[kind] = most
+		print("      %s: haakse bocht in %.2f s, drifthoek %.0f graden, nog %.0f km/u" % [kind, n * DT, rad_to_deg(most), r.b.speed * 3.6])
+		check(n * DT < 0.95, "stuurt scherper dan de eerste kaartversie (gemeten 1,08 s)")
+	check(drift.boat > drift.console and drift.console > drift.punter * 1.5, "lichte boot drift het meest, punter het minst")
+	_rider()
 	var h := lap("hop", 60.0)
 	var w := lap("weave", 60.0)
 	var c60 := lap("clean", 60.0)

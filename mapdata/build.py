@@ -39,7 +39,9 @@ def inside(c, m=0): return X0 + m < c[0] < X1 - m and Z0 + m < c[1] < Z1 - m
 
 decks = [f for f in live(load("bgt_overbruggingsdeel")) if polys(f)]
 print("brugdelen", len(decks), {str(f["properties"].get(k)) for f in decks for k in f["properties"] if k.startswith("type")})
-water = raster(load("waterdeel_vlak")); bridge_m = raster(decks)
+# The detailed map (BGT) follows the aerial photo closely and has the small ditches; dry trenches are left out.
+bgt = [f for f in live(load("bgt_waterdeel")) if "greppel" not in " ".join(str(v) for v in f["properties"].values()) and polys(f)]
+water = raster(bgt) | nd.binary_erosion(raster(load("waterdeel_vlak")), iterations=5); bridge_m = raster(decks)
 # Water under a bridge is missing in the source: close it, but only below the deck itself.
 water |= bridge_m & nd.binary_dilation(water, iterations=10); water = nd.binary_closing(water, iterations=2) | water
 sd = signed(water); road = signed(raster(load("wegdeel_vlak")))
@@ -47,7 +49,8 @@ forest = nd.gaussian_filter(raster([f for f in load("terrein_vlak") if "bos" in 
 
 # ---- buildings
 B = []
-for f in live(load("bgt_pand")):
+sheds = [f for f in live(load("bgt_overigbouwwerk")) if "schuur" in " ".join(str(v) for v in f["properties"].values())]
+for f in live(load("bgt_pand")) + sheds:
     for p in polys(f):
         r = minrect([loc(c) for c in p[0][:-1]])
         if r is None or r[0] < 9 or not inside(r[1], 5): continue
@@ -145,14 +148,30 @@ for b in R:
     if on and ang > 0.75: continue                                  # lies along the canal: a jetty, not a bridge
     keep.append(b)
     back = i - int(round((b[4] / 2 + 9) / 4)); off = 1.2
-    if on and b[4] > 5 and bend[back] < 0.45 and all(math.hypot(P[back][0] - q[0], P[back][1] - q[1]) > 40 for q in ramps + logs):
+    if on and b[4] > 5 and bend[back] < 0.30 and all(math.hypot(P[back][0] - q[0], P[back][1] - q[1]) > 40 for q in ramps + logs):
         d = T[back]; q = P[back] + np.array([-d[1], d[0]]) * off; ramps.append([round(float(q[0]), 1), round(float(q[1]), 1), round(float(d[0]), 3), round(float(d[1]), 3)]); print("schans over brug bij", b[:2])
 R = keep
 used = [b for b in R if min(math.hypot(x - b[0], z - b[1]) for x, z in P) < 6]
 def gap(b):
     u = np.array([math.sin(b[2]), math.cos(b[2])]); r = P - np.array(b[:2]); a = np.maximum(np.abs(r @ u) - b[4] / 2, 0); c_ = np.maximum(np.abs(r @ [u[1], -u[0]]) - b[3] / 2, 0); return np.hypot(a, c_).min()
 B = [b for b in B if gap(b) > 3.6]; print("gebouwen over", len(B))
-json.dump(dict(min=[X0, Z0], size=[X1 - X0, Z1 - Z0], cell=CELL, houses=B, bridges=R, route=[[round(float(a), 1), round(float(b), 1)] for a, b in P], ramps=ramps, logs=logs), open(os.path.join(OUT, "map.json"), "w"), separators=(",", ":"))
+# ---- circuit for riding behind the boat: a big smooth loop on the open lake with its own ramps
+best = None
+for cx in range(900, 1300, 20):
+    for cz in range(-100, 400, 25):
+        for a in (110, 135, 160, 190):
+            for b in (170, 210, 250, 300):
+                t = np.linspace(0, 2 * math.pi, 90, endpoint=False); E = np.stack([cx + a * np.cos(t), cz + b * np.sin(t)], 1)
+                O = np.vstack([E, np.stack([cx + (a + 16) * np.cos(t), cz + (b + 16) * np.sin(t)], 1)])
+                if O[:, 0].max() > X1 - 60 or val(O).max() > -10: continue
+                if best is None or a * b > best[0]: best = (a * b, cx, cz, a, b)
+_, cx, cz, a, b = best; t = np.linspace(0, 2 * math.pi, 2000, endpoint=False); C = resample(np.stack([cx + a * np.cos(t), cz + b * np.sin(t)], 1), 4)
+D = np.roll(C, -1, 0) - np.roll(C, 1, 0); D /= np.hypot(*D.T)[:, None]; park = []
+ramps = [q for q in ramps if np.hypot(C[:, 0] - q[0], C[:, 1] - q[1]).min() > 24]
+for k, i in enumerate(range(22, len(C) - 8, 21)):
+    q = C[i] + np.array([-D[i][1], D[i][0]]) * (5.5 if k % 2 else -5.5); park.append([round(float(v), 3) for v in (*q, *D[i])])
+print("plankparcours %.0f m, midden %d,%d, %d schansen" % (len(C) * 4, cx, cz, len(park)))
+json.dump(dict(park=park, circuit=[[round(float(a), 1), round(float(b), 1)] for a, b in C], min=[X0, Z0], size=[X1 - X0, Z1 - Z0], cell=CELL, houses=B, bridges=R, route=[[round(float(a), 1), round(float(b), 1)] for a, b in P], ramps=ramps, logs=logs), open(os.path.join(OUT, "map.json"), "w"), separators=(",", ":"))
 print("schansen", len(ramps), "boomstammen", len(logs), "bruggen op route", len(used), used); print({f: os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT)})
 # ---- picture to check by eye
 im = np.zeros((*c.shape, 3), np.uint8); im[:] = (170, 190, 120); im[forest[::4, ::4] > .5] = (110, 150, 80); im[c < 0] = (80, 140, 190); im[reed] = (200, 170, 70); im[road[::4, ::4] < 0] = (80, 80, 80)
@@ -164,6 +183,9 @@ for r in ramps: a = q(r); d.ellipse([a[0] - 3, a[1] - 3, a[0] + 3, a[1] + 3], fi
 for r in logs: a = q(r); d.ellipse([a[0] - 3, a[1] - 3, a[0] + 3, a[1] + 3], fill=(60, 30, 0))
 a = q(P[0]); d.ellipse([a[0] - 6, a[1] - 6, a[0] + 6, a[1] + 6], outline=(255, 0, 0)); I.save(os.path.join(H, "raw", "check.png"))
 
+photo = Image.open(os.path.join(H, "raw", "photo.png")).resize((c.shape[1], c.shape[0]), Image.LANCZOS)
+g_ = np.asarray(photo, np.float32); land = (c > 0.5)[..., None].astype(np.float32); k_ = lambda x: nd.gaussian_filter(x, (2.2, 2.2, 0))
+Image.fromarray(np.clip(k_(g_ * land) / np.maximum(k_(land), 0.02), 0, 255).astype(np.uint8)).save(os.path.join(OUT, "ground.jpg"), quality=78)
 mini = Image.fromarray(im).copy(); m = np.array(mini); m[c < 0] = (62, 128, 158); m[(c >= 0) & (road[::4, ::4] >= 0) & (forest[::4, ::4] <= .5)] = (150, 168, 92); mini = Image.fromarray(m); d = ImageDraw.Draw(mini)
 for b in B: a = q(b); d.rectangle([a[0] - 2, a[1] - 2, a[0] + 2, a[1] + 2], fill=(150, 62, 44))
 for b in R:

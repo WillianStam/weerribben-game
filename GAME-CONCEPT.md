@@ -117,7 +117,7 @@ De camera staat achter de speler. First person komt later als tweede stand.
 Keuze: we testen op een iPhone, als webapp via GitHub Pages. Dat geeft een vaste link met HTTPS, die je op je beginscherm kunt zetten.
 
 - `game/` is het Godot-project
-- `mapdata/` haalt de echte kaart op en zet hem om voor de game. Bron: BRT TOP10NL en BGT, Kadaster via PDOK (TOP10NL onder CC BY 4.0)
+- `mapdata/` haalt de echte kaart op en zet hem om voor de game. Bron: BRT TOP10NL en BGT, Kadaster via PDOK (TOP10NL onder CC BY 4.0). De kleuren van het land komen uit de luchtfoto van Beeldmateriaal Nederland (CC BY 4.0)
 - `docs/` is de webversie die GitHub Pages toont
 - `blender/make_models.py` maakt de modellen (boot met schipper, boerderij, knotwilg, boomstam)
 - `game/tests/sim.gd` is een automatische proefvaart die de natuurkunde controleert

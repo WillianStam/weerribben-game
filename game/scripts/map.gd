@@ -22,6 +22,7 @@ static var bridges: Array = []  # x, z, yaw of the road, length, width
 static var ramps: Array = []    # p, d
 static var logs: Array = []     # x, z, yaw of travel, half length
 static var route := PackedVector2Array()
+static var circuit := PackedVector2Array()  # lap for the boat that pulls the plank
 static var gates: Array = []    # p, d, half, i
 static var _near := {}
 
@@ -47,6 +48,10 @@ static func setup() -> void:
 		ramps.append({"p": Vector2(r[0], r[1]), "d": Vector2(r[2], r[3]).normalized()})
 	for p in j.route:
 		route.append(Vector2(p[0], p[1]))
+	for r in j.park:
+		ramps.append({"p": Vector2(r[0], r[1]), "d": Vector2(r[2], r[3]).normalized(), "park": true})
+	for p in j.circuit:
+		circuit.append(Vector2(p[0], p[1]))
 	for h in houses:
 		_put("house", Vector2(h[0], h[1]), h, 12.0 + h[4] * 0.5)
 	for b in bridges:

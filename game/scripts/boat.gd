@@ -8,8 +8,16 @@ signal event(kind: String, points: int)
 signal landed(power: float)
 signal crashed(reason: String)
 
-const CRUISE := 20.0
-const FLOW_SPEED := 8.0
+## Every boat drives in its own way. turn: how sharp, quick: how fast it answers the helm,
+## grip: how soon it stops sliding, wake: height of the wave behind it. bars: speed, steering, drift.
+const TYPES := {
+	"boat": {"name": "Roeiboot", "info": "Licht en speels. Gooi hem dwars en scheer door de bocht.", "bars": [0.6, 0.95, 1.0],
+		"cruise": 20.0, "flow": 8.0, "accel": 10.0, "turn": 3.9, "quick": 13.0, "grip": 3.3, "lean": 0.34, "reeds": 0.82, "wake": 0.42, "tow": Vector3(0, 0.75, 2.1)},
+	"punter": {"name": "Punter", "info": "Lang en smal. Schuift nauwelijks en glijdt door het riet.", "bars": [0.5, 0.5, 0.1],
+		"cruise": 18.5, "flow": 9.5, "accel": 7.0, "turn": 2.5, "quick": 9.0, "grip": 10.0, "lean": 0.12, "reeds": 0.95, "wake": 0.34, "tow": Vector3(0, 0.75, 2.9)},
+	"console": {"name": "Consoleboot", "info": "Zwaar en snel. Stuur op tijd in, want hij schuift lang door.", "bars": [1.0, 0.65, 0.55],
+		"cruise": 23.0, "flow": 8.5, "accel": 7.5, "turn": 3.1, "quick": 7.0, "grip": 4.8, "lean": 0.42, "reeds": 0.74, "wake": 0.60, "tow": Vector3(0, 2.2, 1.6)},
+}
 const BOOST_SPEED := 6.0
 const LAND_SPEED := 8.0
 const GRAVITY := 14.0
@@ -23,12 +31,15 @@ const TRICKS := {
 	"down": ["Frontflip", Vector3(-1, 0, 0), 300],
 }
 
+var type: Dictionary = TYPES.boat
 var pos := Vector2.ZERO
 var y := 0.0
 var vy := 0.0
 var yaw := 0.0
 var vel_yaw := 0.0
 var speed := 0.0
+## Angle between where the bow points and where the boat goes.
+var slip := 0.0
 var flow := 0.0
 var boost := 0.0
 var time := 0.0
@@ -52,6 +63,8 @@ var _last_surface := 0.0
 var _last_steer := 0.0
 var _turn := 0.0
 var _turn_edge := 0.0
+var _turn_slip := 0.0
+var _yaw_rate := 0.0
 var _bridge_done := []
 
 
@@ -75,6 +88,8 @@ func place(p: Vector2, heading: Vector2, start_speed := 0.0) -> void:
 	airborne = false
 	launched = false
 	_turn = 0.0
+	_yaw_rate = 0.0
+	slip = 0.0
 	bank = Map.water_distance(pos)
 	y = surface(pos, bank)
 	_last_surface = y
@@ -187,18 +202,21 @@ func _drive(dt: float) -> void:
 	flow = clampf(flow + rate * dt - 0.05 * absf(steer - _last_steer), 0.0, 1.0)
 	_last_steer = steer
 
-	var target := CRUISE + FLOW_SPEED * flow + (BOOST_SPEED if boost > 0.0 else 0.0)
+	var target: float = type.cruise + type.flow * flow + (BOOST_SPEED if boost > 0.0 else 0.0)
 	if on_land:
 		target = LAND_SPEED
 	if in_reeds:
-		target *= 0.82
+		target *= type.reeds
 	if brake:
 		target *= 0.5
-	target *= 1.0 - 0.16 * steer * steer
-	speed = move_toward(speed, target, (8.0 if speed > target else 10.0) * dt)
-	var turn := steer * (2.7 if brake else 1.75) * dt
+	# Sliding sideways costs speed, so a drift has to be worth it.
+	target *= 1.0 - 0.10 * steer * steer - 0.22 * minf(slip * slip, 1.0)
+	speed = move_toward(speed, target, (8.0 if speed > target else type.accel) * dt)
+	_yaw_rate = lerpf(_yaw_rate, steer * type.turn * (1.35 if brake else 1.0) * (1.0 - 0.45 * minf(absf(slip), 1.0)), 1.0 - exp(-type.quick * dt))
+	var turn := _yaw_rate * dt
 	yaw -= turn
-	vel_yaw = lerp_angle(vel_yaw, yaw, 1.0 - exp(-5.5 * dt))
+	vel_yaw = lerp_angle(vel_yaw, yaw, 1.0 - exp(-type.grip * (0.75 if brake else 1.0) * dt))
+	slip = angle_difference(vel_yaw, yaw)
 	_corner(turn)
 
 	# Scraping along the bank turns the boat along it, instead of throwing it on the grass.
@@ -219,13 +237,15 @@ func _drive(dt: float) -> void:
 ## A real corner, driven close to the bank without touching it, earns points and flow.
 func _corner(turn: float) -> void:
 	if absf(steer) < 0.15 or signf(turn) != signf(_turn) and _turn != 0.0:
-		if absf(_turn) > 0.75 and _turn_edge > -3.4 and _turn_edge < 0.0 and speed > CRUISE * 0.75:
+		if absf(_turn) > 0.75 and _turn_edge > -3.4 and _turn_edge < 0.0 and speed > type.cruise * 0.7:
 			flow = minf(1.0, flow + 0.12)
-			event.emit("Strakke bocht", 100)
+			event.emit("Mooie drift" if _turn_slip > 0.5 else "Strakke bocht", 100)
 		_turn = 0.0
 		_turn_edge = -9.0
+		_turn_slip = 0.0
 	if absf(steer) >= 0.15 and not on_land and not in_reeds:
 		_turn += turn
+		_turn_slip = maxf(_turn_slip, absf(slip))
 		if _turn_edge > -90.0:
 			_turn_edge = maxf(_turn_edge, bank)
 

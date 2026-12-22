@@ -23,6 +23,7 @@ void fragment() {
 "
 
 signal play(race: bool)
+signal choose(mode: String, kind: String)
 signal paused(on: bool)
 
 var root: Control
@@ -33,6 +34,8 @@ var dial: Control
 var pause_button: Button
 var menu: Control
 var card: VBoxContainer
+var middle: BoxContainer
+var panel: PanelContainer
 var labels := {}
 var tall := false
 var _message := 0.0
@@ -44,6 +47,7 @@ var _show_next := false
 var _boat := Vector2.ZERO
 var _yaw := 0.0
 var _progress := 0.0
+var s_line := "LEKKERE LIJN"
 var _font: FontVariation
 
 
@@ -88,15 +92,10 @@ func build() -> void:
 	menu.color = Color(0.05, 0.10, 0.11, 0.42)
 	menu.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(menu)
-	var middle := CenterContainer.new()
+	middle = BoxContainer.new()
 	middle.set_anchors_preset(Control.PRESET_FULL_RECT)
 	menu.add_child(middle)
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", _style(Color(INK, 0.88), 28, 34))
-	middle.add_child(panel)
-	card = VBoxContainer.new()
-	card.add_theme_constant_override("separation", 14)
-	panel.add_child(card)
+	_new_panel()
 
 
 func _style(c: Color, radius: int, pad: int) -> StyleBoxFlat:
@@ -134,8 +133,7 @@ func _button(text: String, main := true) -> Button:
 
 ## Shows a card. rows: [text, size]; buttons: [text, main, callable].
 func show_menu(title: String, rows: Array, buttons: Array) -> void:
-	for c in card.get_children():
-		c.queue_free()
+	_clear(false)
 	var t := _label(50, 1, 0)
 	t.text = title
 	card.add_child(t)
@@ -153,6 +151,94 @@ func show_menu(title: String, rows: Array, buttons: Array) -> void:
 		b.custom_minimum_size = Vector2(250, 76)
 		b.pressed.connect(d[2])
 		line.add_child(b)
+	menu.show()
+	play_ui.hide()
+
+
+func _new_panel() -> void:
+	panel = PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", _style(Color(INK, 0.88), 28, 34))
+	middle.add_child(panel)
+	card = VBoxContainer.new()
+	card.add_theme_constant_override("separation", 14)
+	panel.add_child(card)
+
+
+func _clear(side: bool) -> void:
+	# A fresh panel every time: a reused one stays collapsed when the new content is exactly as big.
+	middle.remove_child(panel)
+	panel.queue_free()
+	_new_panel()
+	menu.color.a = 0.0 if side else 0.42
+	# The start menu sits beside the boat, or below it on an upright phone.
+	middle.vertical = tall
+	middle.alignment = BoxContainer.ALIGNMENT_END if side else BoxContainer.ALIGNMENT_CENTER
+	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	middle.offset_right = -70.0 if side and not tall else 0.0
+	middle.offset_bottom = -60.0 if side and tall else 0.0
+
+
+func _pick(text: String, on: bool, size: int, wide: float, action: Callable) -> Button:
+	var b := _button(text, on)
+	b.add_theme_font_size_override("font_size", size)
+	for state in ["normal", "hover", "pressed"]:
+		var s: StyleBoxFlat = b.get_theme_stylebox(state).duplicate()
+		s.set_content_margin_all(10)
+		s.set_corner_radius_all(16)
+		b.add_theme_stylebox_override(state, s)
+	b.custom_minimum_size = Vector2(wide, 62)
+	b.pressed.connect(action)
+	return b
+
+
+func _row() -> HBoxContainer:
+	var r := HBoxContainer.new()
+	r.alignment = BoxContainer.ALIGNMENT_CENTER
+	r.add_theme_constant_override("separation", 12)
+	card.add_child(r)
+	return r
+
+
+## Start menu: way of playing, boat, start.
+func show_start(mode: String, kind: String, types: Dictionary, record: String) -> void:
+	_clear(true)
+	var t := _label(38, 1, 0)
+	t.text = "Weerribben"
+	card.add_child(t)
+	var row := _row()
+	row.add_child(_pick("Zelf varen", mode == "boat", 24, 250, choose.emit.bind("boat", kind)))
+	row.add_child(_pick("Achter de boot", mode == "board", 24, 250, choose.emit.bind("board", kind)))
+	var type: Dictionary = types[kind]
+	row = _row()
+	for k in types:
+		row.add_child(_pick(types[k].name, k == kind, 21, 163, choose.emit.bind(mode, k)))
+	var info := _label(20, 1, 0)
+	info.text = type.info if mode == "boat" else "Je maat trekt je op een plankje over de Schutsloterwijde.\nZwaai over de hekgolf en spring."
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.custom_minimum_size = Vector2(510, 56)
+	info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	info.modulate.a = 0.88
+	card.add_child(info)
+	var bars := Control.new()
+	bars.custom_minimum_size = Vector2(510, 84)
+	bars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var values: Array = type.bars if mode == "boat" else [type.bars[0], (type.wake - 0.25) / 0.35]
+	var names := ["Snelheid", "Sturen", "Drift"] if mode == "boat" else ["Snelheid", "Hekgolf"]
+	bars.draw.connect(func():
+		for i in values.size():
+			var y := 6.0 + i * 27.0
+			bars.draw_string(_font, Vector2(10, y + 14), names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(CREAM, 0.85))
+			bars.draw_style_box(_style(Color(1, 1, 1, 0.15), 6, 0), Rect2(130, y, 370, 12))
+			bars.draw_style_box(_style(Color(0.36, 0.78, 0.72), 6, 0), Rect2(130, y, maxf(370.0 * values[i], 14.0), 12)))
+	card.add_child(bars)
+	row = _row()
+	row.add_child(_pick("Tijdrace" if mode == "boat" else "Trickrun 90 s", true, 28, 250, play.emit.bind(true)))
+	row.add_child(_pick("Vrij varen" if mode == "boat" else "Vrij rijden", false, 28, 250, play.emit.bind(false)))
+	var foot := _label(16, 1, 0)
+	foot.text = (record + "\n" if record else "") + "Kaart: Kadaster en Beeldmateriaal Nederland, via PDOK"
+	foot.modulate.a = 0.7
+	card.add_child(foot)
 	menu.show()
 	play_ui.hide()
 
@@ -202,15 +288,15 @@ func update(dt: float, s: Dictionary) -> void:
 	labels.sub.visible = _message > 0.0
 	labels.score.text = str(s.score)
 	labels.combo.text = "%d x %d" % [s.pending, s.combo] if s.combo > 0 else ""
-	labels.time.text = clock(s.race_time) if s.racing else ""
-	labels.best.text = "Record " + clock(s.best) if s.racing and s.best > 0.0 else ""
+	labels.time.text = s.clock
+	labels.best.text = s.record
 	labels.count.text = s.count
-	_speed = lerpf(_speed, s.boat.speed * 3.6, 1.0 - exp(-8.0 * dt))
+	_speed = lerpf(_speed, s.speed * 3.6, 1.0 - exp(-8.0 * dt))
 	_flow = lerpf(_flow, s.boat.flow, 1.0 - exp(-10.0 * dt))
 	_boost = s.boat.boost > 0.0
 	_boat = s.boat.pos
 	_yaw = s.boat.vel_yaw
-	_show_next = s.racing
+	_show_next = s.show_next
 	_next = s.target
 	_progress = s.progress
 	var m: ShaderMaterial = mini.material
@@ -230,7 +316,7 @@ func _draw_dial() -> void:
 	dial.draw_style_box(_style(Color(INK, 0.62), 22, 0), Rect2(Vector2.ZERO, dial.size))
 	dial.draw_string(_font, Vector2(20, 46), "%d" % roundi(_speed), HORIZONTAL_ALIGNMENT_LEFT, -1, 42, CREAM)
 	dial.draw_string(_font, Vector2(100, 44), "km/u", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(CREAM, 0.75))
-	var word := "BOOST" if _boost else ("LEKKERE LIJN" if _flow > 0.75 else "FLOW")
+	var word := "BOOST" if _boost else (s_line if _flow > 0.75 else "FLOW")
 	dial.draw_string(_font, Vector2(w - 160, 44), word, HORIZONTAL_ALIGNMENT_RIGHT, 140, 18, ORANGE if _boost or _flow > 0.75 else Color(CREAM, 0.75))
 	var bar := Rect2(20, 58, w - 40, 12)
 	dial.draw_style_box(_style(Color(1, 1, 1, 0.16), 6, 0), bar)

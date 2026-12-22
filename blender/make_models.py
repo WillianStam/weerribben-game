@@ -150,15 +150,16 @@ def ball(c, r, m, seg=14, rings=9, cut=None):
     return obj("ball", v, f, m, smooth=60)
 
 # ---------------------------------------------------------------- boat
-def hull():
+def hull(shape=None, mats=None, rim=0.045):
     N, S = 26, 9
-    def shape(u, s, inner):
+    def dinghy(u, s, inner):
         beam = 0.88 * (1 - max(0, (u - 0.42) / 0.58) ** 2.3) * (0.93 + 0.07 * min(1, u * 4)) + 0.025
         sheer = 0.56 + 0.34 * u ** 2.6; keel = -0.16 + 0.62 * max(0, (u - 0.68) / 0.32) ** 2.3
         if inner: beam = max(0.004, beam - 0.07); keel += 0.12
         a = s * math.pi / 2; z = keel + (sheer - keel) * (1 - math.cos(a)) ** 0.8; x = beam * math.sin(a) ** 0.7
         if inner: z = max(z, 0.06 if u < 0.85 else z)
         return x, -2.0 + 4.4 * u + 0.12 * z * u + (0.07 * (1 - u) if inner else 0), z
+    own = shape is None; shape = shape or dinghy
     v, f, idx = [], [], []
     W = 2 * S - 1
     for inner in (0, 1):
@@ -179,16 +180,16 @@ def hull():
     mid = S - 1
     for base in (0, off):
         f.append(tuple(base + k for k in range(W))); idx.append(1 if base == 0 else 3)
-    mats = [mat("bottom", tex=tex_paint("bottom", (0.42, 0.13, 0.10)), rough=0.6), mat("paint", tex=tex_paint("paint", (0.13, 0.36, 0.33)), rough=0.4),
+    mats = mats or [mat("bottom", tex=tex_paint("bottom", (0.42, 0.13, 0.10)), rough=0.6), mat("paint", tex=tex_paint("paint", (0.13, 0.36, 0.33)), rough=0.4),
             mat("cream", tex=tex_paint("cream", (0.90, 0.84, 0.68)), rough=0.45), mat("inside", tex=tex_paint("inside", (0.62, 0.62, 0.56)), rough=0.7)]
     obj("hull", v, f, None, 0.6, mats=mats, idx=idx, smooth=50)
     for sx in (-1, 1):
-        rim = [];
+        line = []
         for i in range(0, N, 2):
-            x, y, z = shape(i / (N - 1), 1, 0); rim.append((sx * x, y, z + 0.015))
-        x, y, z = shape(1, 1, 0); rim.append((0, y + 0.03, z + 0.015))
-        tube(rim, [0.045] * len(rim), mat("wood", tex=tex_wood("wood", (0.60, 0.40, 0.23))), 8)
-    tube([(0, -1.95, -0.17), (0, 0.8, -0.18), (0, 1.5, -0.08)], [0.03, 0.035, 0.03], mats[0], 6)
+            x, y, z = shape(i / (N - 1), 1, 0); line.append((sx * x, y, z + 0.015))
+        x, y, z = shape(1, 1, 0); line.append((0, y + 0.03, z + 0.015))
+        tube(line, [rim] * len(line), mat("wood", tex=tex_wood("wood", (0.60, 0.40, 0.23))), 8)
+    if own: tube([(0, -1.95, -0.17), (0, 0.8, -0.18), (0, 1.5, -0.08)], [0.03, 0.035, 0.03], mats[0], 6)
 
 def outboard():
     dark = mat("motor", (0.10, 0.11, 0.13), 0.3); steel = mat("steel", (0.60, 0.62, 0.63), 0.35, 0.8)
@@ -223,6 +224,74 @@ def driver():
         tube([(X + dx * 0.10, -1.14 + dy * 0.12, 1.47), (X + dx * 0.125, -1.15 + dy * 0.15, 1.34), (X + dx * 0.12, -1.17 + dy * 0.19, 1.17 + random.random() * 0.05)], [0.035, 0.036, 0.012], hair, 6)
     ball((X, -1.13, 1.49), (0.138, 0.158, 0.13), white, 18, 12, cut=0.0); ball((X, -1.105, 1.492), (0.139, 0.138, 0.132), cap, 18, 12, cut=0.0)
     tube([(X, -1.02, 1.50), (X, -0.86, 1.475)], [0.11, 0.095], cap, 14, (1.0, 0.13))
+
+def moved(fn, off, k=1.0):
+    n = len(PARTS); fn()
+    for o in PARTS[n:]:
+        for v in o.data.vertices: v.co = v.co * k + Vector(off)
+
+def person(at, hands, crouch=0.0, lean=0.0, outfit="work"):
+    """Standing figure facing +Y. hands: (left, right) in world coordinates."""
+    X, Y, Z = at; skin = mat("skin", (0.85, 0.60, 0.46), 0.6); hair = mat("hair", (0.36, 0.20, 0.10), 0.9); white = mat("mesh", (0.90, 0.87, 0.80), 0.9); cap = mat("cap", (0.93, 0.42, 0.07), 0.8)
+    beach = outfit == "beach"; legs = mat("shorts", (0.10, 0.42, 0.50), 0.85) if beach else mat("denim", tex=tex_denim(), rough=0.9); top = mat("vest", (0.92, 0.30, 0.08), 0.75) if beach else mat("plaid", tex=tex_plaid(), rough=0.9)
+    hz = 0.92 - crouch; hip = Vector((X, Y - 0.10 * (crouch > 0) - lean * 0.4, Z + hz)); up = Vector((0, -lean, 1)).normalized(); chest = hip + up * 0.42; neck = hip + up * 0.60; head = hip + up * 0.80
+    for s in (-1, 1):
+        foot = Vector((X + s * 0.17, Y + (0.16 * s if beach else 0), Z + 0.07)); knee = Vector((X + s * 0.20, (foot.y + hip.y) / 2 + 0.10 + crouch * 0.55, Z + 0.07 + (hz - 0.07) * 0.52)); h = hip + Vector((s * 0.10, 0, 0))
+        tube([h, h.lerp(knee, 0.55) if beach else h.lerp(knee, 0.6), knee], [0.115, 0.105 if beach else 0.095, 0.085], legs, 12, uv=2); tube([knee, foot + Vector((0, -0.03, 0.05))], [0.072, 0.052] if beach else [0.085, 0.07], skin if beach else legs, 10, uv=2)
+        tube([foot + Vector((0, -0.07, 0)), foot + Vector((0, 0.13, -0.01))], [0.055, 0.05], skin if beach else mat("boots", (0.14, 0.25, 0.14), 0.5), 10)
+        hand = Vector(hands[0 if s < 0 else 1]); sh = chest + up * 0.10 + Vector((s * 0.20, 0, 0)); el = sh.lerp(hand, 0.5) + Vector((s * 0.07, -0.02, -0.09))
+        tube([sh, sh.lerp(el, 0.6), el], [0.08, 0.068, 0.055], skin if beach else top, 10, uv=3); tube([el, hand], [0.052, 0.04], skin, 10); ball(tuple(hand), 0.055, skin)
+    tube([hip - up * 0.03, hip + up * 0.10], [0.17, 0.185], legs, 14, (1, 0.78), uv=2); tube([hip + up * 0.10, hip + up * 0.26, chest, hip + up * 0.55], [0.19, 0.215, 0.205, 0.13], top, 16, (1.0, 0.78), uv=3)
+    if beach:
+        for k in (0.2, 0.36): tube([hip + up * k, hip + up * (k + 0.035)], [0.222, 0.222], mat("strap", (0.10, 0.10, 0.11), 0.7), 16, (1.0, 0.8), round_ends=False)
+    tube([neck - up * 0.08, head - up * 0.08], [0.075, 0.07], skin, 10); h = head; ball(tuple(h), (0.125, 0.145, 0.165), skin, 18, 12); ball((h.x, h.y + 0.07, h.z - 0.085), (0.108, 0.095, 0.10), hair, 14, 9)
+    for s in (-1, 1): ball((h.x + s * 0.052, h.y + 0.135, h.z + 0.032), (0.044, 0.018, 0.032), mat("shades", (0.03, 0.03, 0.04), 0.1), 10, 6)
+    for k in range(9):
+        a = math.radians(200 + k * 17.5); dx, dy = math.cos(a), math.sin(a); tube([(h.x + dx * 0.10, h.y + dy * 0.12, h.z + 0.04), (h.x + dx * 0.125, h.y - 0.02 + dy * 0.15, h.z - 0.09), (h.x + dx * 0.12, h.y - 0.05 + dy * 0.2, h.z - 0.27)], [0.035, 0.036, 0.012], hair, 6)
+    ball((h.x, h.y, h.z + 0.06), (0.138, 0.158, 0.13), white, 18, 12, cut=0.0); ball((h.x, h.y + 0.025, h.z + 0.062), (0.139, 0.138, 0.132), cap, 18, 12, cut=0.0); tube([(h.x, h.y + 0.11, h.z + 0.07), (h.x, h.y + 0.27, h.z + 0.045)], [0.11, 0.095], cap, 14, (1.0, 0.13))
+
+def punter():
+    def shape(u, s, inner):
+        beam = 0.72 * (1 - max(0, (u - 0.42) / 0.58) ** 2.2) * (1 - 0.38 * max(0, (0.3 - u) / 0.3) ** 2) + 0.02
+        sheer = 0.46 + 0.62 * max(0, (u - 0.55) / 0.45) ** 2 + 0.16 * max(0, (0.3 - u) / 0.3) ** 2; keel = -0.08 + 0.66 * max(0, (u - 0.72) / 0.28) ** 1.8 + 0.12 * max(0, (0.2 - u) / 0.2) ** 2
+        if inner: beam = max(0.004, beam - 0.05); keel += 0.07
+        k = max(0, (s - 0.5) / 0.5); return beam * (min(1, s / 0.5) * 0.74 + 0.26 * k), -2.9 + 6.2 * u + 0.18 * u * k + (0.05 * (1 - u) if inner else 0), keel + (max(sheer, keel + 0.05) - keel) * k
+    tarw = mat("tarwood", tex=tex_wood("tarwood", (0.23, 0.17, 0.12)), rough=0.75); warm = mat("warmwood", tex=tex_wood("warmwood", (0.55, 0.37, 0.21)), rough=0.7)
+    hull(shape, [tarw, tarw, mat("band", (0.16, 0.38, 0.24), 0.6), warm], 0.03); wood = MATS["wood"]
+    moved(outboard, (0, -0.55, 0.02), 1.0); moved(driver, (-0.18, -0.95, -0.03))
+    box((0, -2.15, 0.33), (1.05, 0.4, 0.05), wood, 0.012); box((0, 0.2, 0.33), (1.32, 0.28, 0.05), wood, 0.012); box((0, 2.35, 0.62), (0.75, 0.9, 0.04), warm, 0.01)
+    tube([(0.45, -1.3, 0.42), (0.5, 2.6, 0.80)], [0.028, 0.024], wood, 8)      # the punting pole
+    reed = mat("reed", (0.72, 0.60, 0.34), 0.95)
+    for i in range(3):
+        for j in range(2): x = -0.32 + i * 0.32 - 0.02 * j; z = 0.17 + j * 0.22; tube([(x, -0.75, z), (x, -0.2, z + 0.02), (x, 1.5, z + 0.03)], [0.10, 0.12, 0.15], reed, 9)
+    for y in (-0.4, 0.9): tube([(-0.5, y, 0.30), (-0.2, y, 0.55), (0.2, y, 0.55), (0.5, y, 0.30)], [0.012] * 4, mat("rope", (0.72, 0.60, 0.40), 0.95), 5)
+
+def console():
+    def shape(u, s, inner):
+        beam = 1.08 * (1 - max(0, (u - 0.4) / 0.6) ** 2.5) + 0.03; sheer = 0.78 + 0.30 * u ** 2.2; keel = -0.22 + 0.80 * max(0, (u - 0.66) / 0.34) ** 2.2
+        if inner: beam = max(0.004, beam - 0.14); keel = max(keel + 0.15, 0.16)
+        a = s * math.pi / 2; z = keel + (sheer - keel) * (1 - math.cos(a)) ** 0.85; return beam * math.sin(a) ** 0.62, -2.5 + 5.6 * u + 0.25 * z * u + (0.12 * (1 - u) if inner else 0), max(z, 0.18) if inner and u < 0.9 else z
+    white = mat("gel", (0.92, 0.92, 0.90), 0.18); hull(shape, [mat("antifoul", (0.12, 0.13, 0.15), 0.5), mat("navy", (0.07, 0.17, 0.33), 0.15), white, mat("deck", (0.78, 0.77, 0.73), 0.6)], 0.05)
+    steel = mat("steel", (0.60, 0.62, 0.63), 0.35, 0.8); dark = mat("motor", (0.10, 0.11, 0.13), 0.3); seat = mat("seat", (0.86, 0.82, 0.74), 0.6)
+    moved(outboard, (0, 0.05, 0.12), 1.18)
+    box((0, 0.35, 0.62), (0.78, 0.62, 0.95), white, 0.06); box((0, 0.22, 1.12), (0.72, 0.42, 0.10), dark, 0.03, ("X", 0.45)); box((0, 0.62, 1.32), (0.76, 0.03, 0.46), mat("screen", (0.25, 0.36, 0.42), 0.05), 0.01, ("X", 0.35))
+    tube([(0.17 * math.cos(a), -0.06 + 0.05 * math.sin(a), 1.07 + 0.16 * math.sin(a)) for a in np.linspace(0, 6.3, 15)], [0.018] * 15, dark, 6, round_ends=False)
+    box((0, -0.95, 0.50), (0.95, 0.5, 0.62), seat, 0.06); box((0, -1.17, 0.95), (0.95, 0.10, 0.35), seat, 0.04); box((0, 1.65, 0.45), (1.0, 0.75, 0.35), seat, 0.06)
+    for sx in (-1, 1): tube([(sx * 0.42, -1.75, 0.3), (sx * 0.40, -1.65, 1.95), (sx * 0.30, -1.62, 2.12)], [0.03] * 3, steel, 8); tube([(sx * 0.80, 0.9, 1.0), (sx * 0.70, 1.7, 1.24), (sx * 0.35, 2.55, 1.32), (0, 2.78, 1.34)], [0.02] * 4, steel, 6)
+    tube([(-0.30, -1.62, 2.12), (0.30, -1.62, 2.12)], [0.03, 0.03], steel, 8); tube([(0, -1.62, 2.12), (0, -1.62, 2.24)], [0.045, 0.045], dark, 8)
+    person((0, -0.42, 0.20), ((-0.16, -0.08, 1.12), (0.17, -0.08, 1.12)), 0.05, 0.05)
+
+def rider():
+    wood = mat("wood", tex=tex_wood("wood", (0.60, 0.40, 0.23))); n = 15; v, f = [], []
+    for z in (0, 1):
+        for i in range(n):
+            u = i / (n - 1) * 2 - 1; w = 0.24 * (1 - abs(u) ** 5) + 0.05; y = u * 0.82; h = 0.015 + 0.16 * max(0, abs(u) - 0.55) ** 2 * 4
+            v += [(-w, y, h + z * 0.035), (w, y, h + z * 0.035)]
+    m = 2 * n
+    for i in range(n - 1): a = 2 * i; f += [(a, a + 2, a + 3, a + 1), (m + a, m + a + 1, m + a + 3, m + a + 2), (a, m + a, m + a + 2, a + 2), (a + 1, a + 3, m + a + 3, m + a + 1)]
+    f += [(0, 1, m + 1, m), (2 * n - 2, m + 2 * n - 2, m + 2 * n - 1, 2 * n - 1)]; obj("plank", v, f, wood, 1.0)
+    for y in (-0.17, 0.17): tube([(-0.02 + y, y - 0.02, 0.05), (y - 0.0, y, 0.16), (0.02 + y, y - 0.02, 0.05)], [0.03] * 3, mat("strap", (0.10, 0.10, 0.11), 0.7), 6)
+    person((0, 0, 0.05), ((-0.11, 0.42, 0.98), (0.11, 0.42, 0.98)), 0.20, 0.42, "beach"); tube([(-0.24, 0.43, 0.98), (0.24, 0.43, 0.98)], [0.02, 0.02], MATS["strap"], 8)
 
 def boat():
     hull(); outboard(); driver(); wood = MATS["wood"]
@@ -345,7 +414,7 @@ def log():
         x = -8.4 + k * 0.55; d = Vector((-0.4, random.uniform(-0.7, 0.7), 1)); c = Vector((x, 0, 0.4))
         tube([c, c + d * 0.6, c + d * (1.1 + random.random() * 0.6) + Vector((0, d.y * 0.3, 0))], [0.09, 0.055, 0.015], bark, 6)
 
-{"boat": boat, "log": log, "hull": hull, "house": lambda: house("house"), "house2": lambda: house("house2"), "shed": lambda: house("shed"), "willow": lambda: tree("willow"), "alder": lambda: tree("alder")}[WHAT]()
+{"punter": punter, "console": console, "rider": rider, "boat": boat, "log": log, "hull": hull, "house": lambda: house("house"), "house2": lambda: house("house2"), "shed": lambda: house("shed"), "willow": lambda: tree("willow"), "alder": lambda: tree("alder")}[WHAT]()
 keep = globals().get("LEAVES")
 bpy.ops.object.select_all(action="DESELECT")
 for o in PARTS:
@@ -357,7 +426,7 @@ tris = sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == "MESH" for
 
 # ---------------------------------------------------------------- preview
 sc = bpy.context.scene; cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam
-view = {"boat": ((-3.2, -5.2, 3.0), (0, -0.2, 0.5)), "hull": ((4, -4, -2.5), (0, 0, 0.2)), "log": ((3, -14, 5), (0, 0, 0.3)), "house": ((15, -15, 5), (0, 0, 2.8)), "house2": ((15, -15, 5), (0, 0, 2.8)), "shed": ((8, -8, 4), (0, 0, 1.8)), "alder": ((9, -9, 4), (0, 0, 3.2)), "willow": ((6, -6, 3), (0, 0, 2.3))}[WHAT]
+view = {"punter": ((-4.2, -6.2, 3.4), (0, -0.1, 0.5)), "console": ((-4.4, -5.6, 3.6), (0, 0, 0.8)), "rider": ((-2.0, -2.6, 1.7), (0, 0, 0.8)), "boat": ((-3.2, -5.2, 3.0), (0, -0.2, 0.5)), "hull": ((4, -4, -2.5), (0, 0, 0.2)), "log": ((3, -14, 5), (0, 0, 0.3)), "house": ((15, -15, 5), (0, 0, 2.8)), "house2": ((15, -15, 5), (0, 0, 2.8)), "shed": ((8, -8, 4), (0, 0, 1.8)), "alder": ((9, -9, 4), (0, 0, 3.2)), "willow": ((6, -6, 3), (0, 0, 2.3))}[WHAT]
 cam.location = view[0]; cam.rotation_euler = (Vector(view[1]) - Vector(view[0])).to_track_quat("-Z", "Y").to_euler()
 sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 4; sun.rotation_euler = (0.8, -0.2, 0.9 if WHAT != "hull" else 3); sc.collection.objects.link(sun)
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True

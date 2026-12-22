@@ -26,7 +26,7 @@ Dit plan stuurt het bouwen. Wat de game is, staat in [GAME-CONCEPT.md](GAME-CONC
 
 Elke ronde levert een speelbare versie op die online komt.
 
-### Ronde 1: echte map en beter varen (nu)
+### Ronde 1: echte map en beter varen (klaar)
 
 - Belt-Schutsloot en omgeving uit kaartdata van het Kadaster
 - Hogere basissnelheid, flow en eerlijke beloningen
@@ -43,11 +43,18 @@ Elke ronde levert een speelbare versie op die online komt.
 
 **Klaar als:** jij drie races achter elkaar wilt varen zonder dat ik het vraag.
 
-### Ronde 3: achter de boot
+### Ronde 3: achter de boot (eerste test staat online)
 
-- Kinderplankje, daarna kneeboard en wakeboard
-- Touw, slingeren over de hekgolf, eigen tricks per board
-- Een tweede boot met een eigen karakter: de punter
+Naar voren gehaald, omdat we beide spelvormen naast elkaar willen testen:
+
+- Klaar: kiezen in het menu tussen zelf varen en achter de boot
+- Klaar: plankje aan een touw, zwaaien over de hekgolf, trickrun van 90 seconden op de Schutsloterwijde
+- Klaar: drie boten met eigen snelheid, stuurgedrag, drift en hekgolf
+
+Nog te doen:
+
+- Kneeboard en wakeboard met eigen tricks
+- Achter de boot door het dorp en de sloten
 
 **Klaar als:** varen en boarden allebei leuk zijn met dezelfde besturing.
 
@@ -67,10 +74,20 @@ Elke ronde levert een speelbare versie op die online komt.
 
 **Klaar als:** een nieuwe speler zonder uitleg weet wat het volgende doel is.
 
+## Hoe de boten verschillen
+
+| Boot | Sturen | Drift | Achter de boot |
+|---|---|---|---|
+| Roeiboot | Reageert meteen, draait het scherpst | Veel: hij scheert dwars over het water | Gemiddelde hekgolf |
+| Punter | Rustig en precies | Bijna niet | Lage hekgolf |
+| Consoleboot | Reageert later, hoogste snelheid | Schuift lang door | Hoogste hekgolf |
+
+Dwars gaan kost snelheid. Een drift moet dus een krappe bocht opleveren.
+
 ## Werkwijze per ronde
 
 1. Bouwen in kleine stappen.
-2. De automatische proefvaart draaien (`game/tests/sim.gd`).
+2. De automatische proefvaart en de menutest draaien (`game/tests/sim.gd` en `menu.gd`).
 3. Foto's op vaste plekken maken en de zwaarte van het beeld meten (`game/tests/look.gd`).
 4. Bijstellen tot de eisen van die ronde gehaald zijn.
 5. Online zetten en jouw reactie verwerken in dit plan.

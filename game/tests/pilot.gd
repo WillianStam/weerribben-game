@@ -13,10 +13,11 @@ func drive(b: Boat, dt: float, style := "clean") -> void:
 	var i := Map.nearest_route(b.pos, at)
 	travelled += posmod(i - at + 400, Map.route.size()) - 400
 	at = i
-	var ahead := 3 + int(b.speed * 0.13)
+	var ahead := 3 + int(b.speed * (0.13 if b.type.grip > 4.5 or b.type.grip < 3.5 else 0.16))
 	var to: Vector2 = Map.route[(i + ahead) % Map.route.size()] - b.pos
 	var want := atan2(-to.x, -to.y)
-	var s := clampf(-angle_difference(b.yaw, want) * 2.6, -1.0, 1.0)
+	# Steer on where the boat really goes, and look past the drift.
+	var s := clampf(-angle_difference(lerp_angle(b.yaw, b.vel_yaw, 0.35), want) * 2.4, -1.0, 1.0)
 	if style == "weave":
 		s = clampf(s + (0.9 if fmod(t, 0.8) < 0.4 else -0.9), -1.0, 1.0)
 	b.steer = lerpf(b.steer, s, 1.0 - exp(-14.0 * dt))
