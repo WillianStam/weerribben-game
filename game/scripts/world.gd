@@ -184,6 +184,8 @@ void fragment() {
 	float path = (1.0 - smoothstep(0.1, 0.7, road + (tiny - 0.5) * 0.5)) * step(0.0, d) * (1.0 - mass);
 	c = mix(c, vec3(0.27, 0.25, 0.20) * (0.7 + 0.6 * fine) * (0.75 + 0.5 * tiny), path);
 	c = mix(c, asphalt, (1.0 - smoothstep(-0.35, -0.05, road + (mid - 0.5) * 0.3)) * step(0.0, d));
+	// Shadows of the clouds drift over the land.
+	c *= 1.0 - 0.34 * smoothstep(0.50, 0.66, texture(noise, w.xz * 0.0028 + vec2(TIME * 0.0035, TIME * 0.0015)).r);
 	ALBEDO = c;
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.12;
@@ -224,7 +226,7 @@ varying vec3 paint;
 varying vec3 place;
 void vertex() {
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	kind = int(COLOR.a * 12.75 + 0.5);
+	kind = int(COLOR.a * 25.5 + 0.5);
 	paint = pow(COLOR.rgb, vec3(2.2));
 }
 void fragment() {
@@ -240,6 +242,9 @@ void fragment() {
 		float tone = fract(sin(dot(floor(b), vec2(12.99, 78.23))) * 437.5);
 		float show = clamp(1.4 - f.y * 26.0, 0.0, 1.0);
 		c *= mix(1.0, mix(1.35, 0.80 + 0.32 * tone, g.x * g.y), show);
+		// A tarred plinth, and weather from the ground up.
+		c = mix(vec3(0.028, 0.027, 0.026), c, smoothstep(0.86, 0.90, place.y));
+		c *= 0.80 + 0.20 * smoothstep(0.9, 2.4, place.y + soft);
 	} else if (kind == 2) {
 		float straw = texture(noise, UV * vec2(2.3, 0.22)).r;
 		c = paint * (0.55 + 0.75 * straw) * (0.86 + 0.3 * soft);
@@ -255,6 +260,12 @@ void fragment() {
 		vec2 e = min(UV, 1.0 - UV);
 		float bars = max(step(min(e.x, e.y), 0.075), max(step(abs(UV.x - 0.5), 0.028), step(abs(UV.y - 0.70), 0.028)));
 		vec3 glass = mix(vec3(0.018, 0.028, 0.034), vec3(0.17, 0.23, 0.27), smoothstep(0.1, 1.0, UV.y * 0.8 + UV.x * 0.25));
+		// Curtains at the sides, a plant or a lamp on the sill.
+		float who = fract(sin(dot(floor(place.xz * 0.5), vec2(39.34, 11.13))) * 917.3);
+		float fold = 0.8 + 0.2 * sin(UV.x * 90.0);
+		glass = mix(glass, vec3(0.42, 0.40, 0.36) * fold, step(0.35, who) * step(abs(UV.x - 0.5), 0.5) * step(0.34 - 0.10 * UV.y, abs(UV.x - 0.5)) * 0.75);
+		float pot = step(length((UV - vec2(0.30 + 0.4 * step(0.6, who), 0.21)) * vec2(1.0, 0.85)), 0.10);
+		glass = mix(glass, mix(vec3(0.05, 0.13, 0.03), vec3(0.35, 0.06, 0.05), step(0.72, who)), pot * step(0.25, who));
 		c = mix(glass, paint, bars);
 		rough = mix(0.12, 0.7, bars);
 		shine = mix(0.6, 0.2, bars);
@@ -264,7 +275,8 @@ void fragment() {
 	} else if (kind == 5) {
 		vec2 e = min(UV, 1.0 - UV);
 		float frame = step(min(e.x, 1.0 - UV.y), 0.09);
-		float pane = step(0.62, UV.y) * step(0.24, e.x) * step(UV.y, 0.86);
+		float pane = step(0.60, UV.y) * step(0.24, e.x) * step(UV.y, 0.80) + step(0.87, UV.y) * step(0.12, e.x);
+		c *= 1.0 - 0.35 * step(abs(UV.y - 0.84), 0.012);
 		c = mix(mix(paint, vec3(0.03, 0.04, 0.045), pane), vec3(0.75, 0.74, 0.68), frame);
 	} else if (kind == 6) {
 		float show = clamp(1.4 - f.x * 8.0, 0.0, 1.0);
@@ -280,6 +292,42 @@ void fragment() {
 		rough = 0.6;
 	} else if (kind == 9) {
 		c = paint * (0.72 + 0.56 * texture(noise, UV * 0.8).r);
+	} else if (kind == 11) {
+		// Paving bricks across the path, with a row on end along both edges; sand and moss between them.
+		float edge = step(UV.y, 0.11) + step(fract(UV.y + 0.0001), 0.0);
+		vec2 b = vec2(UV.y / 0.21 + 0.5 * floor(UV.x / 0.105), UV.x / 0.105);
+		vec2 g = step(vec2(0.07, 0.14), fract(b));
+		float tone = fract(sin(dot(floor(b), vec2(12.99, 78.23))) * 437.5);
+		float show = clamp(1.4 - f.x * 24.0, 0.0, 1.0);
+		vec3 stone = mix(paint * vec3(0.92, 0.78, 0.70), paint * vec3(0.80, 0.80, 0.84), tone) * (0.72 + 0.5 * soft);
+		c = mix(stone, mix(vec3(0.055, 0.050, 0.032), stone, mix(1.0, g.x * g.y, 0.8)), show);
+		c = mix(c, vec3(0.055, 0.085, 0.022), smoothstep(0.60, 0.78, texture(noise, UV * 0.35).r) * 0.55);
+	} else if (kind == 12) {
+		// Shutter: green with a white hourglass, as on the old farms here.
+		vec2 q = abs(UV - 0.5) * 2.0;
+		float glass_ = step(q.x, 0.86 * q.y) * step(q.y, 0.88) * step(q.x, 0.78);
+		c = mix(paint * (0.9 + 0.2 * step(0.5, fract(UV.x * 5.0))), vec3(0.74, 0.73, 0.67), glass_);
+		c = mix(c, paint * 0.55, step(0.95, max(q.x, q.y)));
+	} else if (kind == 13) {
+		vec2 q = fract(UV);
+		float line = step(min(min(q.x, 1.0 - q.x), min(q.y, 1.0 - q.y)), 0.025);
+		vec2 cell = step(vec2(0.06), fract(q * vec2(6.0, 9.0)));
+		c = mix(paint * (0.8 + 0.5 * cell.x * cell.y), vec3(0.30, 0.31, 0.32), line);
+		rough = 0.18;
+		shine = 0.7;
+	} else if (kind == 14) {
+		// Barn doors: two leaves with a white frame and a cross.
+		vec2 q = vec2(fract(UV.x * 2.0), UV.y);
+		vec2 e = min(q, 1.0 - q) * vec2(1.35, 2.7);
+		float band = step(min(e.x, e.y), 0.12) + step(abs(abs(q.x - 0.5) * 2.0 - abs(q.y - 0.5) * 2.0), 0.07);
+		c = mix(paint * (0.8 + 0.3 * step(0.12, fract(UV.x * 14.0))), vec3(0.72, 0.71, 0.65), min(band, 1.0));
+	} else if (kind == 15) {
+		// Firewood, seen from the sawn end.
+		vec2 b = UV * 7.0;
+		b.x += 0.5 * floor(b.y);
+		vec2 id = floor(b);
+		float r = length(fract(b) - 0.5) * (1.0 + 0.3 * fract(sin(dot(id, vec2(12.99, 78.23))) * 437.5));
+		c = mix(paint * (0.8 + 0.35 * sin(r * 45.0) * 0.4 + 0.3 * fract(id.x * 0.37 + id.y * 0.71)), vec3(0.03, 0.022, 0.015), smoothstep(0.40, 0.48, r));
 	} else if (kind == 10) {
 		// Clipped leaves: small lights and darks, softer further away.
 		vec3 q = place * 1.9;
@@ -725,6 +773,7 @@ func _trees() -> void:
 	var woods: Array = []
 	var willows: Array = []
 	# Real trees with their real height, found in the height map. Low and free-standing: pollard willow. Tall or in a wood: alder.
+	Map.trees = Map.village.trees
 	for q in Map.village.trees:
 		var p := Vector2(q[0], q[1])
 		var wood: bool = q[2] > 9.0 or Map.forest(p) > 0.4
@@ -746,17 +795,46 @@ func _trees() -> void:
 					mesh.surface_set_material(k, leaf)
 		_scatter(meshes, null, list, 56.0, 0.0, 80.0, true)
 		# Far away a rounded shape in the same colours is enough.
-		var crown := SphereMesh.new()
-		crown.radius = 1.55 if file == "willow" else 1.9
-		crown.height = 2.6 if file == "willow" else 5.4
-		crown.radial_segments = 7
-		crown.rings = 4
+		var crown := _crown(1.55, 1.3) if file == "willow" else _crown(2.5, 2.5)
+		var shade: StandardMaterial3D = material(Color(0.17, 0.24, 0.08) if file == "willow" else Color(0.10, 0.17, 0.055)).duplicate()
+		shade.vertex_color_use_as_albedo = true
+		shade.vertex_color_is_srgb = true
+		shade.roughness = 1.0
+		shade.metallic_specular = 0.0
 		var up := list.map(func(t): return t * Transform3D(Basis(), Vector3(0, 3.4 if file == "willow" else 3.8, 0)))
-		_scatter([crown], material(Color(0.33, 0.41, 0.20) if file == "willow" else Color(0.19, 0.28, 0.13)), up, 168.0, 80.0, 650.0)
+		_scatter([crown], shade, up, 168.0, 80.0, 650.0)
 		if file == "willow":
 			var stem := cyl(0.33, 2.4)
 			stem.radial_segments = 5
 			_scatter([stem], material(Color(0.33, 0.28, 0.21)), list.map(func(t): return t * Transform3D(Basis(), Vector3(0, 1.1, 0))), 112.0, 80.0, 350.0)
+
+
+## Crown of a tree far away: a lumpy shape, dark below and light on top.
+func _crown(wide: float, high: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rows := 6
+	var seg := 9
+	var bump := FastNoiseLite.new()
+	bump.frequency = 0.9
+	var p := func(i: int, k: int) -> Vector3:
+		var a := PI * i / rows
+		var b := TAU * (k % seg) / seg + 0.3 * (i % 2)
+		var d := Vector3(sin(a) * cos(b), cos(a), sin(a) * sin(b))
+		return d * (1.0 + 0.55 * bump.get_noise_3dv(d * 1.7) + 0.16 * (1.0 if (i * 3 + k * 5) % 4 == 0 else -0.4)) * Vector3(wide, high, wide)
+	for i in rows:
+		for k in seg:
+			for t in [[[i, k], [i + 1, k + 1], [i + 1, k]], [[i, k], [i, k + 1], [i + 1, k + 1]]]:
+				if (i == 0 and t[1][0] == 0) or (i == rows - 1 and t[1][0] == rows and t[2][0] == rows): continue
+				var tone := 0.0
+				for c in t: tone += p.call(c[0], c[1]).y / high / 3.0
+				tone = 0.80 + 0.38 * tone + 0.14 * float((i * 7 + k * 3) % 5 - 2) / 2.0
+				for c in t:
+					var v: Vector3 = p.call(c[0], c[1])
+					st.set_color(Color(tone, tone, tone * 0.92))
+					st.set_normal((v / Vector3(wide, high, wide) + Vector3(0, 0.35, 0)).normalized())
+					st.add_vertex(v)
+	return st.commit()
 
 
 # --- Things ------------------------------------------------------------------

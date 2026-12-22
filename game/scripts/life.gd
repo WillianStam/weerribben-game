@@ -11,6 +11,8 @@ const World = preload("res://scripts/world.gd")
 ## Places on the lap: where the police lies in wait, and where the fyke poles stand.
 const POSTS := [30, 150, 300, 400, 660]
 const POLES := [55, 262, 690, 752]
+const Landmarks = preload("res://scripts/landmarks.gd")
+var landmarks: Node3D
 const LIMIT := 12.5   # above this (45 km/h) they come after you; the sign says 6 km/h
 const FINE := 250
 const SHOUTS := ["Hé, kan het wat zachter?", "Nou moe!", "Kijk toch uit!", "Mijn koffie!", "Zes is het hier, zes!", "Toeristen..."]
@@ -37,6 +39,9 @@ func setup(world: Node3D) -> void:
 	traffic = Traffic.new()
 	add_child(traffic)
 	traffic.setup()
+	landmarks = Landmarks.new()
+	add_child(landmarks)
+	landmarks.setup()
 	birds = Birds.new()
 	add_child(birds)
 	birds.setup()
@@ -143,7 +148,9 @@ func _build_signs() -> void:
 			add_child(n)
 			World.add(n, World.cyl(0.04, 1.9), World.material(Color(0.55, 0.57, 0.58)), Vector3(0, 0.9, 0))
 			World.add(n, World.box(0.80, 0.80, 0.03), red, Vector3(0, 2.0, 0))
-			World.add(n, World.box(0.62, 0.62, 0.05), white, Vector3(0, 2.0, 0))
+			World.add(n, World.box(0.62, 0.62, 0.02), white, Vector3(0, 2.0, 0.014))
+			# From behind it is bare metal.
+			World.add(n, World.box(0.80, 0.80, 0.01), World.material(Color(0.50, 0.52, 0.53)), Vector3(0, 2.0, -0.012))
 			var word := Label3D.new()
 			word.text = "6"
 			word.font_size = 96
@@ -339,6 +346,7 @@ func update(dt: float) -> void:
 	var me := Vector3(boat.pos.x, boat.y + 1.0, boat.pos.y)
 	traffic.update(dt, boat.time, me)
 	birds.update(boat, boat.time, dt)
+	landmarks.update(boat.pos, boat.speed, boat.time, dt)
 	party.update(dt, boat.time, me)
 	police.update(dt, boat.time, me, 190.0)
 	fisher.update(dt, boat.time, me, 150.0)

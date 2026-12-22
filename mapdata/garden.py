@@ -4,7 +4,7 @@ import numpy as np
 from shapes import Mesh, V, PLAIN, PLANKS, THATCH
 LEAF = 10; WHITE, WOOD, DARK = (.88, .87, .82), (.46, .38, .28), (.20, .17, .13)
 def turn(p, a): c, s = math.cos(a), math.sin(a); return V(p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c)
-def leafy(m, c, r, col, seg=7, rows=4): m.ball(c, r, col, seg, rows, a=LEAF * 20 / 255)
+def leafy(m, c, r, col, seg=7, rows=4): m.ball(c, r, col, seg, rows, a=LEAF * 10 / 255)
 def hydrangea(col, n=13):
     m = Mesh(); rng = np.random.default_rng(n); leafy(m, (0, .38, 0), (.52, .42, .52), (.26, .40, .18), 8, 4)
     for i in range(n):
@@ -78,7 +78,7 @@ def bale():
 def stack():
     """Bundles of cut reed set up against each other to dry."""
     m = Mesh()
-    for k in range(7): a = k * 2 * math.pi / 7; d = V(math.cos(a), 0, math.sin(a)); m.tube([d * .78, d * .42 + V(0, .85, 0), d * .16 + V(0, 1.62, 0)], [.23, .15, .12], (.66, .55, .34), 6, a=THATCH * 20 / 255); m.tube([d * .16 + V(0, 1.6, 0), d * .02 + V(0, 2.15, 0)], [.13, .20], (.44, .33, .25), 6, a=THATCH * 20 / 255)
+    for k in range(7): a = k * 2 * math.pi / 7; d = V(math.cos(a), 0, math.sin(a)); m.tube([d * .78, d * .42 + V(0, .85, 0), d * .16 + V(0, 1.62, 0)], [.23, .15, .12], (.66, .55, .34), 6, a=THATCH * 10 / 255); m.tube([d * .16 + V(0, 1.6, 0), d * .02 + V(0, 2.15, 0)], [.13, .20], (.44, .33, .25), 6, a=THATCH * 10 / 255)
     m.tube([(0, 1.36, 0), (0, 1.44, 0)], [.40, .38], (.30, .24, .16), 8, caps=False); return m
 def models():
     r = {"hydrangea0": hydrangea((.38, .48, .80)), "hydrangea1": hydrangea((.86, .50, .62), 14), "hydrangea2": hydrangea((.92, .91, .84), 12), "rose": rose(), "lavender": lavender(), "hedge": hedge(), "low": low(), "picket": picket(), "picket_far": picket_far(), "ball": ball(), "pot": pot(), "terrace": terrace(), "laundry": laundry(), "trampoline": trampoline(), "flagpole": flagpole(), "apple": apple(), "cow0": cow(True), "cow1": cow(False), "bale": bale(), "stack": stack()}

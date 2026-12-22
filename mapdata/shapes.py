@@ -1,7 +1,7 @@
 """Small mesh kit: triangles with a position, normal, uv (metres), colour and a surface kind that the village shader knows."""
 import math
 import numpy as np
-PLAIN, BRICK, THATCH, TILES, WINDOW, DOOR, TAR, PLANKS, SHEET, STONE = range(10)
+PLAIN, BRICK, THATCH, TILES, WINDOW, DOOR, TAR, PLANKS, SHEET, STONE, LEAF, CLINKER, SHUTTER, SOLAR, GATE, LOGS = range(16)
 V = lambda *a: np.array(a, float)
 unit = lambda v: v / max(np.linalg.norm(v), 1e-9)
 def area2(p): x, y = p[:, 0], p[:, 1]; return float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))
@@ -32,7 +32,7 @@ class Mesh:
     def tri(s, p, nrm, uv, col, kind=PLAIN, a=None):
         """nrm: one normal or three. The order of the corners is fixed here (Godot: clockwise from outside)."""
         p = np.asarray(p, float); nn = np.asarray(nrm, float); m = nn if nn.ndim == 1 else nn.mean(0); o = [0, 1, 2] if np.dot(np.cross(p[1] - p[0], p[2] - p[0]), m) < 0 else [0, 2, 1]
-        for i in o: s.v.append(p[i]); s.n.append(nn if nn.ndim == 1 else nn[i]); s.t.append(uv[i]); s.c.append((*col, kind * 20 / 255 if a is None else a))
+        for i in o: s.v.append(p[i]); s.n.append(nn if nn.ndim == 1 else nn[i]); s.t.append(uv[i]); s.c.append((*col, kind * 10 / 255 if a is None else a))
     def quad(s, p, nrm, col, kind=PLAIN, uv=None, a=None):
         """Corners in order around."""
         p = [np.asarray(q, float) for q in p]

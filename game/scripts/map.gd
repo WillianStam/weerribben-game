@@ -22,6 +22,7 @@ static var land_bytes: PackedByteArray
 static var houses: Array = []   # x, z, yaw, width, length
 static var bridges: Array = []  # x, z, yaw of the road, length, width, height of the deck, kind
 static var village: Dictionary = {}  # everything mapdata/village.py made: see that file
+static var trees: Array = []     # x, z, height
 static var ramps: Array = []    # p, d
 static var logs: Array = []     # x, z, yaw of travel, half length
 static var route := PackedVector2Array()

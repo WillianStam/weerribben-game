@@ -34,6 +34,13 @@ func _run() -> void:
 		var d: Vector2 = (main.Map.route[i + 3] - a).normalized()
 		var b: Vector2 = a + d * 14.0 + d.orthogonal() * (6.0 if i % 20 else -6.0)
 		views["oever%d" % i] = [a.x, 2.4, a.y, b.x, 0.6, b.y]
+	var k := 0
+	for n in main.life.landmarks.get_children():
+		var p := Vector2(n.position.x, n.position.z)
+		var e: Vector2 = main.Map.route[main.Map.nearest_route(p)]
+		if n.name.begins_with("tjasker") or n.name.begins_with("molen") or n.name.begins_with("toren"): e = e + (e - p).normalized() * 3.0
+		views["mark%d" % k] = [e.x, 2.4, e.y, p.x, 2.6 if k < 8 else 1.0, p.y]
+		k += 1
 	for name in views:
 		if not only.is_empty() and not name in only:
 			continue
@@ -45,6 +52,7 @@ func _run() -> void:
 		main.world.update(main.boat, trail, -1)
 		for i in 40:
 			main.world.people.update(main.boat.pos, i / 30.0, 1.0 / 30.0)
+			main.life.landmarks.update(main.boat.pos, 5.0, i / 30.0, 1.0 / 30.0)
 		cam.look_at_from_position(eye, Vector3(v[3], v[4], v[5]))
 		cam.make_current()
 		for i in 3: await process_frame

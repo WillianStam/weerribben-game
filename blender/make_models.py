@@ -308,13 +308,32 @@ def shell(L, B, sheer, bow, mats, back=0.25, flat=0.6, keel=-0.16, rim=0.03, flo
     else: mat("wood", (0.45, 0.30, 0.18))
     hull(shape, mats, rim); return shape
 
+def loop(c, r, th, m, n=17, plane="xz", tilt=0.0, seg=6):
+    """Ring: steering wheel, lifebuoy, coil of rope."""
+    q = [(r * math.cos(a), r * math.sin(a)) for a in np.linspace(0, 6.2832, n)]
+    P = [(c[0] + x, c[1] - y * math.sin(tilt), c[2] + y * math.cos(tilt)) if plane == "xz" else (c[0] + x, c[1] + y, c[2]) if plane == "xy" else (c[0], c[1] + x, c[2] + y) for x, y in q]; tube(P, [th] * n, m, seg, round_ends=False)
+def coil(c, m, r=0.16, n=3):
+    for k in range(n): loop((c[0], c[1], c[2] + k * 0.03), r - k * 0.012, 0.018, m, 13, "xy", seg=5)
+def fend(x, y, z, m, rope, top, h=0.34): tube([(x, y, z), (x, y, z + 0.04), (x, y, z + h - 0.04), (x, y, z + h)], [0.05, 0.085, 0.085, 0.04], m, 9); tube([(x, y, z + h), (x * 0.96, y, top)], [0.009] * 2, rope, 4)
+def cleat(x, y, z, m): box((x, y, z + 0.03), (0.03, 0.05, 0.05), m, 0.004); box((x, y, z + 0.06), (0.025, 0.17, 0.02), m, 0.004)
+def bottle(x, y, z, m, cap): tube([(x, y, z), (x, y, z + 0.14), (x, y, z + 0.18), (x, y, z + 0.24)], [0.036, 0.036, 0.015, 0.014], m, 7); tube([(x, y, z + 0.24), (x, y, z + 0.255)], [0.017] * 2, cap, 6)
+
 def fluister():
     """Rented electric boat: light polyester, benches along the sides, a slow engine."""
     white = mat("white", (0.86, 0.87, 0.84)); green = mat("green", (0.20, 0.42, 0.30)); inn = mat("inn", (0.72, 0.74, 0.71)); grey = mat("grey", (0.42, 0.44, 0.45))
     shell(4.9, 0.92, 0.55, 0.18, [green, white, white, inn], rimmat=grey); seat = mat("seat", (0.30, 0.44, 0.52))
-    for sx in (-1, 1): box((sx * 0.63, -0.35, 0.33), (0.34, 2.5, 0.10), seat, 0.03); box((sx * 0.63, -0.35, 0.17), (0.28, 2.4, 0.22), inn, 0.01)
+    for sx in (-1, 1): box((sx * 0.61, -0.62, 0.33), (0.34, 2.0, 0.10), seat, 0.03); box((sx * 0.58, -0.62, 0.17), (0.24, 1.9, 0.22), inn, 0.01)
     box((0, 1.38, 0.42), (0.62, 0.42, 0.06), inn, 0.02); box((0, -1.85, 0.38), (1.15, 0.36, 0.10), seat, 0.03)
     outboard(-2.44, 0.52, 0.75, (0.25, 0.60, 0.80), (0.86, 0.87, 0.84), 0.62); box((0.12, 1.38, 0.52), (0.18, 0.14, 0.14), mat("bag", (0.85, 0.30, 0.20)), 0.02)
+    # A number on the bow, a stripe, fenders, a battery box, a picnic basket and a life jacket: hired for the day.
+    rope = mat("rope", (0.80, 0.70, 0.50)); steel = mat("steel", (0.70, 0.72, 0.73)); dark = mat("dark", (0.12, 0.13, 0.15)); orange = mat("orange", (0.92, 0.42, 0.08)); wick = mat("wick", (0.62, 0.45, 0.24))
+    for sx in (-1, 1):
+        for y in (-1.5, 0.3): fend(sx * 1.02, y, 0.20, green, rope, 0.56)
+        for y in (-2.1, 1.7): cleat(sx * (0.80 if y < 0 else 0.55), y, 0.58 if y < 0 else 0.64, steel)
+        for k in range(5): box((sx * 0.61, -1.45 + k * 0.40, 0.385), (0.33, 0.02, 0.012), inn, 0)
+    box((0, -1.35, 0.17), (0.42, 0.34, 0.24), dark, 0.02); box((0, -1.35, 0.30), (0.44, 0.36, 0.03), white, 0.01); tube([(0.05, -1.5, 0.28), (0.1, -1.9, 0.2), (0.05, -2.36, 0.55)], [0.012] * 3, dark, 5)
+    box((-0.12, 0.55, 0.17), (0.46, 0.30, 0.22), wick, 0.03); tube([(-0.12, 0.40, 0.26), (-0.12, 0.42, 0.42), (-0.12, 0.68, 0.42), (-0.12, 0.70, 0.26)], [0.012] * 4, wick, 5); box((-0.20, 0.55, 0.295), (0.22, 0.31, 0.012), mat("cloth", (0.80, 0.20, 0.18)), 0.004); bottle(0.03, 0.55, 0.20, mat("glassg", (0.12, 0.34, 0.16)), orange)
+    box((0.60, 0.10, 0.43), (0.28, 0.36, 0.08), orange, 0.03); coil((0, 1.75, 0.50), rope, 0.13); tube([(-0.35, -0.9, 0.14), (-0.30, 1.0, 0.16)], [0.018] * 2, wick, 6); box((-0.29, 1.2, 0.165), (0.14, 0.42, 0.02), wick, 0.006)
 
 def sloep():
     navy = mat("navy", (0.10, 0.20, 0.33)); cream = mat("cream", (0.88, 0.84, 0.72)); teak = mat("teak", (0.58, 0.38, 0.21)); rope = mat("rope", (0.80, 0.70, 0.50))
@@ -325,6 +344,19 @@ def sloep():
     tube([(0.32, -1.45, 0.45), (0.32, -1.45, 1.02)], [0.03] * 2, teak, 7); tube([(0.32 + 0.2 * math.cos(a), -1.52, 1.05 + 0.2 * math.sin(a)) for a in np.linspace(0, 6.283, 17)], [0.018] * 17, teak, 6, round_ends=False)
     tube([(0, -2.8, 0.70), (0, -3.05, 1.75)], [0.018] * 2, teak, 6)
     for k, c in enumerate([(0.13, 0.25, 0.52), (0.93, 0.92, 0.88), (0.72, 0.12, 0.13)]): box((0, -3.32, 1.30 + k * 0.13), (0.012, 0.58, 0.13), mat("f%d" % k, c), 0)
+    # Spray hood folded down, planks, instrument panel, fenders, lamps, bollard, bucket: a boat somebody polishes every Saturday.
+    steel = mat("steel", (0.76, 0.78, 0.79)); dark = mat("dark", (0.12, 0.13, 0.15)); w = mat("white", (0.92, 0.92, 0.88)); hood = mat("hood", (0.14, 0.24, 0.36))
+    for k in range(5): box((-0.28 + 0.14 * k, 1.90, 0.825), (0.012, 0.76, 0.008), dark, 0)
+    for k in range(4): box((0, -2.75 + 0.13 * k, 0.69), (1.5, 0.012, 0.006), dark, 0)
+    tube([(-1.02, 0.72, 0.98), (-0.95, 1.28, 1.10), (-0.55, 1.55, 1.18), (0, 1.62, 1.20), (0.55, 1.55, 1.18), (0.95, 1.28, 1.10), (1.02, 0.72, 0.98)], [0.075, 0.09, 0.10, 0.10, 0.10, 0.09, 0.075], hood, 9)
+    box((0.14, -1.44, 0.66), (0.20, 0.03, 0.14), dark, 0.01)
+    for x in (0.09, 0.19): tube([(x, -1.455, 0.67), (x, -1.47, 0.67)], [0.035] * 2, w, 10)
+    for sx in (-1, 1):
+        for y in (-1.9, -0.3, 1.1): fend(sx * (1.17 if y < 1 else 1.08), y, 0.24, w if y != -0.3 else navy, rope, 0.80 if y < 1 else 0.92)
+        for y in (-2.45, 2.3): cleat(sx * (0.88 if y < 0 else 0.42), y, 0.78 if y < 0 else 1.04, steel)
+        tube([(sx * 0.16, 2.80, 1.12), (sx * 0.20, 2.80, 1.12)], [0.035] * 2, mat("port" if sx < 0 else "stb", (0.8, 0.1, 0.1) if sx < 0 else (0.1, 0.6, 0.25)), 8)
+    tube([(0, 2.55, 1.02), (0, 2.55, 1.24)], [0.05, 0.06], steel, 9); tube([(-0.10, 2.55, 1.17), (0.10, 2.55, 1.17)], [0.022] * 2, steel, 7); coil((0, 2.12, 0.84), rope, 0.17, 4)
+    tube([(-0.30, 0.10, 0.12), (-0.30, 0.10, 0.36)], [0.10, 0.13], steel, 10); bottle(0.10, 0.95, 0.64, mat("glassg", (0.12, 0.34, 0.16)), w); [tube([(x, 0.98, 0.64), (x, 0.98, 0.70), (x, 0.98, 0.76)], [0.02, 0.008, 0.03], w, 7) for x in (0.24, 0.34)]
 
 def kano():
     red = mat("red", (0.72, 0.16, 0.10)); shell(4.6, 0.42, 0.32, 0.16, [red, red, red, mat("inn", (0.70, 0.62, 0.45))], 1.0, 0.55, -0.10, 0.018, 0.0, 1.8, 0.80, mat("teak", (0.58, 0.38, 0.21)))
@@ -345,6 +377,17 @@ def rondvaart():
     v = [(1.28 * math.cos(a), y, 2.00 + 0.26 * math.sin(a)) for y in (-4.4, 3.6) for a in np.linspace(0, math.pi, 9)]; f = [(k, k + 1, k + 10, k + 9) for k in range(8)]; w = [(x, y, z + 0.05) for x, y, z in v]
     obj("roof", v + w, [q[::-1] for q in f] + [tuple(18 + i for i in q) for q in f] + [(k, k + 1, k + 19, k + 18) for k in range(8)] + [(9 + k, 27 + k, 28 + k, 10 + k) for k in range(8)], None, mats=[mat("canvas", (0.86, 0.82, 0.70)), blue], idx=[0] * 32, smooth=60)
     for sx in (-1, 1): box((sx * 1.27, -0.4, 1.97), (0.02, 7.9, 0.16), blue, 0)
+    # Lifebuoys, bunting, a counter with coffee, lamps and a bell for the guide.
+    ring = mat("buoy", (0.90, 0.36, 0.08)); rope = mat("rope", (0.80, 0.70, 0.50)); dark = mat("dark", (0.12, 0.13, 0.15)); brass = mat("brass", (0.80, 0.60, 0.22)); flags = [mat("fl%d" % k, c) for k, c in enumerate([(0.80, 0.16, 0.14), (0.95, 0.94, 0.90), (0.12, 0.28, 0.56), (0.95, 0.68, 0.12)])]
+    for sx in (-1, 1):
+        for y in (-3.2, 2.1): loop((sx * 1.36, y, 0.60), 0.23, 0.055, ring, 17, "yz"); [box((sx * 1.36, y + 0.23 * math.cos(a), 0.60 + 0.23 * math.sin(a)), (0.13, 0.08, 0.13), white, 0.02) for a in (0.8, 2.35, 3.9, 5.5)]
+        for k in range(16): y = -4.1 + k * 0.49; z = 1.86 - 0.05 * math.sin((y + 4.1) * 2.5) ** 2; obj("bunt", [(sx * 1.29, y, z), (sx * 1.29, y + 0.30, z), (sx * 1.29, y + 0.15, z - 0.26)], [(0, 1, 2), (2, 1, 0)], flags[k % 4])
+        for y in (-4.6, 4.1): cleat(sx * (1.05 if y < 0 else 0.62), y, 0.86 if y < 0 else 0.98, steel)
+        for y in (-1.6, 0.9): fend(sx * 1.38, y, 0.18, mat("fnd", (0.12, 0.20, 0.34)), rope, 0.82, 0.42)
+    tube([(0, 4.55, 0.98), (0, 4.55, 2.35)], [0.02] * 2, teak, 6)
+    for k, c in enumerate([2, 1, 0]): box((0, 4.22, 1.86 + k * 0.14), (0.012, 0.62, 0.14), flags[c], 0)
+    box((0.55, -3.45, 0.50), (0.55, 0.36, 0.75), teak, 0.02); tube([(0.45, -3.45, 0.88), (0.45, -3.45, 1.12)], [0.07, 0.055], steel, 9); [tube([(x, -3.40, 0.88), (x, -3.40, 0.96)], [0.03, 0.036], white, 7) for x in (0.60, 0.69, 0.78)]
+    ball((-1.02, -3.6, 1.62), (0.09, 0.09, 0.10), brass, 9, 6); tube([(-1.02, -3.6, 1.70), (-1.08, -3.6, 1.84)], [0.012] * 2, brass, 5); coil((0, 3.9, 0.90), rope, 0.18, 4); ball((0, -4.45, 2.22), 0.07, mat("lamp", (1.0, 0.92, 0.70)), 8, 6)
     box((0, -3.75, 0.55), (0.7, 0.4, 0.85), white, 0.04); tube([(0.2 * math.cos(a), -3.98, 1.02 + 0.2 * math.sin(a)) for a in np.linspace(0, 6.283, 17)], [0.018] * 17, teak, 6, round_ends=False)
 
 def politie():
@@ -363,6 +406,19 @@ def politie():
     group("wheel", (0, -0.08, 1.14), lambda: tube([(0.18 * math.cos(a), -0.08 + 0.07 * math.sin(a), 1.14 + 0.165 * math.sin(a)) for a in np.linspace(0, 6.2832, 17)], [0.018] * 17, dark, 6, round_ends=False))
     box((0, -1.05, 0.52), (0.42, 1.25, 0.62), dark, 0.06); box((0, -1.05, 0.88), (0.36, 1.20, 0.12), mat("saddle", (0.22, 0.24, 0.27)), 0.05)
     outboard(-2.98, 0.72, 1.25, (0.06, 0.18, 0.52), (0.10, 0.11, 0.13), 0)
+    # Seams and grab lines on the tubes, handrails, radar, spotlights, loudspeaker, aerials, radio, extinguisher, lifebuoy, bow locker.
+    black = mat("rubber", (0.06, 0.06, 0.07)); lamp = mat("lamp", (1.0, 0.96, 0.80)); orange = mat("orange", (0.95, 0.42, 0.06)); yellow = mat("neon", (0.80, 0.92, 0.12)); gauge = mat("gauge", (0.30, 0.75, 0.60))
+    for sx in (-1, 1):
+        rub = [(sx * (x + 0.235), y, z) for y, x, z in side[:4]] + [(sx * 0.72, 2.62, 0.71), (sx * 0.0, 3.09, 0.76)]; tube(rub, [0.028] * len(rub), dark, 6)
+        for a, b in ((-1.9, -1.1), (-0.9, -0.1), (0.1, 0.9)): tube([(sx * 1.02, a, 0.75), (sx * 1.06, (a + b) / 2, 0.80), (sx * 1.02, b, 0.75)], [0.014] * 3, black, 5); [box((sx * 1.02, y, 0.755), (0.09, 0.07, 0.03), black, 0.008) for y in (a, b)]
+        tube([(sx * 0.42, 0.05, 1.12), (sx * 0.45, 0.42, 1.42), (sx * 0.45, 0.62, 1.66)], [0.018] * 3, steel, 6); tube([(sx * 0.34, -1.92, 2.38), (sx * 0.34, -1.76, 2.38)], [0.085, 0.10], dark, 10); tube([(sx * 0.34, -1.76, 2.38), (sx * 0.34, -1.75, 2.38)], [0.09] * 2, lamp, 10)
+        for y in (-0.55, -1.15, -1.62): tube([(sx * 0.20, y, 0.92), (sx * 0.20, y, 1.05), (sx * 0.06, y, 1.05)], [0.013] * 3, steel, 5)
+        box((sx * 0.415, 0.30, 0.72), (0.012, 0.46, 0.13), yellow, 0); cleat(sx * 0.55, 1.75, 0.92, steel)
+    tube([(0, -1.92, 2.37), (0, -1.92, 2.50)], [0.05] * 2, steel, 8); tube([(0, -1.92, 2.50), (0, -1.92, 2.53), (0, -1.92, 2.62), (0, -1.92, 2.66)], [0.10, 0.24, 0.24, 0.10], white, 16)
+    for x, h_ in ((-0.52, 1.25), (0.52, 0.85)): tube([(x, -1.95, 2.30), (x * 1.06, -2.10, 2.30 + h_)], [0.014, 0.005], black, 5)
+    tube([(0.66, -1.90, 2.12), (0.66, -1.72, 2.12)], [0.03, 0.10], steel, 10); box((-0.17, 0.165, 1.205), (0.26, 0.20, 0.02), gauge, 0.006, ("X", 0.45)); box((0.17, 0.165, 1.205), (0.22, 0.18, 0.02), black, 0.006, ("X", 0.45)); box((0.33, -0.02, 0.95), (0.08, 0.05, 0.16), black, 0.01); tube([(0.33, -0.03, 0.88), (0.30, -0.06, 0.72), (0.34, 0.0, 0.62)], [0.008] * 3, black, 4)
+    tube([(-0.46, -0.02, 0.30), (-0.46, -0.02, 0.62)], [0.065, 0.065], mat("fire", (0.80, 0.08, 0.06)), 9); loop((0, -1.70, 1.25), 0.24, 0.05, orange, 17); [box((0.24 * math.cos(a), -1.70, 1.25 + 0.24 * math.sin(a)), (0.10, 0.12, 0.10), white, 0.02) for a in (0.8, 2.35, 3.9, 5.5)]
+    box((0, 1.35, 0.40), (0.85, 0.75, 0.34), white, 0.05); box((0, 1.35, 0.60), (0.80, 0.70, 0.06), mat("saddle", (0.22, 0.24, 0.27)), 0.03); coil((0, 2.15, 0.62), mat("rope", (0.80, 0.70, 0.50)), 0.15, 4)
 
 def politieski():
     """Jet ski of the water police."""
@@ -376,13 +432,18 @@ def politieski():
         box((sx * 0.37, -0.35, 0.26), (0.20, 1.5, 0.04), black, 0.01)
         for k in range(6):
             y = -0.95 + k * 0.32; obj("stripe", [(sx * 0.545, y, 0.18), (sx * 0.545, y + 0.16, 0.18), (sx * 0.545, y + 0.30, 0.40), (sx * 0.545, y + 0.14, 0.40)], [(0, 1, 2, 3)], red if k % 2 else blue)
+    lamp = mat("lamp", (1.0, 0.96, 0.80)); yellow = mat("neon", (0.80, 0.92, 0.12)); rope = mat("rope", (0.80, 0.70, 0.50))
+    for sx in (-1, 1):
+        ball((sx * 0.14, 1.18, 0.60), (0.075, 0.10, 0.05), lamp, 9, 6); box((sx * 0.30, 0.10, 0.56), (0.02, 0.62, 0.08), yellow, 0.004); tube([(sx * 0.36, 0.38, 1.05), (sx * 0.47, 0.44, 1.18)], [0.012] * 2, black, 5); box((sx * 0.50, 0.45, 1.21), (0.15, 0.03, 0.09), dark, 0.01); tube([(sx * 0.18, -1.30, 0.42), (sx * 0.18, -1.52, 0.46)], [0.02] * 2, grey, 6)
+    for y in (-0.95, -0.55, -0.15): box((0, y, 0.885 - 0.08 * abs(y + 0.4)), (0.26, 0.02, 0.012), grey, 0.004)
+    coil((0, 1.05, 0.70), rope, 0.09, 2); tube([(0.14, -1.18, 0.62), (0.15, -1.22, 1.75)], [0.01, 0.004], black, 4); box((0, -1.02, 0.90), (0.26, 0.16, 0.14), mat("orange", (0.95, 0.42, 0.06)), 0.03)
     tube([(0, -1.22, 0.6), (0, -1.25, 1.35)], [0.022] * 2, grey, 7); box((0, -1.25, 1.36), (0.30, 0.14, 0.05), dark, 0.01); tube([(0, -1.48, 0.12), (0, -1.62, 0.12)], [0.09, 0.075], dark, 10)
 
 def heli():
     """Police helicopter: glass nose, tail boom, skids, a searchlight; the two rotors turn in the game."""
     white = mat("white", (0.92, 0.92, 0.90)); blue = mat("sblue", (0.06, 0.18, 0.52)); red = mat("sred", (0.80, 0.14, 0.12)); dark = mat("dark", (0.10, 0.11, 0.13)); glass = mat("glass", (0.12, 0.20, 0.25)); steel = mat("steel", (0.55, 0.57, 0.58)); lamp = mat("lamp", (1.0, 0.96, 0.80))
     tube([(0, 2.35, -0.25), (0, 1.9, -0.05), (0, 0.9, 0.12), (0, -0.4, 0.18), (0, -1.5, 0.38), (0, -2.1, 0.52)], [0.42, 0.82, 1.05, 1.02, 0.62, 0.34], white, 18, (0.92, 1.0))
-    ball((0, 1.62, 0.12), (0.90, 1.02, 0.84), glass, 18, 10); box((0, 1.62, 0.10), (0.035, 1.76, 1.66), white, 0.01); box((0, 1.1, -0.55), (1.72, 1.7, 0.5), white, 0.18)
+    ball((0, 1.62, 0.12), (0.90, 1.02, 0.84), glass, 18, 10); box((0, 1.1, -0.55), (1.72, 1.7, 0.5), white, 0.18)
     tube([(0, -1.9, 0.50), (0, -3.6, 0.72), (0, -5.3, 0.92)], [0.34, 0.22, 0.13], white, 12); obj("fin", [(0.03, -4.9, 0.9), (0.03, -5.6, 0.95), (0.03, -5.95, 2.05), (0.03, -5.55, 2.05), (-0.03, -4.9, 0.9), (-0.03, -5.6, 0.95), (-0.03, -5.95, 2.05), (-0.03, -5.55, 2.05)], [(0, 1, 2, 3), (7, 6, 5, 4), (0, 3, 7, 4), (1, 5, 6, 2), (3, 2, 6, 7)], blue); box((0, -4.6, 0.86), (1.7, 0.42, 0.05), blue, 0.01)
     for sx in (-1, 1):
         for k in range(8):
@@ -390,6 +451,14 @@ def heli():
         tube([(sx * 1.05, 2.0, -1.38), (sx * 1.05, 1.6, -1.52), (sx * 1.05, -1.3, -1.52)], [0.05] * 3, dark, 8)
         for y in (1.0, -0.7): tube([(sx * 0.55, y, -0.72), (sx * 1.05, y, -1.50)], [0.04] * 2, dark, 7)
         box((sx * 0.93, 0.25, 0.35), (0.10, 0.85, 0.55), glass, 0.04)
+    # Doors with seams and handles, exhaust, camera ball, winch, aerials, steps, blue light and the pilot behind the glass.
+    black = mat("rubber", (0.06, 0.06, 0.07)); beacon = mat("beacon", (0.10, 0.30, 1.0)); suit = mat("suit", (0.10, 0.14, 0.26)); skin = mat("skin", (0.80, 0.58, 0.44))
+    for sx in (-1, 1):
+        tube([(sx * 0.98, -0.25, -0.35), (sx * 1.02, -0.25, 0.30), (sx * 0.80, -0.25, 0.78), (sx * 0.80, 0.72, 0.78), (sx * 1.02, 0.72, 0.30), (sx * 0.98, 0.72, -0.35)], [0.012] * 6, steel, 4); box((sx * 1.045, -0.10, 0.05), (0.03, 0.14, 0.035), black, 0.005)
+        tube([(sx * 0.30, -1.05, 1.18), (sx * 0.42, -1.45, 1.24)], [0.12, 0.13], steel, 10); tube([(sx * 0.42, -1.44, 1.24), (sx * 0.42, -1.46, 1.24)], [0.10] * 2, black, 10); tube([(sx * 1.05, 0.2, -1.36), (sx * 1.05, 0.8, -1.36)], [0.06] * 2, black, 6)
+        box((sx * 0.30, 0.55, 1.18), (0.10, 0.35, 0.22), black, 0.03); box((sx * 0.84, -4.6, 1.02), (0.05, 0.40, 0.36), blue, 0.01)
+    tube([(1.0, 0.25, 0.92), (1.42, 0.25, 0.98)], [0.05, 0.06], dark, 8); tube([(1.40, 0.25, 0.95), (1.40, 0.25, 0.70)], [0.01] * 2, steel, 4); ball((0, -1.1, -0.72), 0.17, dark, 10, 7); ball((0, -2.6, 0.92), 0.09, beacon, 9, 6); ball((0, 0.3, -0.86), 0.08, beacon, 9, 6)
+    for y, z in ((-2.3, 0.85), (-3.0, 0.86)): tube([(0, y, z), (0, y - 0.12, z + 0.45)], [0.012, 0.006], black, 4)
     box((0, -0.35, 1.18), (0.80, 1.7, 0.42), white, 0.16); tube([(0, -0.1, 1.2), (0, -0.1, 1.72)], [0.09, 0.07], steel, 10)
     ball((0, 1.55, -0.90), 0.20, dark, 12, 8); ball((0, 1.68, -0.96), 0.15, lamp, 12, 8)
     def rotor():
@@ -407,6 +476,17 @@ def visser():
     for k in range(4): a = 1.35 + k * 0.17; r = 0.36 - k * 0.045; tube([(0.05 + r * math.cos(t), a, 0.38 + r * math.sin(t)) for t in np.linspace(0, 6.283, 15)], [0.026] * 15, net, 5, round_ends=False)
     ball((0.05, 1.6, 0.30), (0.33, 0.45, 0.18), net, 10, 6)
     for x in (-0.55, 0.55): tube([(x, -0.6, 0.45), (x * 1.05, 2.2, 0.75)], [0.03, 0.026], mat("pole", (0.42, 0.33, 0.23)), 6)
+    # Winch on a post, floats, a tub of eels, oilskins, a lantern and old tyres.
+    steel = mat("steel", (0.56, 0.57, 0.56)); cork = mat("cork", (0.86, 0.42, 0.10)); rope = mat("rope", (0.72, 0.60, 0.40)); tyre = mat("tyre", (0.07, 0.07, 0.075)); oil = mat("oil", (0.92, 0.70, 0.10)); eel = mat("eel", (0.10, 0.13, 0.09)); lamp = mat("lamp", (1.0, 0.86, 0.50))
+    tube([(0.62, 0.95, 0.10), (0.62, 0.95, 1.55), (0.72, 0.95, 1.72), (1.15, 0.95, 1.72)], [0.045, 0.045, 0.04, 0.035], steel, 8); tube([(1.12, 0.95, 1.72), (1.12, 0.95, 1.05)], [0.008] * 2, rope, 4); tube([(0.52, 0.95, 0.72), (0.72, 0.95, 0.72)], [0.09, 0.09], tar, 10); tube([(0.50, 0.95, 0.72), (0.46, 0.95, 0.72), (0.46, 0.95, 0.90)], [0.014] * 3, steel, 5)
+    for k in range(7): a = k * 0.9; ball((-0.30 + 0.15 * math.cos(a), 1.62 + 0.24 * math.sin(a), 0.46 + 0.02 * (k % 2)), 0.062, cork, 8, 5)
+    tube([(0.28, -0.30, 0.08), (0.28, -0.30, 0.42)], [0.24, 0.28], mat("tub", (0.24, 0.42, 0.56)), 14, round_ends=False); box((0.28, -0.30, 0.36), (0.34, 0.34, 0.01), tar, 0)
+    for k in range(5): a = k * 1.3; tube([(0.28 + 0.16 * math.cos(a + t * 0.8), -0.30 + 0.16 * math.sin(a + t * 0.8), 0.39 + 0.025 * math.sin(t * 2 + k)) for t in (0, 1, 2, 3)], [0.012, 0.026, 0.024, 0.008], eel, 6)
+    box((-0.42, -1.55, 0.42), (0.42, 0.30, 0.07), oil, 0.03); tube([(-0.60, -2.25, 0.62), (-0.60, -2.25, 1.35)], [0.016] * 2, steel, 6); box((-0.60, -2.25, 1.42), (0.11, 0.11, 0.15), lamp, 0.02); box((-0.60, -2.25, 1.51), (0.15, 0.15, 0.03), tar, 0.01)
+    for sx in (-1, 1):
+        for y in (-1.2, 0.5): loop((sx * 0.95, y, 0.28), 0.16, 0.055, tyre, 15, "yz"); tube([(sx * 0.95, y, 0.46), (sx * 0.86, y, 0.60)], [0.01] * 2, rope, 4)
+        cleat(sx * 0.72, -2.2, 0.60, steel)
+    coil((0, 2.1, 0.62), rope, 0.15, 4)
 
 def vlot():
     """Raft on barrels where friends hang out: crate wood, an old sofa, a parasol and a barbecue."""
@@ -421,10 +501,68 @@ def vlot():
     dark = mat("dark", (0.10, 0.10, 0.11)); ball((-1.75, 1.05, 0.95), (0.30, 0.30, 0.20), dark, 14, 8)
     for a in (0.4, 2.5, 4.6): tube([(-1.75 + 0.12 * math.cos(a), 1.05 + 0.12 * math.sin(a), 0.85), (-1.75 + 0.30 * math.cos(a), 1.05 + 0.30 * math.sin(a), 0.35)], [0.018] * 2, dark, 5)
     box((0.95, -0.55, 0.50), (0.45, 0.32, 0.32), mat("cool", (0.16, 0.40, 0.66)), 0.03); box((0.95, -0.55, 0.68), (0.47, 0.34, 0.06), w, 0.02)
+    # What five friends bring: speaker, crates as a table, bottles, a rubber ring, lights on a wire, a duck and a sign.
+    crate = mat("crate", (0.92, 0.66, 0.10)); gl = mat("glassg", (0.12, 0.34, 0.16)); duck = mat("duck", (0.98, 0.80, 0.12)); pink = mat("pink", (0.95, 0.45, 0.62)); warm = mat("lamp", (1.0, 0.86, 0.50)); steel = mat("steel", (0.70, 0.72, 0.73))
+    box((-0.15, -0.30, 0.47), (0.46, 0.34, 0.26), crate, 0.02); box((-0.15, -0.30, 0.61), (0.80, 0.50, 0.03), w1, 0.006); [bottle(x, y, 0.625, gl, w) for x, y in ((-0.38, -0.20), (-0.05, -0.38), (0.10, -0.22), (0.16, -0.36))]; box((-0.24, -0.38, 0.65), (0.24, 0.18, 0.05), red, 0.01)
+    box((-1.75, -1.35, 0.60), (0.36, 0.30, 0.52), dark, 0.03); [tube([(-1.75, -1.19, z), (-1.75, -1.175, z)], [r] * 2, steel, 12) for z, r in ((0.48, 0.12), (0.72, 0.07))]
+    loop((1.65, -1.45, 0.42), 0.36, 0.13, pink, 19, "xy", seg=9); ball((0.30, 1.25, 0.46), (0.17, 0.23, 0.13), duck, 11, 7); ball((0.30, 1.40, 0.66), 0.10, duck, 10, 7); tube([(0.30, 1.48, 0.65), (0.30, 1.56, 0.64)], [0.035, 0.012], mat("bill", (0.92, 0.40, 0.05)), 6)
+    for x, y in ((-2.35, 1.85), (-2.35, -1.85), (2.35, -1.85), (2.35, 1.85)): tube([(x, y, 0.30), (x, y, 2.05)], [0.03, 0.025], w2, 6)
+    for a, b in (((-2.35, 1.85), (-2.35, -1.85)), ((-2.35, -1.85), (2.35, -1.85)), ((2.35, -1.85), (2.35, 1.85))):
+        P = [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 2.02 - 1.1 * t * (1 - t)) for t in np.linspace(0, 1, 9)]; tube(P, [0.008] * 9, dark, 4); [ball((x, y, z - 0.06), 0.045, warm, 6, 4) for x, y, z in P[1:-1]]
     tyre = mat("tyre", (0.07, 0.07, 0.075))
     for x, y in ((-1.4, 2.08), (0.2, 2.08), (1.8, 2.08), (-1.0, -2.08), (1.0, -2.08)): tube([(x + 0.22 * math.cos(a), y, 0.18 + 0.22 * math.sin(a)) for a in np.linspace(0, 6.283, 17)], [0.075] * 17, tyre, 7, round_ends=False)
 
-FLEET = {"plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
+def sail(c, a, r0, r1, w, wood, cloth, y=0.0):
+    """One arm of a windmill in the x-z plane, with a lattice on one side."""
+    u = Vector((math.cos(a), 0, math.sin(a))); v = Vector((-math.sin(a), 0, math.cos(a))); C = Vector(c); tube([C, C + u * r1], [0.07 * r1 / 3, 0.035 * r1 / 3], wood, 5)
+    n = max(5, int((r1 - r0) / 0.42)); P = lambda r, s: C + u * r + v * s
+    for k in range(n + 1): r = r0 + (r1 - r0) * k / n; tube([P(r, 0), P(r, w)], [0.012 * r1 / 3] * 2, wood, 4)
+    for s in (w * 0.5, w): tube([P(r0, s), P(r1, s)], [0.012 * r1 / 3] * 2, wood, 4)
+    q = [P(r0, 0.02), P(r1 * 0.97, 0.02), P(r1 * 0.97, w * 0.96), P(r0, w * 0.96)]; obj("sail", [tuple(p + Vector((0, y, 0))) for p in q], [(0, 1, 2, 3), (3, 2, 1, 0)], cloth)
+
+def tjasker():
+    """The little slanted mill of the Weerribben: sails on one end of a barrel with a screw, that lifts water out of the reed bed."""
+    wood = mat("wood", (0.40, 0.31, 0.22)); pale = mat("pale", (0.62, 0.52, 0.38)); cloth = mat("cloth", (0.80, 0.74, 0.62)); dark = mat("dark", (0.16, 0.13, 0.10)); tilt = 0.52
+    tube([(0, 0, -0.8), (0, 0, 2.55)], [0.13, 0.11], dark, 8)                    # the pole it turns around
+    for a in (0.5, 2.6, 4.7): tube([(1.0 * math.cos(a), 1.0 * math.sin(a), -0.1), (0, 0, 1.4)], [0.07, 0.06], wood, 6)
+    A = Vector((0, 1.55, 3.35)); B = Vector((0, -2.35, 0.35)); d = (A - B).normalized(); tube([B, B + d * 3.2], [0.30, 0.30], pale, 12); [tube([B + d * t, B + d * (t + 0.07)], [0.32, 0.32], dark, 12) for t in (0.1, 1.1, 2.1, 3.0)]
+    tube([B + d * 3.1, A + d * 0.25], [0.10, 0.09], wood, 8)
+    for sx in (-1, 1): tube([(sx * 0.38, -2.5, 0.05), (sx * 0.38, 1.05, 2.72)], [0.055, 0.05], wood, 6); tube([(sx * 0.38, 1.05, 2.72), (sx * 0.05, 1.05, 3.0)], [0.05, 0.05], wood, 6); tube([(sx * 0.38, -0.05, 1.86), (0, 0, 1.95)], [0.05] * 2, wood, 6)
+    box((0, -2.6, 0.18), (1.3, 0.9, 0.36), wood, 0.02); box((0, -3.6, 0.10), (0.7, 1.6, 0.22), wood, 0.02)
+    def make():
+        n = len(PARTS); [sail((0, 0, 0), a, 0.55, 2.55, 0.52, wood, cloth) for a in (0.3, 0.3 + math.pi / 2, 0.3 + math.pi, 0.3 - math.pi / 2)]; ball((0, 0, 0), 0.16, dark, 9, 6)
+        R = Vector((0, 1, 0)).rotation_difference(d).to_matrix()
+        for o in PARTS[n:]:
+            for v in o.data.vertices: v.co = R @ v.co + A + d * 0.2
+    group("sails", tuple(A + d * 0.2), make)
+
+def molen():
+    """Spinnenkop: small hollow post mill on a thatched skirt, for draining the polder."""
+    tar = mat("tar", (0.13, 0.12, 0.11)); wood = mat("wood", (0.42, 0.33, 0.23)); reed = mat("reed", (0.46, 0.37, 0.23)); white = mat("white", (0.90, 0.89, 0.84)); green = mat("green", (0.13, 0.32, 0.20)); cloth = mat("cloth", (0.86, 0.80, 0.68)); red = mat("red", (0.62, 0.14, 0.10)); brick = mat("brick", (0.46, 0.27, 0.20))
+    def frustum(z0, r0, z1, r1, m, n=4, turn=math.pi / 4):
+        v = [(r * math.cos(turn + k * 2 * math.pi / n), r * math.sin(turn + k * 2 * math.pi / n), z) for z, r in ((z0, r0), (z1, r1)) for k in range(n)]; obj("fr", v, [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)] + [tuple(range(n, 2 * n))], m, smooth=10)
+    frustum(-0.4, 3.35, 0.6, 3.25, brick); frustum(0.6, 3.35, 4.0, 1.35, reed); frustum(4.0, 1.5, 4.25, 1.5, white); frustum(4.25, 1.9, 7.0, 1.72, tar)
+    obj("roof", [(-1.5, -1.75, 6.9), (1.5, -1.75, 6.9), (1.5, 1.75, 6.9), (-1.5, 1.75, 6.9), (0, -1.75, 8.4), (0, 1.85, 8.4)], [(0, 3, 5, 4), (2, 1, 4, 5), (1, 0, 4), (3, 2, 5)], reed)
+    for sx in (-1, 1): tube([(sx * 1.55, 1.82, 6.85), (0, 1.90, 8.45)], [0.06, 0.06], white, 5); tube([(sx * 1.35, 1.32, 4.25), (sx * 1.22, 1.22, 7.0)], [0.05] * 2, white, 5); tube([(sx * 0.9, -1.4, 4.4), (sx * 0.3, -4.6, 0.6)], [0.09, 0.08], green, 6)
+    box((0, -1.33, 5.4), (0.72, 0.06, 1.55), green, 0.01); box((0, -4.6, 0.7), (1.1, 0.14, 0.14), green, 0.01); box((0, 1.36, 5.9), (0.5, 0.05, 0.5), white, 0.01); box((0, 1.39, 5.9), (0.38, 0.03, 0.38), tar, 0); box((0, 1.40, 7.35), (0.9, 0.06, 0.34), red, 0.01)
+    box((0, 2.32, 1.1), (0.9, 0.10, 2.0), green, 0.02); tube([(0, 1.1, 7.55), (0, 2.35, 7.62)], [0.17, 0.15], wood, 8)
+    group("sails", (0, 2.30, 7.62), lambda: ([sail((0, 2.30, 7.62), a, 1.0, 5.6, 0.95, wood, cloth) for a in (0.4, 0.4 + math.pi / 2, 0.4 + math.pi, 0.4 - math.pi / 2)], ball((0, 2.36, 7.62), 0.24, red, 9, 6)))
+
+def toren():
+    """Lookout tower for bird watchers."""
+    wood = mat("wood", (0.44, 0.35, 0.25)); dark = mat("dark", (0.30, 0.23, 0.16)); reed = mat("reed", (0.48, 0.39, 0.24)); sign = mat("sign", (0.16, 0.36, 0.24)); white = mat("white", (0.9, 0.89, 0.84)); H = 5.2
+    for sx in (-1, 1):
+        for sy in (-1, 1): tube([(sx * 1.75, sy * 1.75, -0.4), (sx * 1.35, sy * 1.35, H + 2.3)], [0.12, 0.09], dark, 7)
+        for a, b in ((0.3, 2.6), (2.6, 4.9)): tube([(sx * 1.7, -1.7, a), (sx * 1.5, 1.5, b)], [0.05] * 2, wood, 5); tube([(sx * 1.7, 1.7, a), (sx * 1.5, -1.5, b)], [0.05] * 2, wood, 5)
+        for z in (0.45, 0.80, 1.1): box((sx * 1.5, 0, H + z), (0.05, 3.1, 0.12), wood, 0)
+    for z in (0.45, 0.80, 1.1): box((0, 1.5, H + z), (3.1, 0.05, 0.12), wood, 0)
+    for k in range(12): box((-1.52 + k * 0.276, 0, H), (0.26, 3.2, 0.06), wood, 0.005)
+    for k in range(15): z = 0.32 * k + 0.2; box((-0.9, -3.9 + k * 0.17, z), (0.9, 0.24, 0.045), wood, 0.004)
+    for x in (-1.35, -0.45): tube([(x, -4.1, 0.0), (x, -1.45, H)], [0.06] * 2, dark, 5); tube([(x, -4.1, 0.95), (x, -1.45, H + 0.95)], [0.035] * 2, wood, 5)
+    obj("roof", [(-2.1, -2.1, H + 2.2), (2.1, -2.1, H + 2.2), (2.1, 2.1, H + 2.2), (-2.1, 2.1, H + 2.2), (0, 0, H + 3.7)], [(1, 0, 4), (2, 1, 4), (3, 2, 4), (0, 3, 4), (0, 1, 2, 3)], reed)
+    tube([(2.4, -2.6, 0), (2.4, -2.6, 1.5)], [0.05] * 2, dark, 6); box((2.4, -2.66, 1.25), (0.95, 0.05, 0.6), sign, 0.01); box((2.4, -2.69, 1.25), (0.7, 0.01, 0.06), white, 0); box((2.4, -2.69, 1.10), (0.5, 0.01, 0.05), white, 0)
+
+FLEET = {"tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
 
 def boat():
     hull(); outboard(-2.03, 0.62, 1.0, tiller=0.66); wood = MATS["wood"]
@@ -519,7 +657,7 @@ tris = sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == "MESH" for
 
 # ---------------------------------------------------------------- preview
 sc = bpy.context.scene; cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam
-view = {"punter": ((-4.2, -6.2, 3.4), (0, -0.1, 0.5)), "console": ((-4.4, -5.6, 3.6), (0, 0, 0.8)), "boat": ((-3.2, -5.2, 3.0), (0, -0.2, 0.5)), "hull": ((4, -4, -2.5), (0, 0, 0.2)), "log": ((3, -14, 5), (0, 0, 0.3)), "alder": ((9, -9, 4), (0, 0, 3.2)), "willow": ((6, -6, 3), (0, 0, 2.3)), "heli": ((-9, 9, 3.5), (0, -1, 0.3)), "politieski": ((-3, 3.6, 2.2), (0, 0, 0.5))}.get(WHAT, ((-5, 6, 3.6), (0, 0, 0.5)))
+view = {"punter": ((-4.2, -6.2, 3.4), (0, -0.1, 0.5)), "console": ((-4.4, -5.6, 3.6), (0, 0, 0.8)), "boat": ((-3.2, -5.2, 3.0), (0, -0.2, 0.5)), "hull": ((4, -4, -2.5), (0, 0, 0.2)), "log": ((3, -14, 5), (0, 0, 0.3)), "alder": ((9, -9, 4), (0, 0, 3.2)), "willow": ((6, -6, 3), (0, 0, 2.3)), "heli": ((-9, 9, 3.5), (0, -1, 0.3)), "politieski": ((-3, 3.6, 2.2), (0, 0, 0.5)), "tjasker": ((-7.5, 5, 3.5), (0, -0.6, 1.8)), "molen": ((-11, 13, 6), (0, 0, 5.2)), "toren": ((9, -11, 6), (0, 0, 4))}.get(WHAT, ((-5, 6, 3.6), (0, 0, 0.5)))
 cam.location = view[0]; cam.rotation_euler = (Vector(view[1]) - Vector(view[0])).to_track_quat("-Z", "Y").to_euler()
 sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 4; sun.rotation_euler = (0.8, -0.2, 0.9 if WHAT != "hull" else 3); sc.collection.objects.link(sun)
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True
