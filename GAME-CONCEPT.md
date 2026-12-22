@@ -118,6 +118,7 @@ Keuze: we testen op een iPhone, als webapp via GitHub Pages. Dat geeft een vaste
 
 - `game/` is het Godot-project
 - `mapdata/` haalt de echte kaart op en zet hem om voor de game. Bron: BRT TOP10NL en BGT, Kadaster via PDOK (TOP10NL onder CC BY 4.0). De kleuren van het land komen uit de luchtfoto van Beeldmateriaal Nederland (CC BY 4.0)
+- Huizen: 3DBAG (tudelft3d en 3DGI, CC BY 4.0). Hoogtes van bruggen en bomen: AHN via PDOK. Volgorde: `fetch.py`, `fetch_photo.py`, `fetch_houses.py photo`, `fetch_houses.py houses`, `fetch_trees.py`, `build.py`, `village.py`
 - `docs/` is de webversie die GitHub Pages toont
 - `sound/make_sounds.py` maakt alle geluiden zelf, zonder opnames of licenties van anderen
 - `blender/make_models.py` maakt de modellen (boot met schipper, boerderij, knotwilg, boomstam)

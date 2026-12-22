@@ -59,6 +59,15 @@ Nog te doen:
 
 **Klaar als:** varen en boarden allebei leuk zijn met dezelfde besturing.
 
+### Ronde 3b: het echte dorp (staat online)
+
+- Huizen met hun echte vorm en hoogte (3DBAG). Dakmateriaal afgeleid uit de luchtfoto: riet, rode pannen, donkere pannen of plaat. Muren, ramen en deuren zijn geschat naar bouwjaar en de welstandsnota: baksteen, witte kozijnen, geteerd hout aan de schuurkant.
+- Bruggen per stuk bekeken op de luchtfoto (8 cm): twee ophaalbruggen, houten loopbruggen, witte padbruggetjes over de zijsloten, asfaltbruggen. Hoogte uit de hoogtekaart. Over de vaart liggen de meeste hoger dan echt, anders past de boot er niet onder.
+- De brug bij Belterweg/Schutsloterpad die alleen nog op de kaart stond is weg: op de luchtfoto staan daar alleen palen.
+- Beschoeiing langs de dorpsvaarten, 94 echte steigers, bolders, bankjes, lantaarns en aangemeerde boten (plek van de boten is verzonnen).
+- Echte bomen met hun echte hoogte, uit de hoogtekaart.
+- Wandelaars en fietsers over de echte paden, wegen en bruggen; wie dichtbij is zwaait.
+
 ### Ronde 4: leven op het water
 
 - Visser die je kort achtervolgt als je een fuikpaal raakt

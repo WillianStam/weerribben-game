@@ -1,0 +1,46 @@
+extends SceneTree
+## Pictures of the village from fixed spots, to compare with photos.
+## Run: godot --path game --position -3000,0 --resolution 1266x585 --disable-vsync -s tests/village.gd [-- name name]
+
+const VIEWS := {  # eye x, y, z -> target x, y, z
+	"ophaalbrug": [556, 2.6, -214, 536, 3, -219], "ophaalbrug2": [-118, 2.6, -143, -140, 2.5, -141], "loopbrug": [463, 2.4, -212, 485, 2, -218],
+	"vaart": [505, 2.6, -218, 470, 1, -214], "pad": [592, 3.2, -210, 570, 0.8, -222], "kade": [-60, 2.6, -146, -90, 0.8, -150],
+	"huizen": [510, 9, -205, 490, 2, -190], "boven": [-90, 45, -90, -130, 0, -150], "beschoeiing": [600, 1.6, -213, 590, 0.2, -219], "houtbrug": [648, 2.6, -204, 664, 2, -199]}
+
+
+func _init() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var main: Node = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	main._choose("boat", "boat")
+	main.play(false)
+	main.set_physics_process(false)
+	main.set_process(false)
+	var cam := Camera3D.new()
+	cam.fov = 62
+	cam.far = 900
+	root.add_child(cam)
+	for c in main.find_children("*", "CanvasLayer", true, false):
+		c.visible = false
+	var only := OS.get_cmdline_user_args()
+	for name in VIEWS:
+		if not only.is_empty() and not name in only:
+			continue
+		var v: Array = VIEWS[name]
+		var eye := Vector3(v[0], v[1], v[2])
+		main.world.arrive(Vector2(eye.x, eye.z))
+		main.boat.pos = Vector2(eye.x, eye.z)
+		var trail: Array[Vector4] = []
+		main.world.update(main.boat, trail, -1)
+		for i in 40:
+			main.world.people.update(main.boat.pos, i / 30.0, 1.0 / 30.0)
+		cam.look_at_from_position(eye, Vector3(v[3], v[4], v[5]))
+		cam.make_current()
+		for i in 3: await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://../blender/preview/village_%s.png" % name)
+		print("%s: %d driehoeken, %d tekenopdrachten" % [name, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
+	quit()

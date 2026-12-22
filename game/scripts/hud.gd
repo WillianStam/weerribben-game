@@ -287,7 +287,7 @@ func show_start(mode: String, kind: String, types: Dictionary, record: String) -
 	row.add_child(_pick("Tijdrace" if mode == "boat" else "Trickrun 90 s", true, 28, 250, play.emit.bind(true)))
 	row.add_child(_pick("Vrij varen" if mode == "boat" else "Vrij rijden", false, 28, 250, play.emit.bind(false)))
 	var foot := _label(16, 1, 0)
-	foot.text = (record + "\n" if record else "") + "Kaart: Kadaster en Beeldmateriaal Nederland, via PDOK"
+	foot.text = (record + "\n" if record else "") + "Kaart: Kadaster, AHN en Beeldmateriaal Nederland, via PDOK. Huizen: 3DBAG"
 	foot.modulate.a = 0.7
 	card.add_child(foot)
 	menu.show()

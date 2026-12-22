@@ -178,9 +178,14 @@ func _choose(new_mode: String, new_kind: String) -> void:
 
 
 func to_start() -> void:
-	var a: Vector2 = Map.route[2]
-	boat.place(a, Map.route[5] - a)
 	route_at = 2
+	# For testing: free riding with #plek=118 behind the web address starts at that point of the lap.
+	if OS.has_feature("web") and mode == "boat" and countdown <= 0.0:
+		var spot := str(JavaScriptBridge.eval("location.hash"))
+		if spot.begins_with("#plek="):
+			route_at = posmod(int(spot.trim_prefix("#plek=")), Map.route.size() - 5)
+	var a: Vector2 = Map.route[route_at]
+	boat.place(a, Map.route[route_at + 3] - a)
 	next_gate = 0
 	score = 0
 	pending = 0
@@ -207,9 +212,9 @@ func play(race: bool) -> void:
 	racing = false
 	countdown = 0.0
 	race_time = 0.0
+	countdown = 3.0 if race else 0.0
 	to_start()
 	if race:
-		countdown = 3.0
 		sound.one("beep")
 	started = true
 	hud.hint = 5.0

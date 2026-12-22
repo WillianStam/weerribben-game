@@ -41,6 +41,8 @@ decks = [f for f in live(load("bgt_overbruggingsdeel")) if polys(f)]
 print("brugdelen", len(decks), {str(f["properties"].get(k)) for f in decks for k in f["properties"] if k.startswith("type")})
 # The detailed map (BGT) follows the aerial photo closely and has the small ditches; dry trenches are left out.
 bgt = [f for f in live(load("bgt_waterdeel")) if "greppel" not in " ".join(str(v) for v in f["properties"].values()) and polys(f)]
+# Still on the map at (245,-188), but the aerial photo only shows two rows of piles: the water stays open there.
+gone = lambda f: all(abs(loc(c)[0] - 245) < 4 and -196 < loc(c)[1] < -179 for c in polys(f)[0][0])
 water = raster(bgt) | nd.binary_erosion(raster(load("waterdeel_vlak")), iterations=5); bridge_m = raster(decks)
 # Water under a bridge is missing in the source: close it, but only below the deck itself.
 water |= bridge_m & nd.binary_dilation(water, iterations=10); water = nd.binary_closing(water, iterations=2) | water
@@ -56,12 +58,12 @@ for f in live(load("bgt_pand")) + sheds:
         if r is None or r[0] < 9 or not inside(r[1], 5): continue
         A, c, u, a, b = r
         if a < b: u, a, b = np.array([-u[1], u[0]]), b, a           # u points along the long side
-        B.append([round(float(c[0]), 1), round(float(c[1]), 1), round(math.atan2(u[0], u[1]), 3), round(float(b), 1), round(float(a), 1)])
+        B.append([round(float(c[0]), 1), round(float(c[1]), 1), round(math.atan2(u[0], u[1]), 3), round(float(b), 1), round(float(a), 1), "NL.IMBAG.Pand." + str(f["properties"]["bag_pnd"]) if f["properties"].get("bag_pnd") else ""])
 bm = np.zeros((HH, W), bool)
 for b in B: bm[min(int((b[1] - Z0) / FINE), HH - 1), min(int((b[0] - X0) / FINE), W - 1)] = 1
 near_house = nd.distance_transform_edt(~bm) * FINE
 # ---- bridges over water: centre, direction along the road, length, width
-lab, n = nd.label(nd.binary_dilation(bridge_m, iterations=2)); R = []
+bridge_m = raster([f for f in decks if not gone(f)]); lab, n = nd.label(nd.binary_dilation(bridge_m, iterations=2)); R = []
 for i, sl in enumerate(nd.find_objects(lab), 1):
     ys, xs = np.nonzero((lab[sl] == i) & bridge_m[sl])
     if len(xs) < 16: continue
@@ -124,8 +126,16 @@ reed &= near_house[::4, ::4] > 24
 line = np.ones(c.shape, bool)
 for x, z in P: line[int((z - Z0) / CELL), int((x - X0) / CELL)] = 0
 reed &= nd.distance_transform_edt(line) * CELL > 5.0
+# ---- timber bank protection: where the map has it (damwand, kademuur, walbescherming), and along the wider water between the houses
+dam = Image.new("L", (c.shape[1], c.shape[0]), 1); dd = ImageDraw.Draw(dam)
+for f in live(load("bgt_scheiding_lijn")):
+    if any(k in str(f["properties"]) for k in ("damwand", "kademuur", "walbescherming")):
+        g = f["geometry"]; [dd.line([((loc(q)[0] - X0) / CELL, (loc(q)[1] - Z0) / CELL) for q in l], fill=0) for l in ([g["coordinates"]] if g["type"] == "LineString" else g["coordinates"])]
+dam = nd.distance_transform_edt(np.array(dam)) * CELL
+hard = ((dam < 5) | (near_house[::4, ::4] < 34)) & (nd.maximum_filter(-c, 9) > 1.7) & (np.abs(c) < 9) & (width < 15)
+hard &= nd.binary_opening(hard, iterations=1)
 enc = lambda a, k: np.clip(a * k + 128, 0, 255).astype(np.uint8)
-t = np.dstack([enc(c, 8), enc(road[::4, ::4], 8), np.clip(forest[::4, ::4] * 255, 0, 255).astype(np.uint8), np.clip(nd.gaussian_filter(reed.astype(np.float32), 0.6) * 255, 0, 255).astype(np.uint8)])
+t = np.dstack([enc(c, 8), enc(road[::4, ::4], 8), np.clip(forest[::4, ::4] * 255, 0, 255).astype(np.uint8), np.where(hard, 0, 64 + np.clip(nd.gaussian_filter(reed.astype(np.float32), 0.6) * 191, 0, 191)).astype(np.uint8)])
 Image.fromarray(t, "RGBA").save(os.path.join(OUT, "tiles.png"), optimize=True); os.replace(os.path.join(OUT, "tiles.png"), os.path.join(OUT, "tiles.bin"))
 
 # ---- things we add for the game: ramps, logs
@@ -151,6 +161,17 @@ for b in R:
     if on and b[4] > 5 and bend[back] < 0.30 and all(math.hypot(P[back][0] - q[0], P[back][1] - q[1]) > 40 for q in ramps + logs):
         d = T[back]; q = P[back] + np.array([-d[1], d[0]]) * off; ramps.append([round(float(q[0]), 1), round(float(q[1]), 1), round(float(d[0]), 3), round(float(d[1]), 3)]); print("schans over brug bij", b[:2])
 R = keep
+# ---- what each bridge looks like, read by eye from the 8 cm aerial photo; the deck height comes from the height map (AHN)
+FIX = {(538, -218): [538.2, -218.6, 0.07, 14.5, 5.4, "draw", -1], (-135, -142): [-135.3, -141.8, 0.124, 14.0, 5.4, "draw", 1], (-744, 289): [-744.3, 289.0, -1.187, 46.0, 5.3, "road", 0],
+       (-511, 75): [-511.2, 75.2, 0.24, 14.9, 1.8, "foot", 0], (663, -200): [663.0, -199.5, 0.53, 16.7, 1.9, "foot", 0], (-652, 349): [-651.6, 349.2, -1.222, 15.1, 2.3, "pier", 0]}
+from fetch_bridges import deck_height
+def dress(b):
+    f = next((v for k, v in FIX.items() if math.hypot(k[0] - b[0], k[1] - b[1]) < 5), None); f = f or [*b, "road" if b[4] > 4 else "foot" if b[3] >= 10 else "path", 0]
+    on = min(math.hypot(x - b[0], z - b[1]) for x, z in P) < 6; real = deck_height(f) + 0.78          # the water lies about 0.78 m below NAP
+    if on or f[5] == "draw" or (real > 1.3 and f[5] != "path"): h = min(max(real, 2.45), 2.9)                                  # raised where the boat and driver would not fit
+    else: h = min(max(real, 0.8), 1.5)
+    print("brug", f[:2], f[5], "echt %.2f spel %.2f" % (real, h), "op ronde" if on else ""); return [*f[:5], round(h, 2), f[5], f[6], round(real, 2)]
+R = [dress(b) for b in R]
 used = [b for b in R if min(math.hypot(x - b[0], z - b[1]) for x, z in P) < 6]
 def gap(b):
     u = np.array([math.sin(b[2]), math.cos(b[2])]); r = P - np.array(b[:2]); a = np.maximum(np.abs(r @ u) - b[4] / 2, 0); c_ = np.maximum(np.abs(r @ [u[1], -u[0]]) - b[3] / 2, 0); return np.hypot(a, c_).min()
@@ -192,3 +213,4 @@ for b in R:
     a = q(b); u = (math.sin(b[2]) * b[3] / 4, math.cos(b[2]) * b[3] / 4); d.line([a[0] - u[0], a[1] - u[1], a[0] + u[0], a[1] + u[1]], fill=(240, 236, 220), width=3)
 d.line([q(p) for p in P] + [q(P[0])], fill=(255, 176, 60), width=2)
 mini.quantize(64).save(os.path.join(OUT, "minimap.png"), optimize=True)
+np.savez_compressed(os.path.join(H, "raw", "state.npz"), sd=sd.astype(np.float32), c=c.astype(np.float32), hard=hard, road=road.astype(np.float32), route=P)

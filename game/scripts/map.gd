@@ -5,8 +5,8 @@ extends RefCounted
 const HASH := 32.0
 const RAMP := {"l": 6.0, "w": 3.0, "h": 1.8}
 const LOG_TOP := 0.7
-const DECK := 2.45
 const DECK_LOW := 0.9
+const FIT_UNDER := 2.0   # a bridge with a lower deck stops the boat
 const GATE_STEP := 60
 
 static var ready := false
@@ -18,7 +18,8 @@ static var nz := 0
 static var bytes: PackedByteArray
 static var image: Image
 static var houses: Array = []   # x, z, yaw, width, length
-static var bridges: Array = []  # x, z, yaw of the road, length, width
+static var bridges: Array = []  # x, z, yaw of the road, length, width, height of the deck, kind
+static var village: Dictionary = {}  # everything mapdata/village.py made: see that file
 static var ramps: Array = []    # p, d
 static var logs: Array = []     # x, z, yaw of travel, half length
 static var route := PackedVector2Array()
@@ -56,6 +57,11 @@ static func setup() -> void:
 		_put("house", Vector2(h[0], h[1]), h, 12.0 + h[4] * 0.5)
 	for b in bridges:
 		_put("bridge", Vector2(b[0], b[1]), b, 6.0 + b[3] * 0.5)
+		if b[5] < FIT_UNDER:
+			_put("block", Vector2(b[0], b[1]), [b[0], b[1], b[2], b[4], b[3], b[5] - 0.35], 6.0 + b[3] * 0.5)
+	village = JSON.parse_string(FileAccess.get_file_as_string("res://map/village.json"))
+	for b in village.blocks:
+		_put("block", Vector2(b[0], b[1]), b, 4.0 + b[4] * 0.5)
 	for r in ramps:
 		_put("ramp", r.p, r, 8.0)
 	for l in logs:
@@ -72,7 +78,7 @@ static func _put(kind: String, at: Vector2, what, reach: float) -> void:
 		for z in range(floori((at.y - reach) / HASH), floori((at.y + reach) / HASH) + 1):
 			var key := Vector2i(x, z)
 			if not _near.has(key):
-				_near[key] = {"house": [], "bridge": [], "ramp": [], "log": []}
+				_near[key] = {"house": [], "bridge": [], "ramp": [], "log": [], "block": []}
 			_near[key][kind].append(what)
 
 
@@ -108,7 +114,7 @@ static func forest(p: Vector2) -> float:
 
 
 static func reeds(p: Vector2) -> bool:
-	return _sample(p, 3) > 115.0
+	return _sample(p, 3) > 150.0
 
 
 ## Direction in which the bank gets closer.

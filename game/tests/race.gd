@@ -26,6 +26,9 @@ func _lap(limp: float) -> Dictionary:
 	p.at = 2
 	var far := 0.0
 	var splits := []
+	var falls := [0]
+	var count := func(_why): falls[0] += 1
+	main.boat.crashed.connect(count)
 	for i in 60 * 200:
 		p.drive(main.boat, DT)
 		if limp > 0.0 and i % 240 < limp * 240.0: main.boat.brake = true
@@ -40,7 +43,8 @@ func _lap(limp: float) -> Dictionary:
 		if i % 30 == 0:
 			main._process(DT * 30)
 			main.boat_node.force_update_transform()
-	return {"done": not main.started, "time": main.race_time, "far": far, "splits": splits}
+	main.boat.crashed.disconnect(count)
+	return {"falls": falls[0], "done": not main.started, "time": main.race_time, "far": far, "splits": splits}
 
 
 func _run() -> void:
@@ -60,8 +64,9 @@ func _run() -> void:
 	var b := _lap(0.25)
 	check(absf(main.ghost.total - a.time) < 0.01 and b.splits.size() == Map.gates.size() - 1, "geest vaart mee, %d tussentijden" % b.splits.size())
 	# The waves differ a little every time, so the laps do too: the distance must fit the time difference.
+	# Hitting a log in only one of the two laps costs up to three seconds.
 	var late: float = b.splits.map(func(v): return absf(v)).max()
-	check(b.far < late * 34.0 + 4.0 and late < 1.5, "zelfde vaart blijft bij de geest (hooguit %.1f m, %.2f s)" % [b.far, b.splits[-1]])
+	check(b.far < late * 34.0 + 4.0 and late < 1.5 + 3.0 * absf(a.falls - b.falls), "zelfde vaart blijft bij de geest (hooguit %.1f m, %.2f s)" % [b.far, b.splits[-1]])
 	var c := _lap(0.0)
 	check(c.time < a.time and c.splits[-1] < -2.0, "snellere race loopt voor: %.1f s bij de laatste poort" % c.splits[-1])
 	main.to_start()

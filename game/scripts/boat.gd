@@ -99,8 +99,10 @@ func place(p: Vector2, heading: Vector2, start_speed := 0.0) -> void:
 
 func surface(p: Vector2, d: float) -> float:
 	var s := maxf(Map.ground(p), Map.wave(p, time, d))
-	if y > Map.DECK - 0.5 and not Map.bridge_at(p).is_empty():
-		s = maxf(s, Map.DECK + 0.12)
+	if y > 0.4:
+		var b := Map.bridge_at(p)
+		if not b.is_empty() and y > b[5] - (0.5 if b[5] > Map.FIT_UNDER else 0.35):
+			s = maxf(s, b[5] + 0.12)
 	return s if immune > 0.0 else maxf(s, Map.ramp(p))
 
 
@@ -286,15 +288,15 @@ func _check_bridges() -> void:
 	var b := Map.bridge_at(pos)
 	if b.is_empty():
 		_bridge_done = []
-	elif y > Map.DECK_LOW and y < Map.DECK - 0.5:
+	elif b[5] > Map.FIT_UNDER and y > Map.DECK_LOW and y < b[5] - 0.5:
 		crash("Hoofd stoten!")
-	elif y >= Map.DECK - 0.5 and _bridge_done != b:
+	elif y >= b[5] - 0.35 and _bridge_done != b:
 		_bridge_done = b
 		event.emit("Over de brug", 400)
 
 
 func _houses() -> void:
-	for h in Map.near(pos, "house"):
+	for h in Map.near(pos, "house") + Map.near(pos, "block"):
 		var rel := pos - Vector2(h[0], h[1])
 		var u := Vector2(sin(h[2]), cos(h[2]))
 		var v := Vector2(u.y, -u.x)
@@ -302,12 +304,17 @@ func _houses() -> void:
 		var b := rel.dot(v)
 		var ha: float = h[4] * 0.5 + 0.9
 		var hb: float = h[3] * 0.5 + 0.9
-		if absf(a) < ha and absf(b) < hb and y < 4.5:
+		if absf(a) < ha and absf(b) < hb and y < (h[5] if h[5] is float else 4.5):
+			var out := u * signf(a) if ha - absf(a) < hb - absf(b) else v * signf(b)
 			if ha - absf(a) < hb - absf(b):
 				a = ha * (1.0 if a >= 0.0 else -1.0)
 			else:
 				b = hb * (1.0 if b >= 0.0 else -1.0)
 			pos = Vector2(h[0], h[1]) + u * a + v * b
+			# Brushing past a moored boat or a jetty only costs some speed.
+			if h[5] is float and dir(vel_yaw).dot(out) > -0.6:
+				speed *= 0.97
+				continue
 			crash("Bonk!")
 
 

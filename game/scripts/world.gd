@@ -17,11 +17,14 @@ float wave(vec2 p, float d) {
 	float amp = 0.45 + 1.15 * clamp(-d / 16.0, 0.0, 1.0);
 	return amp * (0.10 * sin(p.x * 0.35 + t * 1.3) + 0.08 * sin(p.y * 0.45 - t * 1.7 + p.x * 0.1));
 }
+float firm(vec4 q) { return 1.0 - smoothstep(0.03, 0.2, q.a); }
 float ground(vec2 p) {
 	vec4 q = tile(p);
 	float d = metres(q.r);
-	if (d < 0.0) return max(-1.5, d * 0.75);
-	return 0.38 * smoothstep(0.0, 3.5, d) + 0.22 * (1.0 - smoothstep(-0.5, 1.5, metres(q.g)));
+	float soft = d < 0.0 ? max(-1.5, d * 0.75) : 0.38 * smoothstep(0.0, 3.5, d);
+	// Behind a timber bank the land stays level up to the edge.
+	float h = mix(soft, -1.3 + 1.68 * smoothstep(-1.0, -0.1, d), firm(q));
+	return h + (d > 0.0 ? 0.22 * (1.0 - smoothstep(-0.5, 1.5, metres(q.g))) : 0.0);
 }
 "
 
@@ -138,10 +141,7 @@ void fragment() {
 	grass = mix(grass, seen * vec3(0.95, 1.0, 0.72), 0.55);
 	grass *= 0.62 + 0.76 * fine;
 	vec3 mud = vec3(0.13, 0.092, 0.050) * (0.6 + 0.8 * fine);
-	vec3 c = mix(mud, grass, smoothstep(0.2, 1.1, d + (mid - 0.5) * 1.2));
-	// Wooden sheet piling where no reeds grow.
-	float plank = 0.75 + 0.5 * step(0.12, fract((w.x + w.z) * 2.2));
-	c = mix(c, vec3(0.20, 0.145, 0.095) * plank, (1.0 - smoothstep(0.12, 0.30, q.a)) * smoothstep(-0.5, -0.3, d) * (1.0 - smoothstep(0.25, 0.4, d)));
+	vec3 c = mix(mud, grass, smoothstep(0.2, 1.1, d + (mid - 0.5) * 1.2 + firm(q) * 1.9));
 	vec3 asphalt = vec3(0.115, 0.113, 0.112) * (0.75 + 0.5 * fine);
 	c = mix(c, vec3(0.27, 0.25, 0.20) * (0.7 + 0.6 * fine), (1.0 - smoothstep(0.1, 0.7, road)) * step(0.0, d));
 	c = mix(c, asphalt, (1.0 - smoothstep(-0.35, -0.05, road + (mid - 0.5) * 0.3)) * step(0.0, d));
@@ -184,6 +184,74 @@ void fragment() {
 }
 "
 
+## Everything from village.bin. The alpha of the colour says which surface it is; uv is in metres.
+const VILLAGE := "
+shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
+varying flat int kind;
+varying vec3 paint;
+void vertex() {
+	kind = int(COLOR.a * 12.75 + 0.5);
+	paint = pow(COLOR.rgb, vec3(2.2));
+}
+void fragment() {
+	vec2 f = max(fwidth(UV), vec2(0.0001));
+	float soft = texture(noise, UV * 0.17).r;
+	vec3 c = paint * (0.82 + 0.36 * soft);
+	float rough = 0.9;
+	float shine = 0.15;
+	if (kind == 1) {
+		// Brick courses, fading out where they get smaller than a pixel.
+		vec2 b = vec2(UV.x / 0.30 + 0.5 * floor(UV.y / 0.11), UV.y / 0.11);
+		vec2 g = step(vec2(0.07, 0.16), fract(b));
+		float tone = fract(sin(dot(floor(b), vec2(12.99, 78.23))) * 437.5);
+		float show = clamp(1.4 - f.y * 26.0, 0.0, 1.0);
+		c *= mix(1.0, mix(1.35, 0.80 + 0.32 * tone, g.x * g.y), show);
+	} else if (kind == 2) {
+		float straw = texture(noise, UV * vec2(2.3, 0.22)).r;
+		c = paint * (0.55 + 0.75 * straw) * (0.86 + 0.3 * soft);
+		c = mix(c, vec3(0.10, 0.125, 0.035), smoothstep(0.58, 0.80, texture(noise, UV * 0.06 + 0.3).r) * 0.55);
+	} else if (kind == 3) {
+		float show = clamp(1.5 - f.y * 7.0, 0.0, 1.0);
+		float row = fract(UV.y / 0.34);
+		float wave = 0.5 + 0.5 * sin(UV.x * 25.0);
+		c *= mix(1.0, (0.72 + 0.36 * smoothstep(0.0, 0.22, row)) * (0.82 + 0.26 * wave), show);
+		rough = 0.7;
+	} else if (kind == 4) {
+		// White frame, a glazing bar in the middle and one above, sky in the glass.
+		vec2 e = min(UV, 1.0 - UV);
+		float bars = max(step(min(e.x, e.y), 0.075), max(step(abs(UV.x - 0.5), 0.028), step(abs(UV.y - 0.70), 0.028)));
+		vec3 glass = mix(vec3(0.018, 0.028, 0.034), vec3(0.17, 0.23, 0.27), smoothstep(0.1, 1.0, UV.y * 0.8 + UV.x * 0.25));
+		c = mix(glass, paint, bars);
+		rough = mix(0.12, 0.7, bars);
+		shine = mix(0.6, 0.2, bars);
+	} else if (kind == 5) {
+		vec2 e = min(UV, 1.0 - UV);
+		float frame = step(min(e.x, 1.0 - UV.y), 0.09);
+		float pane = step(0.62, UV.y) * step(0.24, e.x) * step(UV.y, 0.86);
+		c = mix(mix(paint, vec3(0.03, 0.04, 0.045), pane), vec3(0.75, 0.74, 0.68), frame);
+	} else if (kind == 6) {
+		float show = clamp(1.4 - f.x * 8.0, 0.0, 1.0);
+		float board = floor(UV.x / 0.2);
+		c = paint * (0.75 + 0.5 * texture(noise, vec2(UV.x * 1.7, UV.y * 0.12)).r) * mix(1.0, (0.85 + 0.3 * fract(sin(board * 43.7) * 91.3)) * (0.55 + 0.45 * step(0.09, fract(UV.x / 0.2))), show);
+	} else if (kind == 7) {
+		float show = clamp(1.4 - f.y * 9.0, 0.0, 1.0);
+		float board = floor(UV.y / 0.17);
+		c = paint * (0.70 + 0.6 * texture(noise, vec2(UV.x * 0.3, UV.y * 1.9)).r) * mix(0.9, (0.85 + 0.28 * fract(sin(board * 43.7) * 91.3)) * (0.45 + 0.55 * step(0.10, fract(UV.y / 0.17))), show);
+	} else if (kind == 8) {
+		float show = clamp(1.4 - f.x * 8.0, 0.0, 1.0);
+		c *= mix(1.0, 0.80 + 0.35 * (0.5 + 0.5 * sin(UV.x * 34.0)), show);
+		rough = 0.6;
+	} else if (kind == 9) {
+		c = paint * (0.72 + 0.56 * texture(noise, UV * 0.8).r);
+	}
+	ALBEDO = c;
+	ROUGHNESS = rough;
+	SPECULAR = shine;
+}
+"
+
 const WAKE := "
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never;
@@ -201,6 +269,8 @@ void fragment() {
 }
 "
 
+const People = preload("res://scripts/people.gd")
+
 var _noise: ImageTexture
 var _ripples: ImageTexture
 var _tiles: ImageTexture
@@ -214,6 +284,7 @@ var _reed_meshes: Array = []
 var _grass: ArrayMesh
 var _chunks := {}
 var _buoys: Node3D
+var people: People
 
 
 func build() -> void:
@@ -224,8 +295,7 @@ func build() -> void:
 	_land_and_water()
 	_plant_setup()
 	_trees()
-	_houses()
-	_bridges()
+	_village()
 	_obstacles()
 	_gates()
 	_build_flecks()
@@ -253,6 +323,7 @@ func _build_flecks() -> void:
 func arrive(p: Vector2) -> void:
 	while _grow(p):
 		pass
+	people.arrive(p)
 
 
 ## Called every frame: moves water, plants and wake along with the boat.
@@ -278,6 +349,7 @@ func update(boat, trail: Array[Vector4], gate: int) -> void:
 	for m in _plant_mats:
 		m.set_shader_parameter("t", boat.time)
 		m.set_shader_parameter("track", track)
+	people.update(boat.pos, boat.time, get_process_delta_time())
 	_draw_wake(boat, trail)
 	_grow(boat.pos)
 	_buoys.visible = gate >= 0
@@ -651,7 +723,7 @@ func _plant_block(key: Vector2i, kind: int) -> Node3D:
 			var q := corner + Vector2(i, j) * 2.0
 			var mid := q + Vector2.ONE
 			if kind == 0:
-				if Map._sample(mid, 3) < 25.0:
+				if Map._sample(mid, 3) < 83.0:
 					continue
 				var open := Map.water_distance(mid) < -3.5
 				for k in 3 if open else 6:
@@ -664,9 +736,11 @@ func _plant_block(key: Vector2i, kind: int) -> Node3D:
 				var d := Map.water_distance(mid)
 				if d < 0.8 or d > 12.0 or Map.road_distance(mid) < 1.2:
 					continue
-				for k in 3:
+				# Mown lawn behind the timber banks, rough grass elsewhere.
+				var lawn := Map._sample(mid, 3) < 30.0
+				for k in 1 if lawn else 3:
 					var p := q + Vector2(rng.randf(), rng.randf()) * 2.0
-					xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.7, 1.4)), Vector3(p.x, Map.ground(p) - 0.03, p.y)))
+					xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.7, 1.4) * (0.45 if lawn else 1.0)), Vector3(p.x, (0.35 if lawn else Map.ground(p)) - 0.03, p.y)))
 	if xf.is_empty():
 		return null
 	var at := Vector3(corner.x + PLANT_CHUNK * 0.5, 0, corner.y + PLANT_CHUNK * 0.5)
@@ -676,26 +750,13 @@ func _plant_block(key: Vector2i, kind: int) -> Node3D:
 func _trees() -> void:
 	var woods: Array = []
 	var willows: Array = []
-	var z := Map.origin.y
-	while z < Map.origin.y + Map.size.y:
-		var x := Map.origin.x
-		while x < Map.origin.x + Map.size.x:
-			var p := Vector2(x + randf() * 8.0, z + randf() * 8.0)
-			x += 8.0
-			var f := Map.forest(p)
-			var wood := randf() < f * 0.9
-			if not wood and randf() > 0.03:
-				continue
-			if Map.water_distance(p) < 2.5 or Map.road_distance(p) < 2.5:
-				continue
-			var clear := true
-			for h in Map.near(p, "house"):
-				clear = clear and p.distance_to(Vector2(h[0], h[1])) > h[4] * 0.5 + 3.5
-			if not clear:
-				continue
-			var s := randf_range(0.85, 1.5)
-			(woods if wood else willows).append(Transform3D(Basis(Vector3.UP, randf() * TAU).scaled(Vector3(s, s * randf_range(0.95, 1.2), s)), Vector3(p.x, 0.3, p.y)))
-		z += 8.0
+	# Real trees with their real height, found in the height map. Low and free-standing: pollard willow. Tall or in a wood: alder.
+	for q in Map.village.trees:
+		var p := Vector2(q[0], q[1])
+		var wood: bool = q[2] > 9.0 or Map.forest(p) > 0.4
+		var s := clampf(q[2] / (6.6 if wood else 4.6), 0.75, 2.1)
+		var wide := pow(s, 0.8)
+		(woods if wood else willows).append(Transform3D(Basis(Vector3.UP, randf() * TAU).scaled(Vector3(wide, s, wide)), Vector3(p.x, 0.3, p.y)))
 	for file in ["willow", "alder"]:
 		var list: Array = willows if file == "willow" else woods
 		var meshes := _meshes(file)
@@ -705,7 +766,7 @@ func _trees() -> void:
 				if not m.albedo_texture:
 					m.albedo_color = m.albedo_color.darkened(0.3)
 					m.metallic_specular = 0.1
-		_scatter(meshes, null, list, 56.0, 0.0, 95.0, true)
+		_scatter(meshes, null, list, 56.0, 0.0, 80.0, true)
 		# Far away a rounded shape in the same colours is enough.
 		var crown := SphereMesh.new()
 		crown.radius = 1.55 if file == "willow" else 1.9
@@ -713,68 +774,52 @@ func _trees() -> void:
 		crown.radial_segments = 7
 		crown.rings = 4
 		var up := list.map(func(t): return t * Transform3D(Basis(), Vector3(0, 3.4 if file == "willow" else 3.8, 0)))
-		_scatter([crown], material(Color(0.33, 0.41, 0.20) if file == "willow" else Color(0.19, 0.28, 0.13)), up, 112.0, 95.0, 650.0)
+		_scatter([crown], material(Color(0.33, 0.41, 0.20) if file == "willow" else Color(0.19, 0.28, 0.13)), up, 112.0, 80.0, 650.0)
 		if file == "willow":
 			var stem := cyl(0.33, 2.4)
 			stem.radial_segments = 5
-			_scatter([stem], material(Color(0.33, 0.28, 0.21)), list.map(func(t): return t * Transform3D(Basis(), Vector3(0, 1.1, 0))), 112.0, 95.0, 350.0)
+			_scatter([stem], material(Color(0.33, 0.28, 0.21)), list.map(func(t): return t * Transform3D(Basis(), Vector3(0, 1.1, 0))), 112.0, 80.0, 350.0)
 
 
 # --- Things ------------------------------------------------------------------
 
-func _houses() -> void:
-	var kinds := {"house": [], "house2": [], "shed": []}
-	var far := []
-	for i in Map.houses.size():
-		var h: Array = Map.houses[i]
-		var kind := "shed"
-		var base := Vector2(4.0, 6.0)
-		var tall := clampf(h[3] / 4.0, 0.7, 1.7)
-		if h[3] > 4.6 and h[4] > 6.0 and h[4] < 26.0:
-			kind = "house" if (i * 7) % 10 < 4 else "house2"
-			base = Vector2(7.9, 10.9)
-			tall = clampf(h[3] / 7.9, 0.75, 1.25)
-		var turn := Basis(Vector3.UP, h[2] + (PI if i % 2 else 0.0))
-		kinds[kind].append(Transform3D(turn.scaled_local(Vector3(h[3] / base.x, tall, h[4] / base.y)), Vector3(h[0], 0.3, h[1])))
-		var e := (2.6 if kind != "shed" else 2.2) * tall
-		var top := (6.3 if kind != "shed" else 4.0) * tall
-		far.append([Transform3D(turn.scaled_local(Vector3(h[3], e, h[4])), Vector3(h[0], 0.3 + e * 0.5, h[1])), Transform3D(turn.scaled_local(Vector3(h[3] * 1.12, top - e, h[4] * 1.06)), Vector3(h[0], 0.3 + (e + top) * 0.5, h[1])), kind])
-	var walls := {"house": Color(0.42, 0.22, 0.17), "house2": Color(0.42, 0.22, 0.17), "shed": Color(0.15, 0.14, 0.13)}
-	var roofs := {"house": Color(0.42, 0.36, 0.26), "house2": Color(0.52, 0.24, 0.14), "shed": Color(0.50, 0.23, 0.14)}
-	for kind in kinds:
-		_scatter(_meshes(kind), null, kinds[kind], 84.0, 0.0, 130.0, true)
-		var mine := far.filter(func(f): return f[2] == kind)
-		_scatter([box(1, 1, 1)], material(walls[kind]), mine.map(func(f): return f[0]), 168.0, 130.0, 750.0)
-		var prism := PrismMesh.new()
-		_scatter([prism], material(roofs[kind]), mine.map(func(f): return f[1]), 168.0, 130.0, 750.0)
-
-
-func _bridges() -> void:
-	var m := material(Color.WHITE)
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	var white := Color(0.88, 0.87, 0.82)
-	var wood := Color(0.47, 0.37, 0.27)
-	for b in Map.bridges:
-		var len: float = b[3]
-		var wide: float = b[4]
-		var road := wide > 4.0
-		var list := [[Vector3(0, Map.DECK, 0), Vector3(wide, 0.18, len), Color(0.33, 0.32, 0.31) if road else wood]]
-		for s in [-1.0, 1.0]:
-			list.append([Vector3(s * wide * 0.5, Map.DECK - 0.05, 0), Vector3(0.16, 0.34, len), white])
-			list.append([Vector3(s * wide * 0.5, Map.DECK + 0.62, 0), Vector3(0.09, 0.09, len), white])
-			var posts := maxi(2, int(len / 2.2))
-			for k in posts + 1:
-				list.append([Vector3(s * wide * 0.5, Map.DECK + 0.3, (float(k) / posts - 0.5) * (len - 0.1)), Vector3(0.08, 0.66, 0.08), white])
-			# Slope down to the bank, and a pile under each corner.
-			var drop := Map.DECK - 0.35
-			var reach := 5.0
-			var tilt := Basis(Vector3.RIGHT, s * atan2(drop, reach))
-			list.append([Vector3(0, Map.DECK - drop * 0.5, s * (len + reach) * 0.5), Vector3(wide, 0.18, sqrt(drop * drop + reach * reach)), Color(0.33, 0.32, 0.31) if road else wood, tilt])
-			for x in [-1.0, 1.0]:
-				list.append([Vector3(x * wide * 0.42, 0.6, s * (len * 0.5 - 0.3)), Vector3(0.24, 3.6, 0.24), wood])
-		var n := add(self, _boxes(list), m, Vector3(b[0], 0, b[1]), Vector3(0, b[2], 0))
-		n.visibility_range_end = 420.0
+## Houses, bridges, jetties and paths come ready-made from mapdata/village.py, in blocks of 90 m.
+func _village() -> void:
+	var j := Map.village
+	var raw := FileAccess.get_file_as_bytes("res://map/village.bin").decompress(int(j.size), FileAccess.COMPRESSION_DEFLATE)
+	var m := _shader(VILLAGE)
+	var loose := {}
+	var at := 0
+	for h in j.meshes:
+		var n := int(h[3])
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = raw.slice(at, at + n * 12).to_vector3_array()
+		arr[Mesh.ARRAY_NORMAL] = raw.slice(at + n * 12, at + n * 24).to_vector3_array()
+		arr[Mesh.ARRAY_TEX_UV] = raw.slice(at + n * 24, at + n * 32).to_vector2_array()
+		arr[Mesh.ARRAY_COLOR] = raw.slice(at + n * 32, at + n * 48).to_color_array()
+		at += n * 48
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		if h[0] == "big" or h[0] == "small":
+			var node := add(self, mesh, m, Vector3(h[1], 0, h[2]))
+			if h[0] == "small":
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			node.visibility_range_end = 520.0 if h[0] == "big" else 170.0
+		else:
+			loose[h[0]] = mesh
+	var bank: Array = j.bank.map(func(b): return Transform3D(Basis(Vector3.UP, b[2]).scaled_local(Vector3(b[3] * 1.04, 1, 1)), Vector3(b[0], 0, b[1])))
+	_scatter([loose.bank], m, bank, 42.0, 0.0, 105.0)
+	_scatter([loose.bank_far], m, bank, 84.0, 105.0, 420.0)
+	for k in 3:
+		var boats: Array = j.moored.filter(func(b): return int(b[3]) == k).map(func(b): return Transform3D(Basis(Vector3.UP, b[2]), Vector3(b[0], 0, b[1])))
+		_scatter([loose["moored%d" % k]], m, boats, 84.0, 0.0, 260.0, true)
+	people = People.new()
+	add_child(people)
+	people.setup(j, loose)
+	# Only needed while building.
+	for k in ["bank", "edges", "nodes", "meshes", "blocks", "trees"]:
+		j.erase(k)
 
 
 func _obstacles() -> void:
