@@ -1,9 +1,29 @@
 extends Node3D
-## Builds the scenery: models from Blender, plus ground, water, reeds and sky from code.
+## Shows the real map: ground and water follow the camera and read their shape from the map image;
+## plants appear around the boat, houses and trees are grouped in blocks.
 
 const Map = preload("res://scripts/map.gd")
-const CELL := 2.0
-const CHUNK := 28.0
+const PLANT_CHUNK := 28.0
+const REED_VIEW := 105.0
+const GRASS_VIEW := 46.0
+
+const LOOKUP := "
+uniform sampler2D tiles : filter_linear, repeat_disable;
+uniform vec4 area;
+uniform float t = 0.0;
+vec4 tile(vec2 p) { return textureLod(tiles, (p - area.xy) / area.zw, 0.0); }
+float metres(float v) { return (v * 255.0 - 128.0) / 8.0; }
+float wave(vec2 p, float d) {
+	float amp = 0.45 + 1.15 * clamp(-d / 16.0, 0.0, 1.0);
+	return amp * (0.10 * sin(p.x * 0.35 + t * 1.3) + 0.08 * sin(p.y * 0.45 - t * 1.7 + p.x * 0.1));
+}
+float ground(vec2 p) {
+	vec4 q = tile(p);
+	float d = metres(q.r);
+	if (d < 0.0) return max(-1.5, d * 0.75);
+	return 0.38 * smoothstep(0.0, 3.5, d) + 0.22 * (1.0 - smoothstep(-0.5, 1.5, metres(q.g)));
+}
+"
 
 const SKY := "
 shader_type sky;
@@ -26,64 +46,71 @@ void sky() {
 
 const WATER := "
 shader_type spatial;
-uniform float t = 0.0;
+" + LOOKUP + "
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform sampler2D ripples : hint_normal, repeat_enable, filter_linear_mipmap;
-uniform sampler2D shore : filter_linear, repeat_disable;
-uniform vec4 area;
 varying vec3 w;
 void vertex() {
 	w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	VERTEX.y += 0.10 * sin(w.x * 0.35 + t * 1.3) + 0.08 * sin(w.z * 0.45 - t * 1.7 + w.x * 0.1);
+	float dist = length(w.xz - CAMERA_POSITION_WORLD.xz);
+	VERTEX.y += wave(w.xz, metres(tile(w.xz).r)) * (1.0 - smoothstep(70.0, 125.0, dist));
 }
 void fragment() {
 	float far = clamp(-VERTEX.z / 90.0, 0.0, 1.0);
+	float d = metres(tile(w.xz).r);
+	float open = clamp(-d / 16.0, 0.0, 1.0);
 	vec2 a = texture(ripples, w.xz * 0.045 + vec2(t * 0.011, t * 0.016)).xy - 0.5;
 	vec2 b = texture(ripples, w.xz * 0.115 - vec2(t * 0.021, t * 0.010)).xy - 0.5;
-	vec3 n = normalize(vec3((a.x + b.x * 0.7) * 0.75, 1.0, (a.y + b.y * 0.7) * 0.75) * vec3(1.0 - far * 0.7, 1.0, 1.0 - far * 0.7));
+	float rough = (0.5 + 0.4 * open) * (1.0 - far * 0.7);
+	vec3 n = normalize(vec3((a.x + b.x * 0.7) * rough, 1.0, (a.y + b.y * 0.7) * rough));
 	vec3 view = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 r = reflect(-view, n);
 	float h = max(r.y, 0.0);
 	vec3 sky = mix(vec3(0.95, 0.80, 0.62), vec3(0.50, 0.68, 0.80), smoothstep(0.0, 0.30, h));
 	sky = mix(sky, vec3(0.22, 0.42, 0.62), smoothstep(0.25, 0.9, h));
 	float fres = 0.04 + 0.80 * pow(1.0 - max(dot(view, n), 0.0), 4.0);
-	float d = texture(shore, (w.xz - area.xy) / area.zw).r * 16.0 - 8.0;
 	float foam_n = texture(noise, w.xz * 0.35 + vec2(t * 0.03, 0.0)).r;
-	float bank = smoothstep(-2.4, 0.3, d);
-	vec3 deep = mix(vec3(0.035, 0.085, 0.080), vec3(0.17, 0.15, 0.075), bank);
-	float foam = smoothstep(0.56, 0.72, foam_n + 0.05 * sin(t * 1.5 + d * 3.0)) * smoothstep(-0.6, 0.0, d) * 0.22;
+	// Peat water: dark and brownish in the ditches, bluer on the lake.
+	vec3 deep = mix(vec3(0.050, 0.062, 0.040), vec3(0.030, 0.085, 0.090), open);
+	deep = mix(deep, vec3(0.13, 0.11, 0.055), smoothstep(-1.8, 0.2, d));
+	float foam = smoothstep(0.56, 0.72, foam_n + 0.05 * sin(t * 1.5 + d * 3.0)) * smoothstep(-0.6, 0.0, d) * 0.18;
 	ALBEDO = mix(deep, vec3(0.80, 0.80, 0.72), foam);
 	EMISSION = sky * fres * (1.0 - foam) * 0.85;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	ROUGHNESS = 0.12;
-	SPECULAR = 0.5;
+	ROUGHNESS = 0.16 + 0.25 * far;
+	SPECULAR = 0.30;
 }
 "
 
 const GROUND := "
 shader_type spatial;
+" + LOOKUP + "
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
-uniform sampler2D shore : filter_linear, repeat_disable;
-uniform vec4 area;
 varying vec3 w;
-void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() {
+	w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float h = ground(w.xz);
+	VERTEX.y += h;
+	NORMAL = normalize(vec3(h - ground(w.xz + vec2(1.0, 0.0)), 1.0, h - ground(w.xz + vec2(0.0, 1.0))));
+}
 void fragment() {
+	vec4 q = tile(w.xz);
+	float d = metres(q.r);
+	float road = metres(q.g);
 	float big = texture(noise, w.xz * 0.013).r;
 	float mid = texture(noise, w.xz * 0.11).r;
 	float fine = texture(noise, w.xz * vec2(0.9, 0.55)).r;
-	vec3 grass = mix(vec3(0.115, 0.20, 0.040), vec3(0.30, 0.33, 0.085), smoothstep(0.30, 0.70, big * 0.6 + mid * 0.4));
+	vec3 grass = mix(vec3(0.105, 0.195, 0.038), vec3(0.27, 0.32, 0.085), smoothstep(0.30, 0.70, big * 0.6 + mid * 0.4));
+	grass = mix(grass, vec3(0.085, 0.085, 0.035), smoothstep(0.3, 0.8, q.b) * 0.8);
 	grass *= 0.62 + 0.76 * fine;
-	float d = texture(shore, (w.xz - area.xy) / area.zw).r * 16.0 - 8.0;
 	vec3 mud = vec3(0.13, 0.092, 0.050) * (0.6 + 0.8 * fine);
-	vec3 c = mix(mud, grass, smoothstep(0.3, 1.5, d + (mid - 0.5) * 1.6));
-	float r = abs(w.z + 140.0);
-	if (r < 9.0 && w.y > 0.45) {
-		vec3 road = vec3(0.105, 0.105, 0.110);
-		if (r > 1.35) road = vec3(0.30, 0.085, 0.060);
-		if (abs(r - 1.35) < 0.06 && fract(w.x * 0.33) < 0.5) road = vec3(0.75);
-		road *= 0.75 + 0.5 * fine;
-		c = mix(road, c, smoothstep(2.35, 2.75, r + (mid - 0.5) * 0.5));
-	}
+	vec3 c = mix(mud, grass, smoothstep(0.2, 1.1, d + (mid - 0.5) * 1.2));
+	// Wooden sheet piling where no reeds grow.
+	float plank = 0.75 + 0.5 * step(0.12, fract((w.x + w.z) * 2.2));
+	c = mix(c, vec3(0.20, 0.145, 0.095) * plank, (1.0 - smoothstep(0.12, 0.30, q.a)) * smoothstep(-0.5, -0.3, d) * (1.0 - smoothstep(0.25, 0.4, d)));
+	vec3 asphalt = vec3(0.115, 0.113, 0.112) * (0.75 + 0.5 * fine);
+	c = mix(c, vec3(0.27, 0.25, 0.20) * (0.7 + 0.6 * fine), (1.0 - smoothstep(0.1, 0.7, road)) * step(0.0, d));
+	c = mix(c, asphalt, (1.0 - smoothstep(-0.35, -0.05, road + (mid - 0.5) * 0.3)) * step(0.0, d));
 	ALBEDO = c;
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.15;
@@ -140,38 +167,49 @@ void fragment() {
 }
 "
 
-var gates: Array[Node3D] = []
-var _nx := int((Map.MAX.x - Map.MIN.x) / CELL) + 1
-var _nz := int((Map.MAX.y - Map.MIN.y) / CELL) + 1
-var _dist := PackedFloat32Array()
 var _noise: ImageTexture
 var _ripples: ImageTexture
-var _shore: ImageTexture
+var _tiles: ImageTexture
 var _area: Vector4
 var _water: ShaderMaterial
 var _plant_mats: Array[ShaderMaterial] = []
 var _wake := ArrayMesh.new()
+var _rings: Array = []
+var _reed_meshes: Array = []
+var _grass: ArrayMesh
+var _chunks := {}
+var _buoys: Node3D
 
 
 func build() -> void:
 	seed(7)
+	Map.setup()
 	_textures()
 	_sky()
-	_ground()
-	_water_surface()
-	_plants()
+	_land_and_water()
+	_plant_setup()
 	_trees()
 	_houses()
+	_bridges()
 	_obstacles()
 	_gates()
 
 
-## Called every frame: moves the water and lets boat and track act on the reeds.
-func update(boat, trail: Array[Vector4]) -> void:
+## Fills in everything around a point at once; used at the start and after a jump to another place.
+func arrive(p: Vector2) -> void:
+	while _grow(p):
+		pass
+
+
+## Called every frame: moves water, plants and wake along with the boat.
+func update(boat, trail: Array[Vector4], gate: int) -> void:
 	_water.set_shader_parameter("t", boat.time)
+	for r in _rings:
+		var step: float = r[1] * 2.0
+		r[0].position.x = snappedf(boat.pos.x, step)
+		r[0].position.z = snappedf(boat.pos.y, step)
 	var track := PackedVector4Array()
-	var low := 1.0 - smoothstep(0.9, 2.0, boat.y)
-	track.append(Vector4(boat.pos.x, boat.pos.y, low, 0))
+	track.append(Vector4(boat.pos.x, boat.pos.y, 1.0 - smoothstep(0.9, 2.0, boat.y), 0))
 	for i in range(1, 6):
 		var j := i * 2
 		var v := Vector4.ZERO
@@ -182,6 +220,14 @@ func update(boat, trail: Array[Vector4]) -> void:
 		m.set_shader_parameter("t", boat.time)
 		m.set_shader_parameter("track", track)
 	_draw_wake(boat, trail)
+	_grow(boat.pos)
+	_buoys.visible = gate >= 0
+	if gate >= 0:
+		var g: Dictionary = Map.gates[gate]
+		_buoys.position = Vector3(g.p.x, 0, g.p.y)
+		_buoys.rotation.y = atan2(-g.d.x, -g.d.y)
+		_buoys.get_child(0).position.x = -g.half
+		_buoys.get_child(1).position.x = g.half
 
 
 func _draw_wake(boat, trail: Array[Vector4]) -> void:
@@ -284,43 +330,70 @@ func _shader(code: String) -> ShaderMaterial:
 	m.shader = sh
 	m.set_shader_parameter("noise", _noise)
 	m.set_shader_parameter("ripples", _ripples)
-	m.set_shader_parameter("shore", _shore)
+	m.set_shader_parameter("tiles", _tiles)
 	m.set_shader_parameter("area", _area)
 	return m
 
 
-func _model(file: String, at: Vector3, yaw := 0.0) -> Node3D:
+static func _meshes(file: String) -> Array:
 	var n: Node3D = load("res://models/%s.glb" % file).instantiate()
-	n.position = at
-	n.rotation.y = yaw
+	var out := []
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		out.append(mi.mesh)
+	n.free()
+	return out
+
+
+func _multi(mesh: Mesh, m: Material, xf: Array, mid: Vector3, from: float, to: float, shadow: bool) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = xf.size()
+	for i in xf.size():
+		mm.set_instance_transform(i, xf[i].translated(-mid))
+	var n := MultiMeshInstance3D.new()
+	n.multimesh = mm
+	n.position = mid
+	n.material_override = m
+	n.visibility_range_begin = from
+	n.visibility_range_end = to
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(n)
 	return n
 
 
-## Spreads copies over square chunks, so the camera only draws what is near.
-func _scatter(mesh: Mesh, m: Material, xf: Array[Transform3D], from: float, to: float, shadow := false) -> void:
-	var chunks := {}
+## Spreads copies over square blocks, so the camera only draws what is near.
+func _scatter(meshes: Array, m: Material, xf: Array, block: float, from: float, to: float, shadow := false) -> void:
+	var blocks := {}
 	for x in xf:
-		var key := Vector2i(floori(x.origin.x / CHUNK), floori(x.origin.z / CHUNK))
-		if not chunks.has(key):
-			chunks[key] = []
-		chunks[key].append(x)
-	for key in chunks:
-		var mid := Vector3((key.x + 0.5) * CHUNK, 0, (key.y + 0.5) * CHUNK)
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = mesh
-		mm.instance_count = chunks[key].size()
-		for i in mm.instance_count:
-			mm.set_instance_transform(i, chunks[key][i].translated(-mid))
-		var n := MultiMeshInstance3D.new()
-		n.multimesh = mm
-		n.position = mid
-		n.material_override = m
-		n.visibility_range_begin = from
-		n.visibility_range_end = to
-		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(n)
+		var key := Vector2i(floori(x.origin.x / block), floori(x.origin.z / block))
+		if not blocks.has(key):
+			blocks[key] = []
+		blocks[key].append(x)
+	for key in blocks:
+		for mesh in meshes:
+			_multi(mesh, m, blocks[key], Vector3((key.x + 0.5) * block, 0, (key.y + 0.5) * block), from, to, shadow)
+
+
+## One mesh out of many coloured boxes: [centre, size, colour, basis].
+static func _boxes(list: Array) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for b in list:
+		var h: Vector3 = b[1] * 0.5
+		var turn: Basis = b[3] if b.size() > 3 else Basis()
+		for ax in 3:
+			for s in [-1.0, 1.0]:
+				var n := Vector3.ZERO
+				n[ax] = s
+				var u := Vector3.ZERO
+				u[(ax + 1) % 3] = 1.0
+				var v := n.cross(u)
+				for c in [[-1, -1], [1, 1], [1, -1], [-1, -1], [-1, 1], [1, 1]]:
+					st.set_color(b[2])
+					st.set_normal(turn * n)
+					st.add_vertex(b[0] + turn * ((n + u * c[0] + v * c[1]) * h))
+	return st.commit()
 
 
 # --- Land, water, sky --------------------------------------------------------
@@ -341,15 +414,9 @@ func _textures() -> void:
 	bumps.bump_map_to_normal_map(3.0)
 	bumps.generate_mipmaps()
 	_ripples = ImageTexture.create_from_image(bumps)
-	var bytes := PackedByteArray()
-	for j in _nz:
-		for i in _nx:
-			var d := Map.water_distance(Map.MIN + Vector2(i, j) * CELL)
-			_dist.append(d)
-			bytes.append(int(clampf((d + 8.0) / 16.0, 0.0, 1.0) * 255.0))
-	_shore = ImageTexture.create_from_image(Image.create_from_data(_nx, _nz, false, Image.FORMAT_L8, bytes))
+	_tiles = ImageTexture.create_from_image(Map.image)
 	# Texel centres sit on the grid points, hence the half cell.
-	_area = Vector4(Map.MIN.x - CELL * 0.5, Map.MIN.y - CELL * 0.5, _nx * CELL, _nz * CELL)
+	_area = Vector4(Map.origin.x - Map.cell * 0.5, Map.origin.y - Map.cell * 0.5, Map.nx * Map.cell, Map.nz * Map.cell)
 
 
 func _sky() -> void:
@@ -382,52 +449,51 @@ func _sky() -> void:
 	add_child(sun)
 
 
-func _ground() -> void:
+## Square ring of cells around the centre. The hole is a bit too small, so rings overlap.
+static func _ring(step: float, half: int, hole: int) -> ArrayMesh:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var idx := PackedInt32Array()
-	var h := PackedFloat32Array()
-	for j in _nz:
-		for i in _nx:
-			h.append(Map.ground(Map.MIN + Vector2(i, j) * CELL))
-	for j in _nz:
-		for i in _nx:
-			var p: Vector2 = Map.MIN + Vector2(i, j) * CELL
-			var dx := h[j * _nx + mini(i + 1, _nx - 1)] - h[j * _nx + maxi(i - 1, 0)]
-			var dz := h[mini(j + 1, _nz - 1) * _nx + i] - h[maxi(j - 1, 0) * _nx + i]
-			v.append(Vector3(p.x, h[j * _nx + i], p.y))
-			n.append(Vector3(-dx, 2.0 * CELL, -dz).normalized())
-			if i < _nx - 1 and j < _nz - 1:
-				var a := j * _nx + i
-				idx.append_array([a, a + 1, a + _nx, a + 1, a + _nx + 1, a + _nx])
+	var w := half * 2 + 1
+	for j in w:
+		for i in w:
+			v.append(Vector3((i - half) * step, 0, (j - half) * step))
+			n.append(Vector3.UP)
+	for j in half * 2:
+		for i in half * 2:
+			if mini(i, j) >= half - hole and maxi(i, j) < half + hole:
+				continue
+			var a := j * w + i
+			idx.append_array([a, a + 1, a + w, a + 1, a + w + 1, a + w])
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = v
 	arr[Mesh.ARRAY_NORMAL] = n
 	arr[Mesh.ARRAY_INDEX] = idx
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	var m := _shader(GROUND)
-	add(self, mesh, m, Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Flat land around the map, so the horizon is closed.
-	var mid: Vector2 = (Map.MIN + Map.MAX) * 0.5
-	var size: Vector2 = Map.MAX - Map.MIN
-	for s in [-1.0, 1.0]:
-		add(self, box(1400, 1, 500), m, Vector3(mid.x, -0.12, mid.y + s * (size.y * 0.5 + 250)))
-		add(self, box(500, 1, size.y), m, Vector3(mid.x + s * (size.x * 0.5 + 250), -0.12, mid.y))
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
 
 
-func _water_surface() -> void:
-	var pm := PlaneMesh.new()
-	pm.size = Map.MAX - Map.MIN
-	pm.subdivide_width = 70
-	pm.subdivide_depth = 105
+func _land_and_water() -> void:
+	var gm := _shader(GROUND)
 	_water = _shader(WATER)
-	var mid: Vector2 = (Map.MIN + Map.MAX) * 0.5
-	add(self, pm, _water, Vector3(mid.x, 0, mid.y)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var land := [[1.0, 36, 0], [3.0, 36, 10], [9.0, 34, 10], [36.0, 34, 7]]
+	var lake := [[2.5, 26, 0], [7.5, 24, 7], [60.0, 21, 2]]
+	for i in land.size():
+		_add_ring(_ring(land[i][0], land[i][1], land[i][2]), gm, land[i][0], -0.03 * i)
+	for i in lake.size():
+		_add_ring(_ring(lake[i][0], lake[i][1], lake[i][2]), _water, lake[i][0], -0.02 * i)
 	var wake := add(self, _wake, _shader(WAKE), Vector3.ZERO)
 	wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	wake.custom_aabb = AABB(Vector3(-500, -5, -500), Vector3(1000, 10, 1000))
+	wake.custom_aabb = AABB(Vector3(-3000, -5, -3000), Vector3(6000, 10, 6000))
+
+
+func _add_ring(mesh: ArrayMesh, m: Material, step: float, y: float) -> void:
+	var n := add(self, mesh, m, Vector3(0, y, 0))
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.extra_cull_margin = 4.0
+	_rings.append([n, step])
 
 
 # --- Plants ------------------------------------------------------------------
@@ -478,104 +544,190 @@ func _grass_mesh() -> ArrayMesh:
 	return st.commit()
 
 
-func _plants() -> void:
-	var reeds: Array[Transform3D] = []
-	var grass: Array[Transform3D] = []
-	for j in _nz - 1:
-		for i in _nx - 1:
-			var d := _dist[j * _nx + i]
-			var p0: Vector2 = Map.MIN + Vector2(i, j) * CELL
-			if d > -75.0 and d < 4.0:
-				for k in 7:
-					var p := p0 + Vector2(randf(), randf()) * CELL
-					if Map.reeds(p, Map.water_distance(p)):
-						var s := randf_range(0.75, 1.15)
-						reeds.append(Transform3D(Basis(Vector3.UP, randf() * TAU).scaled(Vector3(1, s, 1)), Vector3(p.x, -0.15, p.y)))
-						if k > 3 and d < -3.0:
-							break
-			if d > 1.0 and d < 11.0 and absf(p0.y - Map.ROAD_Z) > 5.0:
-				for k in 3:
-					var p := p0 + Vector2(randf(), randf()) * CELL
-					grass.append(Transform3D(Basis(Vector3.UP, randf() * TAU).scaled(Vector3.ONE * randf_range(0.7, 1.4)), Vector3(p.x, Map.ground(p) - 0.03, p.y)))
+func _plant_setup() -> void:
 	var rm := _shader(PLANT)
 	var gm := _shader(PLANT)
 	gm.set_shader_parameter("height", 0.6)
 	gm.set_shader_parameter("push", 0.5)
 	_plant_mats = [rm, gm]
-	for i in 2:
-		var half: Array[Transform3D] = []
-		half.assign(reeds.filter(func(x): return int(absf(x.origin.x) * 100.0) % 2 == i))
-		_scatter(_reed_mesh(), rm, half, 0.0, 105.0)
-	_scatter(_grass_mesh(), gm, grass, 0.0, 48.0)
+	_reed_meshes = [_reed_mesh(), _reed_mesh(), _reed_mesh()]
+	_grass = _grass_mesh()
+
+
+## Adds the nearest missing block of plants and drops blocks far behind. True when it added one.
+func _grow(p: Vector2) -> bool:
+	var c := Vector2i(floori(p.x / PLANT_CHUNK), floori(p.y / PLANT_CHUNK))
+	var best := Vector2i.ZERO
+	var len := INF
+	for j in range(c.y - 4, c.y + 5):
+		for i in range(c.x - 4, c.x + 5):
+			var key := Vector2i(i, j)
+			var d := ((Vector2(key) + Vector2(0.5, 0.5)) * PLANT_CHUNK - p).length()
+			for kind in 2:
+				if d < (REED_VIEW + 14.0 if kind == 0 else GRASS_VIEW + 22.0) and d < len and not _chunks.has([key, kind]):
+					len = d
+					best = key
+	for k in _chunks.keys():
+		if maxi(absi(k[0].x - c.x), absi(k[0].y - c.y)) > (6 if k[1] == 0 else 4):
+			if _chunks[k]:
+				_chunks[k].queue_free()
+			_chunks.erase(k)
+	if len == INF:
+		return false
+	for kind in 2:
+		if not _chunks.has([best, kind]) and (kind == 0 or len < GRASS_VIEW + 22.0):
+			_chunks[[best, kind]] = _plant_block(best, kind)
+	return true
+
+
+func _plant_block(key: Vector2i, kind: int) -> Node3D:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([key, kind])
+	var corner := Vector2(key) * PLANT_CHUNK
+	var xf: Array = []
+	var cells := int(PLANT_CHUNK / 2.0)
+	for j in cells:
+		for i in cells:
+			var q := corner + Vector2(i, j) * 2.0
+			var mid := q + Vector2.ONE
+			if kind == 0:
+				if Map._sample(mid, 3) < 25.0:
+					continue
+				var open := Map.water_distance(mid) < -3.5
+				for k in 3 if open else 6:
+					var p := q + Vector2(rng.randf(), rng.randf()) * 2.0
+					if Map.reeds(p):
+						var s := rng.randf_range(0.75, 1.15)
+						xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.15, s, 1.15)), Vector3(p.x, minf(Map.ground(p), -0.1) if Map.water_distance(p) < 0.0 else Map.ground(p) - 0.05, p.y)))
+						xf[-1].origin.y = maxf(xf[-1].origin.y, -0.15)
+			else:
+				var d := Map.water_distance(mid)
+				if d < 0.8 or d > 12.0 or Map.road_distance(mid) < 1.2:
+					continue
+				for k in 3:
+					var p := q + Vector2(rng.randf(), rng.randf()) * 2.0
+					xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.7, 1.4)), Vector3(p.x, Map.ground(p) - 0.03, p.y)))
+	if xf.is_empty():
+		return null
+	var at := Vector3(corner.x + PLANT_CHUNK * 0.5, 0, corner.y + PLANT_CHUNK * 0.5)
+	return _multi(_reed_meshes[absi(key.x + key.y * 2) % 3] if kind == 0 else _grass, _plant_mats[kind], xf, at, 0.0, REED_VIEW if kind == 0 else GRASS_VIEW, false)
 
 
 func _trees() -> void:
-	var near: Array[Transform3D] = []
-	var tries := 0
-	while near.size() < 330 and tries < 9000:
-		tries += 1
-		var p := Vector2(randf_range(Map.MIN.x, Map.MAX.x), randf_range(Map.MIN.y, Map.MAX.y))
-		var d := Map.water_distance(p)
-		if d < 4.0 or absf(p.y - Map.ROAD_Z) < 11.0 or (d < 9.0 and randf() < 0.6):
-			continue
-		if Map.HOUSES.any(func(h): return p.distance_to(h) < 10.0):
-			continue
-		var s := randf_range(0.9, 1.5)
-		near.append(Transform3D(Basis(Vector3.UP, randf() * TAU).scaled(Vector3(s, s * randf_range(0.95, 1.25), s)), Vector3(p.x, 0.35, p.y)))
-	# A row along the road.
-	for x in range(-180, 88, 13):
-		var p := Vector2(x, Map.ROAD_Z - 11.0)
-		if Map.water_distance(p) > 3.0:
-			near.append(Transform3D(Basis(Vector3.UP, x).scaled(Vector3(1.2, 1.7, 1.2)), Vector3(p.x, 0.35, p.y)))
-	var tree: Node3D = load("res://models/willow.glb").instantiate()
-	for mi in tree.find_children("*", "MeshInstance3D", true, false):
-		for k in mi.mesh.get_surface_count():
-			var m: BaseMaterial3D = mi.mesh.surface_get_material(k)
-			if not m.albedo_texture:
-				m.albedo_color = m.albedo_color.darkened(0.3)
-				m.metallic_specular = 0.1
-		_scatter(mi.mesh, null, near, 0.0, 95.0, true)
-	tree.free()
-	# Far away a rounded shape in the same colours is enough.
-	var crown := SphereMesh.new()
-	crown.radius = 1.55
-	crown.height = 2.6
-	crown.radial_segments = 9
-	crown.rings = 5
-	var up: Array[Transform3D] = []
-	var stems: Array[Transform3D] = []
-	for x in near:
-		up.append(x * Transform3D(Basis(), Vector3(0, 3.4, 0)))
-		stems.append(x * Transform3D(Basis(), Vector3(0, 1.1, 0)))
-	_scatter(crown, material(Color(0.36, 0.44, 0.21)), up, 95.0, 0.0)
-	_scatter(cyl(0.33, 2.4), material(Color(0.33, 0.28, 0.21)), stems, 95.0, 0.0)
+	var woods: Array = []
+	var willows: Array = []
+	var z := Map.origin.y
+	while z < Map.origin.y + Map.size.y:
+		var x := Map.origin.x
+		while x < Map.origin.x + Map.size.x:
+			var p := Vector2(x + randf() * 8.0, z + randf() * 8.0)
+			x += 8.0
+			var f := Map.forest(p)
+			var wood := randf() < f * 0.9
+			if not wood and randf() > 0.03:
+				continue
+			if Map.water_distance(p) < 2.5 or Map.road_distance(p) < 2.5:
+				continue
+			var clear := true
+			for h in Map.near(p, "house"):
+				clear = clear and p.distance_to(Vector2(h[0], h[1])) > h[4] * 0.5 + 3.5
+			if not clear:
+				continue
+			var s := randf_range(0.85, 1.5)
+			(woods if wood else willows).append(Transform3D(Basis(Vector3.UP, randf() * TAU).scaled(Vector3(s, s * randf_range(0.95, 1.2), s)), Vector3(p.x, 0.3, p.y)))
+		z += 8.0
+	for file in ["willow", "alder"]:
+		var list: Array = willows if file == "willow" else woods
+		var meshes := _meshes(file)
+		for mesh in meshes:
+			for k in mesh.get_surface_count():
+				var m: BaseMaterial3D = mesh.surface_get_material(k)
+				if not m.albedo_texture:
+					m.albedo_color = m.albedo_color.darkened(0.3)
+					m.metallic_specular = 0.1
+		_scatter(meshes, null, list, 56.0, 0.0, 95.0, true)
+		# Far away a rounded shape in the same colours is enough.
+		var crown := SphereMesh.new()
+		crown.radius = 1.55 if file == "willow" else 1.9
+		crown.height = 2.6 if file == "willow" else 5.4
+		crown.radial_segments = 7
+		crown.rings = 4
+		var up := list.map(func(t): return t * Transform3D(Basis(), Vector3(0, 3.4 if file == "willow" else 3.8, 0)))
+		_scatter([crown], material(Color(0.33, 0.41, 0.20) if file == "willow" else Color(0.19, 0.28, 0.13)), up, 112.0, 95.0, 650.0)
+		if file == "willow":
+			var stem := cyl(0.33, 2.4)
+			stem.radial_segments = 5
+			_scatter([stem], material(Color(0.33, 0.28, 0.21)), list.map(func(t): return t * Transform3D(Basis(), Vector3(0, 1.1, 0))), 112.0, 95.0, 350.0)
 
 
 # --- Things ------------------------------------------------------------------
 
 func _houses() -> void:
-	var plank := material(Color(0.40, 0.31, 0.22))
-	for i in Map.HOUSES.size():
-		var h: Vector2 = Map.HOUSES[i]
-		_model("house", Vector3(h.x, 0.32, h.y), (PI if i % 2 else 0.0) + 0.05 * sin(i * 2.0))
-		var s := signf(h.x)
-		for k in 9:
-			add(self, box(0.86, 0.07, 1.5), plank, Vector3(s * (6.4 + k * 0.92), 0.5, h.y - 0.8), Vector3(0, 0, 0.01 * sin(k * 5.0)))
-		for z in [-1.6, 0.0]:
-			add(self, cyl(0.10, 2.6, 0.08), plank, Vector3(s * 6.2, 0.2, h.y + z))
+	var kinds := {"house": [], "house2": [], "shed": []}
+	var far := []
+	for i in Map.houses.size():
+		var h: Array = Map.houses[i]
+		var kind := "shed"
+		var base := Vector2(4.0, 6.0)
+		var tall := clampf(h[3] / 4.0, 0.7, 1.7)
+		if h[3] > 4.6 and h[4] > 6.0 and h[4] < 26.0:
+			kind = "house" if (i * 7) % 10 < 4 else "house2"
+			base = Vector2(7.9, 10.9)
+			tall = clampf(h[3] / 7.9, 0.75, 1.25)
+		var turn := Basis(Vector3.UP, h[2] + (PI if i % 2 else 0.0))
+		kinds[kind].append(Transform3D(turn.scaled_local(Vector3(h[3] / base.x, tall, h[4] / base.y)), Vector3(h[0], 0.3, h[1])))
+		var e := (2.6 if kind != "shed" else 2.2) * tall
+		var top := (6.3 if kind != "shed" else 4.0) * tall
+		far.append([Transform3D(turn.scaled_local(Vector3(h[3], e, h[4])), Vector3(h[0], 0.3 + e * 0.5, h[1])), Transform3D(turn.scaled_local(Vector3(h[3] * 1.12, top - e, h[4] * 1.06)), Vector3(h[0], 0.3 + (e + top) * 0.5, h[1])), kind])
+	var walls := {"house": Color(0.42, 0.22, 0.17), "house2": Color(0.42, 0.22, 0.17), "shed": Color(0.15, 0.14, 0.13)}
+	var roofs := {"house": Color(0.42, 0.36, 0.26), "house2": Color(0.52, 0.24, 0.14), "shed": Color(0.50, 0.23, 0.14)}
+	for kind in kinds:
+		_scatter(_meshes(kind), null, kinds[kind], 84.0, 0.0, 130.0, true)
+		var mine := far.filter(func(f): return f[2] == kind)
+		_scatter([box(1, 1, 1)], material(walls[kind]), mine.map(func(f): return f[0]), 168.0, 130.0, 750.0)
+		var prism := PrismMesh.new()
+		_scatter([prism], material(roofs[kind]), mine.map(func(f): return f[1]), 168.0, 130.0, 750.0)
+
+
+func _bridges() -> void:
+	var m := material(Color.WHITE)
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	var white := Color(0.88, 0.87, 0.82)
+	var wood := Color(0.47, 0.37, 0.27)
+	for b in Map.bridges:
+		var len: float = b[3]
+		var wide: float = b[4]
+		var road := wide > 4.0
+		var list := [[Vector3(0, Map.DECK, 0), Vector3(wide, 0.18, len), Color(0.33, 0.32, 0.31) if road else wood]]
+		for s in [-1.0, 1.0]:
+			list.append([Vector3(s * wide * 0.5, Map.DECK - 0.05, 0), Vector3(0.16, 0.34, len), white])
+			list.append([Vector3(s * wide * 0.5, Map.DECK + 0.62, 0), Vector3(0.09, 0.09, len), white])
+			var posts := maxi(2, int(len / 2.2))
+			for k in posts + 1:
+				list.append([Vector3(s * wide * 0.5, Map.DECK + 0.3, (float(k) / posts - 0.5) * (len - 0.1)), Vector3(0.08, 0.66, 0.08), white])
+			# Slope down to the bank, and a pile under each corner.
+			var drop := Map.DECK - 0.35
+			var reach := 5.0
+			var tilt := Basis(Vector3.RIGHT, s * atan2(drop, reach))
+			list.append([Vector3(0, Map.DECK - drop * 0.5, s * (len + reach) * 0.5), Vector3(wide, 0.18, sqrt(drop * drop + reach * reach)), Color(0.33, 0.32, 0.31) if road else wood, tilt])
+			for x in [-1.0, 1.0]:
+				list.append([Vector3(x * wide * 0.42, 0.6, s * (len * 0.5 - 0.3)), Vector3(0.24, 3.6, 0.24), wood])
+		var n := add(self, _boxes(list), m, Vector3(b[0], 0, b[1]), Vector3(0, b[2], 0))
+		n.visibility_range_end = 420.0
 
 
 func _obstacles() -> void:
 	var drum := material(Color(0.12, 0.33, 0.58))
-	for r in Map.RAMPS:
+	for r in Map.ramps:
 		var n := Node3D.new()
 		n.position = Vector3(r.p.x, 0, r.p.y)
 		n.rotation.y = atan2(-r.d.x, -r.d.y)
 		add_child(n)
 		# Upside down, bow in the water and stern on two drums: that is the ramp.
 		var tilt := Node3D.new()
-		tilt.position.y = r.h * 0.5 - 0.22
-		tilt.rotation.x = atan2(r.h, r.l)
+		tilt.position.y = Map.RAMP.h * 0.5 - 0.22
+		tilt.rotation.x = atan2(Map.RAMP.h, Map.RAMP.l)
 		n.add_child(tilt)
 		var hull: Node3D = load("res://models/hull.glb").instantiate()
 		hull.rotation.x = PI
@@ -583,37 +735,39 @@ func _obstacles() -> void:
 		tilt.add_child(hull)
 		for x in [-0.75, 0.75]:
 			add(n, cyl(0.34, 1.0), drum, Vector3(x, 0.35, -2.1))
-	for l in Map.LOGS:
-		_model("log", Vector3(l.x, 0, l.y))
+	for l in Map.logs:
+		var n: Node3D = load("res://models/log.glb").instantiate()
+		n.position = Vector3(l[0], 0, l[1])
+		n.rotation.y = l[2]
+		n.scale.x = l[3] * 2.0 / 16.5
+		add_child(n)
 
 
 func _gates() -> void:
-	var g0: Vector2 = Map.GATES[0]
+	var g: Dictionary = Map.gates[0]
 	var pole := material(Color(0.36, 0.27, 0.19))
 	var tip := material(Color(0.95, 0.35, 0.12), 0.3)
+	var start := Node3D.new()
+	start.position = Vector3(g.p.x, 0, g.p.y)
+	start.rotation.y = atan2(-g.d.x, -g.d.y)
+	add_child(start)
 	for side in [-1.0, 1.0]:
 		for k in 6:
-			var at := Vector3(g0.x + side * (4.4 + k * 0.22), 0.9, g0.y - k * 1.5)
+			var at := Vector3(side * (g.half + k * 0.22), 0.9, -k * 1.5)
 			var rot := Vector3(0.05 * sin(k * 3.0), 0, -side * 0.06 + 0.05 * sin(k * 7.0))
-			add(self, cyl(0.085, 3.6, 0.06), pole, at, rot)
-			add(self, cyl(0.10, 0.3), tip, at + Vector3(side * 0.08, 1.55, 0), rot)
+			add(start, cyl(0.085, 3.6, 0.06), pole, at, rot)
+			add(start, cyl(0.10, 0.3), tip, at + Vector3(side * 0.08, 1.55, 0), rot)
 			if k > 0:
-				# Slack net line between the poles.
-				add(self, box(0.025, 0.025, 1.5), pole, at + Vector3(-side * 0.1, 0.1, 0.75))
-	var buoy := SphereMesh.new()
-	buoy.radius = 0.75
-	buoy.height = 1.5
-	for i in Map.GATES.size():
-		var g: Vector2 = Map.GATES[i]
-		var before: Vector2 = Map.GATES[(i - 1 + Map.GATES.size()) % Map.GATES.size()]
-		var travel := (g - before).normalized() if i > 0 else Vector2(0, -1)
+				add(start, box(0.025, 0.025, 1.5), pole, at + Vector3(-side * 0.1, 0.1, 0.75))
+	_buoys = Node3D.new()
+	add_child(_buoys)
+	var orange := material(Color(1.0, 0.42, 0.06), 0.35)
+	var ball := SphereMesh.new()
+	ball.radius = 0.6
+	ball.height = 1.2
+	for side in 2:
 		var n := Node3D.new()
-		n.position = Vector3(g.x, 0, g.y)
-		n.rotation.y = atan2(-travel.x, -travel.y)
-		add_child(n)
-		for side in [-1.0, 1.0]:
-			add(n, buoy, material(Color(1.0, 0.42, 0.06), 0.35), Vector3(side * 5.0, 0.35, 0))
-			add(n, cyl(0.05, 3.2), material(Color(0.95, 0.95, 0.92)), Vector3(side * 5.0, 2.2, 0))
-			add(n, box(0.9, 0.55, 0.03), material(Color(1.0, 0.42, 0.06), 0.35), Vector3(side * 5.0 + 0.45, 3.5, 0))
-		n.visible = false
-		gates.append(n)
+		_buoys.add_child(n)
+		add(n, ball, orange, Vector3(0, 0.3, 0))
+		add(n, cyl(0.05, 3.0), material(Color(0.95, 0.95, 0.92)), Vector3(0, 2.0, 0))
+		add(n, box(0.9, 0.55, 0.03), orange, Vector3(0.45, 3.2, 0))

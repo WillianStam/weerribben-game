@@ -249,65 +249,87 @@ def boat():
     for m in fl: m.use_backface_culling = False
     obj("flag", v, f, None, mats=fl, idx=[z for z in range(3) for _ in range(c - 1)], uvs=uvs, smooth=80)
 
-# ---------------------------------------------------------------- house
-def house():
-    brick = mat("brick", tex=tex_brick(), rough=0.95); th = mat("thatch", tex=tex_thatch(), rough=1.0); white = mat("white", (0.90, 0.88, 0.82), 0.6); green = mat("green", tex=tex_wood("greenwood", (0.10, 0.30, 0.20)), rough=0.6)
-    glass = mat("glass", (0.95, 0.70, 0.36), 0.15, glow=0.35); tar = mat("tar", (0.13, 0.12, 0.12), 0.9); tile = mat("tile", (0.52, 0.22, 0.14), 0.8)
-    g = [(-3.9, 0), (3.9, 0), (3.9, 2.45), (2.35, 3.85), (-2.35, 3.85), (-3.9, 2.45)]; v = [(x, y, z) for y in (-5.4, 5.4) for x, z in g]
-    obj("walls", v, [(0, 1, 2, 3, 4, 5), (11, 10, 9, 8, 7, 6)] + [(i, i + 6, (i + 1) % 6 + 6, (i + 1) % 6) for i in range(6)], brick, 0.55)
-    box((0, 0, 0.15), (7.95, 10.95, 0.5), tar, 0.02)
-    # Thatched roof with half-hipped ends; UVs run down the slope.
-    k = 4.1 / 4.7; L = math.hypot(4.7, 4.1); T = 0.42
-    def slope(sx):
-        nu, nv = 13, 9; v, uv = [], []
-        for t in (0, 1):
-            for j in range(nv):
-                for i in range(nu):
-                    a = j / (nv - 1); y = (i / (nu - 1) * 2 - 1); end = 6.0 if a < 0.48 else 6.0 - (a - 0.48) / 0.52 * 1.7
-                    x, z = 4.7 * (1 - a), 2.05 + 4.1 * a; sag = 0.10 * math.sin(i * 1.7 + j) * (a * (1 - a) * 2)
-                    x -= t * T * k / math.hypot(1, k); z -= t * T / math.hypot(1, k)
-                    v.append((sx * max(x, 0), y * end, z + sag)); uv.append((y * end * 0.45, a * L * 0.45))
-        n = nu * nv; f = [(j * nu + i, j * nu + i + 1, (j + 1) * nu + i + 1, (j + 1) * nu + i) for j in range(nv - 1) for i in range(nu - 1)]
-        f = [q if sx > 0 else q[::-1] for q in f]; f += [tuple(n + c for c in q[::-1]) for q in f]
-        ring = [i for i in range(nu)] + [j * nu + nu - 1 for j in range(1, nv)] + [(nv - 1) * nu + i for i in range(nu - 2, -1, -1)] + [j * nu for j in range(nv - 2, 0, -1)]
-        for a, b in zip(ring, ring[1:] + ring[:1]): q = (a, n + a, n + b, b); f.append(q if sx > 0 else q[::-1])
-        obj("roof", v, f, th, uvs=uv, smooth=50)
-    slope(1); slope(-1)
-    for s in (-1, 1):
-        a = [(-2.5, s * 6.0, 4.0), (2.5, s * 6.0, 4.0), (0.06, s * 4.28, 6.18), (-0.06, s * 4.28, 6.18)]; b = [(x, y - s * 0.4, z - 0.25) for x, y, z in a]
-        f = [(0, 1, 2, 3), (7, 6, 5, 4)] + [(i, i + 4, (i + 1) % 4 + 4, (i + 1) % 4) for i in range(4)]; f = [q[::s] for q in f]
-        obj("hip", a + b, f, th, uvs=[(x * 0.45, z * 0.6) for x, y, z in a + b])
-    tube([(0, -4.4, 6.13), (0, 0, 6.09), (0, 4.4, 6.13)], [0.2] * 3, tile, 8); box((0, 2.2, 6.4), (0.75, 0.75, 1.5), brick, 0.02, uv=0.55); box((0, 2.2, 7.18), (0.9, 0.9, 0.12), tar)
-    def window(c, w, h, ax, shutters=True):
-        def at(u, z, d): return (c[0] + d * ax[0] + u * -ax[1], c[1] + d * ax[1] + u * ax[0], c[2] + z)
-        def sz(u, z, d): return (d, u, z) if ax[0] else (u, d, z)
-        box(at(0, 0, 0), sz(w, h, 0.10), glass, 0)
-        for s in (-1, 1): box(at(s * w / 2, 0, 0.05), sz(0.11, h + 0.1, 0.12), white, 0.01); box(at(0, s * h / 2, 0.05), sz(w + 0.1, 0.11, 0.12), white, 0.01)
-        box(at(0, 0, 0.05), sz(0.06, h, 0.08), white, 0); box(at(0, h * 0.18, 0.05), sz(w, 0.06, 0.08), white, 0); box(at(0, -h / 2 - 0.09, 0.1), sz(w + 0.3, 0.08, 0.25), tar)
-        if shutters:
-            for s in (-1, 1): box(at(s * (w * 0.75 + 0.1), 0, 0.06), sz(w * 0.48, h + 0.1, 0.06), green, 0.01, uv=1.5)
+# ---------------------------------------------------------------- houses
+def tex_tiles():
+    n = 256; y, x = np.mgrid[0:n, 0:n]; r = y // 32; xs = (x + (r % 2) * 16) % n
+    v = (0.72 + 0.4 * rng.random((8, 8))[r, xs // 32]) * (0.75 + 0.3 * np.sin((xs % 32) / 32 * math.pi)) * np.where((y % 32) < 4, 0.55, 1.0)
+    return image("tiles", tint((0.66, 0.29, 0.16), v * (0.85 + 0.3 * noise(n, 8))))
+
+def window(c, w, h, ax, shutters=True):
+    white, glass, green = MATS["white"], MATS["glass"], MATS["green"]
+    def at(u, z, d): return (c[0] + d * ax[0] + u * -ax[1], c[1] + d * ax[1] + u * ax[0], c[2] + z)
+    def sz(u, z, d): return (d, u, z) if ax[0] else (u, d, z)
+    box(at(0, 0, 0), sz(w + 0.2, h + 0.2, 0.10), white, 0)
+    for s in (-1, 1): box(at(s * w / 4, 0, 0.02), sz(w / 2 - 0.06, h, 0.12), glass, 0)
+    if shutters:
+        for s in (-1, 1): box(at(s * (w * 0.75 + 0.1), 0, 0.06), sz(w * 0.48, h + 0.1, 0.06), green, 0, uv=1.5)
+
+def house(kind):
+    mat("white", (0.90, 0.88, 0.82), 0.6); mat("glass", (0.42, 0.50, 0.55), 0.08); tar = mat("tar", (0.13, 0.12, 0.12), 0.9)
+    green = mat("green", tex=tex_wood("greenwood", (0.10, 0.30, 0.20)), rough=0.6)
+    if kind == "shed":
+        W, L, E, T = 2.0, 3.0, 2.2, 3.9; wall = mat("boards", tex=tex_wood("boards", (0.17, 0.15, 0.14)), rough=0.95)
+    else:
+        W, L, E, T = 3.95, 5.45, 2.6, 6.1; wall = mat("brick", tex=tex_brick(), rough=0.95)
+    thatch = kind == "house"; roof = mat("thatch", tex=tex_thatch(), rough=1.0) if thatch else mat("tiles", tex=tex_tiles(), rough=0.8)
+    th = 0.40 if thatch else 0.14; hip = 1.7 if thatch else 0.0; over = 0.7 if thatch else 0.35
+    k = (T - E) / W; cut = 0.48 if hip else 1.0; zc = E + (T - E) * cut; xc = W * (1 - cut)
+    g = [(-W, 0), (W, 0), (W, E), (xc, zc), (-xc, zc), (-W, E)] if hip else [(-W, 0), (W, 0), (W, E), (0, T), (-W, E)]
+    m = len(g); v = [(x, y, z) for y in (-L, L) for x, z in g]
+    obj("walls", v, [tuple(range(m)), tuple(range(2 * m - 1, m - 1, -1))] + [(i, i + m, (i + 1) % m + m, (i + 1) % m) for i in range(m)], wall, 0.55 if kind != "shed" else 0.4)
+    xe, ze = W + over, E - over * k; run = math.hypot(xe, T - ze); up = th * math.hypot(1, k)
     for sx in (-1, 1):
-        for y in (-3.6, 2.0): window((sx * 3.9, y, 1.38), 1.15, 1.25, (sx, 0))
-        box((sx * 3.95, -0.8, 1.15), (0.12, 1.1, 2.1), green, 0.01, uv=1.5); box((sx * 3.93, -0.8, 1.15), (0.10, 1.32, 2.3), white, 0.01); box((sx * 4.25, -0.8, 0.1), (0.7, 1.4, 0.2), tar)
+        v, uv = [], []
+        nv = 4
+        for t in (1, 0):
+            for j in range(nv):
+                a = j / (nv - 1)
+                for y in (-1, -0.5, 0, 0.5, 1):
+                    end = L + over - (max(0, a - 0.45) / 0.55 * hip); x, z = xe * (1 - a), ze + (T - ze) * a + t * up
+                    v.append((sx * x, y * end, z + (0.06 * math.sin(y * 5 + j) if thatch and 0 < j < 3 else 0))); uv.append((y * end * 0.45, a * run * 0.45))
+        n = nv * 5; f = [(j * 5 + i, j * 5 + i + 1, j * 5 + i + 6, j * 5 + i + 5) for j in range(nv - 1) for i in range(4)]
+        f = [q if sx > 0 else q[::-1] for q in f]; f += [tuple(n + c for c in q[::-1]) for q in f]
+        ring = list(range(5)) + [j * 5 + 4 for j in range(1, nv)] + [(nv - 1) * 5 + i for i in (3, 2, 1, 0)] + [j * 5 for j in range(nv - 2, 0, -1)]
+        for a, b in zip(ring, ring[1:] + ring[:1]): q = (a, n + a, n + b, b); f.append(q if sx > 0 else q[::-1])
+        obj("roof", v, f, roof, uvs=uv, smooth=50)
+    if hip:
+        a0 = 0.45; xh, zh, yh = xe * (1 - a0) + 0.02, ze + (T - ze) * a0 + up, L + over
+        for s in (-1, 1):
+            a = [(-xh, s * yh, zh), (xh, s * yh, zh), (0.05, s * (yh - hip), T + up), (-0.05, s * (yh - hip), T + up)]; b = [(x, y - s * 0.3, z - 0.35) for x, y, z in a]
+            f = [(0, 1, 2, 3), (7, 6, 5, 4)] + [(i, i + 4, (i + 1) % 4 + 4, (i + 1) % 4) for i in range(4)]; f = [q[::s] for q in f]
+            obj("hip", a + b, f, roof, uvs=[(x * 0.45, z * 0.6) for x, y, z in a + b])
+    ridge = mat("ridge", (0.50, 0.21, 0.13), 0.8); yr = L + over - hip
+    tube([(0, -yr, T + up), (0, yr, T + up)], [0.17, 0.17], ridge, 6, round_ends=False)
+    if kind == "shed":
+        box((0, L, 1.05), (2.2, 0.1, 2.1), green, 0, uv=1.5); box((0, -L, 1.0), (1.0, 0.1, 2.0), green, 0, uv=1.5); return
+    box((0, 0, 0.15), (2 * W + 0.06, 2 * L + 0.06, 0.5), tar, 0); box((0, 2.2, T + 0.5), (0.7, 0.7, 1.5), wall, 0, uv=0.55); box((0, 2.2, T + 1.28), (0.85, 0.85, 0.1), tar, 0)
+    for sx in (-1, 1):
+        for y in (-3.6, 2.4): window((sx * W, y, 1.42), 1.3, 1.25, (sx, 0), thatch)
+        box((sx * W, -0.6, 1.15), (0.08, 1.35, 2.3), MATS["white"], 0); box((sx * W, -0.6, 1.1), (0.16, 1.1, 2.1), green, 0, uv=1.5)
     for sy in (-1, 1):
-        for x in (-1.75, 1.75): window((x, sy * 5.4, 1.38), 1.1, 1.3, (0, sy))
-        window((0, sy * 5.4, 3.05), 0.8, 0.8, (0, sy), False)
+        for x in (-1.8, 1.8): window((x, sy * L, 1.42), 1.2, 1.3, (0, sy), thatch)
+        window((0, sy * L, 3.35), 0.9, 0.9, (0, sy), False)
 
 # ---------------------------------------------------------------- pollard willow
-def willow():
-    bark = mat("bark", tex=tex_bark(), rough=1.0)
-    tube([(0, 0, -0.3), (0.02, 0, 0.15), (0.08, 0.03, 0.8), (0.02, 0.08, 1.5), (0.05, 0.05, 1.95), (0.03, 0.05, 2.25)], [0.50, 0.36, 0.28, 0.29, 0.42, 0.36], bark, 11, jitter=0.25)
+def tree(kind):
+    alder = kind == "alder"; bark = mat("bark", tex=tex_bark(), rough=1.0)
+    if alder:
+        tube([(0, 0, -0.3), (0.05, 0, 1.5), (-0.03, 0.05, 3.5), (0, 0, 6.4)], [0.24, 0.17, 0.12, 0.03], bark, 7)
+    else: tube([(0, 0, -0.3), (0.02, 0, 0.15), (0.08, 0.03, 0.8), (0.02, 0.08, 1.5), (0.05, 0.05, 1.95), (0.03, 0.05, 2.25)], [0.50, 0.36, 0.28, 0.29, 0.42, 0.36], bark, 11, jitter=0.25)
     cards, norms, cols = [], [], []
-    for i in range(20):
-        a = i * 2.4; tilt = 0.15 + 0.85 * (i / 20); L = 2.3 - 0.7 * tilt + random.random() * 0.4
+    for i in range(18 if alder else 14):
+        a = i * 2.4; tilt = 0.15 + 0.85 * (i / 14); L = 2.3 - 0.7 * tilt + random.random() * 0.4
         d = Vector((math.cos(a) * tilt, math.sin(a) * tilt, 1.15)).normalized(); p0 = Vector((0.03, 0.05, 2.15)) + Vector((math.cos(a), math.sin(a), 0)) * 0.25
         P = [p0 + d * L * t + Vector((math.cos(a), math.sin(a), -0.5)) * 0.35 * t * t for t in (0, 0.35, 0.7, 1)]
-        tube(P, [0.06, 0.045, 0.03, 0.012], bark, 5)
-        for _ in range(52):
+        if alder:
+            z = 1.5 + 4.6 * i / 18; L = 1.9 * math.sin(math.pi * (0.22 + 0.72 * i / 18)); d = Vector((math.cos(a), math.sin(a), 0.45)).normalized()
+            P = [Vector((0, 0, z)) + d * L * t for t in (0, 0.35, 0.7, 1)]
+        else: tube(P, [0.06, 0.045, 0.03, 0.012], bark, 4)
+        for _ in range(17 if alder else 24):
             t = 0.25 + 0.8 * random.random(); k = min(int(t * 3), 2); q = P[k].lerp(P[k + 1], t * 3 - k) + Vector([random.gauss(0, 0.21) for _ in range(3)])
-            n = (q - Vector((0, 0, 2.6))).normalized(); u = (d + Vector([random.gauss(0, 0.5) for _ in range(3)]) + Vector((0, 0, -0.5 * random.random()))).normalized(); w = u.cross(Vector([random.gauss(0, 1) for _ in range(3)])).normalized()
-            l, b = 0.32 + 0.18 * random.random(), 0.06 + 0.035 * random.random(); cards.append([q, q + u * l * 0.5 + w * b, q + u * l, q + u * l * 0.5 - w * b]); norms.append(n); cols.append(random.randrange(3))
-    mats = [mat("leaf%d" % i, c, 0.85) for i, c in enumerate([(0.33, 0.45, 0.20), (0.44, 0.54, 0.26), (0.55, 0.60, 0.33)])]
+            n = (q - Vector((0, 0, 3.6 if alder else 2.6))).normalized(); u = (d + Vector([random.gauss(0, 0.5) for _ in range(3)]) + Vector((0, 0, -0.5 * random.random()))).normalized(); w = u.cross(Vector([random.gauss(0, 1) for _ in range(3)])).normalized()
+            l, b = (0.55 + 0.3 * random.random(), 0.2 + 0.1 * random.random()) if alder else (0.46 + 0.2 * random.random(), 0.10 + 0.05 * random.random()); cards.append([q, q + u * l * 0.5 + w * b, q + u * l, q + u * l * 0.5 - w * b]); norms.append(n); cols.append(random.randrange(3))
+    mats = [mat("leaf%d" % i, c, 0.85) for i, c in enumerate([(0.17, 0.29, 0.12), (0.24, 0.36, 0.15), (0.32, 0.42, 0.18)] if alder else [(0.30, 0.41, 0.19), (0.39, 0.48, 0.23), (0.48, 0.54, 0.29)])]
     for m in mats: m.use_backface_culling = False
     v = [p for c in cards for p in c]; f = [(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 3) for i in range(len(cards))]
     o = obj("leaves", v, f, None, mats=mats, idx=cols, uvs=[(0, 0)] * len(v))
@@ -323,7 +345,7 @@ def log():
         x = -8.4 + k * 0.55; d = Vector((-0.4, random.uniform(-0.7, 0.7), 1)); c = Vector((x, 0, 0.4))
         tube([c, c + d * 0.6, c + d * (1.1 + random.random() * 0.6) + Vector((0, d.y * 0.3, 0))], [0.09, 0.055, 0.015], bark, 6)
 
-{"boat": boat, "log": log, "hull": hull, "house": house, "willow": willow}[WHAT]()
+{"boat": boat, "log": log, "hull": hull, "house": lambda: house("house"), "house2": lambda: house("house2"), "shed": lambda: house("shed"), "willow": lambda: tree("willow"), "alder": lambda: tree("alder")}[WHAT]()
 keep = globals().get("LEAVES")
 bpy.ops.object.select_all(action="DESELECT")
 for o in PARTS:
@@ -335,7 +357,7 @@ tris = sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == "MESH" for
 
 # ---------------------------------------------------------------- preview
 sc = bpy.context.scene; cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam
-view = {"boat": ((-3.2, -5.2, 3.0), (0, -0.2, 0.5)), "hull": ((4, -4, -2.5), (0, 0, 0.2)), "log": ((3, -14, 5), (0, 0, 0.3)), "house": ((15, -15, 5), (0, 0, 2.8)), "willow": ((6, -6, 3), (0, 0, 2.3))}[WHAT]
+view = {"boat": ((-3.2, -5.2, 3.0), (0, -0.2, 0.5)), "hull": ((4, -4, -2.5), (0, 0, 0.2)), "log": ((3, -14, 5), (0, 0, 0.3)), "house": ((15, -15, 5), (0, 0, 2.8)), "house2": ((15, -15, 5), (0, 0, 2.8)), "shed": ((8, -8, 4), (0, 0, 1.8)), "alder": ((9, -9, 4), (0, 0, 3.2)), "willow": ((6, -6, 3), (0, 0, 2.3))}[WHAT]
 cam.location = view[0]; cam.rotation_euler = (Vector(view[1]) - Vector(view[0])).to_track_quat("-Z", "Y").to_euler()
 sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 4; sun.rotation_euler = (0.8, -0.2, 0.9 if WHAT != "hull" else 3); sc.collection.objects.link(sun)
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True

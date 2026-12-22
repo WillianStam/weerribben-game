@@ -1,0 +1,172 @@
+"""Turns the raw map layers into the compact files the game loads: game/map/tiles.bin (PNG) and game/map/map.json.
+Game coordinates are metres: x = RD x - 200800 (east), z = 520450 - RD y (south)."""
+import json, os, heapq, math
+import numpy as np
+from PIL import Image, ImageDraw
+from scipy import ndimage as nd
+H = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(H, "..", "game", "map"); os.makedirs(OUT, exist_ok=True)
+OX, OY = 200800, 520450
+X0, Z0, X1, Z1 = -950, -650, 1450, 950
+FINE, CELL = 0.5, 2
+W, HH = int((X1 - X0) / FINE), int((Z1 - Z0) / FINE)
+load = lambda n: json.load(open(os.path.join(H, "raw", n + ".json")))
+loc = lambda c: (c[0] - OX, OY - c[1])
+def polys(f):
+    g = f["geometry"]; return [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"] if g["type"] == "MultiPolygon" else []
+def live(fs): return [f for f in fs if not f["properties"].get("eind_registratie")]
+def raster(fs):
+    im = Image.new("L", (W, HH)); out = np.zeros((HH, W), bool); pix = lambda c: ((loc(c)[0] - X0) / FINE, (loc(c)[1] - Z0) / FINE)
+    for f in fs:
+        for p in polys(f):
+            pts = [pix(c) for c in p[0]]; xs = [a for a, _ in pts]; ys = [b for _, b in pts]
+            if max(xs) < 0 or max(ys) < 0 or min(xs) > W or min(ys) > HH: continue
+            x0, y0 = max(int(min(xs)) - 1, 0), max(int(min(ys)) - 1, 0); x1, y1 = min(int(max(xs)) + 2, W), min(int(max(ys)) + 2, HH)
+            t = Image.new("1", (x1 - x0, y1 - y0)); d = ImageDraw.Draw(t)
+            d.polygon([(a - x0, b - y0) for a, b in pts], fill=1)
+            for h in p[1:]: d.polygon([(a - x0, b - y0) for a, b in map(pix, h)], fill=0)
+            out[y0:y1, x0:x1] |= np.array(t)
+    return out
+def signed(m): return (nd.distance_transform_edt(~m) - nd.distance_transform_edt(m)) * FINE
+def minrect(pts):
+    p = np.array(pts); best = None
+    for a, b in zip(p, np.roll(p, -1, 0)):
+        e = b - a; n = np.hypot(*e)
+        if n < 0.3: continue
+        u = e / n; v = np.array([-u[1], u[0]]); s, t = p @ u, p @ v; A = np.ptp(s) * np.ptp(t)
+        if best is None or A < best[0]: best = (A, u * (s.max() + s.min()) / 2 + v * (t.max() + t.min()) / 2, u, np.ptp(s), np.ptp(t))
+    return best
+def inside(c, m=0): return X0 + m < c[0] < X1 - m and Z0 + m < c[1] < Z1 - m
+
+decks = [f for f in live(load("bgt_overbruggingsdeel")) if polys(f)]
+print("brugdelen", len(decks), {str(f["properties"].get(k)) for f in decks for k in f["properties"] if k.startswith("type")})
+water = raster(load("waterdeel_vlak")); bridge_m = raster(decks)
+# Water under a bridge is missing in the source: close it, but only below the deck itself.
+water |= bridge_m & nd.binary_dilation(water, iterations=10); water = nd.binary_closing(water, iterations=2) | water
+sd = signed(water); road = signed(raster(load("wegdeel_vlak")))
+forest = nd.gaussian_filter(raster([f for f in load("terrein_vlak") if "bos" in str(f["properties"]["typelandgebruik"])]).astype(np.float32), 6)
+
+# ---- buildings
+B = []
+for f in live(load("bgt_pand")):
+    for p in polys(f):
+        r = minrect([loc(c) for c in p[0][:-1]])
+        if r is None or r[0] < 9 or not inside(r[1], 5): continue
+        A, c, u, a, b = r
+        if a < b: u, a, b = np.array([-u[1], u[0]]), b, a           # u points along the long side
+        B.append([round(float(c[0]), 1), round(float(c[1]), 1), round(math.atan2(u[0], u[1]), 3), round(float(b), 1), round(float(a), 1)])
+bm = np.zeros((HH, W), bool)
+for b in B: bm[min(int((b[1] - Z0) / FINE), HH - 1), min(int((b[0] - X0) / FINE), W - 1)] = 1
+near_house = nd.distance_transform_edt(~bm) * FINE
+# ---- bridges over water: centre, direction along the road, length, width
+lab, n = nd.label(nd.binary_dilation(bridge_m, iterations=2)); R = []
+for i, sl in enumerate(nd.find_objects(lab), 1):
+    ys, xs = np.nonzero((lab[sl] == i) & bridge_m[sl])
+    if len(xs) < 16: continue
+    ys, xs = ys + sl[0].start, xs + sl[1].start
+    if (sd[ys, xs] < -0.8).sum() < 8: continue
+    p = np.stack([xs * FINE + X0, ys * FINE + Z0], 1); r = min((lambda u: (np.ptp(p @ u) * np.ptp(p @ [-u[1], u[0]]), a, u))(np.array([math.cos(a), math.sin(a)])) for a in np.linspace(0, math.pi / 2, 46))[1]
+    u = np.array([math.cos(r), math.sin(r)]); v = np.array([-u[1], u[0]]); s, t = p @ u, p @ v; c = u * (s.max() + s.min()) / 2 + v * (t.max() + t.min()) / 2
+    # The bank lies at the ends of the deck: that gives the direction of the road.
+    at = lambda q: sd[int(np.clip((q[1] - Z0) / FINE, 0, HH - 1)), int(np.clip((q[0] - X0) / FINE, 0, W - 1))]
+    eu = min(at(c + u * k * (np.ptp(s) / 2 + 1.5)) for k in (1, -1)); ev = min(at(c + v * k * (np.ptp(t) / 2 + 1.5)) for k in (1, -1))
+    L, Wd = (np.ptp(s), np.ptp(t)) if eu > ev else (np.ptp(t), np.ptp(s)); d = u if eu > ev else v
+    R.append([round(float(c[0]), 1), round(float(c[1]), 1), round(math.atan2(d[0], d[1]), 3), round(float(L) + 1.5, 1), round(max(float(Wd), 1.6), 1)])
+print("gebouwen", len(B), "bruggen", len(R))
+
+# ---- the lap: cheapest path through the middle of the water, past fixed waypoints
+px = lambda a, b: (198800 + a / 0.4 - OX, OY - (522300 - b / 0.4))
+WAY = [px(806, 800), px(742, 752), px(731, 700), px(880, 665), px(1010, 654), px(1099, 660), px(1100, 700), px(1200, 800), px(1090, 950), px(1010, 1010), px(945, 965), px(900, 900), px(860, 815)]
+G = 2; g = sd[::int(G / FINE), ::int(G / FINE)]; gh, gw = g.shape
+cell = lambda p: (int(round((p[1] - Z0) / G)), int(round((p[0] - X0) / G)))
+def snap(p):
+    r, c = cell(p); k = 14; w = g[r - k:r + k + 1, c - k:c + k + 1]; yy, xx = np.mgrid[-k:k + 1, -k:k + 1]; s = np.maximum(w, -8) + 0.12 * np.hypot(yy, xx); i = np.unravel_index(np.argmin(s), s.shape); return r - k + i[0], c - k + i[1]
+def path(a, b):
+    D = {a: 0}; P = {}; q = [(0, a)]
+    while q:
+        d, u = heapq.heappop(q)
+        if u == b: break
+        if d > D[u]: continue
+        for dy, dx in ((0, 1), (1, 0), (0, -1), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            v = (u[0] + dy, u[1] + dx)
+            if not (0 <= v[0] < gh and 0 <= v[1] < gw) or g[v] > -0.8: continue
+            nd_ = d + math.hypot(dy, dx) * (1 + 12 * math.exp(g[v] * 0.7))
+            if nd_ < D.get(v, 1e9): D[v] = nd_; P[v] = u; heapq.heappush(q, (nd_, v))
+    if b not in P: raise SystemExit(f"geen vaarweg {a} -> {b}")
+    o = [b]
+    while o[-1] != a: o.append(P[o[-1]])
+    return o[::-1]
+S = [snap(p) for p in WAY]; loop = []
+for a, b in zip(S, S[1:] + S[:1]): loop += path(a, b)[:-1]
+P = np.array([(c * G + X0, r * G + Z0) for r, c in loop], float)
+def resample(P, step):
+    Q = np.vstack([P, P[:1]]); s = np.r_[0, np.cumsum(np.hypot(*np.diff(Q, axis=0).T))]; n = int(s[-1] / step); t = np.linspace(0, s[-1], n, endpoint=False); return np.stack([np.interp(t, s, Q[:, 0]), np.interp(t, s, Q[:, 1])], 1)
+val = lambda P: nd.map_coordinates(sd, [(P[:, 1] - Z0) / FINE, (P[:, 0] - X0) / FINE], order=1)
+P = resample(P, 4)
+for _ in range(60):
+    N = P * 0.4 + 0.3 * (np.roll(P, 1, 0) + np.roll(P, -1, 0)); ok = val(N) < np.minimum(-2.2, val(P) * 0.75); P = np.where(ok[:, None], N, P)
+P = resample(P, 4); clear = -val(P)
+# Too tight at speed: widen the channel to at least 4.2 m on both sides of the line. The rest stays as mapped.
+near = np.ones((HH, W), bool)
+for i in range(len(P)):
+    for t in np.linspace(0, 1, 9): q = P[i] * (1 - t) + P[(i + 1) % len(P)] * t; near[int((q[1] - Z0) / FINE), int((q[0] - X0) / FINE)] = 0
+sd = np.minimum(sd, nd.distance_transform_edt(near) * FINE - 4.2); print("verruimd: %.0f m van de ronde" % ((clear < 4.2).sum() * 4)); clear = -val(P); print("ronde %.0f m, krapste halve breedte %.1f m" % (len(P) * 4, clear.min()))
+
+# ---- reeds: along natural banks and in patches on the open water, never in the village or on the racing line
+rng = np.random.default_rng(3); c = sd[::4, ::4]
+def blob(sig): n = nd.gaussian_filter(rng.standard_normal(c.shape), sig); return n / n.std()
+width = nd.maximum_filter(-c, 9); belt = np.clip(width * 0.32, 0.8, 3.0)
+reed = (c > -belt) & (c < 1.4) & (blob(5) > -0.7)
+reed |= (c > -26) & (c < 0) & (width > 14) & (blob(7) > 1.0)
+reed &= near_house[::4, ::4] > 24
+line = np.ones(c.shape, bool)
+for x, z in P: line[int((z - Z0) / CELL), int((x - X0) / CELL)] = 0
+reed &= nd.distance_transform_edt(line) * CELL > 5.0
+enc = lambda a, k: np.clip(a * k + 128, 0, 255).astype(np.uint8)
+t = np.dstack([enc(c, 8), enc(road[::4, ::4], 8), np.clip(forest[::4, ::4] * 255, 0, 255).astype(np.uint8), np.clip(nd.gaussian_filter(reed.astype(np.float32), 0.6) * 255, 0, 255).astype(np.uint8)])
+Image.fromarray(t, "RGBA").save(os.path.join(OUT, "tiles.png"), optimize=True); os.replace(os.path.join(OUT, "tiles.png"), os.path.join(OUT, "tiles.bin"))
+
+# ---- things we add for the game: ramps, logs
+T = np.roll(P, -2, 0) - np.roll(P, 2, 0); T /= np.hypot(*T.T)[:, None]; n = len(P)
+bend = np.array([max(abs(T[i][0] * T[(i + k) % n][1] - T[i][1] * T[(i + k) % n][0]) for k in range(-6, 12)) for i in range(n)])
+bd = np.array([min(math.hypot(x - b[0], z - b[1]) for b in R) for x, z in P])
+ramps, logs, last = [], [], 5
+for i in range(8, n - 6):
+    if i - last < 34 or bd[i] < 30 or bend[i] > 0.3 or clear[i] < 3.6: continue
+    d = T[i]; side = np.array([-d[1], d[0]]); 
+    if clear[i] < 6.5 and len(logs) * 3 <= len(ramps): logs.append([*(round(float(v), 1) for v in P[i]), round(math.atan2(-d[0], -d[1]), 3), round(float(clear[i]) + 1.5, 1)])
+    else:
+        off = side * (0.0 if clear[i] < 5 else (1 if len(ramps) % 2 else -1) * min(clear[i] - 3.5, 3)); q = P[i] + off; ramps.append([round(float(q[0]), 1), round(float(q[1]), 1), round(float(d[0]), 3), round(float(d[1]), 3)])
+    last = i
+# Ramps may not throw you against a bridge, except the ones made to jump over a road bridge.
+ramps = [q for q in ramps if min(((b[0] - q[0]) * q[2] + (b[1] - q[1]) * q[3] if 0 < (b[0] - q[0]) * q[2] + (b[1] - q[1]) * q[3] and abs((b[0] - q[0]) * q[3] - (b[1] - q[1]) * q[2]) < 14 else 99) for b in R) > 55]
+keep = []
+for b in R:
+    i = int(np.argmin(np.hypot(P[:, 0] - b[0], P[:, 1] - b[1]))); on = math.hypot(P[i][0] - b[0], P[i][1] - b[1]) < 6; ang = abs(math.sin(b[2]) * T[i][0] + math.cos(b[2]) * T[i][1])
+    if on and ang > 0.75: continue                                  # lies along the canal: a jetty, not a bridge
+    keep.append(b)
+    back = i - int(round((b[4] / 2 + 9) / 4)); off = 1.2
+    if on and b[4] > 5 and bend[back] < 0.45 and all(math.hypot(P[back][0] - q[0], P[back][1] - q[1]) > 40 for q in ramps + logs):
+        d = T[back]; q = P[back] + np.array([-d[1], d[0]]) * off; ramps.append([round(float(q[0]), 1), round(float(q[1]), 1), round(float(d[0]), 3), round(float(d[1]), 3)]); print("schans over brug bij", b[:2])
+R = keep
+used = [b for b in R if min(math.hypot(x - b[0], z - b[1]) for x, z in P) < 6]
+def gap(b):
+    u = np.array([math.sin(b[2]), math.cos(b[2])]); r = P - np.array(b[:2]); a = np.maximum(np.abs(r @ u) - b[4] / 2, 0); c_ = np.maximum(np.abs(r @ [u[1], -u[0]]) - b[3] / 2, 0); return np.hypot(a, c_).min()
+B = [b for b in B if gap(b) > 3.6]; print("gebouwen over", len(B))
+json.dump(dict(min=[X0, Z0], size=[X1 - X0, Z1 - Z0], cell=CELL, houses=B, bridges=R, route=[[round(float(a), 1), round(float(b), 1)] for a, b in P], ramps=ramps, logs=logs), open(os.path.join(OUT, "map.json"), "w"), separators=(",", ":"))
+print("schansen", len(ramps), "boomstammen", len(logs), "bruggen op route", len(used), used); print({f: os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT)})
+# ---- picture to check by eye
+im = np.zeros((*c.shape, 3), np.uint8); im[:] = (170, 190, 120); im[forest[::4, ::4] > .5] = (110, 150, 80); im[c < 0] = (80, 140, 190); im[reed] = (200, 170, 70); im[road[::4, ::4] < 0] = (80, 80, 80)
+I = Image.fromarray(im); d = ImageDraw.Draw(I); q = lambda p: ((p[0] - X0) / CELL, (p[1] - Z0) / CELL)
+d.line([q(p) for p in P] + [q(P[0])], fill=(255, 255, 255))
+for b in B: a = q(b); d.rectangle([a[0] - 2, a[1] - 2, a[0] + 2, a[1] + 2], fill=(170, 40, 30))
+for b in R: a = q(b); d.ellipse([a[0] - 3, a[1] - 3, a[0] + 3, a[1] + 3], fill=(255, 0, 220))
+for r in ramps: a = q(r); d.ellipse([a[0] - 3, a[1] - 3, a[0] + 3, a[1] + 3], fill=(255, 120, 0))
+for r in logs: a = q(r); d.ellipse([a[0] - 3, a[1] - 3, a[0] + 3, a[1] + 3], fill=(60, 30, 0))
+a = q(P[0]); d.ellipse([a[0] - 6, a[1] - 6, a[0] + 6, a[1] + 6], outline=(255, 0, 0)); I.save(os.path.join(H, "raw", "check.png"))
+
+mini = Image.fromarray(im).copy(); m = np.array(mini); m[c < 0] = (62, 128, 158); m[(c >= 0) & (road[::4, ::4] >= 0) & (forest[::4, ::4] <= .5)] = (150, 168, 92); mini = Image.fromarray(m); d = ImageDraw.Draw(mini)
+for b in B: a = q(b); d.rectangle([a[0] - 2, a[1] - 2, a[0] + 2, a[1] + 2], fill=(150, 62, 44))
+for b in R:
+    a = q(b); u = (math.sin(b[2]) * b[3] / 4, math.cos(b[2]) * b[3] / 4); d.line([a[0] - u[0], a[1] - u[1], a[0] + u[0], a[1] + u[1]], fill=(240, 236, 220), width=3)
+d.line([q(p) for p in P] + [q(P[0])], fill=(255, 176, 60), width=2)
+mini.quantize(64).save(os.path.join(OUT, "minimap.png"), optimize=True)

@@ -1,18 +1,21 @@
 extends Node3D
-## Game loop: touch input, score, race, camera and on-screen text.
+## Game loop: touch input, score, race, camera. The dials and menus live in hud.gd.
 
 const Map = preload("res://scripts/map.gd")
 const Boat = preload("res://scripts/boat.gd")
 const World = preload("res://scripts/world.gd")
+const Hud = preload("res://scripts/hud.gd")
 const SAVE := "user://best.cfg"
+const TRACK := "belt_schutsloot_v2"
 const TAP_TIME := 0.22
 const TAP_MOVE := 28.0
 const SWIPE := 55.0
 const COMBO_TIME := 2.5
-const HELP := "Sleep om te sturen\nTik om te springen\nSwipe in de lucht voor een trick\nTwee duimen vasthouden om te remmen"
+const HELP := "Sleep om te sturen, tik om te springen\nSwipe na een schans voor een trick\nTwee duimen vasthouden om te remmen\n\nVaar strak en vloeiend: dat geeft flow en snelheid"
 
 var boat := Boat.new()
 var world: Node3D
+var hud: CanvasLayer
 var boat_node: Node3D
 var body: Node3D
 var spray: CPUParticles3D
@@ -29,16 +32,11 @@ var pending := 0
 var combo := 0
 var combo_left := 0.0
 var racing := false
+var countdown := 0.0
 var next_gate := 0
 var race_time := 0.0
 var best := 0.0
-var message_left := 0.0
-
-var l_score: Label
-var l_race: Label
-var l_combo: Label
-var l_message: Label
-var l_help: Label
+var route_at := 0
 
 
 func _ready() -> void:
@@ -46,27 +44,91 @@ func _ready() -> void:
 	add_child(world)
 	world.build()
 	_build_boat()
-	_build_hud()
 	cam = Camera3D.new()
-	cam.far = 500.0
+	cam.far = 900.0
 	add_child(cam)
-	cam.position = Vector3(0, 4, 20)
+	hud = Hud.new()
+	add_child(hud)
+	hud.build()
+	hud.play.connect(play)
+	hud.paused.connect(func(_on): _pause())
 	boat.event.connect(_on_event)
 	boat.crashed.connect(_on_crash)
-	boat.landed.connect(func(_n): splash.restart())
+	boat.landed.connect(func(power): if power > 0.3: splash.restart())
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE) == OK:
-		best = cfg.get_value("race", "belt_schutsloot", 0.0)
+		best = cfg.get_value("race", TRACK, 0.0)
 	get_viewport().size_changed.connect(_layout)
 	_layout()
+	to_start()
+	_main_menu()
+
+
+func to_start() -> void:
+	var a: Vector2 = Map.route[2]
+	boat.place(a, Map.route[5] - a)
+	route_at = 2
+	next_gate = 0
+	trail.clear()
+	touches.clear()
+	world.arrive(a)
+	var f := Boat.dir(boat.yaw)
+	cam.position = Vector3(a.x - f.x * 8.0, 3.6, a.y - f.y * 8.0)
+
+
+func play(race: bool) -> void:
+	hud.hide_menu()
+	touches.clear()
+	_bank()
+	racing = false
+	countdown = 0.0
+	if race:
+		to_start()
+		countdown = 3.0
+	started = true
+
+
+func _main_menu() -> void:
+	started = false
+	var rows := [["Varen rond Belt-Schutsloot", 26], [HELP, 22]]
+	if best > 0.0:
+		rows.append(["Record " + Hud.clock(best), 26])
+	rows.append(["Kaart: BRT en BGT, Kadaster via PDOK", 15])
+	hud.show_menu("Weerribben", rows, [["Tijdrace", true, play.bind(true)], ["Vrij varen", false, play.bind(false)]])
+
+
+func _pause() -> void:
+	if not started:
+		return
+	started = false
+	hud.show_menu("Pauze", [[HELP, 22]], [["Verder", true, _resume], ["Opnieuw racen", false, play.bind(true)]])
+
+
+func _resume() -> void:
+	touches.clear()
+	hud.hide_menu()
+	started = true
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and hud and OS.has_feature("web"):
+		_pause()
 
 
 func _physics_process(dt: float) -> void:
 	if not started:
 		boat.time += dt
 		return
+	if countdown > 0.0:
+		countdown -= dt
+		boat.time += dt
+		if countdown <= 0.0:
+			boat.speed = Boat.CRUISE * 0.6
+			hud.say("Varen!")
+		return
 	_read_controls()
 	boat.step(dt)
+	route_at = Map.nearest_route(boat.pos, route_at)
 	_race(dt)
 	if combo > 0 and not boat.airborne:
 		combo_left -= dt
@@ -76,14 +138,15 @@ func _physics_process(dt: float) -> void:
 
 func _process(dt: float) -> void:
 	_trail()
-	world.update(boat, trail)
+	world.update(boat, trail, next_gate if racing or countdown > 0.0 else -1)
 	boat_node.position = Vector3(boat.pos.x, boat.y, boat.pos.y)
 	boat_node.rotation.y = boat.yaw
-	var pitch := clampf(boat.vy * 0.05, -0.35, 0.45) if boat.airborne else 0.06
+	# The bow rises with speed and on slopes.
+	var pitch := clampf(boat.vy * 0.05, -0.35, 0.45) if boat.airborne else 0.03 + 0.05 * boat.speed / 28.0
 	var spin := Vector3.ZERO
 	if boat.trick != "":
 		spin = Boat.TRICKS[boat.trick][1] * boat.trick_t * TAU
-	var lean := -boat.steer * 0.28 if not boat.airborne else 0.0
+	var lean := -boat.steer * 0.30 if not boat.airborne else 0.0
 	var k := 1.0 - exp(-10.0 * dt)
 	body.set_meta("pitch", lerpf(body.get_meta("pitch", 0.0), pitch, k))
 	body.set_meta("lean", lerpf(body.get_meta("lean", 0.0), lean, k))
@@ -93,23 +156,34 @@ func _process(dt: float) -> void:
 	spray.emitting = not boat.airborne and not boat.on_land and boat.speed > 4.0
 
 	var fwd := Boat.dir(boat.vel_yaw)
-	var portrait := get_viewport().get_visible_rect().size.aspect() < 1.0
-	var back := 9.5 if portrait else 7.5
-	var want := Vector3(boat.pos.x - fwd.x * back, maxf(boat.y, 0.0) * 0.7 + 3.4, boat.pos.y - fwd.y * back)
-	cam.position = cam.position.lerp(want, 1.0 - exp(-7.0 * dt))
-	cam.look_at(Vector3(boat.pos.x + fwd.x * 5.0, boat.y * 0.7 + 1.0, boat.pos.y + fwd.y * 5.0))
-	var fov := (78.0 if portrait else 66.0) + (12.0 if boat.boost > 0.0 else 0.0)
-	cam.fov = lerpf(cam.fov, fov, 1.0 - exp(-4.0 * dt))
+	var portrait: bool = hud.tall
+	var back := 9.0 if portrait else 7.2
+	var want := Vector3(boat.pos.x - fwd.x * back, maxf(boat.y, 0.0) * 0.7 + 3.2, boat.pos.y - fwd.y * back)
+	# Stay with the boat at speed; only the turning lags a little.
+	cam.position += Vector3(fwd.x, 0, fwd.y) * (boat.speed * dt if started and countdown <= 0.0 else 0.0) * 0.8
+	cam.position = cam.position.lerp(want, 1.0 - exp(-8.0 * dt))
+	cam.look_at(Vector3(boat.pos.x + fwd.x * 6.0, boat.y * 0.7 + 1.1, boat.pos.y + fwd.y * 6.0))
+	var fov := (76.0 if portrait else 62.0) + 12.0 * boat.flow + (8.0 if boat.boost > 0.0 else 0.0)
+	cam.fov = lerpf(cam.fov, fov, 1.0 - exp(-3.0 * dt))
 
-	arrow.visible = racing
+	var target := _aim()
+	arrow.visible = racing and started
 	if racing:
-		var g: Vector2 = Map.GATES[next_gate]
 		arrow.position = boat_node.position + Vector3(0, 3.0, 0)
-		var to := g - boat.pos
+		var to := target - boat.pos
 		arrow.rotation = Vector3(0.6, atan2(-to.x, -to.y), 0)
-	for i in world.gates.size():
-		world.gates[i].visible = racing and i == next_gate
-	_update_hud(dt)
+	hud.update(dt, {
+		"boat": boat, "score": score, "pending": pending, "combo": combo, "racing": racing, "race_time": race_time, "best": best,
+		"count": str(ceili(countdown)) if countdown > 0.0 else "", "target": Map.gates[next_gate].p,
+		"progress": float((next_gate - 1 + Map.gates.size()) % Map.gates.size()) / Map.gates.size(),
+	})
+
+
+## Point on the route a little ahead, never beyond the next gate: the arrow follows the water.
+func _aim() -> Vector2:
+	var n := Map.route.size()
+	var left := posmod(Map.gates[next_gate].i - route_at, n)
+	return Map.route[(route_at + mini(left, 11)) % n] if left < n / 2 and boat.pos.distance_to(Map.route[route_at]) < 25.0 else Map.gates[next_gate].p
 
 
 ## Recent positions, newest first: x, z, time, 1 when touching the water.
@@ -127,13 +201,11 @@ func _trail() -> void:
 
 func _input(e: InputEvent) -> void:
 	if not started:
-		# The first touch only starts the game.
-		if (e is InputEventScreenTouch and not e.pressed) or (e is InputEventKey and e.pressed):
-			started = true
-			l_help.hide()
 		return
 	if e is InputEventScreenTouch:
 		if e.pressed:
+			if hud.pause_button.get_global_rect().has_point(e.position):
+				return
 			touches[e.index] = {"start": e.position, "pos": e.position, "flick": e.position, "t": 0.0, "used": false}
 		elif touches.has(e.index):
 			var f: Dictionary = touches[e.index]
@@ -153,6 +225,7 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.physical_keycode:
 			KEY_SPACE: _jump()
+			KEY_ESCAPE, KEY_P: _pause()
 			KEY_LEFT, KEY_A: boat.do_trick("left")
 			KEY_RIGHT, KEY_D: boat.do_trick("right")
 			KEY_UP, KEY_W: boat.do_trick("up")
@@ -169,7 +242,7 @@ func _read_controls() -> void:
 		f.flick = f.flick.lerp(f.pos, 1.0 - exp(-5.0 * dt))
 		if f.t > TAP_TIME:
 			held += 1
-		var s := clampf((f.pos.x - f.start.x) / 130.0, -1.0, 1.0)
+		var s := clampf((f.pos.x - f.start.x) / 150.0, -1.0, 1.0)
 		if absf(s) > absf(steer):
 			steer = s
 	if Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A):
@@ -181,8 +254,8 @@ func _read_controls() -> void:
 
 
 func _jump() -> void:
-	if boat.jump():
-		l_help.visible = false
+	if countdown <= 0.0:
+		boat.jump()
 
 
 # --- Score and race ----------------------------------------------------------
@@ -191,11 +264,11 @@ func _on_event(kind: String, points: int) -> void:
 	combo += 1
 	pending += points
 	combo_left = COMBO_TIME
-	_say(kind + "  +" + str(points))
+	hud.say(kind, "+%d" % points)
 
 
 func _on_crash(reason: String) -> void:
-	_say(reason + ("  combo kwijt" if pending > 0 else ""))
+	hud.say(reason, "combo kwijt" if pending > 0 else "")
 	pending = 0
 	combo = 0
 
@@ -203,7 +276,7 @@ func _on_crash(reason: String) -> void:
 func _bank() -> void:
 	score += pending * combo
 	if combo > 1:
-		_say("Combo x%d  +%d" % [combo, pending * combo])
+		hud.say("Combo x%d" % combo, "+%d" % (pending * combo))
 	pending = 0
 	combo = 0
 
@@ -211,34 +284,42 @@ func _bank() -> void:
 func _race(dt: float) -> void:
 	if racing:
 		race_time += dt
-		if race_time > 180.0:
+		if race_time > 420.0:
 			racing = false
 			next_gate = 0
-			_say("Race gestopt")
+			hud.say("Race gestopt")
 			return
-	if boat.pos.distance_to(Map.GATES[next_gate]) > Map.GATE_R:
+	var g: Dictionary = Map.gates[next_gate]
+	if boat.pos.distance_to(g.p) > g.half + 5.0:
 		return
 	if next_gate == 0:
 		if racing:
 			_finish()
-		elif Boat.dir(boat.vel_yaw).y > -0.3:
 			return
-		else:
-			_say("Tijdrace! Volg de pijl")
+		if Boat.dir(boat.vel_yaw).dot(g.d) < 0.3:
+			return
+		hud.say("Tijdrace!", "Volg de pijl")
 		racing = true
 		race_time = 0.0
-	next_gate = (next_gate + 1) % Map.GATES.size()
+	next_gate = (next_gate + 1) % Map.gates.size()
 
 
 func _finish() -> void:
+	_bank()
+	racing = false
+	started = false
+	var title := "Nieuw record!" if best <= 0.0 or race_time < best else "Gehaald!"
+	var rows := [[Hud.clock(race_time), 44]]
+	if best > 0.0:
+		rows.append(["%+.1f s ten opzichte van je record" % (race_time - best), 22])
+	rows.append(["Score %d" % score, 26])
 	if best <= 0.0 or race_time < best:
 		best = race_time
 		var cfg := ConfigFile.new()
-		cfg.set_value("race", "belt_schutsloot", best)
+		cfg.set_value("race", TRACK, best)
 		cfg.save(SAVE)
-		_say("Nieuw record  %.1f s" % race_time)
-	else:
-		_say("%.1f s  (+%.1f)" % [race_time, race_time - best])
+	next_gate = 0
+	hud.show_menu(title, rows, [["Nog een keer", true, play.bind(true)], ["Vrij varen", false, play.bind(false)]])
 
 
 # --- Building ----------------------------------------------------------------
@@ -301,65 +382,10 @@ func _build_boat() -> void:
 	World.add(arrow, tip, World.material(Color(1.0, 0.60, 0.10), 1.0), Vector3.ZERO, Vector3(-PI * 0.5, 0, 0))
 
 
-func _label(size: int, align: HorizontalAlignment) -> Label:
-	var l := Label.new()
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", Color(1, 0.97, 0.88))
-	l.add_theme_color_override("font_outline_color", Color(0.15, 0.13, 0.10, 0.85))
-	l.add_theme_constant_override("outline_size", 10)
-	l.horizontal_alignment = align
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
-
-
-func _build_hud() -> void:
-	var layer := CanvasLayer.new()
-	add_child(layer)
-	l_score = _label(40, HORIZONTAL_ALIGNMENT_LEFT)
-	l_race = _label(32, HORIZONTAL_ALIGNMENT_RIGHT)
-	l_combo = _label(34, HORIZONTAL_ALIGNMENT_CENTER)
-	l_message = _label(48, HORIZONTAL_ALIGNMENT_CENTER)
-	l_help = _label(28, HORIZONTAL_ALIGNMENT_CENTER)
-	l_help.text = HELP + "\n\nTik om te beginnen"
-	for l in [l_score, l_race, l_combo, l_message, l_help]:
-		layer.add_child(l)
-
-
 func _layout() -> void:
 	var win := get_window()
-	var tall := win.size.y > win.size.x
-	win.content_scale_size = Vector2i(720, 1280) if tall else Vector2i(1280, 720)
+	var is_tall := win.size.y > win.size.x
+	win.content_scale_size = Vector2i(720, 1280) if is_tall else Vector2i(1280, 720)
 	# Phones report very dense pixels: draw the 3D part at a size they can keep up with.
 	get_viewport().scaling_3d_scale = clampf(1500.0 / maxf(win.size.x, win.size.y), 0.5, 1.0)
-	var s := get_viewport().get_visible_rect().size
-	# Room for the notch: beside the screen in landscape, above it in portrait.
-	var mx := 28.0 if tall else 80.0
-	var my := 90.0 if tall else 24.0
-	_place(l_score, mx, my, s.x * 0.5 - mx)
-	_place(l_race, s.x * 0.5, my, s.x * 0.5 - mx)
-	_place(l_message, 0, s.y * 0.2, s.x)
-	_place(l_combo, 0, s.y * 0.2 + 64, s.x)
-	_place(l_help, 0, s.y * (0.14 if tall else 0.04), s.x)
-
-
-func _place(l: Label, x: float, y: float, w: float) -> void:
-	l.position = Vector2(x, y)
-	l.size = Vector2(w, 50)
-
-
-func _say(text: String) -> void:
-	l_message.text = text
-	message_left = 1.6
-
-
-func _update_hud(dt: float) -> void:
-	message_left -= dt
-	l_message.visible = message_left > 0.0
-	l_score.text = str(score)
-	l_combo.text = "%d x %d" % [pending, combo] if combo > 0 else ""
-	var lines := []
-	if racing:
-		lines.append("%.1f s" % race_time)
-	if best > 0.0:
-		lines.append("Record %.1f s" % best)
-	l_race.text = "\n".join(lines)
+	hud.layout(get_viewport().get_visible_rect().size, is_tall)

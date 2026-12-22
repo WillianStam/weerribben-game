@@ -2,3 +2,4 @@
 *.tmp
 .claude/
 blender/preview/
+mapdata/raw/
