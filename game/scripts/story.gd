@@ -1,0 +1,350 @@
+extends Node3D
+## From tourist to local in twelve jobs. What happens in each job stands in JOBS; the rest of this file plays them.
+
+const Map = preload("res://scripts/map.gd")
+const Boat = preload("res://scripts/boat.gd")
+const World = preload("res://scripts/world.gd")
+const Person = preload("res://scripts/person.gd")
+const Rival = preload("res://scripts/rival.gd")
+const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "jij": "Jij"}
+const PARTS := ["De toerist", "Halve local", "De Gouden Fuik"]
+const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"]]
+
+## at: where on the lap you start. way: 1 along, -1 against. Everything with three numbers is for one, two and three stars.
+const JOBS := [
+	{"part": 0, "name": "Aangespoeld", "goal": "Vaar langs de drie ringen", "type": "trip", "mode": "boat", "kind": "boat", "at": 2, "spots": [34, 62, 100], "stars": [150, 46, 32], "unit": "tijd",
+		"before": [["geert", "Hé! Neef! Jij bent toch van mijn zus? Die met die rolkoffer?"], ["jij", "Ome Geert. Mooi... dorp heb je hier."], ["geert", "Dorp, dorp. Dit is het centrum van de wereld, jongen. Alleen weet de wereld dat nog niet."], ["geert", "Hier, pak mijn bootje. Duim links of rechts om te sturen. Beide duimen tegelijk en je springt."], ["geert", "Er ligt een boomstam in de vaart. Die lag er al toen ik trouwde. Gewoon overheen."]],
+		"after": [["geert", "Kijk! Droog gebleven! Nou ja. Bijna."], ["geert", "Blijf jij maar een weekje. Ik heb wel wat klusjes."]]},
+	{"part": 0, "name": "Krentenbrood", "goal": "Gooi bij iedereen een brood op de kant", "type": "deliver", "mode": "boat", "kind": "boat", "at": 92, "spots": [116, 138, 162, 188, 214], "limit": 75.0, "stars": [75, 42, 31], "unit": "tijd",
+		"before": [["truus", "Jij bent die neef. Mooi. Heb jij armen?"], ["jij", "Twee."], ["truus", "Uitstekend. Vijf krentenbroden, vijf klanten. Gooi ze maar op de kant als je langsvaart."], ["truus", "En niet afremmen. Koud krentenbrood is een baksteen met rozijnen."]],
+		"after": [["truus", "Vijf klanten, drie blauwe ogen. Dat is een record."], ["truus", "Je hebt een koffie verdiend. Betalen doe je zelf."]]},
+	{"part": 0, "name": "Zes is zes", "goal": "Breng de klok weg zonder geflitst te worden", "type": "sneak", "mode": "boat", "kind": "punter", "at": 226, "spots": [336], "mood": "mist", "limit": 90.0, "stars": [90, 46, 36], "unit": "tijd",
+		"before": [["wouter", "Goedemiddag. Brigadier Wouter, waterpolitie. Ziet u dat bordje?"], ["jij", "Die zes?"], ["wouter", "Die zes. Ik heb het zelf geschilderd. Het is het mooiste wat ik heb."], ["geert", "Neef! Breng jij de klok van opa even naar de overkant? En rustig langs Wouter. Onder de 45 ziet hij het door de vingers."], ["wouter", "Dat heb ik niet gehoord."]],
+		"after": [["wouter", "Netjes. Heel netjes. Ik heb een traan in mijn oog."], ["geert", "De klok staat stil. Maar dat deed hij al sinds 1974."]]},
+	{"part": 0, "name": "De fuik van Siem", "goal": "Tik drie fuikpalen aan en schud Siem af", "type": "poles", "mode": "boat", "kind": "boat", "at": 238, "need": 3, "limit": 100.0, "stars": [100, 52, 38], "unit": "tijd",
+		"before": [["truus", "Siem Fuik heeft mijn mooiste theedoek als net gebruikt. Dat vraagt om een antwoord."], ["jij", "Een goed gesprek?"], ["truus", "Nee. Tik drie van zijn palen aan en maak dat je wegkomt."], ["siem", "IK HOOR ALLES! GELUID DRAAGT VER OVER WATER!"]],
+		"after": [["siem", "Jij... jij vaart als mijn vrouw. En dat is een compliment."], ["siem", "Kom een keer paling eten. Neem je eigen theedoek mee."]]},
+	{"part": 1, "name": "Truus wil een show", "goal": "Haal punten met sprongen en tricks", "type": "score", "mode": "boat", "kind": "boat", "at": 430, "limit": 60.0, "stars": [900, 1800, 3000], "unit": "punten",
+		"before": [["truus", "Het terras zit vol en de band is ziek. Jij bent het voorprogramma."], ["jij", "Ik kan niet zingen."], ["truus", "Springen dan. Van de schansen, en in de lucht vegen voor een trick. Een minuut, en maak het een beetje gevaarlijk."]],
+		"after": [["truus", "Tafel vier viel van zijn stoel. Tafel zes heeft bijbesteld."], ["rinus", "Leuk, leuk. Amateurs. Ik ben Rinus. Rinus Reuring. Onthoud die naam, hij staat overal op."]]},
+	{"part": 1, "name": "Rinus Reuring", "goal": "Wees eerder bij de finish dan Rinus", "type": "race", "mode": "boat", "kind": "boat", "at": 346, "metres": 1060, "rivals": [["rinus", 23.6, 2.3]], "stars": [0, 1.5, 4], "unit": "voorsprong",
+		"before": [["rinus", "Dit hele moeras wordt Reuring Waterpark. Glijbanen. Parkeerdek. Een drijvende frietmuur."], ["jij", "En het dorp dan?"], ["rinus", "Dat wordt de souvenirshop."], ["geert", "Neef. Vaar die man eruit."]],
+		"after": [["rinus", "Mijn motor was koud. En de zon stond verkeerd. En ik heb een zwakke pols."], ["geert", "Wie zaterdag de Gouden Fuik wint, beslist wat er met het water gebeurt. Al honderd jaar zo."], ["jij", "Is dat wettelijk?"], ["geert", "Het staat op een bierviltje. Dus ja."]]},
+	{"part": 1, "name": "Achter Ome Geert", "goal": "Haal punten achter de boot", "type": "score", "mode": "board", "kind": "boat", "plank": "plank", "at": 0, "limit": 70.0, "stars": [900, 2000, 3500], "unit": "punten",
+		"before": [["geert", "Voor de Gouden Fuik moet je golven kunnen lezen. Hier. Plankje. Touwtje."], ["jij", "Dit is een keukenkastdeurtje."], ["geert", "Eikenhout! Zwaai naar buiten, pak de hekgolf, en vegen in de lucht."]],
+		"after": [["geert", "Je oma deed dit met een theeblad. In haar zondagse jurk."], ["geert", "Maar jij wordt ook wat."]]},
+	{"part": 1, "name": "Foldertje erbij", "goal": "Scheer langs vijf boten en geef ze een folder", "type": "pass", "mode": "boat", "kind": "boat", "at": 100, "need": 5, "limit": 120.0, "stars": [120, 85, 60], "unit": "tijd",
+		"before": [["truus", "\"Red het riet.\" Tweehonderd folders. Zelf getekend, vandaar de eend met vijf poten."], ["jij", "Moet ik aanleggen bij die boten?"], ["truus", "Ben je gek. Erlangs scheren en in hun schoot gooien. Of eroverheen, dat onthouden ze beter."]],
+		"after": [["truus", "Iedereen tekent! Uit angst, denk ik. Telt ook."], ["wouter", "Allemaal stil! Mijn bordje is weg! De zes! GESTOLEN!"], ["rinus", "Goh. En wie voer daar net zo hard langs? Toch niet... die neef?"]]},
+	{"part": 2, "name": "Het verdwenen bord", "goal": "Blijf 55 seconden uit handen van de politie", "type": "chase", "mode": "boat", "kind": "boat", "at": 112, "limit": 55.0, "force": [1, 3], "stars": [0, 700, 1500], "unit": "punten",
+		"before": [["wouter", "In naam der wet en der bordjes: STILSTAAN!"], ["jij", "Ik heb het niet gedaan!"], ["geert", "Varen, neef! Praten kan altijd nog! Pak de kratten in het water: paling is glad, friet houdt ze bezig."]],
+		"after": [["jij", "Volgens mij ben ik ze kwijt."], ["geert", "Rinus heeft gisteren een schilderijtje opgehangen in zijn botenhuis. Wit, rode rand. Een zes, zegt Siem."], ["siem", "GELUID DRAAGT VER OVER WATER!"]]},
+	{"part": 2, "name": "Bewijs", "goal": "Verzamel vier stukken bewijs met de politie achter je aan", "type": "trip", "mode": "boat", "kind": "console", "at": 352, "spots": [404, 452, 520, 588], "limit": 110.0, "force": [2, 3], "stars": [110, 72, 56], "unit": "tijd",
+		"before": [["truus", "Rinus is slordig. Zijn verfkwast, zijn bonnetje, zijn schroevendraaier en zijn selfie met het bord. Alles drijft rond."], ["jij", "Hij maakte een selfie?"], ["truus", "Zestien. Neem zijn eigen huurboot maar. Hij merkt het pas maandag."]],
+		"after": [["jij", "Een selfie. Met duimen omhoog. En met zijn adres erop."], ["truus", "Nu nog naar Wouter, voordat Wouter bij jou is."]]},
+	{"part": 2, "name": "Zwaailicht in de nacht", "goal": "Breng het bewijs naar Wouter, dwars door zijn eigen politie", "type": "trip", "mode": "boat", "kind": "boat", "at": 356, "spots": [640], "limit": 120.0, "force": [2, 5], "mood": "nacht", "stars": [120, 70, 55], "unit": "tijd",
+		"before": [["geert", "Wouter zit aan de overkant te huilen bij een lege paal. Hij heeft wel alles achter je aan gestuurd."], ["jij", "Alles?"], ["geert", "Ook de helikopter. Die had hij nog tegoed. Het riet en de bomen zijn je vrienden."]],
+		"after": [["wouter", "Dat is... mijn zes. En dat is de duim van Rinus."], ["wouter", "Ik bied mijn excuses aan. En ik scheur uw boete in tweeën. U betaalt de helft."], ["geert", "Morgen is de Gouden Fuik, neef. Ga slapen."]]},
+	{"part": 2, "name": "De Gouden Fuik", "goal": "Win het hele rondje", "type": "race", "mode": "boat", "kind": "boat", "at": 8, "metres": 3240, "rivals": [["rinus", 24.6, 2.4], ["siem", 22.6, -2.4]], "mood": "avond", "stars": [0, 3, 8], "unit": "voorsprong",
+		"before": [["wouter", "Dames en heren, de Gouden Fuik! Vandaag geldt de zes niet. Het doet me pijn, maar vandaag niet."], ["rinus", "Ik heb een grotere motor, een grotere boot en een grotere mond."], ["geert", "En hij heeft geen idee waar de boomstammen liggen. Ga, neef!"]],
+		"after": [["wouter", "De winnaar... is onze neef! Van Geert! Uit het dorp!"], ["jij", "Uit het dorp?"], ["truus", "Je hebt drie keer in de sloot gelegen en je hebt schulden bij mij. Dan ben je van hier."], ["rinus", "Mag ik... die frietmuur dan toch? Een kleintje?"], ["truus", "Eén frietje, Rinus. En je doet de afwas."], ["geert", "Het riet blijft. De zes hangt weer. En jij blijft ook, of niet?"], ["jij", "Ik heb mijn rolkoffer al in de sloot gegooid."]]},
+]
+const COLUMN := "
+shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+uniform float t = 0.0;
+uniform vec3 paint = vec3(1.0, 0.55, 0.13);
+void fragment() { ALBEDO = paint; ALPHA = pow(clamp(UV.y * 2.0, 0.0, 1.0), 2.2) * 0.42 * (0.8 + 0.2 * sin(t * 4.0 + UV.y * 30.0)); }
+"
+
+signal finished(good: bool, stars: int, value: float, why: String)
+
+var main: Node
+var done := {}
+## Number of the job that runs, or -1.
+var now := -1
+var job: Dictionary = {}
+var time := 0.0
+var count := 0
+var running := false
+var rivals: Array = []
+var _spots: Array = []
+var _ring: Node3D
+var _folk: Array = []
+var _throws: Array = []
+var _mine := 0.0
+var _last := 0
+var _place := 1
+var _tail := 0.0
+
+
+func setup(new_main: Node) -> void:
+	main = new_main
+	_ring = Node3D.new()
+	add_child(_ring)
+	var tube := CylinderMesh.new()
+	tube.top_radius = 3.0
+	tube.bottom_radius = 3.0
+	tube.height = 14.0
+	tube.cap_top = false
+	tube.cap_bottom = false
+	tube.radial_segments = 28
+	tube.rings = 1
+	var m: ShaderMaterial = main.world._shader(COLUMN)
+	World.add(_ring, tube, m, Vector3(0, 7, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var hoop := TorusMesh.new()
+	hoop.inner_radius = 2.8
+	hoop.outer_radius = 3.1
+	hoop.rings = 32
+	hoop.ring_segments = 5
+	World.add(_ring, hoop, World.material(Color(1.0, 0.60, 0.15), 1.0), Vector3(0, 0.15, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ring.visible = false
+
+
+func total() -> int:
+	var n := 0
+	for k in done: n += int(done[k])
+	return n
+
+
+func rank() -> String:
+	var name := ""
+	for r in RANKS:
+		if total() >= r[0]: name = r[1]
+	return name
+
+
+## The first job that is not done yet, or the last one.
+func next_job() -> int:
+	for i in JOBS.size():
+		if not done.has(i): return i
+	return JOBS.size() - 1
+
+
+func open(i: int) -> bool:
+	return i == 0 or done.has(i - 1) or done.has(i)
+
+
+func clear() -> void:
+	now = -1
+	job = {}
+	running = false
+	_ring.visible = false
+	for n in _folk: n.node.queue_free()
+	for n in _throws: n.node.queue_free()
+	for r in rivals: r.queue_free()
+	_folk.clear()
+	_throws.clear()
+	rivals.clear()
+	_spots.clear()
+
+
+## Puts everything ready; main.gd then shows the conversation and calls go().
+func prepare(i: int) -> void:
+	clear()
+	now = i
+	job = JOBS[i]
+	time = 0.0
+	count = 0
+	_mine = 0.0
+	_place = 1
+	_tail = 0.0
+	for s in job.get("spots", []): _spots.append(Map.route[s])
+	if job.type == "deliver":
+		for k in job.spots.size(): _folk.append(_customer(job.spots[k], k))
+	if job.type == "race":
+		for d in job.rivals:
+			var r := Rival.new()
+			add_child(r)
+			if d[0] == "rinus": r.build("console", "man", {0: Color(0.86, 0.56, 0.38), 1: Color(0.92, 0.90, 0.86), 2: Color(0.75, 0.20, 0.42), 4: Color(0.86, 0.70, 0.32), 3: Color(0.95, 0.94, 0.92)})
+			else: r.build("visser", "fisher", {1: Color(0.42, 0.44, 0.40), 2: Color(0.22, 0.30, 0.20), 4: Color(0.62, 0.60, 0.57), 5: Color(0.80, 0.68, 0.42)})
+			r._wake.material_override = main.world._shader(World.WAKE)
+			r.name_ = NAMES[d[0]]
+			r.line_up(job.at, job.metres, d[1], d[2])
+			rivals.append(r)
+		_last = job.at
+
+
+func _customer(i: int, k: int) -> Dictionary:
+	var d := (Map.route[i + 2] - Map.route[i - 2]).normalized()
+	var s := Vector2(-d.y, d.x)
+	var best := Vector2.ZERO
+	# The nearest dry spot beside the water, on whichever side that is.
+	for f in range(4, 60):
+		for side in [1.0, -1.0]:
+			var p: Vector2 = Map.route[i] + s * side * f * 0.5
+			if best == Vector2.ZERO and Map.water_distance(p) > 0.9 and Map.road_distance(p) > -9.0:
+				var free := true
+				for h in Map.near(p, "house") + Map.near(p, "block"):
+					if Vector2(h[0], h[1]).distance_to(p) < maxf(h[3], h[4]) * 0.5 + 0.8: free = false
+				if free: best = p
+	if best == Vector2.ZERO: best = Map.route[i] + s * 4.0
+	var who := Person.new()
+	add_child(who)
+	who.wear(["man", "woman", "tourist"][k % 3], {1: [Color(0.75, 0.30, 0.22), Color(0.18, 0.42, 0.55), Color(0.86, 0.66, 0.20)][k % 3], 2: Color(0.25, 0.30, 0.42), 4: [Color(0.62, 0.60, 0.57), Color(0.48, 0.22, 0.10), Color(0.34, 0.20, 0.11)][k % 3]})
+	var to := Map.route[i] - best
+	who.position = Vector3(best.x, maxf(Map.ground(best), 0.2), best.y)
+	who.rotation.y = atan2(-to.x, -to.y)
+	return {"node": who, "p": best, "got": false}
+
+
+func go() -> void:
+	running = true
+	if job.has("force"): main.pursuit.start(job.force[0], job.force[1])
+
+
+func target():
+	if now < 0: return null
+	if job.type == "race":
+		var n := Map.route.size()
+		return Map.route[(job.at + int(job.metres / 4.0)) % n]
+	return _spots[count] if count < _spots.size() else null
+
+
+func step(dt: float) -> void:
+	if now < 0: return
+	for r in rivals:
+		if running: r.race(dt, _mine)
+	if not running: return
+	time += dt
+	var boat = main.boat
+	match job.type:
+		"trip", "sneak", "deliver":
+			var p: Vector2 = _spots[count]
+			if boat.pos.distance_to(p) < (7.0 if job.type == "deliver" else 5.5):
+				if job.type == "deliver": _throw(_folk[count])
+				count += 1
+				main.sound.one("gate", 1.0 + 0.08 * count, 0.8)
+				if count >= _spots.size():
+					_win()
+					return
+				main.hud.say("%d van %d" % [count, _spots.size()])
+		"race":
+			var i := Map.nearest_route(boat.pos, _last)
+			_mine += angle_difference(_last * TAU / Map.route.size(), i * TAU / Map.route.size()) / TAU * Map.route.size() * 4.0
+			_last = i
+			var before := _place
+			_place = 1
+			for r in rivals:
+				if r.at - job.at * 4.0 > _mine: _place += 1
+			if _place != before and time > 3.0: main.hud.say("Je ligt eerste!" if _place == 1 else "Plek %d" % _place)
+			if _mine >= job.metres:
+				_win()
+				return
+			for r in rivals:
+				if not r.busy:
+					_tail += dt
+					if _tail > 6.0 or rivals.size() == 1 and _tail > 0.5:
+						_lose(r.name_ + " was eerder")
+						return
+		"chase":
+			if time >= job.limit:
+				_win()
+				return
+		"score":
+			if time >= job.limit and (not boat.airborne or time > job.limit + 3.0):
+				main._bank()
+				if main.score >= job.stars[0]: _win()
+				else: _lose("%d van de %d punten" % [main.score, job.stars[0]])
+				return
+		"poles":
+			if count >= job.need and not main.life.fisher.busy:
+				_win()
+				return
+		"pass":
+			if count >= job.need:
+				_win()
+				return
+	if job.has("limit") and job.type not in ["score", "chase"] and time > job.limit: _lose("De tijd is om")
+
+
+## Something happened that a job may be waiting for.
+func note(what: String) -> void:
+	if not running: return
+	if what == "flits" and job.type == "sneak": _lose("Geflitst!")
+	elif what == "paal" and job.type == "poles" and count < job.need:
+		count += 1
+		main.hud.say("%d van %d palen" % [count, job.need], "Nu wegwezen!" if count >= job.need else "")
+	elif what == "langs" and job.type == "pass":
+		count += 1
+		main.hud.say("Folder %d van %d" % [count, job.need])
+	elif what == "gepakt": _lose("Gepakt!")
+
+
+func _throw(c: Dictionary) -> void:
+	c.got = true
+	var n := World.add(self, World.box(0.42, 0.20, 0.24), World.material(Color(0.58, 0.34, 0.14)), Vector3.ZERO)
+	_throws.append({"node": n, "from": Vector3(main.boat.pos.x, main.boat.y + 1.2, main.boat.pos.y), "to": c.node.position + Vector3(0, 1.1, 0), "t": 0.0})
+	main.hud.say("Krentenbrood!", "\"%s\"" % ["Dank je! Au!", "Nog warm!", "Mijn raam!", "Goeie worp!", "Heb je ook boter?"][count % 5])
+
+
+func _win() -> void:
+	running = false
+	var v := time
+	var stars := 1
+	if job.unit == "punten": v = main.score + (main.pursuit.points if job.type == "chase" else 0.0)
+	if job.unit == "voorsprong":
+		v = 99.0
+		for r in rivals: v = minf(v, (_mine - (r.at - job.at * 4.0)) / 24.0)
+	for k in [1, 2]:
+		if (v <= job.stars[k] if job.unit == "tijd" else v >= job.stars[k]): stars = k + 1
+	finished.emit(true, stars, v, "")
+
+
+func _lose(why: String) -> void:
+	running = false
+	finished.emit(false, 0, 0.0, why)
+
+
+## One line for the screen: what is left to do.
+func line() -> String:
+	if now < 0: return ""
+	match job.type:
+		"trip", "deliver": return "%d / %d" % [count, _spots.size()]
+		"poles": return "Palen %d / %d" % [mini(count, job.need), job.need] if count < job.need else "Schud Siem af"
+		"pass": return "Folders %d / %d" % [count, job.need]
+		"race": return "Plek %d van %d" % [_place, rivals.size() + 1]
+		"score": return "Doel %d" % (job.stars[0] if main.score < job.stars[0] else job.stars[1] if main.score < job.stars[1] else job.stars[2])
+		"chase": return "Volhouden"
+	return ""
+
+
+func clock() -> float:
+	return maxf(job.limit - time, 0.0) if job.has("limit") else time
+
+
+func text(v: float) -> String:
+	match job.unit:
+		"tijd": return "%.1f s" % v
+		"punten": return "%d punten" % v
+	return "%.1f s voor" % v
+
+
+func update(dt: float, t: float, me: Vector3) -> void:
+	for r in rivals: r.update(dt, t, me, 220.0)
+	var p = target()
+	_ring.visible = p != null and (running or main.countdown > 0.0)
+	if _ring.visible:
+		_ring.position = Vector3(p.x, 0, p.y)
+		_ring.get_child(0).material_override.set_shader_parameter("t", t)
+		_ring.get_child(1).scale = Vector3.ONE * (1.0 + 0.06 * sin(t * 4.0))
+	for i in _folk.size():
+		var f: Dictionary = _folk[i]
+		f.node.visible = Vector2(me.x, me.z).distance_to(f.p) < 120.0
+		if not f.node.visible: continue
+		var wave := 0.12 * sin(t * 9.0 + i)
+		if f.got: f.node.pose({"hip": Vector3(0, 0.93 + 0.10 * absf(sin(t * 6.0)), 0), "hl": Vector3(-0.28, 1.75 + wave, 0.0), "hr": Vector3(0.28, 1.75 - wave, 0.0)}, dt)
+		else: f.node.pose({"hl": Vector3(-0.25, 1.15, -0.35), "hr": Vector3(0.45 + wave, 1.72, -0.05)}, dt)
+	for th in _throws.duplicate():
+		th.t += dt / 0.7
+		th.node.position = th.from.lerp(th.to, minf(th.t, 1.0)) + Vector3(0, 2.4 * sin(PI * minf(th.t, 1.0)), 0)
+		th.node.rotation = Vector3(th.t * 9.0, th.t * 5.0, 0)
+		if th.t > 1.0:
+			th.node.queue_free()
+			_throws.erase(th)
+
+
+func dots() -> Array:
+	var out := []
+	for r in rivals: out.append([r.pos, Color(1.0, 0.45, 0.75) if r.model == "console" else Color(0.45, 0.80, 0.35), 6.0])
+	return out

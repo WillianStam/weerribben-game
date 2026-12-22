@@ -1,278 +1,802 @@
-[
- {
-  "name": "rietkraag",
-  "station": "Radio Rietkraag",
-  "title": "IJsvogel op mijn motorkap",
-  "points": 5000,
-  "seconds": 68.571,
-  "bars": 48,
-  "words": [
-   [
-    0,
-    "(twee gitaren, nul vergunningen)"
+{
+ "stations": [
+  {
+   "name": "rietkraag",
+   "station": "Radio Rietkraag",
+   "title": "IJsvogel op mijn motorkap",
+   "points": 2500,
+   "seconds": 68.571,
+   "bars": 48,
+   "words": [
+    [
+     0,
+     "(twee gitaren, nul vergunningen)"
+    ],
+    [
+     7,
+     "Gas erop!"
+    ],
+    [
+     8,
+     "Ik had een plan, ik had een boot"
+    ],
+    [
+     10,
+     "en een tank vol goeie moed"
+    ],
+    [
+     12,
+     "Toen landde er iets blauws op de motor"
+    ],
+    [
+     14,
+     "en dat vroeg: vaar jij wel goed?"
+    ],
+    [
+     16,
+     "IJsvogel! IJsvogel! Zit niet op mijn kap!"
+    ],
+    [
+     18,
+     "Die is tachtig graden, straks ben je een hap!"
+    ],
+    [
+     20,
+     "IJsvogel! IJsvogel! Wijs me nou de weg!"
+    ],
+    [
+     22,
+     "Hij wees naar links. Daar lag een heg."
+    ],
+    [
+     24,
+     "(de buren bellen)"
+    ],
+    [
+     28,
+     "(solo, gespeeld door een neef)"
+    ],
+    [
+     32,
+     "(de neef weet niet hoe hij moet stoppen)"
+    ],
+    [
+     38,
+     "Wie heeft mijn stekker nou weer?"
+    ],
+    [
+     40,
+     "IJsvogel! IJsvogel! Jij hebt mooi praten!"
+    ],
+    [
+     42,
+     "Jij hebt geen rijbewijs, alleen maar veel gaten!"
+    ],
+    [
+     44,
+     "IJsvogel! IJsvogel! Blijf nog even hier!"
+    ],
+    [
+     46,
+     "Hij vloog weg. Met mijn laatste bier."
+    ]
    ],
-   [
-    4,
-    "Hé! Hé! Gas erop!"
-   ],
-   [
-    8,
-    "Ik had een plan, ik had een boot"
-   ],
-   [
-    10,
-    "en een tank vol goeie moed"
-   ],
-   [
-    12,
-    "Toen landde er iets blauws op de motor"
-   ],
-   [
-    14,
-    "en dat vroeg: vaar jij wel goed?"
-   ],
-   [
-    16,
-    "IJsvogel! IJsvogel! Zit niet op mijn kap!"
-   ],
-   [
-    18,
-    "Die is tachtig graden, straks ben je een hap!"
-   ],
-   [
-    20,
-    "IJsvogel! IJsvogel! Wijs me nou de weg!"
-   ],
-   [
-    22,
-    "Hij wees naar links. Daar lag een heg."
-   ],
-   [
-    24,
-    "(de buren bellen)"
-   ],
-   [
-    28,
-    "(solo, gespeeld door een neef)"
-   ],
-   [
-    32,
-    "(de neef weet niet hoe hij moet stoppen)"
-   ],
-   [
-    36,
-    "Hé! Hé! Wie heeft mijn stekker?"
-   ],
-   [
-    40,
-    "IJsvogel! IJsvogel! Jij hebt mooi praten!"
-   ],
-   [
-    42,
-    "Jij hebt geen APK en geen lekke platen!"
-   ],
-   [
-    44,
-    "IJsvogel! IJsvogel! Blijf nog even hier!"
-   ],
-   [
-    46,
-    "Hij vloog weg. Met mijn laatste bier."
+   "talk": [
+    {
+     "file": "rietkraag_0",
+     "seconds": 5.85,
+     "text": "Radio Rietkraag! Hard, nat, en zonder vergunning."
+    },
+    {
+     "file": "rietkraag_1",
+     "seconds": 5.51,
+     "text": "Dit was de IJsvogel. Hij heeft een advocaat genomen."
+    }
    ]
-  ]
- },
- {
-  "name": "modder",
-  "station": "Omroep Modderschroef",
-  "title": "Zes kilometer per uur",
-  "points": 20000,
-  "seconds": 58.182,
-  "bars": 32,
-  "words": [
-   [
-    0,
-    "Mijn opa voer hier zachtjes, zijn vader net zo zacht"
+  },
+  {
+   "name": "modder",
+   "station": "Omroep Modderschroef",
+   "title": "Zes kilometer per uur",
+   "points": 8000,
+   "seconds": 58.182,
+   "bars": 32,
+   "words": [
+    [
+     0,
+     "Mijn opa voer hier zachtjes, zijn vader net zo zacht"
+    ],
+    [
+     2,
+     "mijn oma op de fiets had ons allang al ingehaald"
+    ],
+    [
+     4,
+     "Een slak kwam langs met bagage"
+    ],
+    [
+     6,
+     "en vroeg of het nog ging"
+    ],
+    [
+     8,
+     "Zes! Zes! Zes kilometer per uur!"
+    ],
+    [
+     10,
+     "We zijn er bijna, zegt de stuurman, elk uur!"
+    ],
+    [
+     12,
+     "Zes! Zes! Zes en niet te hard!"
+    ],
+    [
+     14,
+     "We zijn sinds dinsdag onderweg en we zijn net gestart!"
+    ],
+    [
+     16,
+     "De wouten wilden flitsen, de camera viel in slaap"
+    ],
+    [
+     18,
+     "Een eend ging ons voorbij en die eend die was te voet"
+    ],
+    [
+     20,
+     "Mijn koffie is al koud"
+    ],
+    [
+     22,
+     "en mijn dochter is getrouwd"
+    ],
+    [
+     24,
+     "Zes! Zes! Zes kilometer per uur!"
+    ],
+    [
+     26,
+     "Wie harder wil, die moet maar lopen, zegt de buur!"
+    ],
+    [
+     28,
+     "Zes! Zes! Zes en wat een geluk!"
+    ],
+    [
+     30,
+     "We komen nooit te laat, want ja, de klok is ook al stuk!"
+    ]
    ],
-   [
-    2,
-    "mijn oma op de fiets had ons allang ingehaald"
-   ],
-   [
-    4,
-    "Een slak kwam langs met bagage"
-   ],
-   [
-    6,
-    "en vroeg of het nog ging"
-   ],
-   [
-    8,
-    "Zes! Zes! Zes kilometer per uur!"
-   ],
-   [
-    10,
-    "we zijn er bijna, zegt de stuurman, elk uur!"
-   ],
-   [
-    12,
-    "Zes! Zes! Zes, en niet te hard!"
-   ],
-   [
-    14,
-    "we zijn sinds dinsdag onderweg, en we zijn net gestart"
-   ],
-   [
-    16,
-    "De politie wou ons flitsen"
-   ],
-   [
-    18,
-    "de camera viel in slaap"
-   ],
-   [
-    20,
-    "Een eend ging ons voorbij"
-   ],
-   [
-    22,
-    "en die liep"
-   ],
-   [
-    24,
-    "Zes! Zes! Zes kilometer per uur!"
-   ],
-   [
-    26,
-    "mijn koffie is al koud, en mijn dochter al getrouwd"
-   ],
-   [
-    28,
-    "Zes! Zes! Zes, wat een geluk!"
-   ],
-   [
-    30,
-    "we komen nooit te laat, want de klok is ook al stuk"
+   "talk": [
+    {
+     "file": "modder_0",
+     "seconds": 5.03,
+     "text": "Omroep Modderschroef. Wij zijn onderweg naar u toe. Dat kan nog wel even duren."
+    },
+    {
+     "file": "modder_1",
+     "seconds": 5.05,
+     "text": "U luistert naar Omroep Modderschroef, de zender die ook door eenden wordt ingehaald."
+    }
    ]
-  ]
- },
- {
-  "name": "fuik",
-  "station": "Piratenzender De Buitenboord",
-  "title": "Volle bak door de fuik",
-  "points": 50000,
-  "seconds": 60.76,
-  "bars": 40,
-  "words": [
-   [
-    0,
-    "(DJ Tweetakt zoekt de stekker)"
+  },
+  {
+   "name": "knotwilg",
+   "station": "Radio Knotwilg",
+   "title": "O Truus, waar is mijn boot",
+   "points": 16000,
+   "seconds": 85.714,
+   "bars": 40,
+   "words": [
+    [
+     0,
+     "(een gitaar die huilt)"
+    ],
+    [
+     4,
+     "Mijn vrouw die is vertrokken"
+    ],
+    [
+     6,
+     "ze nam de punter mee"
+    ],
+    [
+     8,
+     "Het huis is nu zo rustig"
+    ],
+    [
+     10,
+     "en ik mis die boot voor twee"
+    ],
+    [
+     12,
+     "O Truus, waar is mijn boot nou?"
+    ],
+    [
+     14,
+     "Ik mis hem elke dag"
+    ],
+    [
+     16,
+     "Jij mag best blijven zwemmen"
+    ],
+    [
+     18,
+     "maar hij had nieuwe lak"
+    ],
+    [
+     20,
+     "(de hond kijkt ook sip)"
+    ],
+    [
+     24,
+     "Ze schreef me nog een kaartje"
+    ],
+    [
+     26,
+     "vanaf het Beulakermeer"
+    ],
+    [
+     28,
+     "De motor loopt als zonneschijn"
+    ],
+    [
+     30,
+     "en jou mis ik niet meer"
+    ],
+    [
+     32,
+     "O Truus, waar is mijn boot nou?"
+    ],
+    [
+     34,
+     "Ik slaap hier op de kant"
+    ],
+    [
+     36,
+     "Die boot die kon niet praten"
+    ],
+    [
+     38,
+     "dat vond ik zo charmant"
+    ]
    ],
-   [
-    4,
-    "(gevonden)"
-   ],
-   [
-    8,
-    "Volle bak! Door de fuik!"
-   ],
-   [
-    10,
-    "Paling in mijn schoen en een golf op mijn buik!"
-   ],
-   [
-    12,
-    "Volle bak! Door het riet!"
-   ],
-   [
-    14,
-    "Of mijn verzekering dit dekt? Nee, dat doet ze niet!"
-   ],
-   [
-    16,
-    "Even rustig nu..."
-   ],
-   [
-    19,
-    "voel de modder... wees de modder..."
-   ],
-   [
-    22,
-    "Visser boos! Nog een keer!"
-   ],
-   [
-    24,
-    "Volle bak! Door de fuik!"
-   ],
-   [
-    28,
-    "Moeder belt! Ik neem niet op, ik ben even te druk!"
-   ],
-   [
-    32,
-    "Volle bak! Door het riet!"
-   ],
-   [
-    36,
-    "Waar de rem zit weet ik wel, maar gebruiken doe ik niet!"
+   "talk": [
+    {
+     "file": "knotwilg_0",
+     "seconds": 5.46,
+     "text": "Radio Knotwilg. Voor mannen die iets kwijt zijn."
+    },
+    {
+     "file": "knotwilg_1",
+     "seconds": 6.16,
+     "text": "Truus, als je luistert: de sleutel van de schuur ligt in jouw jas."
+    }
    ]
-  ]
- },
- {
-  "name": "plomp",
-  "station": "Zwoele Plomp FM",
-  "title": "Plompenblad voor jou",
-  "points": 100000,
-  "seconds": 70.244,
-  "bars": 24,
-  "words": [
-   [
-    0,
-    "(zachte saxofoon)"
+  },
+  {
+   "name": "drijftil",
+   "station": "Radio Drijftil",
+   "title": "Geen haast",
+   "points": 26000,
+   "seconds": 90.811,
+   "bars": 28,
+   "words": [
+    [
+     0,
+     "(dit eiland drijft weg, geeft niks)"
+    ],
+    [
+     4,
+     "De brug die staat al open"
+    ],
+    [
+     6,
+     "en niemand vaart erdoor"
+    ],
+    [
+     8,
+     "Ik heb nog dertien mails te gaan"
+    ],
+    [
+     10,
+     "die lees ik na mijn dood"
+    ],
+    [
+     12,
+     "Geen haast! Geen haast! De bodem is dichtbij"
+    ],
+    [
+     14,
+     "Geen haast! Geen haast! De sluis gaat ook voorbij"
+    ],
+    [
+     16,
+     "(orgel, gespeeld door een meerkoet)"
+    ],
+    [
+     20,
+     "Mijn baas die stond te bellen"
+    ],
+    [
+     22,
+     "de telefoon die dreef"
+    ],
+    [
+     24,
+     "Geen haast! Geen haast! De bodem is dichtbij"
+    ],
+    [
+     26,
+     "Geen haast! Geen haast! De maandag kan niet bij"
+    ]
    ],
-   [
-    2,
-    "Goedenavond, eenzame schippers"
-   ],
-   [
-    4,
-    "(de saxofoon kijkt je aan)"
-   ],
-   [
-    6,
-    "Je bilgepomp staat nog aan, schat"
-   ],
-   [
-    8,
-    "Kom maar op mijn plompenblad"
-   ],
-   [
-    10,
-    "het zakt een beetje, je wordt wat nat"
-   ],
-   [
-    12,
-    "Er zit een kikker aan jouw kant"
-   ],
-   [
-    14,
-    "hij is van mij, hij houdt je hand"
-   ],
-   [
-    16,
-    "Kom maar op mijn plompenblad"
-   ],
-   [
-    18,
-    "nu zijn we allebei zeiknat"
-   ],
-   [
-    20,
-    "De zon gaat onder, de boot ook"
-   ],
-   [
-    22,
-    "maar o, wat hing er een romantische rook"
+   "talk": [
+    {
+     "file": "drijftil_0",
+     "seconds": 4.64,
+     "text": "Radio Drijftil. Wij zenden uit vanaf... nou ja, dat wisselt."
+    },
+    {
+     "file": "drijftil_1",
+     "seconds": 3.04,
+     "text": "Het weer. Ja. Dat is er."
+    }
    ]
-  ]
- }
-]
+  },
+  {
+   "name": "fuik",
+   "station": "Piratenzender De Buitenboord",
+   "title": "Volle bak door de fuik",
+   "points": 38000,
+   "seconds": 60.76,
+   "bars": 40,
+   "words": [
+    [
+     0,
+     "(DJ Tweetakt zoekt de stekker)"
+    ],
+    [
+     2,
+     "Gevonden! Ja hoor!"
+    ],
+    [
+     6,
+     "Drie, twee, een, los!"
+    ],
+    [
+     8,
+     "Volle bak! Door de fuik!"
+    ],
+    [
+     10,
+     "Paling in mijn schoen en een golf op mijn buik!"
+    ],
+    [
+     12,
+     "Volle bak! Door het riet!"
+    ],
+    [
+     14,
+     "Of dit is verzekerd? Nee, dat is het niet!"
+    ],
+    [
+     16,
+     "Even rustig nu"
+    ],
+    [
+     18,
+     "Voel de modder, adem in"
+    ],
+    [
+     20,
+     "Wees een met de modder"
+    ],
+    [
+     22,
+     "En nu weer keihard, want ik heb nog een halve tank!"
+    ],
+    [
+     24,
+     "Volle bak! Door de fuik!"
+    ],
+    [
+     26,
+     "Mijn moeder belt me op, maar ik ben even te druk!"
+    ],
+    [
+     28,
+     "Volle bak! Door het riet!"
+    ],
+    [
+     30,
+     "Een rem, die zit erop, maar die gebruik ik niet!"
+    ],
+    [
+     32,
+     "Volle bak! Nog een keer!"
+    ],
+    [
+     34,
+     "De visser is zo boos, die wil een schadeclaim heer!"
+    ],
+    [
+     36,
+     "Volle bak! Hou je vast!"
+    ],
+    [
+     38,
+     "Mijn motor is gejat, maar hij is netjes gewast!"
+    ]
+   ],
+   "talk": [
+    {
+     "file": "fuik_0",
+     "seconds": 7.62,
+     "text": "Piratenzender De Buitenboord! Als de politie luistert: wij zijn een andere zender!"
+    },
+    {
+     "file": "fuik_1",
+     "seconds": 6.98,
+     "text": "DJ Tweetakt hier. Mijn moeder vraagt of het zachter kan. Nee mam."
+    }
+   ]
+  },
+  {
+   "name": "sirene",
+   "station": "Sirene FM",
+   "title": "Zwaailicht in de nacht",
+   "points": 52000,
+   "seconds": 84.706,
+   "bars": 48,
+   "words": [
+    [
+     0,
+     "(het is nacht, je hebt geen licht op)"
+    ],
+    [
+     8,
+     "Het water is zo donker"
+    ],
+    [
+     10,
+     "Mijn tank is bijna leeg"
+    ],
+    [
+     12,
+     "Ik zie iets in mijn spiegel"
+    ],
+    [
+     14,
+     "dat blauw is en beweegt"
+    ],
+    [
+     16,
+     "Zwaailicht in de nacht!"
+    ],
+    [
+     18,
+     "Je hebt vast op een ander gewacht!"
+    ],
+    [
+     20,
+     "Zwaailicht op mijn kont!"
+    ],
+    [
+     22,
+     "Ik vaar rechtdoor, de sloot is te rond!"
+    ],
+    [
+     24,
+     "Hier spreekt de waterpolitie. Zet uw motor uit."
+    ],
+    [
+     26,
+     "Nee, dank u wel."
+    ],
+    [
+     28,
+     "Meneer, u vaart te hard hier"
+    ],
+    [
+     30,
+     "Dat was de wind meneer"
+    ],
+    [
+     32,
+     "Meneer, u heeft geen kenteken"
+    ],
+    [
+     34,
+     "Dat had ik gister weer"
+    ],
+    [
+     36,
+     "Zwaailicht in de nacht!"
+    ],
+    [
+     38,
+     "Dit had ik ook niet van mezelf verwacht!"
+    ],
+    [
+     40,
+     "Zwaailicht achter mij!"
+    ],
+    [
+     42,
+     "Ik doe mijn ogen dicht, dan is hij voorbij!"
+    ]
+   ],
+   "talk": [
+    {
+     "file": "sirene_0",
+     "seconds": 4.48,
+     "text": "Sirene FM. Kijk niet achterom."
+    },
+    {
+     "file": "sirene_1",
+     "seconds": 7.06,
+     "text": "Verkeersinformatie. Op de Schutsloterwijde staat een file van twee eenden en een sup."
+    }
+   ]
+  },
+  {
+   "name": "waterpas",
+   "station": "Radio Waterpas",
+   "title": "Beschoeiing",
+   "points": 68000,
+   "seconds": 74.667,
+   "bars": 28,
+   "words": [
+    [
+     0,
+     "(yo. yo. waterpas. yo.)"
+    ],
+    [
+     4,
+     "Ik sta hier aan de waterkant, mijn planken in het gelid"
+    ],
+    [
+     6,
+     "elke paal die staat hier recht omdat er visie achter zit"
+    ],
+    [
+     8,
+     "Jij hebt een grote jacht gekocht, ik heb een hamer en een plan"
+    ],
+    [
+     10,
+     "jouw kant die zakt de sloot in en die van mij die houdt nog stand"
+    ],
+    [
+     12,
+     "Beschoeiing! Hout tegen de kant!"
+    ],
+    [
+     14,
+     "Beschoeiing! De ruggengraat van het land!"
+    ],
+    [
+     16,
+     "De wethouder kwam kijken en die kreeg een natte sok"
+    ],
+    [
+     18,
+     "dat komt ervan als jij bezuinigt op een degelijk blok"
+    ],
+    [
+     20,
+     "Mijn oma heeft een steiger waar je vloeibaar van geniet"
+    ],
+    [
+     22,
+     "en als je haar niet groet, dan vind je jezelf terug in het riet"
+    ],
+    [
+     24,
+     "Beschoeiing! Hout tegen de kant!"
+    ],
+    [
+     26,
+     "Beschoeiing! De ruggengraat van het land!"
+    ]
+   ],
+   "talk": [
+    {
+     "file": "waterpas_0",
+     "seconds": 5.85,
+     "text": "Radio Waterpas. Recht door zee, haaks op de kant."
+    },
+    {
+     "file": "waterpas_1",
+     "seconds": 4.46,
+     "text": "Dit programma is mede mogelijk gemaakt door hout."
+    }
+   ]
+  },
+  {
+   "name": "tranen",
+   "station": "Tranentrekker FM",
+   "title": "Tranen in de fuik",
+   "points": 85000,
+   "seconds": 77.838,
+   "bars": 64,
+   "words": [
+    [
+     0,
+     "Ik zat daar in mijn roeiboot"
+    ],
+    [
+     4,
+     "de regen viel zo zacht"
+    ],
+    [
+     8,
+     "Mijn frikandel dreef weg van mij"
+    ],
+    [
+     12,
+     "ik heb nog lang gewacht"
+    ],
+    [
+     16,
+     "Tranen in de fuik"
+    ],
+    [
+     20,
+     "en paling in mijn buik"
+    ],
+    [
+     24,
+     "De liefde ging te water"
+    ],
+    [
+     28,
+     "en het water ging in mij"
+    ],
+    [
+     32,
+     "De kroegbaas heette Harrie"
+    ],
+    [
+     36,
+     "die schonk een glaasje in"
+    ],
+    [
+     40,
+     "Hij zei: het is al sluitingstijd"
+    ],
+    [
+     44,
+     "ik zei: ik zit er net in"
+    ],
+    [
+     48,
+     "Tranen in de fuik"
+    ],
+    [
+     52,
+     "en paling in mijn buik"
+    ],
+    [
+     56,
+     "Nu zwaaien we nog een keer"
+    ],
+    [
+     60,
+     "en dan vallen we om"
+    ]
+   ],
+   "talk": [
+    {
+     "file": "tranen_0",
+     "seconds": 6.03,
+     "text": "Tranentrekker FM. Pak uw zakdoek. Of uw dweil."
+    },
+    {
+     "file": "tranen_1",
+     "seconds": 4.78,
+     "text": "Deze plaat is voor Harrie, die nog steeds omligt."
+    }
+   ]
+  },
+  {
+   "name": "plomp",
+   "station": "Zwoele Plomp FM",
+   "title": "Plompenblad voor jou",
+   "points": 105000,
+   "seconds": 70.244,
+   "bars": 24,
+   "words": [
+    [
+     0,
+     "(zachte saxofoon)"
+    ],
+    [
+     3,
+     "Goedenavond, eenzame schippers."
+    ],
+    [
+     6,
+     "Je bilgepomp staat nog aan, schat."
+    ],
+    [
+     8,
+     "Kom maar bij mij op mijn plompenblad"
+    ],
+    [
+     10,
+     "Het zakt een beetje en je wordt wat nat"
+    ],
+    [
+     12,
+     "Er zit een kikker aan jouw kant"
+    ],
+    [
+     14,
+     "Hij is van mij, hij houdt je hand"
+    ],
+    [
+     16,
+     "Kom maar bij mij op mijn plompenblad"
+    ],
+    [
+     18,
+     "Nu zijn we allebei volkomen nat"
+    ],
+    [
+     20,
+     "De zon gaat onder en de boot ook"
+    ],
+    [
+     22,
+     "maar o, wat een romantische rook"
+    ]
+   ],
+   "talk": [
+    {
+     "file": "plomp_0",
+     "seconds": 6.88,
+     "text": "Zwoele Plomp FM. Doe je zwemvest maar uit. Nee, toch maar aan."
+    },
+    {
+     "file": "plomp_1",
+     "seconds": 4.59,
+     "text": "Dit was voor alle kikkers die vanavond alleen zijn."
+    }
+   ]
+  }
+ ],
+ "ads": [
+  {
+   "file": "ad_0",
+   "seconds": 9.37,
+   "text": "Lekt uw boot? Koop dan de emmer van Emmer Emmo! Emmer Emmo. Een emmer. Meer is het niet."
+  },
+  {
+   "file": "ad_1",
+   "seconds": 7.06,
+   "text": "Camping De Natte Slaapzak heeft nog plek. Ook in de sloot. Vooral in de sloot."
+  },
+  {
+   "file": "ad_2",
+   "seconds": 4.86,
+   "text": "Rinus Reuring Bootverhuur. U huurt hem heel, u betaalt hem kapot."
+  },
+  {
+   "file": "ad_3",
+   "seconds": 5.74,
+   "text": "Paling Piet! Vers uit de rook! Vraag niet welke rook!"
+  },
+  {
+   "file": "ad_4",
+   "seconds": 6.65,
+   "text": "Dit is een bericht van de waterpolitie. Zes is zes. Ook als u zwaait."
+  },
+  {
+   "file": "ad_5",
+   "seconds": 8.14,
+   "text": "Zoekt u rust, ruimte en stilte? Dan bent u net langs ons gevaren. Bedankt."
+  }
+ ]
+}

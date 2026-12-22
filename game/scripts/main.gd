@@ -1,5 +1,5 @@
 extends Node3D
-## Game loop: touch input, score, race, camera. The dials and menus live in hud.gd.
+## Game loop: touch input, score, race, camera. The dials live in hud.gd, the menus in menus.gd.
 
 const Map = preload("res://scripts/map.gd")
 const Boat = preload("res://scripts/boat.gd")
@@ -12,6 +12,12 @@ const Hud = preload("res://scripts/hud.gd")
 const Crew = preload("res://scripts/crew.gd")
 const Life = preload("res://scripts/life.gd")
 const Radio = preload("res://scripts/radio.gd")
+const Pursuit = preload("res://scripts/pursuit.gd")
+const Story = preload("res://scripts/story.gd")
+const PAINTS := [{"name": "Zoals Ome Geert hem kreeg", "show": Color(0.13, 0.36, 0.33), "need": 0}, {"name": "Brandweerrood", "show": Color(0.72, 0.14, 0.10), "need": 2}, {"name": "Boterbloem", "show": Color(0.92, 0.66, 0.12), "need": 5}, {"name": "Delfts blauw", "show": Color(0.14, 0.27, 0.62), "need": 8}, {"name": "Roze van Rinus", "show": Color(0.86, 0.32, 0.55), "need": 12},
+	{"name": "Karnemelk", "show": Color(0.80, 0.77, 0.68), "need": 15}, {"name": "Kikkergroen", "show": Color(0.30, 0.58, 0.16), "need": 19}, {"name": "Teer en modder", "show": Color(0.13, 0.12, 0.12), "need": 23}, {"name": "Oranje boven", "show": Color(0.95, 0.42, 0.06), "need": 28}, {"name": "De Gouden Fuik", "show": Color(0.85, 0.62, 0.18), "need": 34}]
+## Which part of each boat gets the paint.
+const COAT := {"boat": "paint", "punter": "band", "console": "navy"}
 const SAVE := "user://best.cfg"
 const TRACK := "belt_schutsloot_v4_"
 const RUN_TIME := 90.0
@@ -47,6 +53,17 @@ var crew: Node3D
 var tow_crew: Node3D
 var life: Node3D
 var radio: Node
+var pursuit: Node3D
+var story: Node3D
+## What is being played: vrij, race, run, jacht or story.
+var game := "vrij"
+var paint := 0
+## Time of day for sailing around freely.
+var mood := "dag"
+var jacht_best := 0.0
+var jacht_stars := 0
+## Options: loudness of everything, of the radio, how strongly the thumbs steer, how much the camera moves.
+var options := {"geluid": 1.0, "muziek": 0.7, "sturen": 1.0, "schudden": 1.0}
 var cheer := 0.0
 var menu_turn := 0.6
 var menu_open := false
@@ -112,35 +129,87 @@ func _ready() -> void:
 	cam = Camera3D.new()
 	cam.far = 900.0
 	add_child(cam)
+	pursuit = Pursuit.new()
+	add_child(pursuit)
+	pursuit.setup(self, world)
+	pursuit.over.connect(_caught)
+	pursuit.raised.connect(func(n):
+		hud.say("%d sterren" % n if n > 1 else "Eén ster", ["", "", "Er komt een boot bij", "Waterscooters en blokkades", "Daar is de helikopter", "Alles wat ze hebben"][n])
+		sound.one("beep", 1.3))
+	pursuit.shaken.connect(func():
+		_on_event("Afgeschud!", 400)
+		hud.say("Afgeschud!", "+%d, maar ze komen terug" % (500 * pursuit.stars)))
 	hud = Hud.new()
 	add_child(hud)
 	hud.build()
-	hud.play.connect(play)
+	story = Story.new()
+	add_child(story)
+	story.setup(self)
+	story.finished.connect(_job_done)
 	hud.paused.connect(func(_on): _pause())
-	hud.choose.connect(_choose)
-	hud.choose_board.connect(_choose_board)
-	controls.jump.connect(_jump)
-	controls.swipe.connect(func(which): _trick(which))
+	hud.use.connect(func(): pursuit.use())
 	hud.sound.connect(func(): _set_sound(not sound.on, true))
 	hud.radio.connect(_next_station)
-	radio.unlocked.connect(func(s):
-		hud.say("Radio vrijgespeeld!", s.station)
+	var m: Control = hud.menus
+	m.clicked.connect(func(): sound.one("click"))
+	m.go.connect(_page)
+	m.choose.connect(_choose)
+	m.choose_board.connect(_choose_board)
+	m.choose_paint.connect(_choose_paint)
+	m.choose_mood.connect(func(k):
+		mood = k
+		_page("vrij"))
+	m.begin.connect(_begin)
+	m.play_job.connect(play_job)
+	m.setting.connect(_option)
+	m.station.connect(func(i):
+		radio.tune(i)
+		_page("radio"))
+	controls.jump.connect(_jump)
+	controls.swipe.connect(func(which): _trick(which))
+	radio.unlocked.connect(func(st):
+		hud.say("Radio vrijgespeeld!", st.station)
 		sound.one("finish", 1.2, 0.7))
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE) == OK:
 		mode = cfg.get_value("last", "mode", mode)
 		kind = cfg.get_value("last", "kind", kind)
 		plank = cfg.get_value("last", "board", plank)
+		paint = clampi(cfg.get_value("last", "paint", 0), 0, PAINTS.size() - 1)
+		jacht_best = cfg.get_value("jacht", "time", 0.0)
+		jacht_stars = cfg.get_value("jacht", "stars", 0)
+		story.done = cfg.get_value("story", "done", {})
+		for k in options: options[k] = cfg.get_value("options", k, options[k])
 		_set_sound(cfg.get_value("last", "sound", true), false)
 	if not Rider.BOARDS.has(plank):
 		plank = "plank"
 	if not Boat.TYPES.has(kind) or not HELP.has(mode):
 		mode = "boat"
 		kind = "boat"
+	_apply_options()
 	_set_player()
 	get_viewport().size_changed.connect(_layout)
 	_layout()
 	_main_menu()
+
+
+func _keep(section: String, key: String, value) -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(SAVE)
+	cfg.set_value(section, key, value)
+	cfg.save(SAVE)
+
+
+func _option(key: String, value: float) -> void:
+	options[key] = value
+	_apply_options()
+	_keep("options", key, value)
+
+
+func _apply_options() -> void:
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(options.geluid, 0.0001)))
+	radio.volume = options.muziek
+	controls.power = options.sturen
 
 
 func _set_sound(is_on: bool, keep: bool) -> void:
@@ -148,10 +217,7 @@ func _set_sound(is_on: bool, keep: bool) -> void:
 	hud.set_sound(is_on)
 	if keep:
 		sound.one("click")
-		var cfg := ConfigFile.new()
-		cfg.load(SAVE)
-		cfg.set_value("last", "sound", is_on)
-		cfg.save(SAVE)
+		_keep("last", "sound", is_on)
 
 
 func _next_station() -> void:
@@ -205,7 +271,33 @@ func _model(holder: Node3D, file: String, height: float) -> Node3D:
 	m.position.y = height
 	m.set_meta("model", true)
 	holder.add_child(m)
+	if COAT.has(file) and paint > 0: _coat(m, COAT[file], PAINTS[paint].show)
 	return m
+
+
+## Paints a boat: keeps the brush strokes and chips of the texture, only the colour changes.
+func _coat(m: Node3D, part: String, c: Color) -> void:
+	for g in m.find_children("*", "MeshInstance3D", true, false):
+		for i in g.mesh.get_surface_count():
+			var old: Material = g.mesh.surface_get_material(i)
+			if not old or old.resource_name != part: continue
+			var fresh: StandardMaterial3D = old.duplicate()
+			fresh.albedo_color = c
+			if fresh.albedo_texture:
+				var img: Image = fresh.albedo_texture.get_image()
+				if img and img.is_compressed(): img.decompress()
+				if img and not img.is_compressed():
+					img.convert(Image.FORMAT_RGB8)
+					img.clear_mipmaps()
+					var b := img.get_data()
+					var light := PackedByteArray()
+					light.resize(b.size() / 3)
+					for k in light.size(): light[k] = mini(255, int((b[k * 3] * 0.3 + b[k * 3 + 1] * 0.5 + b[k * 3 + 2] * 0.2) * 2.9))
+					var grey := Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_L8, light)
+					grey.generate_mipmaps()
+					fresh.albedo_texture = ImageTexture.create_from_image(grey)
+				else: fresh.albedo_texture = null
+			g.set_surface_override_material(i, fresh)
 
 
 func _key() -> String:
@@ -217,8 +309,13 @@ func _choose_board(new_board: String) -> void:
 	_choose("board", kind)
 
 
+func _choose_paint(i: int) -> void:
+	paint = i
+	_keep("last", "paint", i)
+	_choose("boat", kind)
+
+
 func _choose(new_mode: String, new_kind: String) -> void:
-	sound.one("click")
 	mode = new_mode
 	kind = new_kind
 	_set_player()
@@ -228,7 +325,102 @@ func _choose(new_mode: String, new_kind: String) -> void:
 	cfg.set_value("last", "kind", kind)
 	cfg.set_value("last", "board", plank)
 	cfg.save(SAVE)
-	_main_menu()
+	to_start()
+	var page: String = hud.menus.page
+	if mode == "board": page = "plank"
+	elif page not in ["race", "vrij", "jacht", "schuur"]: page = "home"
+	_page(page)
+
+
+## Shows a page of the menu.
+func _page(page: String) -> void:
+	var m = hud.menus
+	menu_open = true
+	started = false
+	hud.menu_open(true)
+	var want := "board" if page == "plank" else "boat"
+	if page in ["race", "vrij", "jacht", "plank", "schuur", "home"] and mode != want:
+		mode = want
+		_set_player()
+		to_start()
+	var type: Dictionary = Boat.TYPES[kind]
+	var boats: Array = Boat.TYPES.keys().map(func(k): return [k, Boat.TYPES[k].name])
+	var bars := [["Snelheid", type.bars[0]], ["Sturen", type.bars[1]], ["Drift", type.bars[2]]]
+	world.mood(mood if page == "vrij" else "dag")
+	match page:
+		"home":
+			var i: int = story.next_job()
+			m.home({"job": i, "job_name": Story.JOBS[i].name, "part": Story.PARTS[Story.JOBS[i].part], "stars": story.total(), "rank": story.rank(), "chase": "Record " + Hud.clock(jacht_best) if jacht_best > 0.0 else "Hoe lang hou jij het vol?"})
+		"race":
+			m.ready_page("race", {"title": "Tijdrace", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Vaar het hele rondje, van poort naar poort. Je snelste race vaart als geest met je mee.", "record": "Record " + _best_text() if best > 0.0 else "", "start": "Start", "begin": "race"})
+		"vrij":
+			m.ready_page("vrij", {"title": "Vrij varen", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Geen klok. Wel politie, een boze visser en vrienden op een vlot die een puntgolf maken.", "moods": [["dag", "Dag"], ["avond", "Avond"], ["nacht", "Nacht"], ["mist", "Mist"]], "mood": mood, "record": "", "start": "Varen", "begin": "vrij"})
+		"jacht":
+			m.ready_page("jacht", {"title": "Achtervolging", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Blijf uit handen van de waterpolitie. Er komen steeds meer sterren bij. Pak kratten: paling is glad, een jerrycan geeft vaart, friet leidt af. Riet en boomstammen helpen je ontsnappen.", "record": "Record " + Hud.clock(jacht_best) if jacht_best > 0.0 else "", "medals": jacht_stars, "start": "Wegwezen!", "begin": "jacht"})
+		"plank":
+			m.ready_page("plank", {"title": "Achter de boot", "mode": "board", "boats": boats, "kind": kind, "boards": Rider.BOARDS.keys().map(func(k): return [k, Rider.BOARDS[k].name]), "board": plank, "info": Rider.BOARDS[plank].info + " Je maat vaart de " + type.name.to_lower() + ".", "bars": [["Snelheid", type.bars[0]], ["Hekgolf", (type.wake - 0.25) / 0.35]], "goal": "Zwaai over de hekgolf, spring en veeg in de lucht voor tricks. Je hebt 90 seconden.", "record": "Record " + _best_text() if best > 0.0 else "", "start": "Trickrun", "begin": "run"})
+		"schuur":
+			m.shed({"boats": boats, "kind": kind, "info": type.info, "bars": bars, "paints": PAINTS, "paint": paint, "stars": story.total(), "hint": "Meer kleuren krijg je met sterren uit het verhaal."})
+		"verhaal":
+			m.story(story.done, story.next_job(), story.rank(), story.total())
+		"radio":
+			m.radio(radio.stations, radio.total, radio.now)
+		"opties":
+			m.options(options)
+
+
+func _begin(what: String) -> void:
+	match what:
+		"race", "run": play(true)
+		"jacht": play_chase()
+		_: play(false)
+
+
+## A job of the story: first the conversation, then three, two, one.
+func play_job(i: int, talk := true) -> void:
+	var j: Dictionary = Story.JOBS[i]
+	pursuit.stop()
+	mode = j.mode
+	kind = j.kind
+	if j.has("plank"): plank = j.plank
+	_set_player()
+	game = "story"
+	story.prepare(i)
+	world.mood(j.get("mood", "dag"))
+	racing = false
+	started = false
+	menu_open = true
+	hud.menu_open(true)
+	to_start()
+	var start := func():
+		_off()
+		countdown = 3.0
+		sound.one("beep")
+		hud.say(j.name, j.goal)
+		hud._message = 3.2
+	if talk: hud.menus.talk(j.before, start, "%d. %s" % [i + 1, j.name])
+	else: start.call()
+
+
+func play_chase() -> void:
+	game = "jacht"
+	story.clear()
+	world.mood("dag")
+	racing = false
+	to_start()
+	_off()
+	countdown = 3.0
+	sound.one("beep")
+
+
+## Away with the menu: the game runs.
+func _off() -> void:
+	hud.menus.close()
+	hud.menu_open(false)
+	menu_open = false
+	started = true
+	race_time = 0.0
+	hud.hint = 5.0
 
 
 func to_start() -> void:
@@ -238,8 +430,10 @@ func to_start() -> void:
 		var spot := str(JavaScriptBridge.eval("location.hash"))
 		if spot.begins_with("#plek="):
 			route_at = posmod(int(spot.trim_prefix("#plek=")), Map.route.size() - 5)
+	if game == "jacht" and mode == "boat": route_at = 110
+	if game == "story" and mode == "boat": route_at = story.job.at
 	var a: Vector2 = Map.route[route_at]
-	boat.place(a, Map.route[route_at + 3] - a)
+	boat.place(a, Map.route[(route_at + 3) % Map.route.size()] - a)
 	next_gate = 0
 	score = 0
 	pending = 0
@@ -250,7 +444,7 @@ func to_start() -> void:
 	shake = 0.0
 	dip = 0.0
 	dip_speed = 0.0
-	if mode == "boat":
+	if mode == "boat" and game in ["vrij", "race"]:
 		ghost.fetch(_key(), kind)
 	else:
 		ghost.hide()
@@ -261,18 +455,17 @@ func to_start() -> void:
 
 
 func play(race: bool) -> void:
-	sound.one("click")
-	hud.hide_menu()
-	menu_open = false
+	game = ("race" if mode == "boat" else "run") if race else "vrij"
+	pursuit.stop()
+	story.clear()
+	world.mood(mood if game == "vrij" else "dag")
 	racing = false
 	countdown = 0.0
-	race_time = 0.0
-	countdown = 3.0 if race else 0.0
 	to_start()
+	_off()
+	countdown = 3.0 if race else 0.0
 	if race:
 		sound.one("beep")
-	started = true
-	hud.hint = 5.0
 
 
 func _main_menu() -> void:
@@ -280,8 +473,20 @@ func _main_menu() -> void:
 	racing = false
 	countdown = 0.0
 	menu_open = true
+	pursuit.stop()
+	story.clear()
+	game = "vrij"
+	world.mood("dag")
 	to_start()
-	hud.show_start(mode, kind, Boat.TYPES, plank, Rider.BOARDS, "Record " + _best_text() if best > 0.0 else "")
+	_page("home")
+
+
+func _again() -> void:
+	pursuit.stop()
+	match game:
+		"story": play_job(story.now, false)
+		"jacht": play_chase()
+		_: play(game != "vrij")
 
 
 func _best_text() -> String:
@@ -293,14 +498,82 @@ func _pause() -> void:
 		return
 	radio.save()
 	started = false
-	hud.show_menu("Pauze", [[HELP[mode], 22]], [["Verder", true, _resume], ["Opnieuw", false, play.bind(true)], ["Menu", false, _main_menu]])
+	hud.menu_open(true)
+	var rows := [HELP[mode]]
+	if game == "story": rows = [story.job.goal]
+	elif game == "jacht": rows = ["Blijf uit handen van de politie. Riet, boomstammen en paling helpen."]
+	hud.menus.result({"title": "Pauze", "rows": rows, "buttons": [["Verder", true, _resume], ["Opnieuw", false, _again], ["Stoppen", false, _main_menu]]})
 
 
 func _resume() -> void:
-	sound.one("click")
 	controls.clear()
-	hud.hide_menu()
+	hud.menus.close()
+	hud.menu_open(false)
 	started = true
+
+
+## What the radio still wants from you: text and how far along.
+func _to_radio() -> Array:
+	var n: int = radio.open()
+	if n >= radio.stations.size(): return ["", 0.0]
+	var from: int = radio.stations[n - 1].points if n > 0 else 0
+	return ["Nog %d punten tot %s" % [radio.stations[n].points - radio.total, radio.stations[n].station], float(radio.total - from) / (radio.stations[n].points - from)]
+
+
+func _job_done(good: bool, stars: int, value: float, why: String) -> void:
+	_bank()
+	pursuit.stop()
+	racing = false
+	started = false
+	hud.menu_open(true)
+	var i: int = story.now
+	var j: Dictionary = story.job
+	sound.one("finish", 1.0 if good else 0.7)
+	var show := func():
+		var buttons := []
+		if good and i + 1 < Story.JOBS.size(): buttons.append(["Volgende", true, play_job.bind(i + 1)])
+		buttons.append(["Opnieuw", not good, play_job.bind(i, false)])
+		buttons.append(["Verhaal", false, func():
+			_main_menu()
+			_page("verhaal")])
+		var rows := [j.goal] if not good else []
+		if good and stars < 3 and j.unit != "voorsprong": rows.append("Drie sterren: %s" % ("binnen %d s" % j.stars[2] if j.unit == "tijd" else "%d punten" % j.stars[2]))
+		elif good and stars < 3: rows.append("Drie sterren: win met %d s voorsprong" % j.stars[2])
+		hud.menus.result({"title": j.name if good else why, "stars": stars if good else -1, "value": story.text(value) if good else "", "rows": rows, "radio": _to_radio(), "buttons": buttons})
+	if good:
+		var first: bool = not story.done.has(i)
+		radio.earn(500 * stars if first else 100 * stars)
+		story.done[i] = maxi(stars, story.done.get(i, 0))
+		_keep("story", "done", story.done)
+		menu_open = true
+		hud.menus.talk(j.after, show, "Gelukt!")
+	else: show.call()
+
+
+## The police has you: end of the chase.
+func _caught(_yes: bool) -> void:
+	_bank()
+	shake = 0.8
+	sound.one("finish", 0.55, 0.8)
+	if game == "story":
+		story.note("gepakt")
+		return
+	var t: float = pursuit.time
+	var stars := 0
+	for k in [45.0, 90.0, 150.0]:
+		if t >= k: stars += 1
+	var points: int = int(pursuit.points) + score
+	radio.earn(int(pursuit.points))
+	var better := t > jacht_best
+	started = false
+	if better:
+		jacht_best = t
+		_keep("jacht", "time", t)
+	if stars > jacht_stars:
+		jacht_stars = stars
+		_keep("jacht", "stars", stars)
+	hud.menu_open(true)
+	hud.menus.result({"title": "Nieuw record!" if better else "Gepakt!", "stars": stars, "value": Hud.clock(t), "rows": ["%d punten, %d blokkades, %d keer paling" % [points, pursuit.blocks_passed, pursuit.spins], "\"Papieren graag. En een servetje, u ruikt naar vis.\""], "radio": _to_radio(), "buttons": [["Nog een keer", true, play_chase], ["Menu", false, _main_menu]]})
 
 
 func _notification(what: int) -> void:
@@ -328,18 +601,23 @@ func _physics_process(dt: float) -> void:
 		if countdown <= 0.0:
 			sound.one("go")
 			life.clock = 0.0
+			if game == "jacht": pursuit.start()
+			if game == "story": story.go()
 			boat.speed = boat.type.cruise * 0.6
 			hud.say("Varen!" if mode == "boat" else "Gaan!")
 			if mode == "board":
 				boat.tow_speed = 9.0
-				racing = true
+				racing = game == "run"
 		return
 	_read_controls()
 	life.step(dt, true)
 	boat.step(dt)
+	pursuit.step(dt)
+	if game == "story": story.step(dt)
+	if not started: return
 	if mode == "boat":
 		route_at = Map.nearest_route(boat.pos, route_at)
-		_race(dt)
+		if game in ["vrij", "race"]: _race(dt)
 	elif racing:
 		_run(dt)
 	if combo > 0 and not boat.airborne:
@@ -410,12 +688,15 @@ func _process(dt: float) -> void:
 	if board:
 		_place_tow()
 	life.update(dt)
+	var eye := Vector3(boat.pos.x, boat.y + 1.0, boat.pos.y)
+	pursuit.update(dt, boat.time, eye)
+	if game == "story": story.update(dt, boat.time, eye)
 	ring.set_meta("age", minf(ring.get_meta("age", 1.0) + dt / 0.8, 1.0))
 	ring.visible = ring.get_meta("age") < 1.0
 	ring.material_override.set_shader_parameter("age", ring.get_meta("age"))
 	sound.update(dt, boat, kind, board, started and countdown <= 0.0, started and countdown > 0.0, away)
 	radio.update(dt, sound.on and not away)
-	hud.set_radio(dt, radio.now, radio.text(), started or menu_open)
+	hud.set_radio(dt, radio.now, radio.text(), started)
 	ghost.visible = false
 	if racing and not board:
 		ghost.show_at(race_time, boat_node.position)
@@ -429,9 +710,13 @@ func _process(dt: float) -> void:
 		var far := (6.4 if board else 8.2) * (1.35 if portrait else 1.0)
 		cam.fov = 50.0
 		cam.position = here + Vector3(sin(menu_turn) * far, 5.2 if portrait else 2.6, cos(menu_turn) * far)
+		if game == "story":
+			# In a canal there is only room to look along the water.
+			var sway := 0.32 + 0.10 * sin(menu_turn)
+			cam.position = here + Vector3(fwd.x, 0, fwd.y).rotated(Vector3.UP, sway) * far * 0.9 + Vector3(0, 3.4 if portrait else 2.3, 0)
 		cam.look_at(here + Vector3(0, 0.7, 0))
-		cam.h_offset = 0.0 if portrait else 2.5
-		cam.v_offset = -2.2 if portrait else 0.0
+		cam.h_offset = 0.0 if portrait or game == "story" else 2.5
+		cam.v_offset = (-2.2 if portrait else 0.0) if game != "story" else (-1.6 if portrait else -1.2)
 		arrow.visible = false
 	else:
 		cam.h_offset = 0.0
@@ -450,30 +735,40 @@ func _process(dt: float) -> void:
 		# Lean into the turn, shake after a blow, and a fine tremble at top speed.
 		roll = lerpf(roll, 0.0 if boat.airborne else (-0.05 * boat.edge) if board else (-0.075 * steer - 0.07 * slip), 1.0 - exp(-5.0 * dt))
 		shake = maxf(0.0, shake - 1.7 * dt)
-		var hit := shake * shake + floating * fast * fast * (0.10 if boat.boost > 0.0 else 0.055)
+		var hit: float = (shake * shake + floating * fast * fast * (0.10 if boat.boost > 0.0 else 0.055)) * options.schudden
 		var now: float = boat.time * 31.0
 		cam.rotate_object_local(Vector3.BACK, roll + 0.055 * hit * sin(now * 1.13))
 		cam.rotate_object_local(Vector3.RIGHT, 0.045 * hit * sin(now * 1.37 + 1.0))
 		cam.rotate_object_local(Vector3.RIGHT, 0.0045 * chop)
 		cam.h_offset = 0.28 * hit * sin(now * 0.91 + 2.0)
-		cam.v_offset = 0.35 * dip - 0.035 * chop + 0.28 * hit * sin(now + 4.0)
+		cam.v_offset = (0.35 * dip - 0.035 * chop) * options.schudden + 0.28 * hit * sin(now + 4.0)
 		var target := _aim()
-		arrow.visible = racing and started and not board
+		var spot = story.target() if game == "story" else null
+		if spot != null:
+			# Along the water when the goal is on the lap, straight at it when it is near.
+			target = spot
+			if boat.pos.distance_to(spot) > 45.0:
+				var goal_at := Map.nearest_route(spot)
+				var left := posmod(goal_at - route_at, Map.route.size())
+				if left < Map.route.size() / 2 or story.job.type == "race": target = Map.route[(route_at + mini(left, 11)) % Map.route.size()]
+		arrow.visible = started and not board and (racing or spot != null)
 		if arrow.visible:
 			arrow.position = boat_node.position + Vector3(0, 3.0, 0)
 			var to: Vector2 = target - boat.pos
 			arrow.rotation = Vector3(0.6, atan2(-to.x, -to.y), 0)
 
 	var clock := ""
-	if racing:
+	if game == "jacht": clock = Hud.clock(pursuit.time)
+	elif game == "story" and story.now >= 0: clock = Hud.clock(story.clock())
+	elif racing:
 		clock = Hud.clock(maxf(RUN_TIME - race_time, 0.0) if board else race_time)
 	hud.update(dt, {
-		"boat": boat, "speed": boat.tow_speed if board else boat.speed, "score": score, "pending": pending, "combo": combo, "clock": clock,
-		"record": "Record " + _best_text() if racing and best > 0.0 else "", "show_next": racing and not board, "touches": controls.touches.values(),
+		"boat": boat, "speed": boat.tow_speed if board else boat.speed, "score": score + int(pursuit.points), "pending": pending, "combo": combo, "clock": clock,
+		"record": "Record " + _best_text() if racing and best > 0.0 else "", "show_next": (racing or arrow.visible) and not board, "goal": story.line() if game == "story" else "", "heat": [pursuit.stars, pursuit.grip] if pursuit.on else [], "item": pursuit.item if pursuit.on else "", "touches": controls.touches.values(),
 		"rush": clampf(smoothstep(0.55, 1.0, fast) * 0.75 + (0.45 if boat.boost > 0.0 else 0.0), 0.0, 1.0) if started else 0.0,
 		"split": split if racing else NAN, "ghost": Vector2(ghost.position.x, ghost.position.z) if ghost.visible else null,
-		"dots": life.dots(), "alarm": life.alarm(), "count": str(ceili(countdown)) if countdown > 0.0 else "", "target": Map.gates[next_gate].p,
-		"progress": float((next_gate - 1 + Map.gates.size()) % Map.gates.size()) / Map.gates.size(),
+		"dots": life.dots(), "alarm": life.alarm(), "count": str(ceili(countdown)) if countdown > 0.0 else "", "target": story.target() if game == "story" and story.target() != null else Map.gates[next_gate].p,
+		"progress": 0.0 if not racing else float((next_gate - 1 + Map.gates.size()) % Map.gates.size()) / Map.gates.size(),
 	})
 
 
@@ -557,6 +852,7 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.physical_keycode:
 			KEY_SPACE: _jump()
+			KEY_E: pursuit.use()
 			KEY_ESCAPE, KEY_P: _pause()
 			KEY_LEFT, KEY_A: _trick("left")
 			KEY_RIGHT, KEY_D: _trick("right")
@@ -699,18 +995,19 @@ func _result(value: float, better: bool) -> void:
 	started = false
 	next_gate = 0
 	sound.one("finish", 1.0 if better else 0.8)
-	var rows := [[Hud.clock(value) if mode == "boat" else "%d punten" % value, 44]]
+	var rows := []
 	if best > 0.0:
-		rows.append([("%+.1f s ten opzichte van je record" if mode == "boat" else "%+d punten ten opzichte van je record") % (value - best), 22])
+		rows.append(("%+.1f s ten opzichte van je record" if mode == "boat" else "%+d punten ten opzichte van je record") % (value - best))
 	if mode == "boat":
-		rows.append(["Score %d" % score, 26])
+		rows.append("Score %d" % score)
 	if better and value > 0.0:
 		best = value
 		var cfg := ConfigFile.new()
 		cfg.load(SAVE)
 		cfg.set_value("race", _key(), best)
 		cfg.save(SAVE)
-	hud.show_menu("Nieuw record!" if better and value > 0.0 else "Gehaald!", rows, [["Nog een keer", true, play.bind(true)], ["Menu", false, _main_menu]])
+	hud.menu_open(true)
+	hud.menus.result({"title": "Nieuw record!" if better and value > 0.0 else "Gehaald!", "value": Hud.clock(value) if mode == "boat" else "%d punten" % value, "rows": rows, "radio": _to_radio(), "buttons": [["Nog een keer", true, play.bind(true)], ["Menu", false, _main_menu]]})
 
 
 # --- Building ----------------------------------------------------------------
@@ -808,5 +1105,18 @@ func _layout() -> void:
 	var turned: bool = hud.tall != is_tall
 	controls.size = get_viewport().get_visible_rect().size
 	hud.layout(controls.size, is_tall)
-	if turned and menu_open:
-		_main_menu()
+	# Turned over in a menu: build the same page again. A conversation or a result starts again as the list.
+	if turned and (menu_open or not started):
+		var at: String = hud.menus.page
+		if at in ["praat", "uitslag"]:
+			if started or countdown > 0.0: return
+			if at == "uitslag" and not menu_open: _main_menu()
+			else: _turned()
+		elif at != "": _page(at)
+
+
+## A phone that is turned during a conversation: say it again, in the new shape.
+func _turned() -> void:
+	var m = hud.menus
+	if m.page == "praat": m.talk(m._talk, m._after)
+	else: _main_menu()

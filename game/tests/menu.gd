@@ -1,21 +1,71 @@
 extends SceneTree
-## The start menu must stay in place and on screen while switching, upright and lying down.
+## Every page of the menu must fit on the screen, upright and lying down, and keep its place while switching.
+## Run: godot --headless --path game -s tests/menu.gd
+var bad := 0
+
 func _init() -> void:
-	var main = load("res://main.tscn").instantiate() if ResourceLoader.exists("res://main.tscn") else load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
+	_run.call_deferred()
+
+func check(ok: bool, text: String) -> void:
+	if not ok: bad += 1
+	print("OK    " if ok else "FOUT  ", text)
+
+## Everything you can press or read must lie on the screen, unless it is in a list you can scroll.
+func _outside(n: Node, view: Rect2, out: Array) -> void:
+	for c in n.get_children():
+		if c is ScrollContainer:
+			if not view.grow(1).encloses(c.get_global_rect()): out.append(c)
+			continue
+		if c is Control and c.is_visible_in_tree() and (c is Button or c is Label or c is PanelContainer or c is Slider) and not view.grow(1).encloses(c.get_global_rect()): out.append("%s '%s' %s" % [c.get_class(), c.get("text") if c.get("text") else "", c.get_global_rect()])
+		_outside(c, view, out)
+
+func _run() -> void:
+	var keep := FileAccess.get_file_as_bytes("user://best.cfg") if FileAccess.file_exists("user://best.cfg") else PackedByteArray()
+	var main = load("res://main.tscn").instantiate()
 	root.add_child(main)
-	var bad := 0
-	for size in [Vector2i(1266, 585), Vector2i(585, 1266)]:
+	var m = main.hud.menus
+	for size in [Vector2i(1266, 585), Vector2i(1200, 900), Vector2i(585, 1266)]:
 		root.size = size
 		for i in 6: await process_frame
-		for m in [["boat", "boat"], ["boat", "punter"], ["board", "console"], ["boat", "console"]]:
-			main._choose(m[0], m[1])
-			var rects := []
-			for i in 8:
+		var view: Rect2 = root.get_visible_rect()
+		for page in ["home", "race", "vrij", "jacht", "plank", "schuur", "verhaal", "radio", "opties"]:
+			main._page(page)
+			for i in 4: await process_frame
+			var out := []
+			_outside(m, view, out)
+			check(out.is_empty() and m.page == page, "%s %s %s" % [size, page, out])
+		main._page("race")
+		var rects := []
+		for k in ["boat", "punter", "console"]:
+			main._choose("boat", k)
+			for i in 3: await process_frame
+			rects.append(m.panel.get_global_rect())
+		check(rects[0] == rects[1] and rects[1] == rects[2], "%s wisselen van boot verschuift niets" % size)
+		# The longest conversation line has to fit above the edge of its paper.
+		var worst := -999.0
+		for j in main.story.JOBS:
+			for l in j.before + j.after:
+				m.talk([l], Callable())
 				await process_frame
-				rects.append(main.hud.panel.get_global_rect())
-			var view: Rect2 = root.get_visible_rect()
-			var ok: bool = rects.all(func(r): return view.encloses(r) and r.size.x > 300)
-			if not ok: bad += 1
-			print("OK    " if ok else "FOUT  ", size, " ", m, " eerst ", rects[0], " daarna ", rects[-1], " scherm ", view.size)
+				await process_frame
+				worst = maxf(worst, m._words.position.y + m._words.get_combined_minimum_size().y - m.panel.size.y)
+		check(worst < -8.0, "%s langste zin past, ruimte %.0f" % [size, -worst])
+		main.play_job(4, false)
+		main.countdown = 0.0
+		main.story.go()
+		main._pause()
+		for i in 3: await process_frame
+		var o := []
+		_outside(m, view, o)
+		check(o.is_empty() and m.page == "uitslag", "%s pauze %s" % [size, o])
+		main._job_done(true, 2, 1800, "")
+		m._end_talk()
+		for i in 3: await process_frame
+		o = []
+		_outside(m, view, o)
+		check(o.is_empty() and m.page == "uitslag", "%s uitslag %s" % [size, o])
+		main._main_menu()
+	if keep.is_empty(): DirAccess.remove_absolute(ProjectSettings.globalize_path("user://best.cfg"))
+	else: FileAccess.open("user://best.cfg", FileAccess.WRITE).store_buffer(keep)
 	print("KLAAR menu, fouten: ", bad)
 	quit()

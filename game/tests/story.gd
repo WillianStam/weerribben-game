@@ -1,0 +1,93 @@
+extends SceneTree
+## Plays all twelve jobs with the automatic skipper: each must be possible, and the stars must be spread sensibly.
+## Run: godot --headless --path game -s tests/story.gd  (JOBS=0,3,5 plays only those)
+const Map = preload("res://scripts/map.gd")
+const Pilot = preload("res://tests/pilot.gd")
+const DT := 1.0 / 60.0
+var bad := 0
+var main: Node
+var end := []
+
+
+func _init() -> void:
+	_run.call_deferred()
+
+
+func check(ok: bool, text: String) -> void:
+	if not ok: bad += 1
+	print("OK    " if ok else "FOUT  ", text)
+
+
+func job(i: int) -> Dictionary:
+	main.play_job(i, false)
+	main.set_physics_process(false)
+	main.countdown = 0.0
+	main.story.go()
+	var j: Dictionary = main.story.job
+	var boat = main.boat
+	end = []
+	var p := Pilot.new()
+	p.at = main.route_at
+	var falls := [0]
+	var fall := func(_w): falls[0] += 1
+	boat.crashed.connect(fall)
+	var steps := 0
+	var place := 0
+	for k in 60 * 200:
+		if main.mode == "board":
+			boat.steer = signf(sin(k * DT * 1.6))
+			if k % 150 == 100: boat.jump()
+			if boat.airborne and k % 20 == 0: main._trick(["left", "right", "up"][k / 20 % 3])
+		else:
+			p.drive(boat, DT, "hop" if j.type == "score" and k % 600 < 420 else "clean")
+			var g: Dictionary = main.pursuit._gate
+			if not g.is_empty() and not g.has("passed") and boat.pos.distance_to(g.p) < 45.0: _aim(g.open + g.d * 3.0)
+			if j.type == "sneak":
+				boat.brake = boat.speed > 12.0
+			if j.type == "poles" and main.story.count < j.need: _seek(main.life.poles)
+		if end.is_empty() and k % 15 == 0: main._process(DT * 15)
+		main.life.step(DT, true)
+		boat.step(DT)
+		main.pursuit.step(DT)
+		main.story.step(DT)
+		main.route_at = Map.nearest_route(boat.pos, main.route_at)
+		if main.combo > 0 and not boat.airborne:
+			main.combo_left -= DT
+			if main.combo_left <= 0.0: main._bank()
+		steps = k
+		if j.type == "race": place = main.story._place
+		if OS.has_environment("LOG") and k % 240 == 0 and not main.story.rivals.is_empty():
+			var r = main.story.rivals[0]
+			print("      %.0f s  ik %.0f m  hij %.0f m met %.1f m/s, voorsprong %.0f" % [k * DT, main.story._mine, r.at - j.at * 4.0, r.speed, main.story._mine - r.at + j.at * 4.0])
+		if not end.is_empty(): break
+	boat.crashed.disconnect(fall)
+	return {"job": j.name, "good": end[0] if end else false, "stars": end[1] if end else 0, "value": end[2] if end else 0.0, "why": end[3] if end else "nooit klaar", "sec": steps * DT, "falls": falls[0], "count": main.story.count}
+
+
+func _aim(at: Vector2) -> void:
+	var to: Vector2 = at - main.boat.pos
+	main.boat.steer = clampf(-angle_difference(main.boat.vel_yaw, atan2(-to.x, -to.y)) * 2.4, -1.0, 1.0)
+
+
+func _seek(poles: Array) -> void:
+	for q in poles:
+		var at: Vector2 = q.p
+		var to: Vector2 = at - main.boat.pos
+		if to.length() < 40.0 and to.length() > 1.0 and absf(angle_difference(main.boat.vel_yaw, atan2(-to.x, -to.y))) < 0.7 and q.shake <= 0.0:
+			_aim(at)
+			return
+
+
+func _run() -> void:
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	await process_frame
+	main.story.finished.disconnect(main._job_done)
+	main.story.finished.connect(func(good, stars, value, why): end = [good, stars, value, why])
+	var pick := OS.get_environment("JOBS")
+	for i in main.story.JOBS.size():
+		if pick != "" and not str(i) in pick.split(","): continue
+		var r := job(i)
+		check(r.good, "%d %s" % [i + 1, r])
+	print("KLAAR verhaal, fouten: ", bad)
+	quit()

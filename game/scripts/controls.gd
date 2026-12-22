@@ -12,6 +12,7 @@ const GENTLE := 0.3
 
 var size := Vector2(1280, 720)
 var touches := {}
+var power := 1.0
 
 
 ## Left is negative. Between -1 and 1.
@@ -59,7 +60,7 @@ func read(dt: float) -> Array:
 		f.t += dt
 		# The flick origin trails the thumb: slow sliding never counts as a swipe.
 		f.flick = f.flick.lerp(f.pos, 1.0 - exp(-5.0 * dt))
-		steer += strength(f.pos, size)
+		steer += strength(f.pos, size) * power
 		if f.t > BRAKE_AFTER and not f.pair:
 			left = left or f.pos.x < size.x * 0.5
 			right = right or f.pos.x >= size.x * 0.5

@@ -1,0 +1,81 @@
+extends SceneTree
+## Pictures of the times of day and of the police chase. Run like scenes.gd: -s tests/moods.gd [-- dag nacht jacht ...]
+const Map = preload("res://scripts/map.gd")
+const Boat = preload("res://scripts/boat.gd")
+const Pilot = preload("res://tests/pilot.gd")
+const DT := 1.0 / 60.0
+var main: Node
+
+func _init() -> void:
+	_run.call_deferred()
+
+func _shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("res://../blender/preview/mood_%s.png" % name)
+	print("%s: %d driehoeken, %d tekenopdrachten" % [name, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
+
+func _go(at: int, n: int) -> void:
+	main.set_physics_process(false)
+	main.route_at = at
+	main.hud.hint = 0.0
+	main.boat.place(Map.route[at], Map.route[at + 2] - Map.route[at], 20.0)
+	main.world.arrive(main.boat.pos)
+	main.life.arrive()
+	var f := Boat.dir(main.boat.yaw)
+	main.cam.position = Vector3(main.boat.pos.x - f.x * 7, 3, main.boat.pos.y - f.y * 7)
+	var p := Pilot.new()
+	p.at = at
+	for i in n:
+		p.drive(main.boat, DT)
+		main.life.step(DT, true)
+		main.boat.step(DT)
+		main.pursuit.step(DT)
+		if main.game == "story": main.story.step(DT)
+		main.route_at = p.at
+		main._process(DT)
+		if i % 4 == 0 or i > n - 4: await process_frame
+
+func _run() -> void:
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	main.set_process(false)
+	var only := OS.get_cmdline_user_args()
+	main._choose("boat", "boat")
+	for m in ["dag", "avond", "nacht", "mist"]:
+		if not only.is_empty() and not m in only: continue
+		main.mood = m
+		main.play(false)
+		await _go(116, 40)
+		await _shot(m)
+		await _go(210, 40)
+		await _shot(m + "2")
+	main.mood = "dag"
+	if only.is_empty() or "jacht" in only:
+		main.play_chase()
+		main.countdown = 0.0
+		main.pursuit.start(4, 5)
+		main.pursuit.item = "paling"
+		await _go(110, 260)
+		await _shot("jacht")
+		main.pursuit._barricade()
+		var g: Dictionary = main.pursuit._gate
+		if not g.is_empty():
+			main.boat.place(g.p - g.d * 14.0, g.d, 12.0)
+			var f: Vector2 = g.d
+			main.cam.position = Vector3(main.boat.pos.x - f.x * 7, 3, main.boat.pos.y - f.y * 7)
+			for i in 8:
+				main._process(DT)
+				await process_frame
+			await _shot("blokkade")
+	if only.is_empty() or "verhaal" in only:
+		main.play_job(10, false)
+		main.countdown = 0.0
+		main.story.go()
+		await _go(356, 330)
+		await _shot("verhaal11")
+		main.play_job(1, false)
+		main.countdown = 0.0
+		main.story.go()
+		await _go(108, 50)
+		await _shot("verhaal2")
+	quit()

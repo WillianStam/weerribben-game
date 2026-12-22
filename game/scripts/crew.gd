@@ -148,6 +148,19 @@ func helm_pose(dt: float, s: Dictionary, at_once := false) -> void:
 			p.look = Vector3(0.10, -0.42 * _steer + back * 1.2, 0)
 			p.fl = Vector3(-0.19, foot, 0.36)
 			p.fr = Vector3(0.19, foot, 0.62)
+		"politieski":
+			if wheel: wheel.rotation.y = -0.45 * _steer
+			var hop := 0.05 * fast * absf(sin(t * 9.0)) + 0.10 * air
+			p.hip = Vector3(0.10 * _steer, 0.90 + hop, 0.42 - 0.05 * fast)
+			p.turn = Vector3(-0.42 - 0.20 * fast, 0, -0.30 * _steer)
+			p.bend = Vector3(-0.20, 0.10 * _steer, -0.10 * _steer)
+			p.look = Vector3(0.45, -0.35 * _steer + back, 0)
+			p.fl = Vector3(-0.37, 0.36, 0.10)
+			p.fr = Vector3(0.37, 0.36, 0.10)
+			var turn := Basis(Vector3.UP, -0.45 * _steer)
+			p.hl = Vector3(0, 1.04, -0.42) + turn * Vector3(-0.33, 0.02, 0.08)
+			p.hr = Vector3(0, 1.04, -0.42) + turn * Vector3(0.33, 0.02, 0.08)
+			p.knee = Vector3(0, 0.6, -1)
 		"punter":
 			# Stands at the stern: a stick lashed to the tiller in the left hand, the punting pole in the right.
 			p.hl = Vector3(-0.32 + 0.20 * -_steer, 1.02 + dip * 0.5, 1.90)

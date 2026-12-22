@@ -70,6 +70,13 @@ func build(new_model: String, outfit: String, colours: Dictionary) -> void:
 			word.position = Vector3(side * 0.415, 0.80, -0.30)
 			word.rotation.y = side * PI * 0.5
 			m.add_child(word)
+	elif model == "politieski":
+		var glow := World.material(Color(0.05, 0.18, 0.75))
+		glow.emission_enabled = true
+		glow.emission = Color(0.10, 0.35, 1.0)
+		glow.emission_energy_multiplier = 0.0
+		lamps.append(glow)
+		World.add(m, World.box(0.26, 0.12, 0.12), glow, Vector3(0, 1.45, 1.25))
 	_wake = MeshInstance3D.new()
 	var flat := PlaneMesh.new()
 	flat.size = Vector2(1, 1)

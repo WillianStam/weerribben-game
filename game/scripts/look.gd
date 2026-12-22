@@ -1,0 +1,160 @@
+extends RefCounted
+## Colours, letters, buttons and little drawings of all screens.
+
+const INK := Color(0.10, 0.15, 0.15)
+const CREAM := Color(1.0, 0.96, 0.87)
+const PAPER := Color(0.98, 0.93, 0.81)
+const ORANGE := Color(1.0, 0.55, 0.13)
+const TEAL := Color(0.13, 0.42, 0.42)
+const WOOD := Color(0.47, 0.30, 0.17)
+const GOLD := Color(1.0, 0.76, 0.22)
+
+static var _big: Font
+static var _text: Font
+
+
+static func big() -> Font:
+	if not _big: _big = load("res://fonts/LilitaOne.ttf")
+	return _big
+
+
+static func body() -> Font:
+	if not _text:
+		var f := FontVariation.new()
+		f.base_font = load("res://fonts/Nunito.ttf")
+		f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 800}
+		_text = f
+	return _text
+
+
+static func plate(c: Color, radius := 20, pad := 16, edge := 0, edge_colour := Color.BLACK) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = c
+	s.set_corner_radius_all(radius)
+	s.set_content_margin_all(pad)
+	if edge > 0:
+		s.border_width_bottom = edge
+		s.border_color = edge_colour
+	s.anti_aliasing = true
+	return s
+
+
+static func label(text: String, size: int, colour := CREAM, strong := true, outline := 0) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_override("font", big() if strong else body())
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", colour)
+	if outline > 0:
+		l.add_theme_color_override("font_outline_color", Color(INK, 0.85))
+		l.add_theme_constant_override("outline_size", outline)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+static func wrap(l: Label, wide: float) -> Label:
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = wide
+	return l
+
+
+## A button that sits on a thicker edge and sinks when you press it.
+static func button(text: String, colour := ORANGE, size := 30, action := Callable()) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_filter = Control.MOUSE_FILTER_PASS
+	b.add_theme_font_override("font", big())
+	b.add_theme_font_size_override("font_size", size)
+	dress(b, colour)
+	if action.is_valid(): b.pressed.connect(action)
+	return b
+
+
+static func dress(b: Button, colour: Color) -> void:
+	var dark := colour.get_luminance() < 0.45
+	var edge := colour.darkened(0.42)
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		var s := plate(colour, 18, 12, 7, edge)
+		if state == "pressed":
+			s = plate(colour.darkened(0.08), 18, 12, 2, edge)
+			s.expand_margin_top = -5
+			s.content_margin_top = 17
+			s.content_margin_bottom = 7
+		elif state == "disabled": s = plate(Color(colour, 0.45), 18, 12, 7, Color(edge, 0.45))
+		b.add_theme_stylebox_override(state, s)
+		b.add_theme_color_override("font_%scolor" % ("" if state == "normal" else state + "_"), CREAM if dark else INK)
+
+
+static func star(on: Control, c: Vector2, r: float, full: bool, rim := INK) -> void:
+	var p := PackedVector2Array()
+	var q := PackedVector2Array()
+	for i in 10:
+		var a := -PI / 2 + i * PI / 5
+		var d := Vector2(cos(a), sin(a)) * (1.0 if i % 2 == 0 else 0.48)
+		p.append(c + d * r)
+		q.append(c + d * (r + maxf(2.5, r * 0.20)))
+	on.draw_colored_polygon(q, rim)
+	on.draw_colored_polygon(p, GOLD if full else Color(0.55, 0.52, 0.45))
+
+
+## A row of three stars.
+static func stars(n: int, r: float, of := 3) -> Control:
+	var c := Control.new()
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.custom_minimum_size = Vector2(r * 2.5 * of, r * 2.5)
+	c.draw.connect(func():
+		for i in of: star(c, Vector2(r * 1.25 + i * r * 2.5, r * 1.3), r, i < n))
+	return c
+
+
+static func icon(on: Control, name: String, c: Vector2, k: float, ink: Color) -> void:
+	var w := 4.0 * k
+	match name:
+		"boot":
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-20, 4) * k, c + Vector2(20, 4) * k, c + Vector2(12, 16) * k, c + Vector2(-13, 16) * k]), ink)
+			on.draw_line(c + Vector2(-2, 2) * k, c + Vector2(-2, -18) * k, ink, w)
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(2, -17) * k, c + Vector2(15, 0) * k, c + Vector2(2, 0) * k]), ink)
+		"radio":
+			on.draw_line(c + Vector2(-9, -7) * k, c + Vector2(11, -19) * k, ink, 3.0 * k, true)
+			on.draw_style_box(plate(ink, int(5 * k), 0), Rect2(c + Vector2(-19, -8) * k, Vector2(38, 24) * k))
+			on.draw_circle(c + Vector2(-8, 4) * k, 7.0 * k, Color(0, 0, 0, 0.55))
+			on.draw_circle(c + Vector2(-8, 4) * k, 3.0 * k, ink)
+			on.draw_rect(Rect2(c + Vector2(4, -2) * k, Vector2(11, 3) * k), Color(0, 0, 0, 0.55))
+			on.draw_rect(Rect2(c + Vector2(4, 5) * k, Vector2(11, 3) * k), Color(0, 0, 0, 0.55))
+		"tandwiel":
+			for i in 8:
+				var a := i * TAU / 8
+				on.draw_line(c, c + Vector2(cos(a), sin(a)) * 18 * k, ink, 7.0 * k)
+			on.draw_circle(c, 13.0 * k, ink)
+			on.draw_circle(c, 5.5 * k, Color(0, 0, 0, 0.6))
+		"terug":
+			on.draw_polyline(PackedVector2Array([c + Vector2(6, -13) * k, c + Vector2(-8, 0) * k, c + Vector2(6, 13) * k]), ink, 7.0 * k, true)
+		"slot":
+			on.draw_arc(c + Vector2(0, -4) * k, 8.0 * k, PI, TAU, 14, ink, 4.0 * k, true)
+			on.draw_style_box(plate(ink, int(4 * k), 0), Rect2(c + Vector2(-12, -4) * k, Vector2(24, 18) * k))
+			on.draw_circle(c + Vector2(0, 4) * k, 3.0 * k, Color(0, 0, 0, 0.6))
+		"pauze":
+			for x in [-10, 3]: on.draw_style_box(plate(ink, int(3 * k), 0), Rect2(c + Vector2(x, -13) * k, Vector2(7, 26) * k))
+		"luid", "stil":
+			var d := c + Vector2(-6, 0) * k
+			on.draw_colored_polygon(PackedVector2Array([d + Vector2(-13, -6) * k, d + Vector2(-5, -6) * k, d + Vector2(5, -15) * k, d + Vector2(5, 15) * k, d + Vector2(-5, 6) * k, d + Vector2(-13, 6) * k]), ink)
+			if name == "luid":
+				on.draw_arc(d + Vector2(6, 0) * k, 8 * k, -0.9, 0.9, 12, ink, 3.0 * k, true)
+				on.draw_arc(d + Vector2(6, 0) * k, 15 * k, -0.9, 0.9, 16, ink, 3.0 * k, true)
+			else:
+				on.draw_line(d + Vector2(11, -7) * k, d + Vector2(25, 7) * k, ORANGE, 4.0 * k, true)
+				on.draw_line(d + Vector2(25, -7) * k, d + Vector2(11, 7) * k, ORANGE, 4.0 * k, true)
+		"paling":
+			for y in [-9, 0, 9]:
+				var p := PackedVector2Array()
+				for i in 13: p.append(c + Vector2(-18 + i * 3, y + 4.0 * sin(i * 0.9 + y)) * k)
+				on.draw_polyline(p, ink, 5.0 * k, true)
+		"tank":
+			on.draw_style_box(plate(ink, int(5 * k), 0), Rect2(c + Vector2(-13, -10) * k, Vector2(26, 28) * k))
+			on.draw_line(c + Vector2(-9, -16) * k, c + Vector2(5, -16) * k, ink, 5.0 * k)
+			on.draw_line(c + Vector2(-7, -3) * k, c + Vector2(7, 11) * k, Color(0, 0, 0, 0.4), 3.0 * k)
+			on.draw_line(c + Vector2(7, -3) * k, c + Vector2(-7, 11) * k, Color(0, 0, 0, 0.4), 3.0 * k)
+		"friet":
+			for i in 5: on.draw_line(c + Vector2(-10 + i * 5, 4) * k, c + Vector2(-13 + i * 6.5, -17 + (i % 2) * 4) * k, ink, 4.0 * k)
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-14, 0) * k, c + Vector2(14, 0) * k, c + Vector2(9, 18) * k, c + Vector2(-9, 18) * k]), ink)

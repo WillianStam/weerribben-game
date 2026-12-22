@@ -89,13 +89,16 @@ for s in (-1, 1): p.loft([(0, 1.609, -.131), (s * .030, 1.603, -.127), (s * .060
 # ---------------------------------------------------------------- hair and hats
 def skull(part, slot, lo, grow, back=0.0, cut=None):
     c = V(0, 1.672, .004); R = []
-    for z in np.linspace(lo, 1, 7):
+    for z in np.sin(np.linspace(math.asin(lo), math.pi / 2, 7)):
         q = math.sqrt(max(1 - z * z, .002)); r = []
         for a in np.linspace(0, 2 * math.pi, 16, False): r.append(c + V((.112 + grow) * q * math.cos(a), (.122 + grow) * z, -(.120 + grow) * q * math.sin(a) + back))
         R.append(r)
     part.grid(R, slot, [(HEAD, HEAD, 0)] * 7)
 p = Part("hair"); skull(p, HAIR, .30, .008, .004)
 R = [[V(.121 * math.cos(a), y, .012 - .122 * math.sin(a)) for a in np.linspace(math.pi * 1.02, math.pi * 1.98, 9)] for y in (1.57, 1.62, 1.68, 1.73)]; p.grid(R, HAIR, [(HEAD, HEAD, 0)] * 4, False, (False, False))
+p = Part("crop"); skull(p, HAIR, .22, .015, .006)  # without a hat: fuller, with a quiff
+R = [[V(.128 * math.cos(a), y, .012 - .129 * math.sin(a)) for a in np.linspace(math.pi * 1.0, math.pi * 2.0, 9)] for y in (1.57, 1.62, 1.68, 1.73)]; p.grid(R, HAIR, [(HEAD, HEAD, 0)] * 4, False, (False, False))
+for x, y, z, s_ in ((-.055, 1.776, -.075, .036), (0, 1.790, -.082, .042), (.055, 1.780, -.070, .038), (.02, 1.808, -.02, .045), (-.05, 1.800, .0, .040)): p.ball((x, y, z), (s_ * 1.3, s_ * .62, s_), HAIR, HEAD, 8, 5)
 p = Part("mullet")  # follows the head at the top and swings free lower down
 rows = [(1.70, 1.0, 0, 0), (1.62, 1.04, .010, .15), (1.54, 1.08, .024, .5), (1.46, 1.10, .036, .85), (1.38, 1.02, .044, 1), (1.32, .80, .046, 1)]
 for lay in (0, 1):
@@ -103,7 +106,7 @@ for lay in (0, 1):
     for i, (y, w, z, b) in enumerate(rows): R.append([V((.116 + .008 * lay) * w * math.cos(a) * (1 + .03 * math.sin(k * 2.4 + i)), y - (.045 * (k % 2) if i == 5 else 0), .010 + z + (.116 + .012 * lay) * -math.sin(a) * (1 + .05 * math.cos(k * 2.1))) for k, a in enumerate(np.linspace(math.pi * .97, math.pi * 2.03, 15))])
     if lay == 0: R = [r[::-1] for r in R]
     p.grid(R, HAIR, [(HEAD, TAIL, r[3]) for r in rows], False, (False, False))
-p = Part("long"); rows = [(1.74, 1.0, 0, 0), (1.62, 1.10, .014, .2), (1.50, 1.22, .030, .7), (1.38, 1.25, .040, 1), (1.27, .95, .040, 1)]; skull(p, HAIR, .1, .010, .004)
+p = Part("long"); rows = [(1.74, 1.0, 0, 0), (1.62, 1.10, .014, .2), (1.50, 1.22, .030, .7), (1.38, 1.25, .040, 1), (1.27, .95, .040, 1)]; skull(p, HAIR, .1, .017, .006)
 for lay in (0, 1):
     R = [[V((.115 + .01 * lay) * w * math.cos(a), y, .005 + z - (.115 + .02 * lay) * math.sin(a)) for a in np.linspace(math.pi * .92, math.pi * 2.08, 13)] for y, w, z, b in rows]
     p.grid([r[::-1] for r in R] if lay == 0 else R, HAIR, [(HEAD, TAIL, r[3]) for r in rows], False, (False, False))

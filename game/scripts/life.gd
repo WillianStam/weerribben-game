@@ -189,7 +189,7 @@ func _choose_post() -> void:
 
 
 func _free() -> bool:
-	return main.mode == "boat" and not main.racing and main.countdown <= 0.0
+	return main.mode == "boat" and main.game == "vrij" and not main.racing and main.countdown <= 0.0
 
 
 func step(dt: float, playing: bool) -> void:
@@ -206,7 +206,8 @@ func step(dt: float, playing: bool) -> void:
 		around.append([b.pos.x, b.pos.y, b.yaw, k.half.x * 2.0 - 0.3, k.half.y * 2.0 - 0.6, k.tall, b.id])
 		if playing: _pass(b, k, boat)
 	if boat.pos.distance_to(Party.MID) < 60.0: around.append_array(party.blocks())
-	if not police.busy and police.pos.distance_to(boat.pos) < 26.0: around.append([police.pos.x, police.pos.y, police.yaw, 2.2, 5.6, 1.9, 910])
+	if police.visible and not police.busy and police.pos.distance_to(boat.pos) < 26.0: around.append([police.pos.x, police.pos.y, police.yaw, 2.2, 5.6, 1.9, 910])
+	around.append_array(main.pursuit.around(boat.pos))
 	boat.around = around
 	boat.bumps = party.bumps()
 	if not playing: return
@@ -243,14 +244,16 @@ func _pass(b: Dictionary, k: Dictionary, boat) -> void:
 		b.last = 0.0
 		b.mood = 4.0
 		main._on_event("Over de %s!" % k.name, 300)
+		if main.game == "story": main.story.note("langs")
 	elif beside < k.half.x + 2.0 and beside > k.half.x + 0.8 and boat.speed > 15.0 and boat.y < 1.0:
 		b.last = 0.0
 		b.mood = 2.5
 		main._on_event("Rakelings langs de %s" % k.name, 50)
+		if main.game == "story": main.story.note("langs")
 
 
 func touched(id: int, _hard: bool) -> void:
-	if id >= traffic.boats.size(): return
+	if id < 0 or id >= traffic.boats.size(): return
 	var b: Dictionary = traffic.boats[id]
 	var away: Vector2 = b.pos - main.boat.pos
 	if b.last > 1.5:
@@ -268,7 +271,8 @@ func _guard(boat) -> void:
 	if police._away <= 0.0: _choose_post()
 	var far: float = police.pos.distance_to(boat.pos)
 	if far > 60.0: _watched = false
-	if not _free() or _calm > 0.0 or police._away > 0.0 or _watched or far > 24.0 or boat.y > 3.0: return
+	var job: String = main.story.job.get("type", "") if main.game == "story" else ""
+	if not (_free() or job == "sneak") or _calm > 0.0 or police._away > 0.0 or _watched or far > 24.0 or boat.y > 3.0: return
 	# He looks at you once, when you are beside him.
 	var ahead: float = (police.pos - boat.pos).dot(Boat.dir(boat.vel_yaw))
 	if ahead > 6.0: return
@@ -277,6 +281,10 @@ func _guard(boat) -> void:
 		main._on_event("Netjes langs de politie", 150)
 		return
 	_flash_t = 0.16
+	if job == "sneak":
+		main.sound.one("click", 1.8, 1.0)
+		main.story.note("flits")
+		return
 	main.hud.say("Geflitst: %d waar 6 mag!" % roundi(boat.speed * 3.6), "Schud ze af: spring over land of duik het riet in")
 	main.sound.one("click", 1.8, 1.0)
 	police.start(_crumbs)
@@ -302,7 +310,9 @@ func _fykes(boat) -> void:
 			boat.flow = maxf(0.0, boat.flow - 0.2)
 			main.shake = maxf(main.shake, 0.4)
 			main.sound.one("thud", 1.5, 0.6)
-			if _free() and not fisher.busy and not police.busy and _crumbs.size() > 16:
+			if main.game == "story": main.story.note("paal")
+			var hunt: bool = main.game == "story" and main.story.job.get("type", "") == "poles" and main.story.count >= main.story.job.need
+			if (_free() or hunt) and not fisher.busy and not police.busy and _crumbs.size() > 16:
 				var from := maxi(0, _crumbs.size() - 26)
 				fisher.pos = _crumbs[from][0]
 				fisher.yaw = boat.vel_yaw
@@ -343,7 +353,8 @@ func update(dt: float) -> void:
 	var loud := 0.0
 	if main.started and (police.busy or police.holding > 0.0):
 		loud = 0.10 + 0.45 * clampf(1.0 - police.pos.distance_to(boat.pos) / 80.0, 0.0, 1.0)
-	main.sound.extra = {"siren": loud}
+	main.sound.extra = {"siren": maxf(loud, main.pursuit.siren())}
+	if main.pursuit.on: police.visible = false
 
 
 ## Marks for the little map.
@@ -351,11 +362,13 @@ func dots() -> Array:
 	if main.mode != "boat": return []
 	var out := []
 	for b in traffic.near(main.boat.pos, 160.0): out.append([b.pos, Color(0.95, 0.93, 0.85), 3.0])
-	if not main.racing or police.pos.distance_to(main.boat.pos) < 160.0:
+	if not main.pursuit.on and (not main.racing or police.pos.distance_to(main.boat.pos) < 160.0):
 		var blink: bool = police.busy and fmod(clock, 0.4) < 0.2
 		if police.pos.distance_to(main.boat.pos) < 160.0: out.append([police.pos, Color(0.95, 0.20, 0.18) if blink else Color(0.25, 0.50, 1.0), 6.0 if police.busy else 5.0])
+	out.append_array(main.pursuit.dots(clock))
+	out.append_array(main.story.dots())
 	if fisher.busy: out.append([fisher.pos, Color(0.45, 0.80, 0.35), 6.0])
-	if not main.racing: out.append([Party.MID, Color(1.0, 0.62, 0.20), 5.0])
+	if main.game == "vrij" and not main.racing: out.append([Party.MID, Color(1.0, 0.62, 0.20), 5.0])
 	return out
 
 

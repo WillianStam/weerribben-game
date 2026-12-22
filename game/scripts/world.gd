@@ -59,18 +59,26 @@ void fragment() {
 const SKY := "
 shader_type sky;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
+uniform vec3 low; uniform vec3 middle; uniform vec3 high; uniform vec3 cloud; uniform vec3 glow; uniform float stars = 0.0;
 void sky() {
 	float h = max(EYEDIR.y, 0.0);
-	vec3 c = mix(vec3(0.97, 0.80, 0.60), vec3(0.55, 0.72, 0.84), smoothstep(0.0, 0.22, h));
-	c = mix(c, vec3(0.20, 0.42, 0.68), smoothstep(0.18, 0.9, h));
+	vec3 c = mix(low, middle, smoothstep(0.0, 0.22, h));
+	c = mix(c, high, smoothstep(0.18, 0.9, h));
+	if (stars > 0.0 && EYEDIR.y > 0.02) {
+		vec2 g = EYEDIR.xz / (EYEDIR.y + 0.35) * 46.0;
+		vec2 id = floor(g);
+		float rnd = fract(sin(dot(id, vec2(12.99, 78.23))) * 4375.5);
+		vec2 q = fract(g) - 0.5 - 0.3 * vec2(sin(rnd * 40.0), cos(rnd * 70.0));
+		c += vec3(0.9, 0.95, 1.0) * stars * step(0.80, rnd) * smoothstep(0.10, 0.02, length(q)) * (0.5 + 0.5 * sin(TIME * 2.0 + rnd * 90.0)) * smoothstep(0.02, 0.2, h);
+	}
 	if (EYEDIR.y > 0.01) {
 		vec2 p = EYEDIR.xz / (EYEDIR.y + 0.18) * 0.16;
 		float n = texture(noise, p).r * 0.62 + texture(noise, p * 2.7 + 0.3).r * 0.38;
 		float m = smoothstep(0.50, 0.70, n) * smoothstep(0.02, 0.16, h);
-		c = mix(c, mix(vec3(0.78, 0.68, 0.66), vec3(1.0, 0.95, 0.88), smoothstep(0.52, 0.72, n)), m * 0.85);
+		c = mix(c, mix(cloud * vec3(0.78, 0.715, 0.75), cloud, smoothstep(0.52, 0.72, n)), m * mix(0.85, 0.35, stars));
 	}
 	float s = max(dot(EYEDIR, LIGHT0_DIRECTION), 0.0);
-	c += vec3(1.0, 0.72, 0.40) * (pow(s, 900.0) * 6.0 + pow(s, 14.0) * 0.28);
+	c += glow * (smoothstep(0.9993, 0.9997, s) * 5.0 + pow(s, 900.0) * 2.0 + pow(s, 14.0) * 0.28);
 	COLOR = c;
 }
 "
@@ -80,6 +88,7 @@ shader_type spatial;
 " + LOOKUP + "
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform sampler2D ripples : hint_normal, repeat_enable, filter_linear_mipmap;
+uniform vec3 low; uniform vec3 middle; uniform vec3 high; uniform vec3 glow; uniform vec3 bank; uniform vec3 sun;
 varying vec3 w;
 void vertex() {
 	w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -97,8 +106,14 @@ void fragment() {
 	vec3 view = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 r = reflect(-view, n);
 	float h = max(r.y, 0.0);
-	vec3 sky = mix(vec3(0.95, 0.80, 0.62), vec3(0.50, 0.68, 0.80), smoothstep(0.0, 0.30, h));
-	sky = mix(sky, vec3(0.22, 0.42, 0.62), smoothstep(0.25, 0.9, h));
+	vec3 sky = mix(low, middle, smoothstep(0.0, 0.30, h));
+	sky = mix(sky, high, smoothstep(0.25, 0.9, h));
+	// The banks mirror in the still water of the ditches: darker and greener towards the side.
+	float shore = metres(tile(w.xz + r.xz / max(r.y, 0.12) * 2.6).r);
+	sky = mix(sky, bank, smoothstep(-0.8, 1.2, shore) * smoothstep(0.55, 0.05, h) * 0.75 * (1.0 - far * 0.6));
+	// The sun breaks into sparks on the ripples.
+	float spark = pow(max(dot(r, sun), 0.0), 220.0) * smoothstep(0.35, 0.65, texture(noise, w.xz * 0.9 + t * 0.05).r);
+	sky += glow * spark * 9.0;
 	float fres = 0.04 + 0.80 * pow(1.0 - max(dot(view, n), 0.0), 4.0);
 	float foam_n = texture(noise, w.xz * 0.35 + vec2(t * 0.03, 0.0)).r;
 	// Peat water: dark and brownish in the ditches, bluer on the lake.
@@ -203,6 +218,7 @@ const VILLAGE := "
 shader_type spatial;
 render_mode cull_disabled;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
+uniform float lit = 0.0;
 varying flat int kind;
 varying vec3 paint;
 varying vec3 place;
@@ -242,6 +258,9 @@ void fragment() {
 		c = mix(glass, paint, bars);
 		rough = mix(0.12, 0.7, bars);
 		shine = mix(0.6, 0.2, bars);
+		// In the evening most people are at home.
+		float home = step(0.35, fract(sin(dot(floor(place.xz * 0.5), vec2(12.99, 78.23))) * 437.5));
+		EMISSION = vec3(1.0, 0.62, 0.24) * (1.0 - bars) * lit * home * (0.55 + 0.45 * UV.y);
 	} else if (kind == 5) {
 		vec2 e = min(UV, 1.0 - UV);
 		float frame = step(min(e.x, 1.0 - UV.y), 0.09);
@@ -295,6 +314,23 @@ void fragment() {
 
 const People = preload("res://scripts/people.gd")
 
+## Times of the day. bank: what the shore looks like in the water.
+const MOODS := {
+	"dag": {"low": Color(0.97, 0.80, 0.60), "middle": Color(0.55, 0.72, 0.84), "high": Color(0.20, 0.42, 0.68), "cloud": Color(1.0, 0.95, 0.88), "glow": Color(1.0, 0.72, 0.40), "bank": Color(0.10, 0.14, 0.05), "stars": 0.0, "lit": 0.0,
+		"sun": Vector3(-34, 118, 0), "light": Color(1.0, 0.86, 0.66), "power": 1.35, "ambient": Color(0.70, 0.76, 0.84), "fill": 0.72, "fog": Color(0.88, 0.80, 0.70), "thick": 0.0032, "lamp": 0.0},
+	"avond": {"low": Color(1.0, 0.52, 0.24), "middle": Color(0.80, 0.52, 0.56), "high": Color(0.24, 0.26, 0.50), "cloud": Color(1.0, 0.66, 0.48), "glow": Color(1.0, 0.50, 0.20), "bank": Color(0.07, 0.06, 0.03), "stars": 0.12, "lit": 0.75,
+		"sun": Vector3(-13, 128, 0), "light": Color(1.0, 0.62, 0.34), "power": 1.45, "ambient": Color(0.66, 0.58, 0.72), "fill": 0.66, "fog": Color(0.92, 0.60, 0.44), "thick": 0.0042, "lamp": 0.0},
+	"nacht": {"low": Color(0.13, 0.20, 0.32), "middle": Color(0.05, 0.10, 0.21), "high": Color(0.015, 0.035, 0.10), "cloud": Color(0.17, 0.22, 0.32), "glow": Color(0.62, 0.74, 0.95), "bank": Color(0.010, 0.018, 0.020), "stars": 1.0, "lit": 2.2,
+		"sun": Vector3(-38, 150, 0), "light": Color(0.52, 0.66, 0.95), "power": 0.62, "ambient": Color(0.34, 0.46, 0.72), "fill": 0.62, "fog": Color(0.10, 0.15, 0.25), "thick": 0.0050, "lamp": 7.0},
+	"mist": {"low": Color(0.90, 0.88, 0.82), "middle": Color(0.80, 0.83, 0.84), "high": Color(0.55, 0.66, 0.76), "cloud": Color(0.98, 0.96, 0.92), "glow": Color(1.0, 0.86, 0.62), "bank": Color(0.20, 0.23, 0.18), "stars": 0.0, "lit": 0.25,
+		"sun": Vector3(-16, 105, 0), "light": Color(1.0, 0.90, 0.74), "power": 0.95, "ambient": Color(0.80, 0.83, 0.86), "fill": 0.86, "fog": Color(0.86, 0.85, 0.80), "thick": 0.0125, "lamp": 0.0},
+}
+var now := ""
+var _env: Environment
+var _sun: DirectionalLight3D
+var _sky_mat: ShaderMaterial
+var _house_mats: Array[ShaderMaterial] = []
+var lamp: SpotLight3D
 var _noise: ImageTexture
 var _ripples: ImageTexture
 var _tiles: ImageTexture
@@ -324,6 +360,13 @@ func build() -> void:
 	_obstacles()
 	_gates()
 	_build_flecks()
+	lamp = SpotLight3D.new()
+	lamp.spot_range = 42.0
+	lamp.spot_angle = 30.0
+	lamp.light_color = Color(1.0, 0.92, 0.74)
+	lamp.visible = false
+	add_child(lamp)
+	mood("dag")
 
 
 func _build_flecks() -> void:
@@ -376,6 +419,9 @@ func update(boat, trail: Array[Vector4], gate: int) -> void:
 		m.set_shader_parameter("t", boat.time)
 	people.update(boat.pos, boat.time, get_process_delta_time())
 	_draw_wake(boat, trail)
+	if lamp.visible:
+		lamp.position = Vector3(boat.pos.x, boat.y + 1.7, boat.pos.y) + Vector3(way.x, 0, way.y) * 1.5
+		lamp.rotation = Vector3(-0.13, boat.yaw, 0)
 	plants.grow(boat.pos)
 	_buoys.visible = gate >= 0
 	if gate >= 0:
@@ -578,33 +624,51 @@ func _textures() -> void:
 
 
 func _sky() -> void:
-	var e := Environment.new()
+	_env = Environment.new()
 	var sky := Sky.new()
-	sky.sky_material = _shader(SKY)
+	_sky_mat = _shader(SKY)
+	sky.sky_material = _sky_mat
 	sky.radiance_size = Sky.RADIANCE_SIZE_128
-	e.background_mode = Environment.BG_SKY
-	e.sky = sky
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.70, 0.76, 0.84)
-	e.ambient_light_energy = 0.72
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	e.tonemap_exposure = 1.1
-	e.fog_enabled = true
-	e.fog_light_color = Color(0.88, 0.80, 0.70)
-	e.fog_density = 0.0032
-	e.fog_sky_affect = 0.0
+	_env.background_mode = Environment.BG_SKY
+	_env.sky = sky
+	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	_env.tonemap_exposure = 1.1
+	_env.fog_enabled = true
+	_env.fog_sky_affect = 0.0
 	var we := WorldEnvironment.new()
-	we.environment = e
+	we.environment = _env
 	add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-34, 118, 0)
-	sun.light_color = Color(1.0, 0.86, 0.66)
-	sun.light_energy = 1.35
-	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 60.0
-	sun.shadow_bias = 0.06
-	add_child(sun)
+	_sun = DirectionalLight3D.new()
+	_sun.shadow_enabled = true
+	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	_sun.directional_shadow_max_distance = 60.0
+	_sun.shadow_bias = 0.06
+	add_child(_sun)
+
+
+## Sets the time of the day: see MOODS.
+func mood(name: String) -> void:
+	if name == now: return
+	now = name
+	var m: Dictionary = MOODS[name]
+	_sun.rotation_degrees = m.sun
+	_sun.light_color = m.light
+	_sun.light_energy = m.power
+	_env.ambient_light_color = m.ambient
+	_env.ambient_light_energy = m.fill
+	_env.fog_light_color = m.fog
+	_env.fog_density = m.thick
+	for k in ["low", "middle", "high", "cloud", "glow"]:
+		var c: Color = m[k]
+		_sky_mat.set_shader_parameter(k, Vector3(c.r, c.g, c.b))
+		if k != "cloud": _water.set_shader_parameter(k, Vector3(c.r, c.g, c.b))
+	_sky_mat.set_shader_parameter("stars", m.stars)
+	_water.set_shader_parameter("bank", Vector3(m.bank.r, m.bank.g, m.bank.b))
+	_water.set_shader_parameter("sun", _sun.basis.z.normalized())
+	for h in _house_mats: h.set_shader_parameter("lit", m.lit)
+	lamp.visible = m.lamp > 0.0
+	lamp.light_energy = m.lamp
 
 
 ## Square ring of cells around the centre. The hole is a bit too small, so rings overlap.
@@ -702,6 +766,7 @@ func _village() -> void:
 	var j := Map.village
 	var raw := FileAccess.get_file_as_bytes("res://map/village.bin").decompress(int(j.size), FileAccess.COMPRESSION_DEFLATE)
 	var m := _shader(VILLAGE)
+	_house_mats.append(m)
 	var loose := {}
 	var at := 0
 	for h in j.meshes:

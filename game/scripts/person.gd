@@ -52,10 +52,10 @@ const OUTFITS := {
 	"rider": ["shades", "beard", "mullet", "cap", "bare", "fists", "shorts", "calves", "feet", "vest"],
 	"officer": ["belt", "eyes", "hair", "officer", "sleeves", "cuffs", "fists", "trousers", "boots", "stripes", "radio"],
 	"fisher": ["eyes", "beard", "hair", "straw", "sleeves", "cuffs", "fists", "trousers", "boots", "bib"],
-	"man": ["eyes", "hair", "sleeves", "palms", "shorts", "calves", "sneakers"],
+	"man": ["eyes", "crop", "sleeves", "palms", "shorts", "calves", "sneakers"],
 	"woman": ["eyes", "long", "sleeves", "palms", "trousers", "sneakers"],
 	"tourist": ["shades", "hair", "straw", "sleeves", "palms", "shorts", "calves", "sneakers"],
-	"swimmer": ["eyes", "hair", "bare", "palms", "shorts", "calves", "feet"],
+	"swimmer": ["eyes", "crop", "bare", "palms", "shorts", "calves", "feet"],
 	"paddler": ["eyes", "long", "bare", "fists", "shorts", "calves", "feet", "vest"],
 }
 const STAND := {"hip": Vector3(0, 0.93, 0), "turn": Vector3.ZERO, "bend": Vector3.ZERO, "look": Vector3.ZERO, "hl": Vector3(-0.30, 0.86, -0.08), "hr": Vector3(0.30, 0.86, -0.08),

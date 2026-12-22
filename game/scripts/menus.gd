@@ -1,0 +1,564 @@
+extends Control
+## All screens around the game. Each page is built anew, for an upright or a lying phone, and says with a signal what
+## the player wants; main.gd decides what happens.
+
+const Look = preload("res://scripts/look.gd")
+const Story = preload("res://scripts/story.gd")
+
+signal go(page: String)            # another page
+signal choose(mode: String, kind: String)
+signal choose_board(board: String)
+signal choose_paint(index: int)
+signal choose_mood(mood: String)
+signal begin(what: String)         # race, vrij, jacht, run
+signal play_job(index: int)
+signal station(index: int)
+signal setting(key: String, value: float)
+signal clicked
+
+var tall := false
+var view := Vector2(1280, 720)
+var page := ""
+## The panel that must stay on screen; the tests look at it.
+var panel: Control
+var _shade: ColorRect
+var _box: Control
+var _talk: Array = []
+var _line := 0
+var _letters := 0.0
+var _words: Label
+var _after := Callable()
+var _pop := 0.0
+
+
+func _ready() -> void:
+	set_anchors_preset(PRESET_FULL_RECT)
+	mouse_filter = MOUSE_FILTER_IGNORE
+	_shade = ColorRect.new()
+	_shade.set_anchors_preset(PRESET_FULL_RECT)
+	_shade.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_shade)
+
+
+func margins() -> Vector2:
+	return Vector2(28, 84) if tall else Vector2(70, 24)
+
+
+func close() -> void:
+	page = ""
+	if _box:
+		remove_child(_box)
+		_box.queue_free()
+		_box = null
+	_shade.color = Color(0, 0, 0, 0)
+	_shade.mouse_filter = MOUSE_FILTER_IGNORE
+	visible = false
+
+
+func _open(new_page: String, dark: float) -> void:
+	close()
+	visible = true
+	page = new_page
+	_shade.color = Color(0.03, 0.08, 0.09, dark)
+	_shade.mouse_filter = MOUSE_FILTER_STOP
+	_box = Control.new()
+	_box.set_anchors_preset(PRESET_FULL_RECT)
+	_box.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_box)
+	_pop = 0.0
+
+
+func _put(c: Control, r: Rect2) -> Control:
+	_box.add_child(c)
+	c.position = r.position
+	c.size = r.size
+	return c
+
+
+func _press(b: Button, action: Callable) -> Button:
+	b.pressed.connect(func():
+		clicked.emit()
+		action.call())
+	return b
+
+
+## The side of the screen that the menu takes; the boat stays visible in the rest.
+func _side(high := 0.0) -> Rect2:
+	var m := margins()
+	if tall:
+		var h := high if high > 0.0 else 610.0
+		return Rect2(m.x, view.y - h - 44, view.x - 2 * m.x, h)
+	var h := high if high > 0.0 else view.y - 2 * m.y
+	return Rect2(view.x - m.x - 540, (view.y - h) * 0.5, 540, h)
+
+
+func _back(to: String) -> void:
+	var m := margins()
+	var b := Look.button("", Look.INK)
+	b.draw.connect(func(): Look.icon(b, "terug", b.size * 0.5 - Vector2(2, 3), 1.0, Look.CREAM))
+	_press(b, go.emit.bind(to))
+	_put(b, Rect2(m.x, m.y, 76, 76))
+
+
+func _title(text: String, sub := "") -> void:
+	var m := margins()
+	_put(Look.label(text, 50, Look.CREAM, true, 14), Rect2(m.x + 96, m.y + (4 if sub == "" else -4), 500, 60))
+	if sub != "": _put(Look.label(sub, 22, Look.CREAM, false, 9), Rect2(m.x + 98, m.y + 50, 520, 30))
+
+
+# --- Home --------------------------------------------------------------------
+
+## s: job, job_name, part, stars, rank, points, radio (text), chase (record), record, paint
+func home(s: Dictionary) -> void:
+	_open("home", 0.0)
+	var m := margins()
+	var logo := Control.new()
+	logo.mouse_filter = MOUSE_FILTER_IGNORE
+	logo.draw.connect(_logo.bind(logo))
+	_put(logo, Rect2(m.x, m.y, 520, 150))
+	var who := Look.label("%s   %d sterren" % [s.rank, s.stars], 24, Look.CREAM, true, 10)
+	_put(who, Rect2(m.x + 6, m.y + 140, 460, 32))
+	var r := _side(596.0 if tall else 612.0)
+	panel = Control.new()
+	panel.mouse_filter = MOUSE_FILTER_IGNORE
+	_put(panel, r)
+	var w := r.size.x
+	var gap := 14.0
+	var half := (w - gap) * 0.5
+	var y := 0.0
+	var high := 196.0 if not tall else 186.0
+	_card(Rect2(0, y, w, high), "verhaal", "Verhaal", "%s: %s" % [s.part, s.job_name], Look.ORANGE, go.emit.bind("verhaal"), true)
+	y += high + gap
+	high = 148.0 if not tall else 140.0
+	_card(Rect2(0, y, half, high), "jacht", "Achtervolging", s.chase, Color(0.16, 0.28, 0.58), go.emit.bind("jacht"))
+	_card(Rect2(half + gap, y, half, high), "race", "Tijdrace", "Het hele rondje", Look.TEAL, go.emit.bind("race"))
+	y += high + gap
+	_card(Rect2(0, y, half, high), "plank", "Achter de boot", "Trickrun van 90 s", Color(0.62, 0.26, 0.20), go.emit.bind("plank"))
+	_card(Rect2(half + gap, y, half, high), "vrij", "Vrij varen", "Zoek het zelf uit", Color(0.28, 0.42, 0.20), go.emit.bind("vrij"))
+	y += high + gap
+	var third := (w - 2 * gap) / 3.0
+	var i := 0
+	for d in [["boot", "Schuur", "schuur"], ["radio", "Radio", "radio"], ["tandwiel", "Opties", "opties"]]:
+		var b := Look.button("", Look.WOOD)
+		b.draw.connect(func():
+			Look.icon(b, d[0], Vector2(38, b.size.y * 0.5 - 3), 0.95, Look.CREAM)
+			b.draw_string(Look.big(), Vector2(68, b.size.y * 0.5 + 6), d[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Look.CREAM))
+		_press(b, go.emit.bind(d[2]))
+		panel.add_child(b)
+		b.position = Vector2(i * (third + gap), y)
+		b.size = Vector2(third, r.size.y - y)
+		i += 1
+
+
+func _logo(c: Control) -> void:
+	var f := Look.big()
+	c.draw_set_transform(Vector2(4, 0), -0.035)
+	for q in [[Vector2(3, 7), Look.INK, 26], [Vector2.ZERO, Look.INK, 18]]:
+		c.draw_string_outline(f, Vector2(0, 78) + q[0], "WEERRIBBEN", HORIZONTAL_ALIGNMENT_LEFT, -1, 78, q[2], q[1])
+	c.draw_string(f, Vector2(0, 78), "WEERRIBBEN", HORIZONTAL_ALIGNMENT_LEFT, -1, 78, Look.CREAM)
+	c.draw_set_transform(Vector2(30, 88), -0.035)
+	c.draw_style_box(Look.plate(Look.ORANGE, 10, 0), Rect2(0, 0, 318, 42))
+	c.draw_string(f, Vector2(0, 31), "VOLLE BAK DOOR HET RIET", HORIZONTAL_ALIGNMENT_CENTER, 318, 25, Look.INK)
+	c.draw_set_transform(Vector2.ZERO)
+
+
+## A big button with a picture.
+func _card(r: Rect2, picture: String, title: String, sub: String, colour: Color, action: Callable, main := false) -> Button:
+	var b := Look.button("", colour)
+	b.clip_contents = true
+	var file := "res://ui/%s.jpg" % picture
+	var img: Texture2D = load(file) if ResourceLoader.exists(file) else null
+	b.draw.connect(func():
+		var in_ := Rect2(5, 5, b.size.x - 10, b.size.y - 16)
+		var strip := 74.0 if main else 60.0
+		if img:
+			var over := Rect2(in_.position, in_.size - Vector2(0, strip - 4))
+			var k: float = maxf(over.size.x / img.get_width(), over.size.y / img.get_height())
+			var part: Vector2 = over.size / k
+			b.draw_texture_rect_region(img, over, Rect2((img.get_size() - part) * Vector2(0.5, 0.62), part))
+		var low := Rect2(in_.position.x, in_.end.y - strip, in_.size.x, strip)
+		b.draw_rect(low, colour.darkened(0.30))
+		b.draw_string(Look.big(), low.position + Vector2(14, 36 if main else 29), title, HORIZONTAL_ALIGNMENT_LEFT, low.size.x - 20, 34 if main else 26, Look.CREAM)
+		b.draw_string(Look.body(), low.position + Vector2(14, 62 if main else 50), sub, HORIZONTAL_ALIGNMENT_LEFT, low.size.x - 20, 20 if main else 17, Color(Look.CREAM, 0.92))
+		if main: b.draw_colored_polygon(PackedVector2Array([low.end + Vector2(-46, -56), low.end + Vector2(-16, -37), low.end + Vector2(-46, -18)]), Look.CREAM))
+	_press(b, action)
+	panel.add_child(b)
+	b.position = r.position
+	b.size = r.size
+	return b
+
+
+# --- Choosing a boat ---------------------------------------------------------
+
+func _paper(r: Rect2) -> VBoxContainer:
+	var p := PanelContainer.new()
+	var s := Look.plate(Look.PAPER, 24, 24, 9, Look.WOOD)
+	s.shadow_color = Color(0, 0, 0, 0.25)
+	s.shadow_size = 10
+	p.add_theme_stylebox_override("panel", s)
+	_put(p, r)
+	panel = p
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	p.add_child(v)
+	return v
+
+
+func _segments(into: Container, items: Array, on: String, size: int, action: Callable) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	into.add_child(row)
+	for d in items:
+		var b := Look.button(d[1], Look.ORANGE if d[0] == on else Look.TEAL, size)
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = 62
+		_press(b, action.bind(d[0]))
+		row.add_child(b)
+
+
+func _bars(into: Container, rows: Array, wide: float) -> void:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(wide, rows.size() * 30.0)
+	c.mouse_filter = MOUSE_FILTER_IGNORE
+	c.draw.connect(func():
+		for i in rows.size():
+			c.draw_string(Look.body(), Vector2(0, i * 30.0 + 19), rows[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Look.INK)
+			c.draw_style_box(Look.plate(Color(Look.INK, 0.15), 7, 0), Rect2(112, i * 30.0 + 6, c.size.x - 112, 14))
+			c.draw_style_box(Look.plate(Look.TEAL, 7, 0), Rect2(112, i * 30.0 + 6, maxf((c.size.x - 112) * clampf(rows[i][1], 0.0, 1.0), 16), 14)))
+	into.add_child(c)
+
+
+## The page before you start: which boat, what is the idea, what is your best.
+func ready_page(what: String, d: Dictionary) -> void:
+	_open(what, 0.0)
+	_back("home")
+	_title(d.title)
+	var r := _side(560.0 if tall else 0.0)
+	var v := _paper(r)
+	var wide := r.size.x - 48
+	if d.has("boards"): _segments(v, d.boards, d.board, 19, func(k): choose_board.emit(k))
+	_segments(v, d.boats, d.kind, 21, func(k): choose.emit(d.mode, k))
+	v.add_child(Look.wrap(Look.label(d.info, 20, Look.INK, false), wide))
+	_bars(v, d.bars, wide)
+	if d.has("moods"): _segments(v, d.moods, d.mood, 21, func(k): choose_mood.emit(k))
+	var line := ColorRect.new()
+	line.color = Color(Look.WOOD, 0.35)
+	line.custom_minimum_size = Vector2(wide, 3)
+	v.add_child(line)
+	v.add_child(Look.wrap(Look.label(d.goal, 20, Look.INK, false), wide))
+	if d.record != "":
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 16)
+		v.add_child(row)
+		row.add_child(Look.label(d.record, 26, Look.WOOD))
+		if d.has("medals"): row.add_child(Look.stars(d.medals, 12))
+	var room := Control.new()
+	room.size_flags_vertical = SIZE_EXPAND_FILL
+	v.add_child(room)
+	var b := Look.button(d.start, Look.ORANGE, 36)
+	b.custom_minimum_size.y = 84
+	_press(b, begin.emit.bind(d.begin))
+	v.add_child(b)
+
+
+## The shed: boats and what colour they are.
+func shed(d: Dictionary) -> void:
+	_open("schuur", 0.0)
+	_back("home")
+	_title("Schuur")
+	var r := _side(520.0 if tall else 0.0)
+	var v := _paper(r)
+	var wide := r.size.x - 48
+	_segments(v, d.boats, d.kind, 21, func(k): choose.emit("boat", k))
+	v.add_child(Look.wrap(Look.label(d.info, 20, Look.INK, false), wide))
+	_bars(v, d.bars, wide)
+	v.add_child(Look.label("Verf", 28, Look.WOOD))
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	v.add_child(grid)
+	for i in d.paints.size():
+		var p: Dictionary = d.paints[i]
+		var b := Look.button("", p.show)
+		b.custom_minimum_size = Vector2((wide - 40) / 5.0, 74)
+		b.draw.connect(func():
+			if p.need > d.stars:
+				Look.icon(b, "slot", Vector2(b.size.x * 0.32, b.size.y * 0.5 - 4), 0.9, Look.CREAM)
+				b.draw_string_outline(Look.big(), Vector2(b.size.x * 0.52, b.size.y * 0.5 + 6), str(p.need), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 6, Look.INK)
+				b.draw_string(Look.big(), Vector2(b.size.x * 0.52, b.size.y * 0.5 + 6), str(p.need), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Look.GOLD)
+			elif i == d.paint:
+				b.draw_polyline(PackedVector2Array([b.size * 0.5 + Vector2(-14, -4), b.size * 0.5 + Vector2(-4, 8), b.size * 0.5 + Vector2(16, -16)]), Look.CREAM, 8.0, true))
+		if p.need <= d.stars: _press(b, choose_paint.emit.bind(i))
+		grid.add_child(b)
+	v.add_child(Look.wrap(Look.label("%s. %s" % [d.paints[d.paint].name, d.hint], 19, Look.INK, false), wide))
+
+
+# --- Story -------------------------------------------------------------------
+
+func _scroll(r: Rect2) -> VBoxContainer:
+	var s := ScrollContainer.new()
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	s.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	s.scroll_deadzone = 12
+	_put(s, r)
+	panel = s
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 12)
+	s.add_child(v)
+	return v
+
+
+func story(done: Dictionary, next: int, rank: String, stars: int) -> void:
+	_open("verhaal", 0.62)
+	_back("home")
+	_title("Van toerist naar local", "%s, %d van %d sterren" % [rank, stars, Story.JOBS.size() * 3])
+	var m := margins()
+	var top := m.y + 104
+	var v := _scroll(Rect2(m.x, top, view.x - 2 * m.x, view.y - top - (40 if tall else 14)))
+	var part := -1
+	var grid: GridContainer
+	for i in Story.JOBS.size():
+		var j: Dictionary = Story.JOBS[i]
+		if j.part != part:
+			part = j.part
+			v.add_child(Look.label("%d. %s" % [part + 1, Story.PARTS[part]], 32, Look.GOLD, true, 8))
+			grid = GridContainer.new()
+			grid.columns = 1 if tall else 2
+			grid.add_theme_constant_override("h_separation", 14)
+			grid.add_theme_constant_override("v_separation", 12)
+			v.add_child(grid)
+		var may: bool = i == 0 or done.has(i - 1) or done.has(i)
+		var b := Look.button("", Look.ORANGE if i == next and not done.has(i) else (Look.PAPER if may else Color(0.30, 0.34, 0.33)))
+		b.custom_minimum_size = Vector2((view.x - 2 * m.x) / grid.columns - (0 if tall else 7), 92)
+		b.disabled = not may
+		b.draw.connect(func():
+			var ink := Look.INK if may else Color(Look.CREAM, 0.6)
+			b.draw_string(Look.big(), Vector2(20, 38), "%d  %s" % [i + 1, j.name], HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 170, 27, ink)
+			b.draw_string(Look.body(), Vector2(20, 66), j.goal if may else "Nog op slot", HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 170, 18, Color(ink, 0.85))
+			if may:
+				for k in 3: Look.star(b, Vector2(b.size.x - 122 + k * 40, 42), 15, k < done.get(i, 0))
+			else: Look.icon(b, "slot", Vector2(b.size.x - 50, 42), 1.1, ink))
+		if may: _press(b, play_job.emit.bind(i))
+		grid.add_child(b)
+	# Bring the next job into view.
+	await get_tree().process_frame
+	if page == "verhaal" and is_instance_valid(panel) and panel is ScrollContainer: panel.scroll_vertical = int(maxf(0.0, (next / (1 if tall else 2)) * 104.0 - 120.0))
+
+
+## A conversation. after: called when the last line has been read or everything is skipped.
+func talk(lines: Array, after: Callable, title := "") -> void:
+	_open("praat", 0.25)
+	_talk = lines
+	_line = -1
+	_after = after
+	var m := margins()
+	if title != "": _put(Look.label(title, 40, Look.CREAM, true, 12), Rect2(m.x, m.y, 760, 50))
+	var tap := Button.new()
+	tap.flat = true
+	tap.focus_mode = FOCUS_NONE
+	for s in ["normal", "hover", "pressed"]: tap.add_theme_stylebox_override(s, StyleBoxEmpty.new())
+	tap.pressed.connect(_next_line)
+	_put(tap, Rect2(Vector2.ZERO, view))
+	var skip := Look.button("Overslaan", Look.INK, 22)
+	_press(skip, _end_talk)
+	_put(skip, Rect2(view.x - m.x - 160, m.y, 160, 60))
+	_next_line()
+
+
+func _end_talk() -> void:
+	var f := _after
+	_after = Callable()
+	close()
+	if f.is_valid(): f.call()
+
+
+func _next_line() -> void:
+	if _words and is_instance_valid(_words) and _line >= 0 and _words.visible_ratio < 1.0:
+		_letters = 9999.0
+		return
+	clicked.emit()
+	_line += 1
+	if _line >= _talk.size():
+		_end_talk()
+		return
+	var old := _box.get_node_or_null("spreker")
+	if old:
+		_box.remove_child(old)
+		old.queue_free()
+	var m := margins()
+	var h := 250.0 if tall else 196.0
+	var who: String = _talk[_line][0]
+	var right: bool = who in ["rinus", "wouter", "siem"]
+	var r := Rect2(m.x, view.y - h - (60 if tall else 26), view.x - 2 * m.x, h)
+	var hold := Control.new()
+	hold.name = "spreker"
+	hold.mouse_filter = MOUSE_FILTER_IGNORE
+	_put(hold, r)
+	panel = hold
+	var file := "res://ui/%s.jpg" % who
+	var img: Texture2D = load(file) if ResourceLoader.exists(file) else null
+	var face := 190.0 if tall else 210.0
+	hold.draw.connect(func():
+		var s := Look.plate(Look.PAPER, 24, 0, 9, Look.WOOD)
+		hold.draw_style_box(s, Rect2(Vector2.ZERO, hold.size))
+		var at := Vector2(hold.size.x - face - 20 if right else 20.0, -face * 0.34 if not tall else -face * 0.62)
+		hold.draw_style_box(Look.plate(Look.WOOD, 26, 0), Rect2(at - Vector2(8, 8), Vector2(face + 16, face + 16)))
+		if img: hold.draw_texture_rect(img, Rect2(at, Vector2(face, face)), false)
+		else: hold.draw_rect(Rect2(at, Vector2(face, face)), Look.TEAL)
+		hold.draw_colored_polygon(PackedVector2Array([hold.size + Vector2(-46, -42), hold.size + Vector2(-22, -42), hold.size + Vector2(-34, -24)]), Color(Look.WOOD, 0.8)) if not right else hold.draw_colored_polygon(PackedVector2Array([Vector2(22, hold.size.y - 42), Vector2(46, hold.size.y - 42), Vector2(34, hold.size.y - 24)]), Color(Look.WOOD, 0.8)))
+	var x := 28.0 if right or tall else face + 54.0
+	var w := r.size.x - (56.0 if tall else face + 90.0)
+	var name := Look.label(Story.NAMES[who], 28, Look.WOOD)
+	hold.add_child(name)
+	name.position = Vector2(x if not tall or right else face + 44.0, 16)
+	if tall and right: name.position.x = 28
+	_words = Look.wrap(Look.label(_talk[_line][1], 26, Look.INK, false), w)
+	hold.add_child(_words)
+	_words.position = Vector2(x, 58 if not tall else 84)
+	_words.size = Vector2(w, 100)
+	_words.visible_ratio = 0.0
+	_letters = 0.0
+
+
+# --- Results, pause ----------------------------------------------------------
+
+## s: title, value, rows [[text, colour?]], stars (or -1), radio: [text, 0..1], buttons [[text, main, callable]]
+func result(s: Dictionary) -> void:
+	_open("uitslag", 0.45)
+	var w := minf(view.x - 2 * margins().x, 640.0)
+	var v := _paper(Rect2((view.x - w) * 0.5, 40, w, 100))
+	var hold := panel
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	var t := Look.label(s.title, 46, Look.WOOD)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(Look.wrap(t, w - 48))
+	if s.get("stars", -1) >= 0:
+		var c := Control.new()
+		c.custom_minimum_size = Vector2(w - 48, 92)
+		c.mouse_filter = MOUSE_FILTER_IGNORE
+		c.name = "sterren"
+		c.draw.connect(func():
+			for i in 3:
+				var k := clampf((_pop - 0.25 - i * 0.28) * 4.0, 0.0, 1.0)
+				var full: bool = i < s.stars and k > 0.0
+				Look.star(c, Vector2(c.size.x * 0.5 + (i - 1) * 96, 48 + (0 if i == 1 else 6)), 36.0 * (1.0 + (0.5 * (1.0 - k) if full else 0.0)), full, Look.WOOD))
+		v.add_child(c)
+	if s.get("value", "") != "":
+		var big := Look.label(s.value, 56, Look.INK)
+		big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(big)
+	for row in s.get("rows", []):
+		var l := Look.wrap(Look.label(row, 22, Look.INK, false), w - 48)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+	if s.has("radio") and s.radio[0] != "":
+		var bar := Control.new()
+		bar.custom_minimum_size = Vector2(w - 48, 54)
+		bar.mouse_filter = MOUSE_FILTER_IGNORE
+		bar.draw.connect(func():
+			bar.draw_string(Look.body(), Vector2(0, 20), s.radio[0], HORIZONTAL_ALIGNMENT_CENTER, bar.size.x, 19, Look.INK)
+			bar.draw_style_box(Look.plate(Color(Look.INK, 0.15), 8, 0), Rect2(30, 32, bar.size.x - 60, 16))
+			bar.draw_style_box(Look.plate(Look.TEAL, 8, 0), Rect2(30, 32, maxf((bar.size.x - 60) * clampf(s.radio[1], 0.0, 1.0), 18.0), 16)))
+		v.add_child(bar)
+	var line: BoxContainer = VBoxContainer.new() if tall and s.buttons.size() > 2 else HBoxContainer.new()
+	line.add_theme_constant_override("separation", 14)
+	v.add_child(line)
+	for d in s.buttons:
+		var b := Look.button(d[0], Look.ORANGE if d[1] else Look.TEAL, 28)
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = 78
+		_press(b, d[2])
+		line.add_child(b)
+	# As tall as the contents, in the middle.
+	await get_tree().process_frame
+	if is_instance_valid(hold):
+		hold.size = Vector2(w, 0)
+		hold.position = Vector2((view.x - w) * 0.5, maxf((view.y - hold.get_combined_minimum_size().y) * 0.5, 10.0))
+
+
+# --- Radio, options ----------------------------------------------------------
+
+func radio(stations: Array, total: int, now: int) -> void:
+	_open("radio", 0.62)
+	_back("home")
+	_title("Radio", "%d punten verzameld" % total)
+	var m := margins()
+	var top := m.y + 104
+	var v := _scroll(Rect2(m.x, top, view.x - 2 * m.x, view.y - top - (40 if tall else 14)))
+	var grid := GridContainer.new()
+	grid.columns = 1 if tall else 2
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 12)
+	v.add_child(grid)
+	for i in stations.size():
+		var s: Dictionary = stations[i]
+		var may: bool = total >= s.points
+		var b := Look.button("", Look.ORANGE if i == now else (Look.PAPER if may else Color(0.30, 0.34, 0.33)))
+		b.custom_minimum_size = Vector2((view.x - 2 * m.x) / grid.columns - (0 if tall else 7), 92)
+		b.disabled = not may
+		b.draw.connect(func():
+			var ink := Look.INK if may else Color(Look.CREAM, 0.65)
+			Look.icon(b, "radio" if may else "slot", Vector2(46, 44), 1.15, ink)
+			b.draw_string(Look.big(), Vector2(88, 38), s.station, HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 110, 26, ink)
+			b.draw_string(Look.body(), Vector2(88, 66), ("Nu: " if i == now else "") + s.title if may else "Nog %d punten" % (int(s.points) - total), HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 110, 19, Color(ink, 0.9)))
+		if may: _press(b, station.emit.bind(-1 if i == now else i))
+		grid.add_child(b)
+
+
+func options(values: Dictionary, from := "home") -> void:
+	_open("opties", 0.62)
+	_back(from)
+	_title("Opties")
+	var m := margins()
+	var w := minf(view.x - 2 * m.x, 760.0)
+	var v := _paper(Rect2((view.x - w) * 0.5, m.y + 104, w, 100))
+	for d in [["geluid", "Geluid"], ["muziek", "Radio"], ["sturen", "Stuurkracht"], ["schudden", "Camera beweegt"]]:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 18)
+		v.add_child(row)
+		var l := Look.label(d[1], 25, Look.INK)
+		l.custom_minimum_size.x = 220
+		row.add_child(l)
+		var s := HSlider.new()
+		s.min_value = 0.0 if d[0] != "sturen" else 0.6
+		s.max_value = 1.0 if d[0] != "sturen" else 1.4
+		s.step = 0.05
+		s.value = values[d[0]]
+		s.custom_minimum_size = Vector2(w - 310, 56)
+		s.size_flags_horizontal = SIZE_EXPAND_FILL
+		var track := Look.plate(Color(Look.INK, 0.18), 9, 0)
+		track.content_margin_top = 9
+		track.content_margin_bottom = 9
+		var fill := Look.plate(Look.TEAL, 9, 0)
+		s.add_theme_stylebox_override("slider", track)
+		s.add_theme_stylebox_override("grabber_area", fill)
+		s.add_theme_stylebox_override("grabber_area_highlight", fill)
+		for g in ["grabber", "grabber_highlight"]: s.add_theme_icon_override(g, _knob())
+		s.value_changed.connect(func(x): setting.emit(d[0], x))
+		row.add_child(s)
+	v.add_child(Look.wrap(Look.label("Kaart: Kadaster, AHN en Beeldmateriaal Nederland via PDOK. Huizen: 3DBAG (tudelft3d, 3DGI). Letters: Lilita One en Nunito (OFL). Zangstemmen: Piper, CC0. Alle personen en bedrijven in het spel zijn verzonnen.", 17, Color(Look.INK, 0.8), false), w - 48))
+
+
+static var _dot: ImageTexture
+static func _knob() -> ImageTexture:
+	if not _dot:
+		var img := Image.create(44, 44, false, Image.FORMAT_RGBA8)
+		for y in 44:
+			for x in 44:
+				var r := Vector2(x - 21.5, y - 21.5).length()
+				img.set_pixel(x, y, Color(Look.ORANGE if r < 16.0 else Look.INK, clampf(21.5 - r, 0.0, 1.0)))
+		_dot = ImageTexture.create_from_image(img)
+	return _dot
+
+
+func _process(dt: float) -> void:
+	if page == "praat" and is_instance_valid(_words):
+		_letters += dt * 48.0
+		_words.visible_ratio = clampf(_letters / maxf(_words.text.length(), 1.0), 0.0, 1.0)
+	elif page == "uitslag" and _box:
+		_pop += dt
+		if _pop < 2.0 and is_instance_valid(panel):
+			var c := panel.find_child("sterren", true, false)
+			if c: c.queue_redraw()
