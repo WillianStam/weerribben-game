@@ -51,10 +51,10 @@ Naar voren gehaald, omdat we beide spelvormen naast elkaar willen testen:
 - Klaar: kiezen in het menu tussen zelf varen en achter de boot
 - Klaar: plankje aan een touw, zwaaien over de hekgolf, trickrun van 90 seconden op de Schutsloterwijde
 - Klaar: drie boten met eigen snelheid, stuurgedrag, drift en hekgolf
+- Klaar: plankje, kneeboard, wakeboard en trekkerband, elk met eigen snijgedrag, sprong en tricks
 
 Nog te doen:
 
-- Kneeboard en wakeboard met eigen tricks
 - Achter de boot door het dorp en de sloten
 
 **Klaar als:** varen en boarden allebei leuk zijn met dezelfde besturing.
@@ -68,13 +68,30 @@ Nog te doen:
 - Echte bomen met hun echte hoogte, uit de hoogtekaart.
 - Wandelaars en fietsers over de echte paden, wegen en bruggen; wie dichtbij is zwaait.
 
-### Ronde 4: leven op het water
+### Ronde 4: leven op het water (staat online, wacht op jouw test)
 
-- Visser die je kort achtervolgt als je een fuikpaal raakt
-- Vrienden op het vlot, puntgolf en trick-events
-- Toeristen in fluisterbootjes en eenden
+- Schippers en rijders opnieuw gemaakt: gewrichten, handen aan helmstok, stuur of touw, en ze reageren op bochten, sprongen en klappen.
+- Verkeer: fluisterboten, sloepen, kano's, suppers en een rondvaartboot. Rakelings langs of eroverheen geeft punten. In een race vaart iedereen elke keer hetzelfde.
+- Waterpolitie: vijf controleplekken met een bord "6". Harder dan 45 km/u is flitsen en een achtervolging. Afschudden kan door over land of een boomstam te springen, in het riet te duiken of weg te varen. Gepakt kost 250 punten. Alleen bij vrij varen. De 6 km/u is een aanname voor het spel.
+- Visser die achter je aan komt als je bij vrij varen zijn fuikpalen raakt.
+- Vlot met vrienden op de Schutsloterwijde en de puntgolf: 45 seconden, 1500 punten halen.
+- Eenden, meerkoeten, zwanen en reigers.
 
 **Klaar als:** er elke halve minuut varen iets te zien of te doen is.
+
+### Ronde 4b: de oevers (staat online)
+
+- Waar rietland, weide, bos en tuin ligt komt uit de open kaart (BGT). Wat er precies staat is verzonnen.
+- Riet in lagen (dichtbij losse stengels, verder weg eenvoudiger), gemaaid rietland met rietschoven, gele lis, kattenstaart, lisdodde, plompenbladen, koeien.
+- Tuinen: gazon, heggen, witte hekjes, hortensia's, terrasjes, waslijnen, trampolines.
+- Bomen met geschilderde bladeren.
+- Als een telefoon het niet bijhoudt, wordt het beeld vanzelf iets minder scherp.
+
+### Ronde 4c: de radio (staat online)
+
+- Vier zenders, vrij te spelen met al je punten samen: 5.000, 20.000, 50.000 en 100.000.
+- Eigen muziek uit `sound/make_radio.py`: moerascountry, polka, boerentechno en zwoele saxofoon. Het koor is een robot, de teksten lopen mee in beeld.
+- Ideeën voor later: echte zang, meer nummers per zender, een presentator.
 
 ### Ronde 5: grotere wereld en verhaal
 

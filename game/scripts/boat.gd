@@ -7,6 +7,8 @@ const Map = preload("res://scripts/map.gd")
 signal event(kind: String, points: int)
 signal landed(power: float)
 signal crashed(reason: String)
+## Hit something that moves or was put there by the game: which one, and whether it was head on.
+signal touched(id: int, hard: bool)
 
 ## Every boat drives in its own way. turn: how sharp, quick: how fast it answers the helm,
 ## grip: how soon it stops sliding, wake: height of the wave behind it. bars: speed, steering, drift.
@@ -57,6 +59,11 @@ var trick_t := 0.0
 var tricks_in_air := 0
 var air_time := 0.0
 var bank := -9.0
+var tricks := TRICKS
+## Other boats and things around: [x, z, yaw, width, length, height, id]. Filled in by life.gd.
+var around: Array = []
+## Waves made by others: x, z, radius, height.
+var bumps: Array[Vector4] = []
 var _since_ground := 0.0
 var _since_slope := 9.0
 var _last_surface := 0.0
@@ -99,6 +106,10 @@ func place(p: Vector2, heading: Vector2, start_speed := 0.0) -> void:
 
 func surface(p: Vector2, d: float) -> float:
 	var s := maxf(Map.ground(p), Map.wave(p, time, d))
+	for w in bumps:
+		var r := Vector2(p.x - w.x, p.y - w.y).length_squared() / (w.z * w.z)
+		if r < 6.0:
+			s += w.w * exp(-r)
 	if y > 0.4:
 		var b := Map.bridge_at(p)
 		if not b.is_empty() and y > b[5] - (0.5 if b[5] > Map.FIT_UNDER else 0.35):
@@ -296,7 +307,7 @@ func _check_bridges() -> void:
 
 
 func _houses() -> void:
-	for h in Map.near(pos, "house") + Map.near(pos, "block"):
+	for h in Map.near(pos, "house") + Map.near(pos, "block") + around:
 		var rel := pos - Vector2(h[0], h[1])
 		var u := Vector2(sin(h[2]), cos(h[2]))
 		var v := Vector2(u.y, -u.x)
@@ -311,6 +322,8 @@ func _houses() -> void:
 			else:
 				b = hb * (1.0 if b >= 0.0 else -1.0)
 			pos = Vector2(h[0], h[1]) + u * a + v * b
+			if h.size() > 6:
+				touched.emit(int(h[6]), dir(vel_yaw).dot(out) <= -0.6)
 			# Brushing past a moored boat or a jetty only costs some speed.
 			if h[5] is float and dir(vel_yaw).dot(out) > -0.6:
 				speed *= 0.97

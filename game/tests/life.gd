@@ -1,0 +1,173 @@
+extends SceneTree
+## Traffic, police, fisherman, raft and birds, without a screen. Run: godot --headless --path game -s tests/life.gd
+
+const Map = preload("res://scripts/map.gd")
+const Boat = preload("res://scripts/boat.gd")
+const Pilot = preload("res://tests/pilot.gd")
+const Traffic = preload("res://scripts/traffic.gd")
+const Party = preload("res://scripts/party.gd")
+const DT := 1.0 / 60.0
+var bad := 0
+var main: Node
+var life: Node
+var heard: Array = []
+
+
+func check(ok: bool, text: String) -> void:
+	if not ok: bad += 1
+	print("OK    " if ok else "FOUT  ", text)
+
+
+func _init() -> void:
+	_run.call_deferred()
+
+
+## Sails for a while from a point of the lap. style: "vol", "traag" (keeps stopping) or "stapvoets".
+func sail(at: int, seconds: float, style := "vol", until := "") -> String:
+	main.play(false)
+	main.set_physics_process(false)
+	main.boat.place(Map.route[at], Map.route[at + 2] - Map.route[at], 18.0 if style != "stapvoets" else 8.0)
+	life.arrive()
+	life._calm = 0.0
+	heard.clear()
+	var p := Pilot.new()
+	p.at = at
+	main.hud.labels.message.text = ""
+	for i in int(seconds * 60):
+		p.drive(main.boat, DT)
+		if style == "traag" and life.police.busy and fmod(i * DT, 3.0) < 2.2: main.boat.brake = true
+		if style == "stapvoets":
+			main.boat.brake = true
+			main.boat.speed = minf(main.boat.speed, 11.0)
+		life.step(DT, true)
+		main.boat.step(DT)
+		var m: String = main.hud.labels.message.text
+		if m != "" and (heard.is_empty() or heard[-1] != m): heard.append(m)
+		if until != "" and m.begins_with(until): return "ja"
+	return ""
+
+
+func _run() -> void:
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	main._choose("boat", "boat")
+	life = main.life
+	var t: Node = life.traffic
+	var kinds := {}
+	for b in t.boats: kinds[b.kind] = kinds.get(b.kind, 0) + 1
+	print("      %d boten: %s, %d vogelfamilies, %d fuikpalen" % [t.boats.size(), kinds, life.birds.groups.size(), life.poles.size()])
+	var dry := 0
+	var close := 0
+	var worst := 0.0
+	for k in 400:
+		var now := k * 1.7
+		var at := []
+		for b in t.boats:
+			var q: Array = t.spot(b, now)
+			var half: Vector2 = Traffic.KINDS[b.kind].half
+			var d := Boat.dir(q[1])
+			for e in [-0.8, 0.0, 0.8]:
+				if Map.water_distance(q[0] + d * half.y * e) > -0.1: dry += 1
+			at.append([q[0], half.y, b.a])
+			worst = maxf(worst, q[0].distance_to(t.spot(b, now + DT)[0]) / DT)
+		for i in at.size():
+			for j in i:
+				if at[i][0].distance_to(at[j][0]) < 1.6: close += 1
+	check(dry < 400 * t.boats.size() * 3 * 0.03, "verkeer blijft in het water (%d van %d punten raakt de kant)" % [dry, 400 * t.boats.size() * 3])
+	check(close == 0, "boten varen niet door elkaar (%d keer)" % close)
+	check(worst < 4.0, "niemand verspringt (hooguit %.1f m/s)" % worst)
+	var meet := 0
+	for k in 60: meet += t.boats.filter(func(b): return t.spot(b, k * 9.0)[0].distance_to(Map.route[k * 13]) < 100.0).size()
+	print("      gemiddeld %.1f boten binnen 100 m" % (meet / 60.0))
+
+	var quiet := sail(128, 14.0, "stapvoets", "Netjes")
+	check(quiet == "ja" and not life.police.busy, "rustig langs de politie: geen achtervolging %s" % [heard])
+	for at in [128, 278, 380, 640]:
+		var got := sail(at, 25.0, "vol", "Geflitst")
+		check(got == "ja" and life.police.busy, "politie bij punt %d ziet je hard langskomen" % at)
+	var end := ""
+	for k in 60 * 60:
+		if not life.police.busy: break
+		life.step(DT, true)
+		main.boat.step(DT)
+	check(not life.police.busy, "achtervolging houdt altijd op")
+	sail(128, 45.0)
+	check(heard.any(func(h): return h.begins_with("Politie af") or h.begins_with("Daar kan")), "hard en strak varen schudt ze af: %s" % [heard])
+	main.score = 1000
+	sail(128, 45.0, "traag", "Aangehouden")
+	check("Aangehouden!" in heard and main.score <= 1000 - 250 + 700, "treuzelen: aangehouden, score %d %s" % [main.score, heard])
+	for i in 200:
+		life.step(DT, true)
+		main.boat.step(DT)
+	check(life.police.holding <= 0.0 and main.boat.speed > 8.0, "daarna mag je weer varen (%.0f km/u)" % (main.boat.speed * 3.6))
+
+	# Reeds hide you.
+	sail(128, 25.0, "vol", "Geflitst")
+	heard.clear()
+	for i in 240:
+		main.boat.in_reeds = true
+		main.boat.speed = 24.0
+		life.step(DT, true)
+		if not life.police.busy: break
+		main.boat.pos += Boat.dir(main.boat.vel_yaw) * 0.0
+		if life.police.pos.distance_to(main.boat.pos) < 12.0: life.police.pos = main.boat.pos + Vector2(20, 0)
+	check(main.hud.labels.message.text.begins_with("Verstopt"), "in het riet raakt de politie je kwijt (%s)" % main.hud.labels.message.text)
+
+	# A fyke pole brings the fisherman.
+	sail(240, 4.0)
+	life._calm = 60.0
+	life.police.stop()
+	main.boat.pos = life.poles.filter(func(p): return p.p.distance_to(Map.route[262]) < 12.0)[-1].p
+	main.boat.y = 0.0
+	life.step(DT, true)
+	check(life.fisher.busy, "fuikpaal raken: de visser komt (%s)" % main.hud.labels.message.text)
+	var n := 0
+	while life.fisher.busy and n < 60 * 30:
+		life.step(DT, true)
+		n += 1
+	check(not life.fisher.busy and n < 60 * 20, "de visser houdt na %.0f s op (%s)" % [n * DT, main.hud.labels.message.text])
+
+	# Raft: the event starts, and the wave throws you up.
+	main.play(false)
+	main.set_physics_process(false)
+	life._calm = 99.0
+	var flew := 0
+	for k in 8:
+		life.clock = 0.0
+		life.party._rest = 99.0
+		var h: Dictionary = life.party._humps[0]
+		var way: Vector2 = (h.at - Party.MID).normalized()
+		main.boat.place(h.at + way * (14.0 + k * 9.0), -way.rotated(0.35), 23.0)
+		main.boat.pos += way.rotated(0.35) * 0.0
+		main.boat.place(h.at + way.rotated(0.35) * (14.0 + k * 9.0), -way.rotated(0.35), 23.0)
+		for i in int((14.0 + k * 9.0 + 12.0) / 23.0 * 60.0):
+			life.step(DT, true)
+			main.boat.step(DT)
+			if main.boat.airborne and main.boat.launched:
+				flew += 1
+				break
+	check(flew >= 2, "de puntgolf gooit je omhoog als je op tijd bent (%d van 8 keer)" % flew)
+	life.party._rest = 0.0
+	main.boat.place(Party.MID + Vector2(0, 30), Vector2(1, 0), 10.0)
+	life.step(DT, true)
+	check(life.party.active(), "bij het vlot begint de puntgolf")
+	life.scored(1600)
+	var before: int = main.score
+	for i in 60 * 46: life.party.step(DT, life.clock + i * DT, Vector2(0, 0), true)
+	check(main.score == before + 1000, "doel gehaald geeft de bonus")
+
+	# In a race nobody chases you, and the traffic is the same every time.
+	main.play(true)
+	main.countdown = 0.001
+	main._physics_process(DT)
+	main.racing = true
+	life._calm = 0.0
+	var a: Array = t.boats.map(func(b): return b.pos)
+	life.step(DT, true)
+	check(life.clock < 0.1 and not life.police.busy, "race: verkeer begint steeds hetzelfde, geen politie")
+	for kind in Traffic.KINDS:
+		var b = t.boats.filter(func(b): return b.kind == kind)
+		if b.is_empty(): print("      let op: geen %s op de route" % kind)
+	for i in 30: main._process(DT)
+	print("KLAAR leven, fouten: ", bad)
+	quit()

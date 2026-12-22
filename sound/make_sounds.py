@@ -78,3 +78,8 @@ if __name__ == "__main__":
     save("go", fade(tone([880, 1320], 0.55, 5, 0.5)), 0.65)
     save("finish", fade(seq([tone([f, f * 1.5], 0.8, 5) for f in (523, 659, 784, 1047, 1047)], 0.13)), 0.7)
     save("click", fade(tone([620], 0.07, 60), 0.01), 0.4)
+    # Two-tone siren and a startled duck.
+    t = t_(2.4); f = np.where((t % 1.2) < 0.6, 410.0, 547.0); ph = 2 * np.pi * np.cumsum(f) / SR; x = np.tanh(2.2 * np.sin(ph)) * 0.7 + 0.3 * np.sin(2 * ph); env = np.minimum(np.minimum((t % 0.6) / 0.02, (0.6 - t % 0.6) / 0.02), 1); save("siren", np.convolve(x * env, np.ones(3) / 3, "same"), 0.5)
+    def quack(f0, sec):
+        t = t_(sec); ph = 2 * np.pi * np.cumsum(f0 * (1.1 - 0.35 * t / sec)) / SR; return sum(np.sin(k * ph) * a for k, a in ((1, .3), (2, .7), (3, 1), (4, .8), (5, .5), (6, .3))) * np.sin(np.pi * np.minimum(t / sec, 1)) ** 0.6
+    save("quack", fade(seq([quack(300, 0.16), quack(280, 0.14), quack(265, 0.13), quack(250, 0.11)], 0.19)), 0.5)

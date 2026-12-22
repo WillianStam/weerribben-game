@@ -1,0 +1,286 @@
+[
+ {
+  "name": "rietkraag",
+  "station": "Radio Rietkraag",
+  "title": "IJsvogel op mijn motorkap",
+  "points": 5000,
+  "seconds": 68.571,
+  "bars": 32,
+  "words": [
+   [
+    0,
+    ""
+   ],
+   [
+    1,
+    ""
+   ],
+   [
+    2,
+    "Ik had een plan, ik had een boot"
+   ],
+   [
+    3,
+    "ik had een halfje bruin"
+   ],
+   [
+    4,
+    "Mijn schroef zat vast in iemands net"
+   ],
+   [
+    5,
+    "mijn anker in zijn tuin"
+   ],
+   [
+    6,
+    "Toen landde er iets blauws op mijn motor"
+   ],
+   [
+    7,
+    "en het keek me heel streng aan"
+   ],
+   [
+    8,
+    "IJsvogel, ijsvogel, zit niet op mijn kap"
+   ],
+   [
+    10,
+    "die is tachtig graden, straks ben je een hap"
+   ],
+   [
+    12,
+    "IJsvogel, ijsvogel, wijs me nou de weg"
+   ],
+   [
+    14,
+    "Hij wees naar links. Daar lag een heg."
+   ],
+   [
+    16,
+    ""
+   ],
+   [
+    18,
+    "(vioolsolo, gespeeld door een neef)"
+   ],
+   [
+    20,
+    ""
+   ],
+   [
+    22,
+    "(de neef weet niet hoe hij moet stoppen)"
+   ],
+   [
+    24,
+    "IJsvogel, ijsvogel, jij hebt mooi praten"
+   ],
+   [
+    26,
+    "jij hebt geen APK en geen lekke platen"
+   ],
+   [
+    28,
+    "IJsvogel, ijsvogel, blijf nog even hier"
+   ],
+   [
+    30,
+    "Hij vloog weg. Met mijn laatste bier."
+   ]
+  ]
+ },
+ {
+  "name": "modder",
+  "station": "Omroep Modderschroef",
+  "title": "Zes kilometer per uur",
+  "points": 20000,
+  "seconds": 58.182,
+  "bars": 32,
+  "words": [
+   [
+    0,
+    "Mijn opa voer hier zachtjes, zijn vader net zo zacht"
+   ],
+   [
+    2,
+    "mijn oma op de fiets had ons allang ingehaald"
+   ],
+   [
+    4,
+    "Een slak kwam langs met bagage"
+   ],
+   [
+    6,
+    "en vroeg of het nog ging"
+   ],
+   [
+    8,
+    "Zes! Zes! Zes kilometer per uur!"
+   ],
+   [
+    10,
+    "we zijn er bijna, zegt de stuurman, elk uur!"
+   ],
+   [
+    12,
+    "Zes! Zes! Zes, en niet te hard!"
+   ],
+   [
+    14,
+    "we zijn sinds dinsdag onderweg, en we zijn net gestart"
+   ],
+   [
+    16,
+    "De politie wou ons flitsen"
+   ],
+   [
+    18,
+    "de camera viel in slaap"
+   ],
+   [
+    20,
+    "Een eend ging ons voorbij"
+   ],
+   [
+    22,
+    "en die liep"
+   ],
+   [
+    24,
+    "Zes! Zes! Zes kilometer per uur!"
+   ],
+   [
+    26,
+    "mijn koffie is al koud, en mijn dochter al getrouwd"
+   ],
+   [
+    28,
+    "Zes! Zes! Zes, wat een geluk!"
+   ],
+   [
+    30,
+    "we komen nooit te laat, want de klok is ook al stuk"
+   ]
+  ]
+ },
+ {
+  "name": "fuik",
+  "station": "Piratenzender De Buitenboord",
+  "title": "Volle bak door de fuik",
+  "points": 50000,
+  "seconds": 60.76,
+  "bars": 40,
+  "words": [
+   [
+    0,
+    "(DJ Tweetakt zoekt de stekker)"
+   ],
+   [
+    4,
+    "(gevonden)"
+   ],
+   [
+    8,
+    "Volle bak! Door de fuik!"
+   ],
+   [
+    10,
+    "Paling in mijn schoen en een golf op mijn buik!"
+   ],
+   [
+    12,
+    "Volle bak! Door het riet!"
+   ],
+   [
+    14,
+    "Of mijn verzekering dit dekt? Nee, dat doet ze niet!"
+   ],
+   [
+    16,
+    "Even rustig nu..."
+   ],
+   [
+    19,
+    "voel de modder... wees de modder..."
+   ],
+   [
+    22,
+    "Visser boos! Nog een keer!"
+   ],
+   [
+    24,
+    "Volle bak! Door de fuik!"
+   ],
+   [
+    28,
+    "Moeder belt! Ik neem niet op, ik ben even te druk!"
+   ],
+   [
+    32,
+    "Volle bak! Door het riet!"
+   ],
+   [
+    36,
+    "Waar de rem zit weet ik wel, maar gebruiken doe ik niet!"
+   ]
+  ]
+ },
+ {
+  "name": "plomp",
+  "station": "Zwoele Plomp FM",
+  "title": "Plompenblad voor jou",
+  "points": 100000,
+  "seconds": 70.244,
+  "bars": 24,
+  "words": [
+   [
+    0,
+    "(zachte saxofoon)"
+   ],
+   [
+    2,
+    "Goedenavond, eenzame schippers"
+   ],
+   [
+    4,
+    "(de saxofoon kijkt je aan)"
+   ],
+   [
+    6,
+    "Je bilgepomp staat nog aan, schat"
+   ],
+   [
+    8,
+    "Kom maar op mijn plompenblad"
+   ],
+   [
+    10,
+    "het zakt een beetje, je wordt wat nat"
+   ],
+   [
+    12,
+    "Er zit een kikker aan jouw kant"
+   ],
+   [
+    14,
+    "hij is van mij, hij houdt je hand"
+   ],
+   [
+    16,
+    "Kom maar op mijn plompenblad"
+   ],
+   [
+    18,
+    "nu zijn we allebei zeiknat"
+   ],
+   [
+    20,
+    "De zon gaat onder, de boot ook"
+   ],
+   [
+    22,
+    "maar o, wat hing er een romantische rook"
+   ]
+  ]
+ }
+]

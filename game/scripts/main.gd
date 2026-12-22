@@ -9,8 +9,11 @@ const Sound = preload("res://scripts/sound.gd")
 const Ghost = preload("res://scripts/ghost.gd")
 const Controls = preload("res://scripts/controls.gd")
 const Hud = preload("res://scripts/hud.gd")
+const Crew = preload("res://scripts/crew.gd")
+const Life = preload("res://scripts/life.gd")
+const Radio = preload("res://scripts/radio.gd")
 const SAVE := "user://best.cfg"
-const TRACK := "belt_schutsloot_v3_"
+const TRACK := "belt_schutsloot_v4_"
 const RUN_TIME := 90.0
 const COMBO_TIME := 2.5
 const RING := "
@@ -31,13 +34,20 @@ const HELP := {
 	"boat": "Duim halverwege: flauwe bocht. Duim onderin: scherpe bocht\nBeide duimen tegelijk: springen\nSwipe na een schans voor een trick\nTweede duim erbij houden: remmen\n\nVaar strak en vloeiend: dat geeft flow en snelheid",
 	"board": "Duim halverwege: rustig naar buiten. Duim onderin: hard snijden\nBeide duimen tegelijk op de golf of schans: hoger springen\nSwipe in de lucht voor een trick\n\nLand netjes: dan trekt je maat harder",
 }
+const ROPE_BITS := 12
 
 ## The player: a boat.gd or a rider.gd, which look the same from here.
 var boat = null
 var mode := "boat"
 var kind := "boat"
+var plank := "plank"
 var tow_node: Node3D
 var rope: MeshInstance3D
+var crew: Node3D
+var tow_crew: Node3D
+var life: Node3D
+var radio: Node
+var cheer := 0.0
 var menu_turn := 0.6
 var menu_open := false
 var world: Node3D
@@ -79,16 +89,25 @@ var next_gate := 0
 var race_time := 0.0
 var best := 0.0
 var route_at := 0
+## Sharpness of the 3D picture; goes down by itself on a phone that cannot keep up.
+var sharp := 1.0
+var _slow := 0.0
 
 
 func _ready() -> void:
 	sound = Sound.new()
 	add_child(sound)
+	radio = Radio.new()
+	add_child(radio)
 	ghost = Ghost.new()
 	add_child(ghost)
 	world = World.new()
 	add_child(world)
 	world.build()
+	life = Life.new()
+	life.main = self
+	add_child(life)
+	life.setup(world)
 	_build_boat()
 	cam = Camera3D.new()
 	cam.far = 900.0
@@ -99,14 +118,22 @@ func _ready() -> void:
 	hud.play.connect(play)
 	hud.paused.connect(func(_on): _pause())
 	hud.choose.connect(_choose)
+	hud.choose_board.connect(_choose_board)
 	controls.jump.connect(_jump)
 	controls.swipe.connect(func(which): _trick(which))
 	hud.sound.connect(func(): _set_sound(not sound.on, true))
+	hud.radio.connect(_next_station)
+	radio.unlocked.connect(func(s):
+		hud.say("Radio vrijgespeeld!", s.station)
+		sound.one("finish", 1.2, 0.7))
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE) == OK:
 		mode = cfg.get_value("last", "mode", mode)
 		kind = cfg.get_value("last", "kind", kind)
+		plank = cfg.get_value("last", "board", plank)
 		_set_sound(cfg.get_value("last", "sound", true), false)
+	if not Rider.BOARDS.has(plank):
+		plank = "plank"
 	if not Boat.TYPES.has(kind) or not HELP.has(mode):
 		mode = "boat"
 		kind = "boat"
@@ -127,10 +154,20 @@ func _set_sound(is_on: bool, keep: bool) -> void:
 		cfg.save(SAVE)
 
 
+func _next_station() -> void:
+	radio.next()
+	sound.one("click")
+	hud.show_radio(6.0)
+
+
 ## Builds the chosen player and puts the right models in place.
 func _set_player() -> void:
 	boat = Rider.new() if mode == "board" else Boat.new()
 	boat.type = Boat.TYPES[kind]
+	if mode == "board":
+		boat.board = Rider.BOARDS[plank]
+	else:
+		boat.touched.connect(life.touched)
 	boat.event.connect(_on_event)
 	boat.crashed.connect(_on_crash)
 	boat.landed.connect(_on_landed)
@@ -139,9 +176,19 @@ func _set_player() -> void:
 			if c.has_meta("model"):
 				holder.remove_child(c)
 				c.queue_free()
-	_model(body, "rider" if mode == "board" else kind, 0.02 if mode == "board" else 0.1)
+	crew = Crew.new()
+	tow_crew = null
 	if mode == "board":
-		_model(tow_node, kind, 0.1)
+		_model(body, plank, 0.06 if plank != "band" else -0.02).add_child(crew)
+		crew.ride(plank)
+		tow_crew = Crew.new()
+		var m := _model(tow_node, kind, 0.1)
+		m.add_child(tow_crew)
+		tow_crew.helm(kind, m)
+	else:
+		var m := _model(body, kind, 0.1)
+		m.add_child(crew)
+		crew.helm(kind, m)
 	tow_node.visible = mode == "board"
 	rope.visible = mode == "board"
 	hud.s_line = "LEKKER BEZIG" if mode == "board" else "LEKKERE LIJN"
@@ -153,15 +200,21 @@ func _set_player() -> void:
 	best = cfg.get_value("race", _key(), 0.0)
 
 
-func _model(holder: Node3D, file: String, height: float) -> void:
+func _model(holder: Node3D, file: String, height: float) -> Node3D:
 	var m: Node3D = load("res://models/%s.glb" % file).instantiate()
 	m.position.y = height
 	m.set_meta("model", true)
 	holder.add_child(m)
+	return m
 
 
 func _key() -> String:
-	return TRACK + mode + "_" + kind
+	return TRACK + mode + "_" + kind + ("_" + plank if mode == "board" and plank != "plank" else "")
+
+
+func _choose_board(new_board: String) -> void:
+	plank = new_board
+	_choose("board", kind)
 
 
 func _choose(new_mode: String, new_kind: String) -> void:
@@ -173,6 +226,7 @@ func _choose(new_mode: String, new_kind: String) -> void:
 	cfg.load(SAVE)
 	cfg.set_value("last", "mode", mode)
 	cfg.set_value("last", "kind", kind)
+	cfg.set_value("last", "board", plank)
 	cfg.save(SAVE)
 	_main_menu()
 
@@ -201,6 +255,7 @@ func to_start() -> void:
 	else:
 		ghost.hide()
 	world.arrive(boat.pos)
+	life.arrive()
 	var f := Boat.dir(boat.vel_yaw)
 	cam.position = Vector3(boat.pos.x - f.x * 8.0, 3.6, boat.pos.y - f.y * 8.0)
 
@@ -226,7 +281,7 @@ func _main_menu() -> void:
 	countdown = 0.0
 	menu_open = true
 	to_start()
-	hud.show_start(mode, kind, Boat.TYPES, "Record " + _best_text() if best > 0.0 else "")
+	hud.show_start(mode, kind, Boat.TYPES, plank, Rider.BOARDS, "Record " + _best_text() if best > 0.0 else "")
 
 
 func _best_text() -> String:
@@ -236,6 +291,7 @@ func _best_text() -> String:
 func _pause() -> void:
 	if not started:
 		return
+	radio.save()
 	started = false
 	hud.show_menu("Pauze", [[HELP[mode], 22]], [["Verder", true, _resume], ["Opnieuw", false, play.bind(true)], ["Menu", false, _main_menu]])
 
@@ -261,6 +317,7 @@ func _notification(what: int) -> void:
 func _physics_process(dt: float) -> void:
 	if not started:
 		boat.time += dt
+		life.step(dt, false)
 		return
 	if countdown > 0.0:
 		var number := ceili(countdown)
@@ -270,6 +327,7 @@ func _physics_process(dt: float) -> void:
 			sound.one("beep")
 		if countdown <= 0.0:
 			sound.one("go")
+			life.clock = 0.0
 			boat.speed = boat.type.cruise * 0.6
 			hud.say("Varen!" if mode == "boat" else "Gaan!")
 			if mode == "board":
@@ -277,6 +335,7 @@ func _physics_process(dt: float) -> void:
 				racing = true
 		return
 	_read_controls()
+	life.step(dt, true)
 	boat.step(dt)
 	if mode == "boat":
 		route_at = Map.nearest_route(boat.pos, route_at)
@@ -289,7 +348,21 @@ func _physics_process(dt: float) -> void:
 			_bank()
 
 
+## Three seconds in a row below about 42 pictures a second: draw the 3D part a little coarser.
+func _keep_up(dt: float) -> void:
+	if not started or away or countdown > 0.0 or dt > 0.25:
+		_slow = 0.0
+		return
+	_slow = maxf(0.0, _slow + (dt if dt > 0.024 else -2.0 * dt))
+	if _slow > 3.0 and sharp > 0.62:
+		sharp *= 0.86
+		_slow = 0.0
+		_layout()
+
+
 func _process(dt: float) -> void:
+	if OS.has_feature("web"):
+		_keep_up(dt)
 	var board := mode == "board"
 	_trail()
 	world.update(boat, trail, next_gate if not board and (racing or countdown > 0.0) else -1)
@@ -301,7 +374,7 @@ func _process(dt: float) -> void:
 	var pitch: float = clampf(boat.vy * 0.05, -0.35, 0.45) if boat.airborne else 0.03 + 0.05 * boat.speed / 28.0
 	var spin := Vector3.ZERO
 	if boat.trick != "":
-		spin = Boat.TRICKS[boat.trick][1] * boat.trick_t * TAU
+		spin = boat.tricks[boat.trick][1] * boat.trick_t * TAU
 	var lean: float = 0.0 if boat.airborne else -(boat.edge * 0.62 if board else steer * boat.type.lean)
 	# 0 when slow, 1 flat out. Everything that shows speed hangs on this.
 	var pace: float = boat.tow_speed * 1.12 if board else boat.speed
@@ -333,12 +406,16 @@ func _process(dt: float) -> void:
 		# The outside of the turn throws up the most water.
 		bow[i].direction = Vector3(side * 1.2, 0.8 + 0.5 * fast, 0.5)
 		bow[i].initial_velocity_max = 2.0 + 4.5 * fast * (1.0 + 0.8 * maxf(0.0, side * slip))
+	_move_crew(dt, fast, floating)
 	if board:
 		_place_tow()
+	life.update(dt)
 	ring.set_meta("age", minf(ring.get_meta("age", 1.0) + dt / 0.8, 1.0))
 	ring.visible = ring.get_meta("age") < 1.0
 	ring.material_override.set_shader_parameter("age", ring.get_meta("age"))
 	sound.update(dt, boat, kind, board, started and countdown <= 0.0, started and countdown > 0.0, away)
+	radio.update(dt, sound.on and not away)
+	hud.set_radio(dt, radio.now, radio.text(), started or menu_open)
 	ghost.visible = false
 	if racing and not board:
 		ghost.show_at(race_time, boat_node.position)
@@ -395,7 +472,7 @@ func _process(dt: float) -> void:
 		"record": "Record " + _best_text() if racing and best > 0.0 else "", "show_next": racing and not board, "touches": controls.touches.values(),
 		"rush": clampf(smoothstep(0.55, 1.0, fast) * 0.75 + (0.45 if boat.boost > 0.0 else 0.0), 0.0, 1.0) if started else 0.0,
 		"split": split if racing else NAN, "ghost": Vector2(ghost.position.x, ghost.position.z) if ghost.visible else null,
-		"count": str(ceili(countdown)) if countdown > 0.0 else "", "target": Map.gates[next_gate].p,
+		"dots": life.dots(), "alarm": life.alarm(), "count": str(ceili(countdown)) if countdown > 0.0 else "", "target": Map.gates[next_gate].p,
 		"progress": float((next_gate - 1 + Map.gates.size()) % Map.gates.size()) / Map.gates.size(),
 	})
 
@@ -405,10 +482,44 @@ func _place_tow() -> void:
 	tow_node.position = Vector3(boat.tow_pos.x, Map.wave(boat.tow_pos, boat.time), boat.tow_pos.y)
 	tow_node.rotation = Vector3(0.03 + 0.04 * boat.tow_speed / 24.0, boat.tow_yaw, 0)
 	var from: Vector3 = tow_node.transform * (boat.type.tow as Vector3)
-	var hands: Vector3 = body.global_transform * Vector3(0, 1.0, -0.45)
-	var line := hands - from
-	rope.position = (from + hands) * 0.5
-	rope.basis = Basis.looking_at(line.normalized()).scaled_local(Vector3(1, 1, line.length()))
+	var hands: Vector3 = crew.global_transform * crew.tie()
+	# A real rope: it hangs through a little when the pull is off, most of all in a jump or a fall.
+	var slack := 0.10 + 0.9 * clampf(boat.immune, 0.0, 1.0) + (0.25 if boat.airborne else 0.0)
+	var mesh: ImmediateMesh = rope.mesh
+	mesh.clear_surfaces()
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	var side := (hands - from).cross(Vector3.UP).normalized()
+	for turn in 2:
+		var wide := (side if turn == 0 else Vector3.UP) * 0.022
+		for i in ROPE_BITS + 1:
+			var f := float(i) / ROPE_BITS
+			var p := from.lerp(hands, f) - Vector3(0, slack * 4.0 * f * (1.0 - f), 0)
+			p.y = maxf(p.y, 0.12)
+			if turn == 1 and i == 0:
+				mesh.surface_add_vertex(p - wide)
+			mesh.surface_add_vertex(p - wide)
+			mesh.surface_add_vertex(p + wide)
+		if turn == 0:
+			mesh.surface_add_vertex(hands + wide)
+	mesh.surface_end()
+
+
+## Tells the people on board what the boat is doing.
+func _move_crew(dt: float, fast: float, floating: float) -> void:
+	cheer = maxf(0.0, cheer - dt)
+	var s := {"steer": boat.steer, "slip": boat.slip, "speed": fast, "air": boat.airborne, "dip": dip, "boost": boat.boost > 0.0 and not boat.airborne, "brake": boat.brake, "trick": boat.trick, "fall": boat.immune > 0.9, "cheer": cheer > 0.0}
+	if mode != "board":
+		if menu_open:
+			s = {"steer": 0.35 * sin(boat.time * 0.6)}
+		crew.helm_pose(dt, s)
+		return
+	s.edge = boat.edge
+	var tow: Vector3 = tow_node.transform * (boat.type.tow as Vector3)
+	var to: Vector3 = crew.global_transform.affine_inverse() * tow
+	crew.ride_pose(dt, s, to.normalized())
+	# Your mate keeps an eye on you, and more so when you jump.
+	var glance := 1.0 if boat.airborne or boat.immune > 0.0 or fmod(boat.time, 5.0) < 1.3 else 0.25
+	tow_crew.helm_pose(dt, {"steer": clampf(-angle_difference(boat.tow_yaw, boat._path_yaw()) * 20.0, -0.6, 0.6), "speed": 0.6, "back": -glance if boat.angle > 0.0 else glance, "cheer": cheer > 0.0})
 
 
 ## Point on the route a little ahead, never beyond the next gate: the arrow follows the water.
@@ -483,6 +594,9 @@ func _on_event(kind: String, points: int) -> void:
 	combo += 1
 	pending += points
 	combo_left = COMBO_TIME
+	life.scored(points)
+	if points >= 200:
+		cheer = 1.6
 	hud.say(kind, "+%d" % points)
 	# Every next one in a row sounds a step higher.
 	sound.one("point", pow(2.0, mini(combo - 1, 8) / 6.0), 0.7)
@@ -531,6 +645,7 @@ func _bank() -> void:
 	if combo > 1:
 		sound.one("bank", 1.0, 0.7)
 		hud.say("Combo x%d" % combo, "+%d" % (pending * combo))
+	radio.earn(pending * combo)
 	pending = 0
 	combo = 0
 
@@ -607,7 +722,9 @@ func _build_boat() -> void:
 	boat_node.add_child(body)
 	tow_node = Node3D.new()
 	add_child(tow_node)
-	rope = World.add(self, World.box(0.03, 0.03, 1.0), World.material(Color(0.95, 0.80, 0.25), 0.2), Vector3.ZERO)
+	rope = World.add(self, ImmediateMesh.new(), World.material(Color(0.95, 0.80, 0.25), 0.2), Vector3.ZERO)
+	rope.material_override.cull_mode = BaseMaterial3D.CULL_DISABLED
+	rope.custom_aabb = AABB(Vector3(-3000, -5, -3000), Vector3(6000, 40, 6000))
 	rope.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	spray = CPUParticles3D.new()
@@ -687,7 +804,7 @@ func _layout() -> void:
 	var is_tall := win.size.y > win.size.x
 	win.content_scale_size = Vector2i(720, 1280) if is_tall else Vector2i(1280, 720)
 	# Phones report very dense pixels: draw the 3D part at a size they can keep up with.
-	get_viewport().scaling_3d_scale = clampf(1500.0 / maxf(win.size.x, win.size.y), 0.5, 1.0)
+	get_viewport().scaling_3d_scale = maxf(clampf(1500.0 / maxf(win.size.x, win.size.y), 0.5, 1.0) * sharp, 0.35)
 	var turned: bool = hud.tall != is_tall
 	controls.size = get_viewport().get_visible_rect().size
 	hud.layout(controls.size, is_tall)

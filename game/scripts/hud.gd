@@ -45,8 +45,10 @@ void fragment() {
 
 signal play(race: bool)
 signal choose(mode: String, kind: String)
+signal choose_board(board: String)
 signal paused(on: bool)
 signal sound
+signal radio
 
 var root: Control
 var play_ui: Control
@@ -56,6 +58,12 @@ var dial: Control
 var pause_button: Button
 var sound_button: Button
 var sound_on := true
+var radio_button: Button
+var radio_name: Label
+var radio_words: Label
+var _station := -1
+## Seconds that the radio line stays up when nothing plays.
+var _radio_show := 0.0
 var menu: Control
 var card: VBoxContainer
 var middle: BoxContainer
@@ -80,6 +88,10 @@ var _progress := 0.0
 var _ghost = null
 var s_line := "LEKKERE LIJN"
 var _font: FontVariation
+## Others on the map: [place, colour, size]. And who is after you: [text, 0..1 how close, colour], or empty.
+var _dots: Array = []
+var _alarm: Array = []
+var siren: Control
 
 
 func build() -> void:
@@ -129,6 +141,10 @@ func build() -> void:
 	mini_mark.draw.connect(_draw_marks)
 	mini.add_child(mini_mark)
 	mini_mark.use_parent_material = false
+	siren = Control.new()
+	siren.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	siren.draw.connect(_draw_alarm)
+	play_ui.add_child(siren)
 	pause_button = _button("II", false)
 	pause_button.pressed.connect(func(): paused.emit(true))
 	play_ui.add_child(pause_button)
@@ -147,6 +163,17 @@ func build() -> void:
 	sound_button.pressed.connect(sound.emit)
 	sound_button.draw.connect(_draw_speaker)
 	root.add_child(sound_button)
+	radio_button = _button("II", false)
+	radio_button.text = ""
+	radio_button.pressed.connect(radio.emit)
+	radio_button.draw.connect(_draw_radio)
+	root.add_child(radio_button)
+	radio_name = _label(19, 0, 7)
+	radio_words = _label(21, 0, 8)
+	radio_words.add_theme_color_override("font_color", Color(1.0, 0.82, 0.45))
+	radio_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	root.add_child(radio_name)
+	root.add_child(radio_words)
 
 
 func _style(c: Color, radius: int, pad: int) -> StyleBoxFlat:
@@ -252,7 +279,7 @@ func _row() -> HBoxContainer:
 
 
 ## Start menu: way of playing, boat, start.
-func show_start(mode: String, kind: String, types: Dictionary, record: String) -> void:
+func show_start(mode: String, kind: String, types: Dictionary, plank: String, boards: Dictionary, record: String) -> void:
 	_clear(true)
 	var t := _label(38, 1, 0)
 	t.text = "Weerribben"
@@ -261,18 +288,22 @@ func show_start(mode: String, kind: String, types: Dictionary, record: String) -
 	row.add_child(_pick("Zelf varen", mode == "boat", 24, 250, choose.emit.bind("boat", kind)))
 	row.add_child(_pick("Achter de boot", mode == "board", 24, 250, choose.emit.bind("board", kind)))
 	var type: Dictionary = types[kind]
+	if mode == "board":
+		row = _row()
+		for k in boards:
+			row.add_child(_pick(boards[k].name, k == plank, 18, 119, choose_board.emit.bind(k)))
 	row = _row()
 	for k in types:
 		row.add_child(_pick(types[k].name, k == kind, 21, 163, choose.emit.bind(mode, k)))
 	var info := _label(20, 1, 0)
-	info.text = type.info if mode == "boat" else "Je maat trekt je op een plankje over de Schutsloterwijde.\nZwaai over de hekgolf en spring."
+	info.text = type.info if mode == "boat" else boards[plank].info + " Je maat vaart de " + type.name.to_lower() + "."
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.custom_minimum_size = Vector2(510, 56)
 	info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	info.modulate.a = 0.88
 	card.add_child(info)
 	var bars := Control.new()
-	bars.custom_minimum_size = Vector2(510, 84)
+	bars.custom_minimum_size = Vector2(510, 84 if mode == "boat" else 57)
 	bars.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var values: Array = type.bars if mode == "boat" else [type.bars[0], (type.wake - 0.25) / 0.35]
 	var names := ["Snelheid", "Sturen", "Drift"] if mode == "boat" else ["Snelheid", "Hekgolf"]
@@ -321,12 +352,18 @@ func layout(s: Vector2, is_tall: bool) -> void:
 	_place(labels.message, 0, s.y * (0.27 if tall else 0.20), s.x)
 	_place(labels.sub, 0, s.y * (0.27 if tall else 0.20) + 58, s.x)
 	_place(labels.count, 0, s.y * 0.3, s.x)
+	siren.size = Vector2(340, 58)
+	siren.position = Vector2(s.x * 0.5 - 170, my + (262.0 if tall else 0.0))
 	dial.size = Vector2(300, 84)
 	dial.position = Vector2(s.x * 0.5 - 150, s.y - (150 if tall else 104))
 	pause_button.size = Vector2(72, 72)
 	pause_button.position = Vector2(mx, my + (104 if tall else 96))
 	sound_button.size = pause_button.size
 	sound_button.position = pause_button.position + Vector2(84, 0)
+	radio_button.size = pause_button.size
+	radio_button.position = pause_button.position + Vector2(168, 0)
+	_place(radio_name, mx + 2, pause_button.position.y + 80, 420)
+	_place(radio_words, mx + 2, pause_button.position.y + 106, 330)
 	_place(labels.split, s.x - mx - d - 316, my + 80, 300)
 
 
@@ -350,7 +387,7 @@ func _draw_thumbs() -> void:
 				for i in 2:
 					thumbs.draw_string_outline(_font, Vector2(box.position.x, box.get_center().y + i * 30 - 4), words[i], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 25, 8, Color(INK, 0.7 * a))
 					thumbs.draw_string(_font, Vector2(box.position.x, box.get_center().y + i * 30 - 4), words[i], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 25, Color(CREAM, a))
-		var y := s.y * (0.215 if tall else 0.13)
+		var y := s.y * (0.238 if tall else 0.13)
 		var line := "Beide duimen tegelijk: springen"
 		thumbs.draw_string_outline(_font, Vector2(0, y), line, HORIZONTAL_ALIGNMENT_CENTER, s.x, 28, 9, Color(INK, 0.75 * a))
 		thumbs.draw_string(_font, Vector2(0, y), line, HORIZONTAL_ALIGNMENT_CENTER, s.x, 28, Color(1.0, 0.76, 0.32, a))
@@ -361,7 +398,34 @@ func _draw_thumbs() -> void:
 
 ## True for a touch that belongs to a button and not to the helm.
 func on_button(p: Vector2) -> bool:
-	return pause_button.get_global_rect().has_point(p) or sound_button.get_global_rect().has_point(p)
+	return pause_button.get_global_rect().has_point(p) or sound_button.get_global_rect().has_point(p) or radio_button.get_global_rect().has_point(p)
+
+
+func show_radio(seconds: float) -> void:
+	_radio_show = seconds
+
+
+func set_radio(dt: float, station: int, text: Array, may: bool) -> void:
+	_radio_show = maxf(0.0, _radio_show - dt)
+	if station != _station:
+		_station = station
+		radio_button.queue_redraw()
+	# The menu of an upright phone needs the room itself.
+	radio_name.visible = may and (station >= 0 or _radio_show > 0.0)
+	radio_words.visible = radio_name.visible
+	radio_name.text = text[0]
+	radio_words.text = text[1]
+
+
+func _draw_radio() -> void:
+	var c := radio_button.size * 0.5
+	var ink := CREAM if _station >= 0 else Color(CREAM, 0.55)
+	radio_button.draw_line(c + Vector2(-10, -9), c + Vector2(12, -22), ink, 3.0, true)
+	radio_button.draw_style_box(_style(ink, 6, 0), Rect2(c + Vector2(-20, -9), Vector2(40, 26)))
+	radio_button.draw_circle(c + Vector2(-9, 4), 7.5, INK)
+	radio_button.draw_circle(c + Vector2(-9, 4), 3.0, ink)
+	radio_button.draw_rect(Rect2(c + Vector2(3, -3), Vector2(12, 4)), ORANGE if _station >= 0 else INK)
+	radio_button.draw_rect(Rect2(c + Vector2(3, 6), Vector2(12, 3)), INK)
 
 
 func set_sound(is_on: bool) -> void:
@@ -399,6 +463,10 @@ func update(dt: float, s: Dictionary) -> void:
 	labels.split.text = "" if is_nan(s.split) else "%+.1f s" % s.split
 	labels.split.add_theme_color_override("font_color", Color(0.62, 0.95, 0.66) if s.split < 0.0 else Color(1.0, 0.72, 0.50))
 	_ghost = s.ghost
+	_dots = s.dots
+	_alarm = s.alarm
+	siren.visible = not _alarm.is_empty()
+	siren.queue_redraw()
 	labels.count.text = s.count
 	_speed = lerpf(_speed, s.speed * 3.6, 1.0 - exp(-8.0 * dt))
 	_flow = lerpf(_flow, s.boat.flow, 1.0 - exp(-10.0 * dt))
@@ -433,6 +501,17 @@ func _draw_dial() -> void:
 		dial.draw_style_box(_style(Color(0.36, 0.78, 0.72).lerp(ORANGE, smoothstep(0.5, 1.0, _flow)), 6, 0), Rect2(bar.position, Vector2(maxf(bar.size.x * _flow, 12), 12)))
 
 
+## Who is chasing you, and how close.
+func _draw_alarm() -> void:
+	if _alarm.is_empty():
+		return
+	siren.draw_style_box(_style(Color(INK, 0.72), 18, 0), Rect2(Vector2.ZERO, siren.size))
+	siren.draw_string(_font, Vector2(0, 32), _alarm[0], HORIZONTAL_ALIGNMENT_CENTER, siren.size.x, 23, CREAM)
+	var bar := Rect2(20, 42, siren.size.x - 40, 8)
+	siren.draw_style_box(_style(Color(1, 1, 1, 0.16), 4, 0), bar)
+	siren.draw_style_box(_style(_alarm[2], 4, 0), Rect2(bar.position, Vector2(maxf(bar.size.x * clampf(_alarm[1], 0.0, 1.0), 8.0), 8)))
+
+
 func _draw_marks() -> void:
 	var c := mini_mark.size * 0.5
 	if _show_next:
@@ -440,6 +519,11 @@ func _draw_marks() -> void:
 		mini_mark.draw_circle(c + d.limit_length(c.x * 0.86), 8.0, INK)
 		mini_mark.draw_circle(c + d.limit_length(c.x * 0.86), 6.0, ORANGE)
 		mini_mark.draw_arc(c, c.x * 0.965, -PI / 2, -PI / 2 + TAU * _progress, 48, ORANGE, 6.0, true)
+	for d in _dots:
+		var q: Vector2 = ((d[0] as Vector2) - _boat).rotated(_yaw) * mini_mark.size.x / 330.0
+		if q.length() < c.x * 0.93 or d[2] > 5.0:
+			mini_mark.draw_circle(c + q.limit_length(c.x * 0.86), d[2] + 2.0, INK)
+			mini_mark.draw_circle(c + q.limit_length(c.x * 0.86), d[2], d[1])
 	if _ghost != null:
 		var g: Vector2 = (_ghost - _boat).rotated(_yaw) * mini_mark.size.x / 330.0
 		mini_mark.draw_circle(c + g.limit_length(c.x * 0.86), 7.0, INK)

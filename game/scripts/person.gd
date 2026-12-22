@@ -1,0 +1,229 @@
+extends MeshInstance3D
+## A figure with joints. Say where hips, hands and feet are; elbows, knees and the rest follow from that.
+## The parts come from figures/make_person.py. Facing -z, feet at 0, metres.
+
+enum { HIPS, CHEST, HEAD, UL, FL, HL, UR, FR, HR, TL, SL, OL, TR, SR, OR, TAIL }
+const UPPER := 0.28
+const LOWER := 0.33   # to the middle of the fist
+const THIGH := 0.43
+const SHIN := 0.42
+const CODE := "
+shader_type spatial;
+render_mode cull_disabled;
+uniform vec4 bones[48];
+uniform vec3 paint[10];
+uniform float plaid = 0.0;
+varying vec3 rest;
+varying flat int slot;
+void vertex() {
+	rest = VERTEX;
+	slot = int(UV.x + 0.5);
+	int a = int(UV.y + 0.5) * 3;
+	int b = int(UV2.x + 0.5) * 3;
+	vec4 r0 = mix(bones[a], bones[b], UV2.y);
+	vec4 r1 = mix(bones[a + 1], bones[b + 1], UV2.y);
+	vec4 r2 = mix(bones[a + 2], bones[b + 2], UV2.y);
+	vec4 p = vec4(VERTEX, 1.0);
+	VERTEX = vec3(dot(r0, p), dot(r1, p), dot(r2, p));
+	NORMAL = normalize(vec3(dot(r0.xyz, NORMAL), dot(r1.xyz, NORMAL), dot(r2.xyz, NORMAL)));
+}
+void fragment() {
+	vec3 c = paint[slot];
+	if (slot == 1 && plaid > 0.5) {
+		vec2 q = vec2(rest.x + rest.z, rest.y) * 13.0;
+		vec2 band = step(0.5, fract(q));
+		vec2 thin = step(0.92, fract(q + 0.30));
+		c *= 1.0 - 0.42 * band.x - 0.36 * band.y;
+		c = mix(c, vec3(0.62, 0.52, 0.30), 0.55 * max(thin.x, thin.y));
+	} else if (slot == 2) {
+		c *= 0.88 + 0.12 * sin(rest.y * 95.0) * sin((rest.x + rest.z) * 95.0);
+	}
+	ALBEDO = c;
+	ROUGHNESS = slot == 7 ? 0.3 : 0.85;
+	SPECULAR = slot == 7 ? 0.5 : 0.15;
+	RIM = 0.15;
+}
+"
+## Skin, top, legs, shoes, hair, cap, back of the cap, dark things, extra, light things.
+const PLAIN := [Color(0.76, 0.53, 0.40), Color(0.66, 0.14, 0.11), Color(0.17, 0.27, 0.43), Color(0.15, 0.25, 0.15), Color(0.34, 0.19, 0.10), Color(0.90, 0.40, 0.07), Color(0.86, 0.83, 0.76), Color(0.05, 0.05, 0.06), Color(0.90, 0.32, 0.08), Color(0.90, 0.89, 0.84)]
+const BASE := ["torso", "pelvis", "head", "forearms"]
+const OUTFITS := {
+	"skipper": ["belt", "shades", "beard", "mullet", "cap", "sleeves", "fists", "trousers", "boots", "bib"],
+	"rider": ["shades", "beard", "mullet", "cap", "bare", "fists", "shorts", "calves", "feet", "vest"],
+	"officer": ["belt", "eyes", "hair", "officer", "sleeves", "cuffs", "fists", "trousers", "boots", "stripes", "radio"],
+	"fisher": ["eyes", "beard", "hair", "straw", "sleeves", "cuffs", "fists", "trousers", "boots", "bib"],
+	"man": ["eyes", "hair", "sleeves", "palms", "shorts", "calves", "sneakers"],
+	"woman": ["eyes", "long", "sleeves", "palms", "trousers", "sneakers"],
+	"tourist": ["shades", "hair", "straw", "sleeves", "palms", "shorts", "calves", "sneakers"],
+	"swimmer": ["eyes", "hair", "bare", "palms", "shorts", "calves", "feet"],
+	"paddler": ["eyes", "long", "bare", "fists", "shorts", "calves", "feet", "vest"],
+}
+const STAND := {"hip": Vector3(0, 0.93, 0), "turn": Vector3.ZERO, "bend": Vector3.ZERO, "look": Vector3.ZERO, "hl": Vector3(-0.30, 0.86, -0.08), "hr": Vector3(0.30, 0.86, -0.08),
+	"pl": Vector3(1, 0, 0), "pr": Vector3(-1, 0, 0), "fl": Vector3(-0.11, 0.08, 0), "fr": Vector3(0.11, 0.08, 0), "tl": 0.12, "tr": -0.12, "knee": Vector3(0, 0.3, -1), "elbow": Vector3(0, -1, 0.35), "tip": 0.0}
+
+static var _meta := {}
+static var _raw: PackedByteArray
+static var _shared := {}
+static var _code: Shader
+static var _joints: Array[Vector3] = []
+static var _frames: Array[Basis] = []
+
+## The pose now; every value moves towards the pose that is asked for.
+var now := STAND.duplicate()
+var swing := Vector2.ZERO
+var _swing_speed := Vector2.ZERO
+var _bones := PackedVector4Array()
+var _paint: ShaderMaterial
+
+
+static func _load() -> void:
+	_meta = JSON.parse_string(FileAccess.get_file_as_string("res://figures/person.json"))
+	_raw = FileAccess.get_file_as_bytes("res://figures/person.bin").decompress(int(_meta.size), FileAccess.COMPRESSION_DEFLATE)
+	for q in _meta.joints:
+		_joints.append(Vector3(q[0], q[1], q[2]))
+	_code = Shader.new()
+	_code.code = CODE
+	# Resting frame of every limb: along the bone, and the axis it bends around.
+	for i in 16:
+		_frames.append(Basis())
+	for side in 2:
+		var u := UL if side == 0 else UR
+		var d := (_joints[u + 1] - _joints[u]).normalized()
+		_frames[u] = _frame(d, d.cross(Vector3.FORWARD))
+		_frames[u + 1] = _frames[u]
+		_frames[u + 2] = _frame(d, Vector3(1.0 if side == 0 else -1.0, 0, 0))
+		var t := TL if side == 0 else TR
+		_frames[t] = _frame(Vector3.DOWN, Vector3.DOWN.cross(Vector3.BACK))
+		_frames[t + 1] = _frames[t]
+		_frames[t + 2] = _frame(Vector3.FORWARD, Vector3.UP)
+
+
+static func _frame(along: Vector3, other: Vector3) -> Basis:
+	var x := along.normalized()
+	var y := (other - x * other.dot(x))
+	y = y.normalized() if y.length_squared() > 1e-6 else x.cross(Vector3(0.3, 0.9, 0.1)).normalized()
+	return Basis(x, y, x.cross(y))
+
+
+## One mesh for every set of parts, shared by everyone who wears it.
+static func _dress(outfit: String) -> ArrayMesh:
+	if _meta.is_empty():
+		_load()
+	if _shared.has(outfit):
+		return _shared[outfit]
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var ix := PackedInt32Array()
+	for part in BASE + OUTFITS[outfit]:
+		var h: Array = _meta.parts[part]
+		var at := int(h[0])
+		var m := int(h[1])
+		var base := v.size()
+		v.append_array(_raw.slice(at, at + m * 12).to_vector3_array())
+		n.append_array(_raw.slice(at + m * 12, at + m * 24).to_vector3_array())
+		uv.append_array(_raw.slice(at + m * 24, at + m * 32).to_vector2_array())
+		uv2.append_array(_raw.slice(at + m * 32, at + m * 40).to_vector2_array())
+		for i in _raw.slice(at + m * 40, at + m * 40 + int(h[2]) * 12).to_int32_array():
+			ix.append(i + base)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = n
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_TEX_UV2] = uv2
+	arr[Mesh.ARRAY_INDEX] = ix
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	_shared[outfit] = mesh
+	return mesh
+
+
+## colours: slot number -> colour, for whatever differs from the standard ones.
+func wear(outfit: String, colours := {}, plaid := false) -> void:
+	mesh = _dress(outfit)
+	custom_aabb = AABB(Vector3(-1.6, -1.0, -1.6), Vector3(3.2, 3.6, 3.2))
+	_paint = ShaderMaterial.new()
+	_paint.shader = _code
+	var list := PackedVector3Array()
+	for i in 10:
+		var c: Color = colours.get(i, PLAIN[i])
+		c = c.srgb_to_linear()
+		list.append(Vector3(c.r, c.g, c.b))
+	_paint.set_shader_parameter("paint", list)
+	_paint.set_shader_parameter("plaid", 1.0 if plaid else 0.0)
+	material_override = _paint
+	_bones.resize(48)
+	solve()
+
+
+## Moves towards a pose. quick: higher is faster. Whatever the pose does not name goes back to standing.
+func pose(want: Dictionary, dt: float, quick := 12.0) -> void:
+	var k := 1.0 - exp(-quick * dt)
+	for key in now:
+		now[key] = lerp(now[key], want.get(key, STAND[key]), k)
+	solve()
+
+
+func snap(want: Dictionary) -> void:
+	for key in now:
+		now[key] = want.get(key, STAND[key])
+	solve()
+
+
+## Hair hangs behind: it lifts with speed and whips when the head moves.
+func blow(wind: float, side: float, dt: float) -> void:
+	var want := Vector2(minf(wind, 1.3) * 0.85 + 0.12 * sin(Time.get_ticks_msec() * 0.021) * wind, side)
+	dt = minf(dt, 0.033)
+	_swing_speed += ((want - swing) * 90.0 - _swing_speed * 9.0) * dt
+	swing += _swing_speed * dt
+
+
+func solve() -> void:
+	var hips := Basis.from_euler(now.turn)
+	var chest := hips * Basis.from_euler(now.bend)
+	var hip: Vector3 = now.hip
+	var spine := hip + hips * (_joints[CHEST] - _joints[HIPS])
+	_put(HIPS, hips, hip)
+	_put(CHEST, chest, spine)
+	var neck := spine + chest * (_joints[HEAD] - _joints[CHEST])
+	# The head stays upright as far as it can: it follows the chest only half way.
+	var head := Basis(Quaternion(chest.orthonormalized()).slerp(Quaternion(Basis(Vector3.UP, (now.turn as Vector3).y)), 0.55)) * Basis.from_euler(now.look)
+	_put(HEAD, head, neck)
+	_put(TAIL, head * Basis.from_euler(Vector3(swing.x, 0, swing.y)), neck + head * (_joints[TAIL] - _joints[HEAD]))
+	_limb(UL, spine + chest * (_joints[UL] - _joints[CHEST]), now.hl, UPPER, LOWER, now.elbow + Vector3(-0.55, 0, 0), true)
+	_limb(UR, spine + chest * (_joints[UR] - _joints[CHEST]), now.hr, UPPER, LOWER, now.elbow + Vector3(0.55, 0, 0), true)
+	_limb(TL, hip + hips * (_joints[TL] - _joints[HIPS]), now.fl, THIGH, SHIN, hips * (now.knee as Vector3), false)
+	_limb(TR, hip + hips * (_joints[TR] - _joints[HIPS]), now.fr, THIGH, SHIN, hips * (now.knee as Vector3), false)
+	_paint.set_shader_parameter("bones", _bones)
+
+
+## Two bones from a to b, bending towards the pole. Out of reach: stretched in that direction.
+func _limb(first: int, a: Vector3, b: Vector3, l1: float, l2: float, pole: Vector3, arm: bool) -> void:
+	var to := b - a
+	var len := clampf(to.length(), absf(l1 - l2) + 0.02, (l1 + l2) * 0.998)
+	var d := to.normalized() if to.length_squared() > 1e-6 else Vector3.DOWN
+	var side := pole - d * pole.dot(d)
+	side = side.normalized() if side.length_squared() > 1e-5 else d.cross(Vector3.RIGHT).normalized()
+	var x := (l1 * l1 - l2 * l2 + len * len) / (2.0 * len)
+	var joint := a + d * x + side * sqrt(maxf(l1 * l1 - x * x, 0.0))
+	var end := a + d * len
+	var d1 := (joint - a).normalized()
+	var d2 := (end - joint).normalized()
+	var axis := d.cross(-side)
+	_put(first, _frame(d1, axis) * _frames[first].transposed(), a)
+	_put(first + 1, _frame(d2, axis) * _frames[first + 1].transposed(), joint)
+	if arm:
+		var palm: Vector3 = now.pl if first == UL else now.pr
+		_put(first + 2, _frame(d2, palm) * _frames[first + 2].transposed(), end - d2 * 0.075)
+	else:
+		var yaw: float = now.turn.y + (now.tl if first == TL else now.tr)
+		_put(first + 2, Basis.from_euler(Vector3(now.tip, yaw, 0)), end)
+
+
+func _put(i: int, b: Basis, at: Vector3) -> void:
+	var o := at - b * _joints[i]
+	_bones[i * 3] = Vector4(b.x.x, b.y.x, b.z.x, o.x)
+	_bones[i * 3 + 1] = Vector4(b.x.y, b.y.y, b.z.y, o.y)
+	_bones[i * 3 + 2] = Vector4(b.x.z, b.y.z, b.z.z, o.z)

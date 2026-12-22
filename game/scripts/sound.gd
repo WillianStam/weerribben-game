@@ -1,12 +1,14 @@
 extends Node
 ## All sound. Loops follow the boat; short sounds are played by name. The files come from sound/make_sounds.py.
 
-const LOOPS := ["motor_boat", "motor_punter", "motor_console", "water", "wind", "slide", "reeds", "marsh"]
-const SHORT := ["splash", "plop", "thud", "whoosh", "point", "bank", "gate", "beep", "go", "finish", "click"]
+const LOOPS := ["motor_boat", "motor_punter", "motor_console", "water", "wind", "slide", "reeds", "marsh", "siren"]
+const SHORT := ["splash", "plop", "thud", "whoosh", "point", "bank", "gate", "beep", "go", "finish", "click", "quack"]
 
 var players := {}
 var level := {}
 var on := true
+## Loops from outside, like the siren: name -> loudness.
+var extra := {}
 
 
 func _ready() -> void:
@@ -68,6 +70,8 @@ func update(dt: float, boat, kind: String, board: bool, driving: bool, waiting: 
 			want["slide"] = 0.85 * smoothstep(0.12, 0.7, absf(boat.slip)) * minf(run * 1.3, 1.0)
 			if boat.in_reeds:
 				want["reeds"] = 0.9 * minf(run * 1.5, 1.0)
+	if driving and not away and extra.has("siren"):
+		want["siren"] = extra.siren
 	for n in LOOPS:
 		var goal: float = want.get(n, 0.0) if on else 0.0
 		level[n] = lerpf(level[n], goal, 1.0 - exp(-(16.0 if goal > level[n] else 9.0) * dt))

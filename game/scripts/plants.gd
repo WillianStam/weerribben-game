@@ -1,0 +1,444 @@
+extends Node3D
+## Reed, grass, flowers and water lilies. They come up in blocks around you; far away a block is drawn with fewer, wider stems.
+
+const Map = preload("res://scripts/map.gd")
+const CHUNK := 28.0
+enum {REED, GRASS, FLORA, LILY}
+## How far each sort is drawn.
+const VIEW := [108.0, 44.0, 58.0, 62.0]
+const REED_NEAR := 40.0
+
+## Sway in the wind, and are pushed aside by the boat and its recent track. Colour alpha 1 = petals: those keep their colour.
+const PLANT := "
+shader_type spatial;
+render_mode cull_disabled, world_vertex_coords;
+uniform float t = 0.0;
+uniform vec4 track[6];
+uniform float height = 2.4;
+uniform float push = 1.0;
+uniform vec3 young : source_color = vec3(0.80, 1.0, 0.62);
+uniform vec3 ripe : source_color = vec3(1.0, 0.93, 0.74);
+varying vec3 tint;
+void vertex() {
+	vec3 root = MODEL_MATRIX[3].xyz;
+	float h = clamp((VERTEX.y - root.y) / height, 0.0, 1.2);
+	// Waves of wind run over the reed.
+	float gust = sin(t * 1.3 + root.x * 0.16 + root.z * 0.11) * 0.6 + sin(t * 2.9 + root.x * 0.7 + root.z * 0.5) * 0.25;
+	VERTEX.xz += vec2(0.16, 0.09) * (gust + 0.6) * h * h * height * 0.5;
+	vec2 bend = vec2(0.0);
+	for (int i = 0; i < 6; i++) {
+		vec2 off = root.xz - track[i].xy;
+		float len = max(length(off), 0.05);
+		float k = smoothstep(2.3, 0.5, len) * track[i].z;
+		if (k > length(bend)) bend = off / len * k;
+	}
+	float k = min(length(bend), 1.0) * push;
+	VERTEX.xz += bend * h * height * 0.75 * push;
+	VERTEX.y -= k * h * h * height * 0.62;
+	NORMAL = normalize(mix(NORMAL, vec3(0.0, 1.0, 0.0), 0.65));
+	// Patches of fresh and of golden stems, and every tuft a little different.
+	float patch_ = 0.5 + 0.3 * sin(root.x * 0.071 + 1.3 * sin(root.z * 0.043)) + 0.3 * sin(root.z * 0.093 + root.x * 0.031);
+	float own = fract(sin(dot(floor(root.xz * 8.0), vec2(12.99, 78.23))) * 437.5);
+	tint = mix(young, ripe, clamp(patch_ * 0.7 + own * 0.4, 0.0, 1.0)) * (0.80 + 0.38 * own) * (1.0 + 0.10 * gust * h);
+	tint = mix(tint, vec3(1.0), COLOR.a);
+}
+void fragment() {
+	ALBEDO = COLOR.rgb * tint;
+	ROUGHNESS = 0.9;
+	SPECULAR = 0.1;
+	BACKLIGHT = ALBEDO * 0.55;
+}
+"
+
+const LILY_SHADER := "
+render_mode cull_disabled;
+uniform vec4 track[6];
+void vertex() {
+	vec3 root = MODEL_MATRIX[3].xyz;
+	vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float dip = 0.0;
+	for (int i = 0; i < 6; i++) dip = max(dip, smoothstep(2.6, 0.7, length(p.xz - track[i].xy)) * track[i].z);
+	VERTEX.y += wave(p.xz, metres(tile(p.xz).r)) + 0.02 - dip * 0.35;
+}
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = 0.45;
+	SPECULAR = 0.35;
+}
+"
+
+var mats: Array[ShaderMaterial] = []
+var _meshes := {}
+var _chunks := {}
+var _line: PackedVector2Array
+
+
+func setup(world) -> void:
+	for i in 3:
+		var m: ShaderMaterial = world._shader(PLANT)
+		m.set_shader_parameter("height", [2.4, 0.6, 1.1][i])
+		m.set_shader_parameter("push", [1.0, 0.5, 0.8][i])
+		if i == GRASS:
+			m.set_shader_parameter("young", Color(0.88, 1.0, 0.72))
+			m.set_shader_parameter("ripe", Color(1.0, 0.98, 0.78))
+		mats.append(m)
+	mats.append(world._shader("shader_type spatial;" + world.LOOKUP + LILY_SHADER))
+	_meshes = {
+		"reed": [_reed(), _reed(), _reed()], "reed_far": [_reed_far(), _reed_far()], "grass": [_grass(), _grass(), _grass()], "lawn": [_lawn(), _lawn()],
+		"flora": [_iris(), _loosestrife(), _cattail(), _parsley(), _buttercup()], "lily": [_lily(false), _lily(true)]}
+
+
+func update(t: float, track: PackedVector4Array) -> void:
+	for m in mats:
+		m.set_shader_parameter("t", t)
+		m.set_shader_parameter("track", track)
+
+
+# --- Meshes ------------------------------------------------------------------
+
+func _start() -> SurfaceTool:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	return st
+
+
+## One flat stem or leaf that ends in a point, darker at the foot.
+func _blade(st: SurfaceTool, foot: Vector3, lean: Vector3, h: float, w: float, turn: float, low: Color, high: Color, steps := 2) -> Vector3:
+	var side := Vector3(cos(turn), 0, sin(turn)) * w * 0.5
+	st.set_normal(Vector3(-sin(turn), 0.3, cos(turn)).normalized())
+	var at := func(a: float) -> Vector3: return foot + Vector3.UP * h * a + lean * a * a
+	for i in steps:
+		var a := float(i) / steps
+		var b := float(i + 1) / steps
+		var pa: Vector3 = at.call(a)
+		var pb: Vector3 = at.call(b)
+		var wa := side * (1.0 - a * a * 0.8)
+		var wb := side * (1.0 - b * b * 0.8)
+		var ca := low.lerp(high, a)
+		var cb := low.lerp(high, b)
+		var list := [[pa - wa, ca], [pa + wa, ca], [pb, cb]] if i == steps - 1 else [[pa - wa, ca], [pa + wa, ca], [pb + wb, cb], [pa - wa, ca], [pb + wb, cb], [pb - wb, cb]]
+		for q in list:
+			st.set_color(q[1])
+			st.add_vertex(q[0])
+	return at.call(1.0)
+
+
+## Leaf shape that is widest in the middle: a plume, a petal.
+func _petal(st: SurfaceTool, foot: Vector3, along: Vector3, side: Vector3, low: Color, high: Color) -> void:
+	st.set_normal(along.cross(side).normalized())
+	var mid := foot + along * 0.45
+	for q in [[foot, low], [mid + side, high], [mid - side, high], [mid - side, high], [mid + side, high], [foot + along, high]]:
+		st.set_color(q[1])
+		st.add_vertex(q[0])
+
+
+func _reed() -> ArrayMesh:
+	var st := _start()
+	for i in 9:
+		var a := randf() * TAU
+		var foot := Vector3(cos(a), 0, sin(a)) * randf_range(0.05, 0.50)
+		var lean := Vector3(randf_range(-0.3, 0.3) + 0.1, 0, randf_range(-0.3, 0.3))
+		var h := randf_range(1.5, 2.45)
+		var turn := randf() * TAU
+		var top := _blade(st, foot, lean, h, 0.045, turn, Color(0.13, 0.17, 0.05, 0), Color(0.42, 0.42, 0.16, 0), 2)
+		if h > 1.75:
+			# Loose plume that hangs over with the wind.
+			var tone := randf_range(0.8, 1.15)
+			for k in 2:
+				var s := Vector3(cos(turn + k * 1.6), 0.0, sin(turn + k * 1.6)) * 0.042
+				_petal(st, top - Vector3(0, 0.12, 0), Vector3(0.12 + lean.x * 0.4, 0.36, 0.05 + lean.z * 0.4), s, Color(0.17, 0.125, 0.09, 0) * tone, Color(0.31, 0.25, 0.18, 0) * tone)
+		for k in 2:
+			var b := turn + PI * 0.5 + k * PI + randf_range(-0.5, 0.5)
+			var out := Vector3(cos(b), -0.15, sin(b)) * randf_range(0.35, 0.6)
+			var up := randf_range(0.2, 0.65)
+			_blade(st, foot + Vector3.UP * h * up + lean * up * up, out, h * 0.26, 0.06, b + PI * 0.5, Color(0.17, 0.25, 0.06, 0), Color(0.38, 0.46, 0.15, 0), 1)
+	return st.commit()
+
+
+func _reed_far() -> ArrayMesh:
+	var st := _start()
+	for i in 6:
+		var a := i * 1.05 + randf() * 0.5
+		var h := randf_range(1.6, 2.4)
+		var top := _blade(st, Vector3(cos(a), 0, sin(a)) * randf_range(0.1, 0.5), Vector3(randf_range(-0.2, 0.3), 0, randf_range(-0.2, 0.2)), h, 0.15, a, Color(0.14, 0.19, 0.05, 0), Color(0.40, 0.42, 0.16, 0), 1)
+		if i % 2 == 0:
+			_petal(st, top - Vector3(0, 0.35, 0), Vector3(0.1, 0.5, 0.05), Vector3(cos(a), 0, sin(a)) * 0.08, Color(0.22, 0.18, 0.09, 0), Color(0.31, 0.25, 0.17, 0))
+	return st.commit()
+
+
+func _grass() -> ArrayMesh:
+	var st := _start()
+	for i in 12:
+		var a := i * 2.4 + randf()
+		var dir := Vector3(cos(a), 0, sin(a))
+		_blade(st, dir * randf_range(0.0, 0.45), dir * randf_range(0.05, 0.35), randf_range(0.22, 0.62), 0.055, randf() * TAU, Color(0.09, 0.15, 0.03, 0), Color(0.33, 0.42, 0.12, 0), 2)
+	for i in 2:
+		# Seed heads.
+		var a := randf() * TAU
+		var top := _blade(st, Vector3(cos(a), 0, sin(a)) * 0.25, Vector3(0.12, 0, 0.05), 0.72, 0.02, a, Color(0.16, 0.20, 0.06, 0), Color(0.42, 0.40, 0.20, 0), 1)
+		_petal(st, top - Vector3(0, 0.1, 0), Vector3(0.05, 0.2, 0), Vector3(cos(a), 0, sin(a)) * 0.025, Color(0.42, 0.36, 0.22, 0), Color(0.50, 0.42, 0.28, 0))
+	return st.commit()
+
+
+## Short grass with daisies.
+func _lawn() -> ArrayMesh:
+	var st := _start()
+	for i in 14:
+		var a := i * 2.4
+		var foot := Vector3(cos(a), 0, sin(a)) * 0.75 * sqrt((i + 0.5) / 14.0)
+		_blade(st, foot, Vector3(randf_range(-0.05, 0.05), 0, randf_range(-0.05, 0.05)), randf_range(0.07, 0.15), 0.05, randf() * TAU, Color(0.13, 0.22, 0.045, 0), Color(0.30, 0.44, 0.11, 0), 1)
+	for i in 3:
+		var a := randf() * TAU
+		var p := Vector3(cos(a) * randf_range(0.1, 0.7), 0.12, sin(a) * randf_range(0.1, 0.7))
+		_flower(st, p, 0.032, 4, Color(0.74, 0.74, 0.68, 1), 0.1)
+	return st.commit()
+
+
+## Flat round flower: petals around a point.
+func _flower(st: SurfaceTool, at: Vector3, r: float, n: int, c: Color, lift := 0.3) -> void:
+	for k in n:
+		var a := k * TAU / n
+		var d := Vector3(cos(a), lift, sin(a)) * r
+		_petal(st, at, d, Vector3(-sin(a), 0, cos(a)) * r * 0.45, c.darkened(0.2), c)
+
+
+## Yellow iris: sword leaves and yellow flowers.
+func _iris() -> ArrayMesh:
+	var st := _start()
+	for i in 11:
+		var a := i * 2.4
+		var dir := Vector3(cos(a), 0, sin(a))
+		_blade(st, dir * randf_range(0.03, 0.22), dir * randf_range(0.08, 0.35), randf_range(0.6, 1.05), 0.085, a + PI * 0.5 + randf_range(-0.5, 0.5), Color(0.14, 0.24, 0.07, 0), Color(0.34, 0.50, 0.17, 0), 2)
+	for i in 4:
+		var a := i * 1.7
+		var top := _blade(st, Vector3(cos(a), 0, sin(a)) * 0.1, Vector3(cos(a), 0, sin(a)) * 0.15, randf_range(0.8, 1.1), 0.03, a, Color(0.2, 0.32, 0.1, 0), Color(0.34, 0.48, 0.16, 0), 1)
+		_flower(st, top, 0.12, 3, Color(0.98, 0.82, 0.10, 1), -0.3)
+		_flower(st, top, 0.07, 3, Color(1.0, 0.88, 0.25, 1), 1.4)
+	return st.commit()
+
+
+## Purple loosestrife: tall purple spikes.
+func _loosestrife() -> ArrayMesh:
+	var st := _start()
+	for i in 7:
+		var a := i * 2.4
+		var dir := Vector3(cos(a), 0, sin(a))
+		var top := _blade(st, dir * 0.15, dir * randf_range(0.05, 0.25), randf_range(0.65, 0.95), 0.035, a, Color(0.22, 0.24, 0.08, 0), Color(0.36, 0.40, 0.16, 0), 1)
+		for k in 2:
+			_petal(st, top - Vector3(0, 0.12, 0), Vector3(dir.x * 0.1, 0.48, dir.z * 0.1), Vector3(cos(a + k * 1.57), 0, sin(a + k * 1.57)) * 0.055, Color(0.24, 0.06, 0.22, 1), Color(0.42, 0.13, 0.38, 1))
+		for k in 3:
+			var b := a + k * 2.1
+			_petal(st, dir * 0.15 + Vector3(0, 0.15 + 0.2 * k, 0), Vector3(cos(b) * 0.24, 0.14, sin(b) * 0.24), Vector3(-sin(b), 0, cos(b)) * 0.04, Color(0.17, 0.26, 0.08, 0), Color(0.32, 0.44, 0.16, 0))
+	return st.commit()
+
+
+## Cattail: brown cigars between long leaves.
+func _cattail() -> ArrayMesh:
+	var st := _start()
+	for i in 10:
+		var a := i * 2.4
+		var dir := Vector3(cos(a), 0, sin(a))
+		_blade(st, dir * randf_range(0.05, 0.3), dir * randf_range(0.1, 0.5), randf_range(1.2, 1.9), 0.06, a + PI * 0.5, Color(0.14, 0.21, 0.07, 0), Color(0.38, 0.48, 0.20, 0), 2)
+	for i in 4:
+		var a := i * 1.9
+		var foot := Vector3(cos(a), 0, sin(a)) * 0.18
+		var h := randf_range(1.35, 1.75)
+		_blade(st, foot, Vector3(0.05, 0, 0), h + 0.28, 0.025, a, Color(0.25, 0.30, 0.12, 0), Color(0.42, 0.42, 0.20, 0), 1)
+		for k in 4:
+			var u := Vector3(cos(k * 1.571), 0, sin(k * 1.571)) * 0.035
+			var v := Vector3(cos(k * 1.571 + 1.571), 0, sin(k * 1.571 + 1.571)) * 0.035
+			st.set_normal((u + v).normalized())
+			var b := foot + Vector3(0.03, h - 0.12, 0)
+			for q in [b + u, b + v, b + v + Vector3(0, 0.27, 0), b + u, b + v + Vector3(0, 0.27, 0), b + u + Vector3(0, 0.27, 0)]:
+				st.set_color(Color(0.27, 0.15, 0.08, 1))
+				st.add_vertex(q)
+	return st.commit()
+
+
+## White umbels of cow parsley and angelica.
+func _parsley() -> ArrayMesh:
+	var st := _start()
+	for i in 6:
+		var a := i * 2.4
+		var dir := Vector3(cos(a), 0, sin(a))
+		var top := _blade(st, dir * 0.12, dir * randf_range(0.1, 0.35), randf_range(0.55, 1.0), 0.03, a, Color(0.17, 0.25, 0.08, 0), Color(0.34, 0.44, 0.18, 0), 1)
+		_flower(st, top, randf_range(0.07, 0.12), 6, Color(0.68, 0.69, 0.60, 1), 0.12)
+		for k in 2:
+			var b := a + 1.0 + k * 2.4
+			_petal(st, dir * 0.12 + Vector3(0, 0.12, 0), Vector3(cos(b) * 0.34, 0.20, sin(b) * 0.34), Vector3(-sin(b), 0, cos(b)) * 0.10, Color(0.13, 0.22, 0.06, 0), Color(0.30, 0.42, 0.14, 0))
+	return st.commit()
+
+
+## Buttercups and red clover in the rough grass.
+func _buttercup() -> ArrayMesh:
+	var st := _start()
+	for i in 12:
+		var a := i * 2.4
+		var r := 0.75 * sqrt((i + 0.5) / 12.0)
+		var foot := Vector3(cos(a), 0, sin(a)) * r
+		var top := _blade(st, foot, Vector3(0.05, 0, 0.02), randf_range(0.28, 0.55), 0.025, a, Color(0.13, 0.21, 0.05, 0), Color(0.30, 0.40, 0.13, 0), 1)
+		_flower(st, top, 0.055, 4, Color(1.0, 0.82, 0.08, 1) if i % 4 != 3 else Color(0.80, 0.34, 0.48, 1), 0.5)
+	return st.commit()
+
+
+## Water lily and yellow pond lily: a raft of leaves with a few flowers.
+func _lily(yellow: bool) -> ArrayMesh:
+	var st := _start()
+	for i in 9:
+		var a := i * 2.4
+		var at := Vector3(cos(a), 0, sin(a)) * 0.95 * sqrt((i + 0.3) / 9.0) + Vector3(0, 0.004 * i, 0)
+		var r := randf_range(0.15, 0.25)
+		var turn := randf() * TAU
+		var c := Color(0.19, 0.33, 0.11).lerp(Color(0.36, 0.42, 0.15), randf())
+		st.set_normal(Vector3.UP)
+		for k in 7:
+			# The notch where the stem joins stays open.
+			for q in [at, at + Vector3(cos(turn + k * 0.86), 0, sin(turn + k * 0.86)) * r, at + Vector3(cos(turn + k * 0.86 + 0.86), 0, sin(turn + k * 0.86 + 0.86)) * r]:
+				st.set_color(c)
+				st.add_vertex(q)
+	for i in 2:
+		var at := Vector3(0.45 - i * 0.9, 0.05, 0.2 - i * 0.5)
+		if yellow:
+			_flower(st, at + Vector3(0, 0.08, 0), 0.08, 5, Color(0.98, 0.80, 0.10), 1.0)
+		else:
+			_flower(st, at, 0.15, 7, Color(0.95, 0.93, 0.90), 0.45)
+			_flower(st, at, 0.10, 5, Color(0.98, 0.94, 0.86), 1.1)
+	return st.commit()
+
+
+# --- Blocks ------------------------------------------------------------------
+
+## Adds the nearest missing block and drops blocks far behind. True when it added one.
+func grow(p: Vector2) -> bool:
+	var c := Vector2i(floori(p.x / CHUNK), floori(p.y / CHUNK))
+	var best := Vector3i.ZERO
+	var len := INF
+	for j in range(c.y - 4, c.y + 5):
+		for i in range(c.x - 4, c.x + 5):
+			var d := ((Vector2(i, j) + Vector2(0.5, 0.5)) * CHUNK - p).length()
+			for kind in 4:
+				# Things close by go first, whatever their sort.
+				if d < VIEW[kind] + 16.0 and d < len and not _chunks.has(Vector3i(i, j, kind)):
+					len = d
+					best = Vector3i(i, j, kind)
+	if len == INF:
+		return false
+	_chunks[best] = _block(best)
+	for k in _chunks.keys():
+		if maxi(absi(k.x - c.x), absi(k.y - c.y)) > (5 if k.z == REED else 4):
+			if _chunks[k]:
+				_chunks[k].queue_free()
+			_chunks.erase(k)
+	return true
+
+
+func _place(p: Vector2, y: float, wide: float, tall: float, rng: RandomNumberGenerator) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(wide, tall, wide)), Vector3(p.x, y, p.y))
+
+
+func _block(key: Vector3i) -> Node3D:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(key)
+	var corner := Vector2(key.x, key.y) * CHUNK
+	var sets := {}
+	var put := func(name: String, at: Transform3D) -> void:
+		if not sets.has(name): sets[name] = []
+		sets[name].append(at)
+	if key.z == LILY:
+		_line = PackedVector2Array()
+		for q in Map.route:
+			if Rect2(corner, Vector2.ONE * CHUNK).grow(8.0).has_point(q): _line.append(q)
+	# Which flowers stand here: each block has two sorts.
+	var sorts := [rng.randi() % 5, rng.randi() % 5]
+	var many := int(CHUNK / 2.0)
+	for j in many:
+		for i in many:
+			var q := corner + Vector2(i, j) * 2.0
+			var mid := q + Vector2.ONE
+			var d := Map.water_distance(mid)
+			match key.z:
+				REED:
+					var stand := Map.cover(mid, 0)
+					var belt := Map._sample(mid, 3) >= 83.0
+					if belt:
+						for k in 3 if d < -3.5 else 7:
+							var p := q + Vector2(rng.randf(), rng.randf()) * 2.0
+							if Map.reeds(p):
+								var y := maxf(minf(Map.ground(p), -0.1) if Map.water_distance(p) < 0.0 else Map.ground(p) - 0.05, -0.15)
+								put.call("reed", _place(p, y, 1.15, rng.randf_range(0.72, 1.18), rng))
+					elif stand > 0.5 and d > 1.2 and d < 26.0:
+						for k in 4 if d < 7.0 else 2:
+							var p := q + Vector2(rng.randf(), rng.randf()) * 2.0
+							put.call("reed", _place(p, Map.ground(p) - 0.05, 1.3, rng.randf_range(0.62, 1.0), rng))
+				GRASS:
+					if d < 0.5 or d > 14.0 or Map.road_distance(mid) < 1.2: continue
+					# Mown lawn in the gardens and behind the timber banks, rough grass elsewhere.
+					var lawn := Map._sample(mid, 3) < 30.0 or Map.cover(mid, 1) > 0.4
+					for k in 1 if lawn else (4 if d < 5.0 else 2):
+						var p := q + Vector2(rng.randf(), rng.randf()) * 2.0
+						if Map.water_distance(p) < 0.3: continue
+						put.call("lawn" if lawn else "grass", _place(p, _top(p), rng.randf_range(0.9, 1.3), rng.randf_range(0.8, 1.3), rng))
+				FLORA:
+					if d < -1.4 or d > 9.0 or Map.road_distance(mid) < 1.4: continue
+					var bank := Map._sample(mid, 3)
+					if bank < 40.0 or Map.cover(mid, 1) > 0.4: continue
+					for k in 2:
+						if rng.randf() > (0.75 if d < 1.6 else 0.30): continue
+						var p := q + Vector2(rng.randf(), rng.randf()) * 2.0
+						var w := Map.water_distance(p)
+						var sort: int = sorts[k]
+						# Cattail and iris want wet feet, the others stand on the land.
+						if sort == 2 and (w > 0.4 or w < -1.3): sort = 4
+						if sort == 0 and (w > 1.6 or w < -0.7): sort = 4
+						if sort != 2 and sort != 0 and w < 0.35: continue
+						if w > 2.5 and sort != 3: sort = 4
+						put.call("flora%d" % sort, _place(p, maxf(Map.ground(p), -0.15) - 0.04, rng.randf_range(0.9, 1.25), rng.randf_range(0.75, 1.15), rng))
+				LILY:
+					if d > -0.9 or d < -5.0: continue
+					var bank := Map._sample(mid, 3)
+					if bank < 45.0 or bank > 140.0: continue
+					# In patches, never on the line you sail.
+					if sin(mid.x * 0.13 + 2.0 * sin(mid.y * 0.05)) + sin(mid.y * 0.17 + mid.x * 0.04) < 0.35: continue
+					var p := q + Vector2(rng.randf(), rng.randf()) * 2.0
+					var close := false
+					for l in _line:
+						if l.distance_squared_to(p) < 13.0: close = true
+					if not close: put.call("lily%d" % (absi(key.x + key.y) % 2), _place(p, 0.0, rng.randf_range(0.8, 1.2), 1.0, rng))
+	if sets.is_empty():
+		return null
+	var out := Node3D.new()
+	out.position = Vector3(corner.x + CHUNK * 0.5, 0, corner.y + CHUNK * 0.5)
+	add_child(out)
+	for name in sets:
+		var pick := absi(key.x + key.y * 2)
+		match name:
+			"reed":
+				_multi(out, _meshes.reed[pick % 3], mats[REED], sets.reed, 0.0, REED_NEAR)
+				_multi(out, _meshes.reed_far[pick % 2], mats[REED], sets.reed, REED_NEAR, VIEW[REED])
+			"grass": _multi(out, _meshes.grass[pick % 3], mats[GRASS], sets.grass, 0.0, VIEW[GRASS])
+			"lawn": _multi(out, _meshes.lawn[pick % 2], mats[GRASS], sets.lawn, 0.0, 32.0)
+			_:
+				var lily: bool = name.begins_with("lily")
+				_multi(out, _meshes["lily" if lily else "flora"][int(name.right(1))], mats[LILY if lily else FLORA], sets[name], 0.0, VIEW[LILY if lily else FLORA])
+	return out
+
+
+## Height of the land as the ground shader draws it, also behind a timber bank.
+func _top(p: Vector2) -> float:
+	return (0.35 if Map._sample(p, 3) < 30.0 else Map.ground(p)) - 0.03
+
+
+func _multi(parent: Node3D, mesh: Mesh, m: Material, xf: Array, from: float, to: float) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = xf.size()
+	for i in xf.size():
+		mm.set_instance_transform(i, xf[i].translated(-parent.position))
+	var n := MultiMeshInstance3D.new()
+	n.multimesh = mm
+	n.material_override = m
+	n.visibility_range_begin = from
+	n.visibility_range_end = to
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(n)

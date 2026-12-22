@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c1s274ikyyhb8"
-path="res://.godot/imported/rider.glb-f60fdc67d7520163f2c60f603065ea31.scn"
+uid="uid://lsnqfajgqti0"
+path="res://.godot/imported/visser.glb-49e1c719e63685d68517f8a3c5423350.scn"
 
 [deps]
 
-source_file="res://models/rider.glb"
-dest_files=["res://.godot/imported/rider.glb-f60fdc67d7520163f2c60f603065ea31.scn"]
+source_file="res://models/visser.glb"
+dest_files=["res://.godot/imported/visser.glb-49e1c719e63685d68517f8a3c5423350.scn"]
 
 [params]
 

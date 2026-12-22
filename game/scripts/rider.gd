@@ -10,12 +10,22 @@ signal landed(power: float)
 signal crashed(reason: String)
 
 const ROPE := 15.0
-## Furthest out to the side, and how fast the board can carve there (radians, per second).
-const WIDE := 1.0
-const CARVE := 0.58
-const HOP := 3.6
-const POP := 3.8
-const TRICKS := Boat.TRICKS
+## wide: furthest out to the side, carve: how fast it gets there (radians, per second), answer: how quickly it turns over.
+## hop and pop: jump from flat water and from a wave. land: how much of a trick must be done when it comes down.
+const BOARDS := {
+	"plank": {"name": "Plankje", "info": "Zelf getimmerd. Vergeeft veel en doet van alles een beetje.", "wide": 1.0, "carve": 0.58, "answer": 4.0, "hop": 3.6, "pop": 3.8, "land": 0.8, "time": 0.62,
+		"tricks": {"left": ["Spin links", Vector3(0, 1, 0), 200], "right": ["Spin rechts", Vector3(0, -1, 0), 200], "up": ["Backflip", Vector3(1, 0, 0), 300], "down": ["Frontflip", Vector3(-1, 0, 0), 300]}},
+	"kneeboard": {"name": "Kneeboard", "info": "Laag en stabiel. Draait snel rond en valt bijna nooit.", "wide": 0.95, "carve": 0.52, "answer": 5.0, "hop": 3.2, "pop": 4.2, "land": 0.6, "time": 0.50,
+		"tricks": {"left": ["Knie-spin links", Vector3(0, 1, 0), 150], "right": ["Knie-spin rechts", Vector3(0, -1, 0), 150], "up": ["Backroll", Vector3(0, 0, 1), 250], "down": ["Frontroll", Vector3(0, 0, -1), 250]}},
+	"wakeboard": {"name": "Wakeboard", "info": "Snijdt hard en springt het hoogst. Land wel op tijd.", "wide": 1.08, "carve": 0.74, "answer": 5.5, "hop": 4.0, "pop": 4.9, "land": 0.88, "time": 0.70,
+		"tricks": {"left": ["Backside 360", Vector3(0, 1, 0), 300], "right": ["Frontside 360", Vector3(0, -1, 0), 300], "up": ["Tantrum", Vector3(1, 0, 0), 450], "down": ["Frontflip", Vector3(-1, 0, 0), 450]}},
+	"band": {"name": "Trekkerband", "info": "Je ligt op je buik en houdt je vast. Hij glijdt lang door en stuitert op elke golf.", "wide": 0.92, "carve": 0.62, "answer": 1.6, "hop": 2.6, "pop": 5.0, "land": 0.5, "time": 0.60,
+		"tricks": {"left": ["Rondje links", Vector3(0, 1, 0), 150], "right": ["Rondje rechts", Vector3(0, -1, 0), 150], "up": ["Superman", Vector3(0.0, 0, 0), 200], "down": ["Losse handen", Vector3(0.0, 0, 0), 200]}},
+}
+
+var board: Dictionary = BOARDS.plank
+var tricks: Dictionary:
+	get: return board.tricks
 
 var type: Dictionary = Boat.TYPES.boat
 var pos := Vector2.ZERO
@@ -112,7 +122,7 @@ func jump() -> bool:
 	if _since_ground > 0.12:
 		return false
 	launched = _since_slope < 0.25
-	vy = maxf(vy, 0.0) + (POP if launched else HOP)
+	vy = maxf(vy, 0.0) + (board.pop if launched else board.hop)
 	y += 0.02
 	_since_ground = 1.0
 	return true
@@ -156,12 +166,12 @@ func step(dt: float) -> void:
 	if not airborne:
 		# The board carves out to the place that fits its edge and hangs there against the rope.
 		# Flat on the water it only drifts back behind the boat, slowly. It never springs across.
-		var want := clampf((WIDE * edge - angle) * 1.5, -CARVE, CARVE)
+		var want := clampf((board.wide * edge - angle) * 1.5, -board.carve, board.carve)
 		if absf(steer) < 0.05:
 			want = clampf(-angle * 0.35, -0.10, 0.10)
 		if brake:
 			want *= 0.4
-		swing = lerpf(swing, want, 1.0 - exp(-4.0 * dt))
+		swing = lerpf(swing, want, 1.0 - exp(-board.answer * dt))
 	else:
 		swing *= 1.0 - 0.15 * dt
 	angle = clampf(angle + swing * dt - turned * 0.6, -1.15, 1.15)
@@ -200,13 +210,13 @@ func step(dt: float) -> void:
 		air_time += dt
 	_last_surface = s
 	if trick != "":
-		trick_t += dt / Boat.TRICK_TIME
+		trick_t += dt / board.time
 		if trick_t >= 1.0:
 			_finish_trick()
 
 
 func _finish_trick() -> void:
-	var done: Array = TRICKS[trick]
+	var done: Array = tricks[trick]
 	trick = ""
 	tricks_in_air += 1
 	event.emit(done[0], done[2])
@@ -214,7 +224,7 @@ func _finish_trick() -> void:
 
 func _land() -> void:
 	if trick != "":
-		if trick_t < 0.8:
+		if trick_t < board.land:
 			crash("Plons!")
 			return
 		_finish_trick()

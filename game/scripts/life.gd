@@ -1,0 +1,370 @@
+extends Node3D
+## Everything alive on the water, and what happens between them and you.
+
+const Map = preload("res://scripts/map.gd")
+const Boat = preload("res://scripts/boat.gd")
+const Traffic = preload("res://scripts/traffic.gd")
+const Chase = preload("res://scripts/chase.gd")
+const Birds = preload("res://scripts/birds.gd")
+const Party = preload("res://scripts/party.gd")
+const World = preload("res://scripts/world.gd")
+## Places on the lap: where the police lies in wait, and where the fyke poles stand.
+const POSTS := [30, 150, 300, 400, 660]
+const POLES := [55, 262, 690, 752]
+const LIMIT := 12.5   # above this (45 km/h) they come after you; the sign says 6 km/h
+const FINE := 250
+const SHOUTS := ["Hé, kan het wat zachter?", "Nou moe!", "Kijk toch uit!", "Mijn koffie!", "Zes is het hier, zes!", "Toeristen..."]
+
+var main: Node
+var clock := 0.0
+var traffic: Node3D
+var birds: Node3D
+var party: Node3D
+var police: Node3D
+var fisher: Node3D
+var poles: Array = []   # {p, shake, node}
+var _post := -1
+var _calm := 0.0        # the police leaves you alone for a while
+var _watched := false
+var _crumbs: Array = []
+var _shout := 0
+var _flash: MeshInstance3D
+var _flash_t := 0.0
+var _quack := 0.0
+
+
+func setup(world: Node3D) -> void:
+	traffic = Traffic.new()
+	add_child(traffic)
+	traffic.setup()
+	birds = Birds.new()
+	add_child(birds)
+	birds.setup()
+	birds.startled.connect(func(_kind):
+		if _quack <= 0.0 and main.started:
+			_quack = 1.2
+			main.sound.one("quack", randf_range(0.9, 1.15), 0.5))
+	party = Party.new()
+	add_child(party)
+	party.setup(world._noise)
+	party.begun.connect(func():
+		main.hud.say("Puntgolf!", "Spring over de golf bij de vlaggen: haal %d punten" % Party.GOAL)
+		main.sound.one("go", 1.0, 0.7))
+	party.ended.connect(_party_over)
+	police = Chase.new()
+	add_child(police)
+	police.build("politie", "officer", {1: Color(0.08, 0.13, 0.26), 2: Color(0.07, 0.09, 0.15), 3: Color(0.06, 0.06, 0.07), 4: Color(0.30, 0.20, 0.12), 8: Color(0.85, 0.70, 0.20)})
+	police.caught.connect(_busted)
+	police.shaken.connect(func(why):
+		_calm = 25.0
+		main._on_event({"over": "Daar kan hij niet langs!", "riet": "Verstopt in het riet!", "weg": "Politie afgeschud!"}[why], 500))
+	fisher = Chase.new()
+	add_child(fisher)
+	fisher.build("visser", "fisher", {1: Color(0.42, 0.44, 0.40), 2: Color(0.22, 0.30, 0.20), 4: Color(0.62, 0.60, 0.57), 5: Color(0.80, 0.68, 0.42)})
+	fisher.fast = 25.0
+	fisher.tired = 18.0
+	fisher.stamina = 9.0
+	fisher.give_up = 16.0
+	fisher.caught.connect(func():
+		main.hud.say("De visser heeft je beet!", "\"Blijf van mijn fuiken af!\"")
+		main.boat.speed *= 0.3
+		main.boat.flow = 0.0
+		main.shake = 0.6
+		main.sound.one("thud", 1.2, 0.7))
+	fisher.shaken.connect(func(_why): main._on_event("Visser afgeschud!", 300))
+	fisher.rest(Vector2(-9999, -9999), 0.0)
+	for f in [police, fisher]:
+		f._wake.material_override = world._shader(World.WAKE)
+		f._wake.mesh.material = null
+	_build_poles()
+	_build_signs()
+	for n in get_children():
+		if n not in [traffic, birds, party, police, fisher]:
+			World._until(n, 130.0)
+			if n is GeometryInstance3D: n.visibility_range_end = 130.0
+	var puff := World.puff(5.0, Color(1, 1, 1, 0.95))
+	_flash = MeshInstance3D.new()
+	_flash.mesh = puff
+	_flash.visible = false
+	add_child(_flash)
+
+
+func _side(i: int, flip := false) -> Array:
+	var p := Map.route[i]
+	var d := (Map.route[i + 2] - Map.route[i - 2]).normalized()
+	var s := Vector2(-d.y, d.x) * (-1.0 if flip else 1.0)
+	return [p, d, s, -Map.water_distance(p)]
+
+
+func _build_poles() -> void:
+	var wood := World.material(Color(0.36, 0.28, 0.20))
+	var tip := World.material(Color(0.86, 0.84, 0.76))
+	var net := World.material(Color(0.20, 0.18, 0.13))
+	for at in POLES:
+		var q := _side(at, at % 4 == 0)
+		var last := Vector3.ZERO
+		# A row from the bank towards the middle, leaving the other half free.
+		var far: float = q[3] - 0.4
+		while far > 1.1:
+			var p: Vector2 = q[0] + q[2] * far
+			var n := Node3D.new()
+			n.position = Vector3(p.x, -0.8, p.y)
+			n.rotation = Vector3(sin(far * 9.0) * 0.06, 0, cos(far * 7.0) * 0.06)
+			add_child(n)
+			World.add(n, World.cyl(0.055, 2.7, 0.045), wood, Vector3(0, 1.0, 0))
+			World.add(n, World.cyl(0.06, 0.22, 0.05), tip, Vector3(0, 2.3, 0))
+			if last != Vector3.ZERO:
+				var a := Vector3(p.x, 0.25, p.y)
+				var bar := World.add(self, World.box(0.02, 0.34, a.distance_to(last)), net, (a + last) * 0.5)
+				bar.look_at_from_position(bar.position, a, Vector3.UP)
+			last = Vector3(p.x, 0.25, p.y)
+			poles.append({"p": p, "node": n, "tilt": n.rotation, "shake": 0.0})
+			far -= 0.85
+
+
+## The white sign with a red edge: 6 km/h.
+func _build_signs() -> void:
+	var white := World.material(Color(0.93, 0.93, 0.90))
+	var red := World.material(Color(0.74, 0.08, 0.07))
+	for at in POSTS:
+		for way in [-1, 1]:
+			var i := posmod(at - way * 12, Map.route.size() - 4) + 2
+			var q := _side(mini(i, Map.route.size() - 3), way < 0)
+			var p: Vector2 = q[0]
+			var k := 0
+			while Map.water_distance(p) < 0.5 and k < 40:
+				p += q[2] * 0.4
+				k += 1
+			if k >= 40: continue
+			var n := Node3D.new()
+			n.position = Vector3(p.x, 0.2, p.y)
+			var d: Vector2 = q[1] * way
+			n.rotation.y = atan2(-d.x, -d.y)
+			add_child(n)
+			World.add(n, World.cyl(0.04, 1.9), World.material(Color(0.55, 0.57, 0.58)), Vector3(0, 0.9, 0))
+			World.add(n, World.box(0.80, 0.80, 0.03), red, Vector3(0, 2.0, 0))
+			World.add(n, World.box(0.62, 0.62, 0.05), white, Vector3(0, 2.0, 0))
+			var word := Label3D.new()
+			word.text = "6"
+			word.font_size = 96
+			word.outline_size = 14
+			word.outline_modulate = Color(0.05, 0.05, 0.05)
+			word.modulate = Color(0.05, 0.05, 0.05)
+			word.pixel_size = 0.0055
+			word.position = Vector3(0, 2.0, 0.032)
+			word.double_sided = false
+			n.add_child(word)
+
+
+## Start, or a jump to another place.
+func arrive() -> void:
+	_crumbs.clear()
+	_calm = 6.0
+	_post = -1
+	_watched = false
+	police.busy = false
+	police.holding = 0.0
+	fisher.rest(Vector2(-9999, -9999), 0.0)
+	party.reset()
+	birds.arrive()
+	traffic.step(0.0, clock, main.boat.pos)
+	_choose_post()
+
+
+func _choose_post() -> void:
+	# The police lies at the nearest post you have not just passed.
+	var best := -1
+	var len := INF
+	for k in POSTS.size():
+		var d: float = Map.route[POSTS[k]].distance_to(main.boat.pos)
+		if d < len:
+			len = d
+			best = k
+	if best != _post:
+		_post = best
+		_watched = false
+		var q := _side(POSTS[best])
+		var off: float = clampf(q[3] - 1.75, 1.6, 9.0)
+		police.rest(q[0] + q[2] * off, atan2(-q[1].x, -q[1].y))
+
+
+func _free() -> bool:
+	return main.mode == "boat" and not main.racing and main.countdown <= 0.0
+
+
+func step(dt: float, playing: bool) -> void:
+	clock += dt
+	var boat = main.boat
+	traffic.step(dt, clock, boat.pos)
+	party.step(dt, clock, boat.pos, playing and _free() and not police.busy)
+	_quack = maxf(0.0, _quack - dt)
+	if main.mode != "boat":
+		return
+	var around := []
+	for b in traffic.near(boat.pos, 26.0):
+		var k: Dictionary = Traffic.KINDS[b.kind]
+		around.append([b.pos.x, b.pos.y, b.yaw, k.half.x * 2.0 - 0.3, k.half.y * 2.0 - 0.6, k.tall, b.id])
+		if playing: _pass(b, k, boat)
+	if boat.pos.distance_to(Party.MID) < 60.0: around.append_array(party.blocks())
+	if not police.busy and police.pos.distance_to(boat.pos) < 26.0: around.append([police.pos.x, police.pos.y, police.yaw, 2.2, 5.6, 1.9, 910])
+	boat.around = around
+	boat.bumps = party.bumps()
+	if not playing: return
+	_calm = maxf(0.0, _calm - dt)
+	if _crumbs.is_empty() or _crumbs[-1][0].distance_to(boat.pos) > Chase.CRUMB:
+		var open: bool = not (boat.airborne and boat.bank > -0.6) and not boat.on_land
+		if open and boat.y > 0.5:
+			for l in Map.near(boat.pos, "log"):
+				if absf((boat.pos - Vector2(l[0], l[1])).dot(Boat.dir(l[2]))) < 1.6: open = false
+			var over := Map.bridge_at(boat.pos)
+			if not over.is_empty() and boat.y > over[5] - 0.6: open = false
+		_crumbs.append([boat.pos, open])
+		if _crumbs.size() > 160: _crumbs.pop_front()
+		police.crumb(boat.pos, open)
+		fisher.crumb(boat.pos, open)
+	for f in [police, fisher]: f.step(dt, boat)
+	_guard(boat)
+	_fykes(boat)
+	if police.holding > 0.0:
+		boat.speed = move_toward(boat.speed, 0.0, 34.0 * dt)
+		boat.flow = 0.0
+		boat.boost = 0.0
+
+
+## Close past someone, or right over them.
+func _pass(b: Dictionary, k: Dictionary, boat) -> void:
+	var rel: Vector2 = boat.pos - b.pos
+	var along: float = absf(rel.dot(Boat.dir(b.yaw)))
+	var beside: float = absf(rel.cross(Boat.dir(b.yaw)))
+	if along < k.half.y + 1.0 and beside < 7.0 and boat.speed > 9.0:
+		b.rock = maxf(b.rock, clampf(boat.speed / 24.0, 0.0, 1.0))
+	if b.last < 4.0 or along > k.half.y: return
+	if beside < k.half.x + 0.4 and boat.y > k.tall:
+		b.last = 0.0
+		b.mood = 4.0
+		main._on_event("Over de %s!" % k.name, 300)
+	elif beside < k.half.x + 2.0 and beside > k.half.x + 0.8 and boat.speed > 15.0 and boat.y < 1.0:
+		b.last = 0.0
+		b.mood = 2.5
+		main._on_event("Rakelings langs de %s" % k.name, 50)
+
+
+func touched(id: int, _hard: bool) -> void:
+	if id >= traffic.boats.size(): return
+	var b: Dictionary = traffic.boats[id]
+	var away: Vector2 = b.pos - main.boat.pos
+	if b.last > 1.5:
+		main.hud.say("Bots!", "\"%s\"" % SHOUTS[_shout % SHOUTS.size()])
+		main.sound.one("thud", 1.4, 0.5)
+		_shout += 1
+	b.last = 0.0
+	b.mood = 5.0
+	b.rock = 1.0
+	b.push = (b.push + away.normalized() * 0.10).limit_length(0.8)
+
+
+func _guard(boat) -> void:
+	if police.busy or police.holding > 0.0: return
+	if police._away <= 0.0: _choose_post()
+	var far: float = police.pos.distance_to(boat.pos)
+	if far > 60.0: _watched = false
+	if not _free() or _calm > 0.0 or police._away > 0.0 or _watched or far > 24.0 or boat.y > 3.0: return
+	# He looks at you once, when you are beside him.
+	var ahead: float = (police.pos - boat.pos).dot(Boat.dir(boat.vel_yaw))
+	if ahead > 6.0: return
+	_watched = true
+	if boat.speed <= LIMIT:
+		main._on_event("Netjes langs de politie", 150)
+		return
+	_flash_t = 0.16
+	main.hud.say("Geflitst: %d waar 6 mag!" % roundi(boat.speed * 3.6), "Schud ze af: spring over land of duik het riet in")
+	main.sound.one("click", 1.8, 1.0)
+	police.start(_crumbs)
+	party.reset()
+
+
+func _busted() -> void:
+	_calm = 25.0
+	main.hud.say("Aangehouden!", "Boete: %d punten" % FINE)
+	main.score = maxi(0, main.score - FINE)
+	main.pending = 0
+	main.combo = 0
+	main.shake = 0.4
+	main.sound.one("finish", 0.55, 0.6)
+
+
+func _fykes(boat) -> void:
+	if boat.y > 1.3: return
+	for p in poles:
+		if p.p.distance_squared_to(boat.pos) < 0.95 and p.shake <= 0.0:
+			p.shake = 1.0
+			boat.speed *= 0.82
+			boat.flow = maxf(0.0, boat.flow - 0.2)
+			main.shake = maxf(main.shake, 0.4)
+			main.sound.one("thud", 1.5, 0.6)
+			if _free() and not fisher.busy and not police.busy and _crumbs.size() > 16:
+				var from := maxi(0, _crumbs.size() - 26)
+				fisher.pos = _crumbs[from][0]
+				fisher.yaw = boat.vel_yaw
+				fisher.start(_crumbs, from)
+				fisher.speed = 16.0
+				main.hud.say("Fuikpaal geraakt!", "De visser komt achter je aan")
+
+
+func _party_over(points: int, good: bool) -> void:
+	if good:
+		main.score += 1000
+		main.radio.earn(1000)
+		main.cheer = 3.0
+	main.hud.say("Puntgolf gehaald!" if good else "Puntgolf voorbij", "+1000 bonus" if good else "%d van de %d punten" % [points, Party.GOAL])
+	main.sound.one("finish", 1.0 if good else 0.8, 0.8)
+
+
+func scored(points: int) -> void:
+	if party.active(): party.points += points
+
+
+func update(dt: float) -> void:
+	var boat = main.boat
+	var me := Vector3(boat.pos.x, boat.y + 1.0, boat.pos.y)
+	traffic.update(dt, boat.time, me)
+	birds.update(boat, boat.time, dt)
+	party.update(dt, boat.time, me)
+	police.update(dt, boat.time, me, 190.0)
+	fisher.update(dt, boat.time, me, 150.0)
+	for p in poles:
+		if p.shake > 0.0:
+			p.shake = maxf(0.0, p.shake - dt * 0.5)
+			p.node.rotation = p.tilt + Vector3(sin(p.shake * 40.0), 0, cos(p.shake * 34.0)) * 0.22 * p.shake
+	_flash_t -= dt
+	_flash.visible = _flash_t > 0.0
+	_flash.position = police.body.position + Vector3(0, 1.8, 0)
+	# The siren is louder the closer they are.
+	var loud := 0.0
+	if main.started and (police.busy or police.holding > 0.0):
+		loud = 0.10 + 0.45 * clampf(1.0 - police.pos.distance_to(boat.pos) / 80.0, 0.0, 1.0)
+	main.sound.extra = {"siren": loud}
+
+
+## Marks for the little map.
+func dots() -> Array:
+	if main.mode != "boat": return []
+	var out := []
+	for b in traffic.near(main.boat.pos, 160.0): out.append([b.pos, Color(0.95, 0.93, 0.85), 3.0])
+	if not main.racing or police.pos.distance_to(main.boat.pos) < 160.0:
+		var blink: bool = police.busy and fmod(clock, 0.4) < 0.2
+		if police.pos.distance_to(main.boat.pos) < 160.0: out.append([police.pos, Color(0.95, 0.20, 0.18) if blink else Color(0.25, 0.50, 1.0), 6.0 if police.busy else 5.0])
+	if fisher.busy: out.append([fisher.pos, Color(0.45, 0.80, 0.35), 6.0])
+	if not main.racing: out.append([Party.MID, Color(1.0, 0.62, 0.20), 5.0])
+	return out
+
+
+func alarm() -> Array:
+	if main.mode != "boat": return []
+	for f in [police, fisher]:
+		if f.busy:
+			var gap: float = f.pos.distance_to(main.boat.pos)
+			return ["%s  %d m" % ["POLITIE" if f == police else "VISSER", roundi(gap)], 1.0 - gap / 85.0, Color(0.30, 0.55, 1.0) if f == police else Color(0.45, 0.80, 0.35)]
+	if party.active():
+		return ["PUNTGOLF  %d s   %d / %d" % [ceili(party.left), party.points, Party.GOAL], float(party.points) / Party.GOAL, Color(1.0, 0.62, 0.20)]
+	return []

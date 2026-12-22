@@ -17,6 +17,8 @@ static var nx := 0
 static var nz := 0
 static var bytes: PackedByteArray
 static var image: Image
+static var land: Image          # standing reed, garden, meadow, mown reed land
+static var land_bytes: PackedByteArray
 static var houses: Array = []   # x, z, yaw, width, length
 static var bridges: Array = []  # x, z, yaw of the road, length, width, height of the deck, kind
 static var village: Dictionary = {}  # everything mapdata/village.py made: see that file
@@ -42,6 +44,10 @@ static func setup() -> void:
 	nx = image.get_width()
 	nz = image.get_height()
 	bytes = image.get_data()
+	land = Image.new()
+	land.load_png_from_buffer(FileAccess.get_file_as_bytes("res://map/cover.bin"))
+	land.convert(Image.FORMAT_RGBA8)
+	land_bytes = land.get_data()
 	houses = j.houses
 	bridges = j.bridges
 	logs = j.logs
@@ -111,6 +117,13 @@ static func road_distance(p: Vector2) -> float:
 
 static func forest(p: Vector2) -> float:
 	return _sample(p, 2) / 255.0
+
+
+## What grows on the land, 0..1. Channels: 0 standing reed, 1 garden, 2 meadow, 3 mown reed land.
+static func cover(p: Vector2, ch: int) -> float:
+	var i := clampi(int((p.x - origin.x) / cell + 0.5), 0, nx - 1)
+	var j := clampi(int((p.y - origin.y) / cell + 0.5), 0, nz - 1)
+	return land_bytes[(j * nx + i) * 4 + ch] / 255.0
 
 
 static func reeds(p: Vector2) -> bool:

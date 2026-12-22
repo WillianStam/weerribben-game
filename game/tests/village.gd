@@ -5,7 +5,8 @@ extends SceneTree
 const VIEWS := {  # eye x, y, z -> target x, y, z
 	"ophaalbrug": [556, 2.6, -214, 536, 3, -219], "ophaalbrug2": [-118, 2.6, -143, -140, 2.5, -141], "loopbrug": [463, 2.4, -212, 485, 2, -218],
 	"vaart": [505, 2.6, -218, 470, 1, -214], "pad": [592, 3.2, -210, 570, 0.8, -222], "kade": [-60, 2.6, -146, -90, 0.8, -150],
-	"huizen": [510, 9, -205, 490, 2, -190], "boven": [-90, 45, -90, -130, 0, -150], "beschoeiing": [600, 1.6, -213, 590, 0.2, -219], "houtbrug": [648, 2.6, -204, 664, 2, -199]}
+	"huizen": [510, 9, -205, 490, 2, -190], "boven": [-90, 45, -90, -130, 0, -150], "beschoeiing": [600, 1.6, -213, 590, 0.2, -219], "houtbrug": [648, 2.6, -204, 664, 2, -199],
+	"tuin": [470, 3.0, -206, 440, 0.6, -190], "tuin2": [575, 3.4, -224, 600, 0.5, -206], "dorp": [505, 16, -190, 440, 0, -225]}
 
 
 func _init() -> void:
@@ -26,10 +27,17 @@ func _run() -> void:
 	for c in main.find_children("*", "CanvasLayer", true, false):
 		c.visible = false
 	var only := OS.get_cmdline_user_args()
-	for name in VIEWS:
+	# Low over the water along the banks outside the village.
+	var views := VIEWS.duplicate()
+	for i in [40, 90, 395, 655, 700, 770]:
+		var a: Vector2 = main.Map.route[i]
+		var d: Vector2 = (main.Map.route[i + 3] - a).normalized()
+		var b: Vector2 = a + d * 14.0 + d.orthogonal() * (6.0 if i % 20 else -6.0)
+		views["oever%d" % i] = [a.x, 2.4, a.y, b.x, 0.6, b.y]
+	for name in views:
 		if not only.is_empty() and not name in only:
 			continue
-		var v: Array = VIEWS[name]
+		var v: Array = views[name]
 		var eye := Vector3(v[0], v[1], v[2])
 		main.world.arrive(Vector2(eye.x, eye.z))
 		main.boat.pos = Vector2(eye.x, eye.z)

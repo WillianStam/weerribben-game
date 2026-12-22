@@ -126,7 +126,7 @@ def bridge(b):
         e = q(s * (h + re), 0, 0); g = max(land(e[0], e[2]), .3) + .04; n = unit(np.cross(q(s * h, D, w / 2) - q(s * h, D, -w / 2), q(s * (h + re), g, 0) - q(s * h, D, 0))); n = n if n[1] > 0 else -n
         m.quad([q(s * h, D, -w / 2), q(s * h, D, w / 2), q(s * (h + re), g, w / 2), q(s * (h + re), g, -w / 2)], n, top, tk)
         for t in (-1, 1):
-            if wide: m.quad([q(s * h, D, t * w / 2), q(s * (h + re), g, t * w / 2), q(s * (h + re), g - .3, t * (w / 2 + .2)), q(s * h, -.2, t * (w / 2 + (D * .9 if D > 1.6 else .4)))], unit(ax[0] * t + V(0, .8, 0)), (.48, .54, .32))
+            if wide: m.quad([q(s * h, D, t * w / 2), q(s * (h + re), g, t * w / 2), q(s * (h + re), g - .3, t * (w / 2 + .2)), q(s * h, -.2, t * (w / 2 + (D * .9 if D > 1.6 else .4)))], unit(ax[0] * t + V(0, .8, 0)), (.38, .49, .22))
             else: m.quad([q(s * h, D, t * w / 2), q(s * (h + re), g, t * w / 2), q(s * (h + re), g - .3, t * w / 2), q(s * h, D - .35, t * w / 2)], ax[0] * t, DARK if kind == "foot" else WHITE)
     def rail(a0, a1, tall, rows, col=WHITE, gap=1.9, off=.06, th=.07):
         for t in (-1, 1):
@@ -254,7 +254,7 @@ def run(p3, narrow, use):
             if deck(a[0], a[2]) and deck(b[0], b[2]): continue
             m.quad([l, r, r2, l2], V(0, 1, 0), g, STONE); strips += 1
             if max(a[1] - land(a[0], a[2]), b[1] - land(b[0], b[2])) > .12:
-                for e, f, o in ((l, l2, -S_[k]), (r, r2, S_[k])): de, df = e[1] - land(e[0], e[2]) + .2, f[1] - land(f[0], f[2]) + .2; m.quad([e, f, f + o * df * .5 - V(0, df, 0), e + o * de * .5 - V(0, de, 0)], unit(o + V(0, .8, 0)), (.48, .54, .32))
+                for e, f, o in ((l, l2, -S_[k]), (r, r2, S_[k])): de, df = e[1] - land(e[0], e[2]) + .2, f[1] - land(f[0], f[2]) + .2; m.quad([e, f, f + o * df * .5 - V(0, df, 0), e + o * de * .5 - V(0, de, 0)], unit(o + V(0, .8, 0)), (.38, .49, .22))
     e = len(EDGES); EDGES.append([[round(float(v), 2) for v in q] for q in p3]); NODES[node(p3[0])].append([e, 0]); NODES[node(p3[-1])].append([e, 1])
 for f in load("wegdeel_hartlijn"):
     g = f["geometry"]; pr = f["properties"]; use = "voet" if "voet" in pr["hoofdverkeersgebruik"] else "fiets" if "fiets" in pr["hoofdverkeersgebruik"] else "weg"; thin = pr["verhardingsbreedteklasse"] == "< 2 meter"
@@ -283,20 +283,89 @@ for x, z, h in load("trees"):
     TREES.append([round(x, 1), round(z, 1), h])
 print("looplijnen", len(EDGES), "padstukken", strips, "bomen", len(TREES))
 
+# ---------------------------------------------------------------- gardens, meadows and reed land
+from build_cover import cover
+COVER, homes = cover(sd, c, road, MAP, H), [h for h in MAP["houses"] if h[3] * h[4] > 48]
+cov = lambda x, z, k: at(COVER[..., k], x, z, 2); GREEN = collections.defaultdict(list); grng = np.random.default_rng(23)
+HOUSES = np.array([[h[0], h[1], math.sin(h[2]), math.cos(h[2]), h[3] / 2, h[4] / 2] for h in MAP["houses"]])
+def in_house(x, z, g):
+    r = np.array([x, z]) - HOUSES[:, :2]; a = np.abs(r[:, 0] * HOUSES[:, 2] + r[:, 1] * HOUSES[:, 3]); b = np.abs(r[:, 0] * HOUSES[:, 3] - r[:, 1] * HOUSES[:, 2]); return bool(((a < HOUSES[:, 5] + g) & (b < HOUSES[:, 4] + g)).any())
+TAKEN = {}
+def free(x, z, gap, house=.45):
+    if not (-940 < x < 1440 and -640 < z < 940) or water(x, z) < .75 or at(road, x, z, .5) < .55 or in_house(x, z, house) or to_route(x, z) < 4.4: return False
+    if (round(x), round(z)) in WALK or any(abs((x - b[0]) * math.sin(b[2]) + (z - b[1]) * math.cos(b[2])) < b[3] / 2 + 5 and abs((x - b[0]) * math.cos(b[2]) - (z - b[1]) * math.sin(b[2])) < b[4] / 2 + 1.0 for b in MAP["bridges"]): return False
+    i, j = int(x // 4), int(z // 4); return all(math.hypot(x - q[0], z - q[1]) > max(gap, q[2]) for a in (-1, 0, 1) for b in (-1, 0, 1) for q in TAKEN.get((i + a, j + b), ()))
+def put(kind, x, z, yaw=0., size=1., gap=.6):
+    TAKEN.setdefault((int(x // 4), int(z // 4)), []).append((x, z, gap)); GREEN[kind].append([round(float(x), 2), round(float(z), 2), round(float(yaw), 2), round(float(size), 2)])
+for h in homes:
+    x0, z0, yaw, w, l = h[:5]; u, v = np.array([math.sin(yaw), math.cos(yaw)]), np.array([math.cos(yaw), -math.sin(yaw)]); C0 = np.array([x0, z0]); wet = -np.array([water(x0 + 2, z0) - water(x0 - 2, z0), water(x0, z0 + 2) - water(x0, z0 - 2)]); wet = wet / max(np.hypot(*wet), 1e-6); far = water(x0, z0)
+    style = grng.choice(["hedge", "hedge", "picket", "low"]); bloom = grng.choice(["hydrangea0", "hydrangea1", "hydrangea2", "rose", "lavender"], 2, replace=False)
+    # Beds along the walls: runs of the same plant, with gaps for doors.
+    for p, d, n, L in ((C0 + v * (w / 2 + .85), u, v, l), (C0 - v * (w / 2 + .85), u, -v, l), (C0 + u * (l / 2 + .85), v, u, w), (C0 - u * (l / 2 + .85), v, -u, w)):
+        s = -L / 2 + .8; kind = grng.choice(bloom); run_ = grng.random() < .7
+        while s < L / 2 - .6:
+            q = p + d * s
+            if run_ and free(*q, .7, .3): put(kind, *q, grng.uniform(0, 6.3), grng.uniform(.75, 1.15), .7)
+            s += grng.uniform(.95, 1.35)
+            if grng.random() < .16: s += 1.6; run_ = not run_; kind = grng.choice(bloom)
+    # Hedge or fence on both sides of the plot, from beside the house down to the water.
+    side = np.array([-wet[1], wet[0]]); half = abs(u @ side) * l / 2 + abs(v @ side) * w / 2; deep = abs(u @ wet) * l / 2 + abs(v @ wet) * w / 2
+    if far < 34:
+        for sg in (-1, 1):
+            if grng.random() < .2: continue
+            off = half + grng.uniform(2.2, 4.5); s = -deep
+            while s < far - 1.2:
+                q = C0 + side * sg * off + wet * s
+                if free(*q, .9): put(style, *q, math.atan2(wet[0], wet[1]), 1, .5)
+                s += 1.0
+    # Things on the lawn between the house and the water.
+    lawn = C0 + wet * (deep + min(4.5, max(2.6, (far - deep) * .45)))
+    for kind, chance, gap in (("terrace", .55, 2.2), ("laundry", .22, 2.2), ("trampoline", .16, 2.4), ("flagpole", .16, 1.0), ("ball", .8, .8), ("ball", .5, .8), ("pot", .6, .6), ("apple", .55, 2.4), ("apple", .3, 2.4)):
+        if grng.random() > chance: continue
+        for _ in range(10):
+            q = lawn + side * grng.uniform(-half - 1.5, half + 1.5) + wet * grng.uniform(-2.5, 3.5)
+            if free(*q, gap, 1.0 if gap > 1 else .5): put(kind, *q, math.atan2(-wet[0], -wet[1]) + grng.normal(0, .3), grng.uniform(.85, 1.15) if kind in ("ball", "apple", "pot") else 1, gap); break
+# A hedge or a fence between the footpath and the front garden, open in front of the house.
+for e in EDGES:
+    pts_ = np.array(e)[:, [0, 2]]
+    if len(pts_) < 4: continue
+    s = np.r_[0, np.cumsum(np.hypot(*np.diff(pts_, axis=0).T))]
+    for t in np.arange(1, s[-1] - 1, 1.0):
+        q = np.array([np.interp(t, s, pts_[:, 0]), np.interp(t, s, pts_[:, 1])]); d = np.array([np.interp(t + .5, s, pts_[:, 0]), np.interp(t + .5, s, pts_[:, 1])]) - q; d = d / max(np.hypot(*d), 1e-6); n = np.array([-d[1], d[0]])
+        k = min(range(len(homes)), key=lambda i: (homes[i][0] - q[0]) ** 2 + (homes[i][1] - q[1]) ** 2); r = np.array(homes[k][:2]) - q; along = abs(r @ d); away = abs(r @ n)
+        if away > 17 or away < 5 or along > 11 or along < 1.1 or k % 5 == 0: continue
+        p = q + n * np.sign(r @ n) * 1.75
+        if free(*p, .8, 1.2): put(["hedge", "picket", "low", "hedge", "low"][k * 7 % 5], *p, math.atan2(d[0], d[1]), 1, .5)
+# Flower tubs along the timber bank in the village.
+for b in BANK:
+    if grng.random() < .05 and min(math.hypot(b[0] - h[0], b[1] - h[1]) for h in homes) < 16:
+        q = np.array(b[:2]) - np.array([math.sin(b[2]), math.cos(b[2])]) * 1.0
+        if free(*q, 1.0): put("pot", *q, grng.uniform(0, 6), grng.uniform(.9, 1.2), .8)
+# Cows and bales in the meadows, stacks of cut reed where the reed has been mown; only where you can see them from the water.
+for kind, layer, tries, gap in (("cow", 2, 5000, 5), ("bale", 2, 900, 9), ("stack", 3, 9000, 6)):
+    for _ in range(tries):
+        i = grng.integers(len(P)); a = grng.uniform(0, 6.3); r = grng.uniform(8, 60); x, z = P[i][0] + math.cos(a) * r, P[i][1] + math.sin(a) * r
+        if -930 < x < 1430 and -630 < z < 930 and cov(x, z, layer) > .7 and cov(x, z, 1) < .1 and water(x, z) > 2.5 and free(x, z, gap, 3) and len(GREEN[kind] if kind != "cow" else GREEN["cow0"] + GREEN["cow1"]) < {"cow": 110, "bale": 40, "stack": 130}[kind]:
+            for _k in range(grng.integers(2, 6) if kind == "cow" else 1):
+                q = (x + grng.normal(0, 5) * (_k > 0), z + grng.normal(0, 5) * (_k > 0))
+                if free(*q, 3, 3) and cov(*q, layer) > .6: put(kind if kind != "cow" else "cow" + str(grng.integers(2)), *q, grng.uniform(0, 6.3), grng.uniform(.9, 1.1), 3)
+print("tuinen en land", {k: len(v) for k, v in GREEN.items()})
+import garden
+
 # ---------------------------------------------------------------- loose models that are drawn many times
 def bank():
     m = Mesh(); w = (.42, .37, .31); m.quad([(-1, .43, -.06), (1, .43, -.06), (1, .43, .20), (-1, .43, .20)], V(0, 1, 0), (.68, .66, .61), PLANKS, [(0, 0), (2, 0), (2, .13), (0, .13)]); m.quad([(-1, .43, .20), (1, .43, .20), (1, .35, .20), (-1, .35, .20)], V(0, 0, 1), (.52, .49, .43))
     m.box((0, .20, .13), (2, .13, .07), w, PLAIN, None, "xXz"); m.quad([(-1, .40, -.03), (1, .40, -.03), (1, -.9, -.03), (-1, -.9, -.03)], V(0, 0, 1), (.10, .08, .06), TAR)
     for x in (-.8, -.4, 0, .4, .8): m.box((x, -.22, .05), (.11, 1.16, .11), V(*w) * (.8 + .1 * (int(x * 10) % 3)), PLAIN, None, "zyY")
-    m.quad([(-1, .41, -.95), (1, .41, -.95), (1, .41, -.06), (-1, .41, -.06)], V(0, 1, 0), (.56, .61, .35), STONE); return m
-def bank_far(): m = Mesh(); m.quad([(-1, .43, -.8), (1, .43, -.8), (1, .43, .2), (-1, .43, .2)], V(0, 1, 0), (.58, .60, .42)); m.quad([(-1, .43, .2), (1, .43, .2), (1, -.5, .1), (-1, -.5, .1)], V(0, 0, 1), (.20, .17, .13)); return m
-MODELS = {"bank": bank(), "bank_far": bank_far(), "walker0": people.walker(0), "walker1": people.walker(1), "walker2": people.walker(2), "cyclist": people.cyclist(), "moored0": people.moored(0), "moored1": people.moored(1), "moored2": people.moored(2)}
+    m.quad([(-1, .41, -.95), (1, .41, -.95), (1, .41, -.06), (-1, .41, -.06)], V(0, 1, 0), (.39, .51, .22), STONE); return m
+def bank_far(): m = Mesh(); m.quad([(-1, .43, -.8), (1, .43, -.8), (1, .43, .2), (-1, .43, .2)], V(0, 1, 0), (.41, .51, .25)); m.quad([(-1, .43, .2), (1, .43, .2), (1, -.5, .1), (-1, -.5, .1)], V(0, 0, 1), (.20, .17, .13)); return m
+MODELS = {"bank": bank(), "bank_far": bank_far(), "walker0": people.walker(0), "walker1": people.walker(1), "walker2": people.walker(2), "cyclist": people.cyclist(), "moored0": people.moored(0), "moored1": people.moored(1), "moored2": people.moored(2), **garden.models()}
 blob, head = b"", []
 for name, group in (("big", BIG), ("small", SMALL)):
     for (i, j), m in sorted(group.items()):
         if m.v: mid = ((i + .5) * CH, 0, (j + .5) * CH); head.append([name, mid[0], mid[2], len(m.v)]); blob += b"".join(a.tobytes() for a in m.arrays(mid))
 for name, m in MODELS.items(): head.append([name, 0, 0, len(m.v)]); blob += b"".join(a.tobytes() for a in m.arrays())
 pack = zlib.compress(blob, 9); open(os.path.join(OUT, "village.bin"), "wb").write(pack)
-json.dump(dict(size=len(blob), meshes=head, bank=BANK, moored=MOOR, blocks=BLOCK, trees=TREES, nodes=NODES, edges=EDGES), open(os.path.join(OUT, "village.json"), "w"), separators=(",", ":"))
+json.dump(dict(size=len(blob), meshes=head, bank=BANK, moored=MOOR, blocks=BLOCK, trees=TREES, green=GREEN, nodes=NODES, edges=EDGES), open(os.path.join(OUT, "village.json"), "w"), separators=(",", ":"))
 n = lambda k: sum(h[3] for h in head if h[0] == k) // 3
 print({k: n(k) for k in dict.fromkeys(h[0] for h in head)}, "ruw %.1f MB, klein %.2f MB, json %.2f MB" % (len(blob) / 1e6, len(pack) / 1e6, os.path.getsize(os.path.join(OUT, "village.json")) / 1e6))
