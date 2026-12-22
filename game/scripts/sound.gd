@@ -1,7 +1,7 @@
 extends Node
 ## All sound. Loops follow the boat; short sounds are played by name. The files come from sound/make_sounds.py.
 
-const LOOPS := ["motor_boat", "motor_punter", "motor_console", "water", "slide", "reeds", "marsh"]
+const LOOPS := ["motor_boat", "motor_punter", "motor_console", "water", "wind", "slide", "reeds", "marsh"]
 const SHORT := ["splash", "plop", "thud", "whoosh", "point", "bank", "gate", "beep", "go", "finish", "click"]
 
 var players := {}
@@ -61,6 +61,7 @@ func update(dt: float, boat, kind: String, board: bool, driving: bool, waiting: 
 		# Out of the water the propeller has nothing to push against and the motor races.
 		pitch = 0.62 + 0.42 * rev + (0.10 if boat.boost > 0.0 else 0.0) + (0.32 if boat.airborne and not board else 0.0)
 		want["motor_" + kind] = (0.26 + 0.22 * minf(rev, 1.2)) * (0.55 if board else 1.0)
+		want["wind"] = 0.75 * smoothstep(12.0, 34.0, speed) + (0.2 if boat.airborne else 0.0)
 		if not boat.airborne:
 			var run := clampf(boat.speed / 26.0, 0.0, 1.2)
 			want["water"] = 0.75 * run * run * (0.3 if boat.on_land else 1.0)
@@ -78,7 +79,7 @@ func update(dt: float, boat, kind: String, board: bool, driving: bool, waiting: 
 		p.volume_db = linear_to_db(level[n])
 		if n.begins_with("motor") and n.ends_with(kind):
 			p.pitch_scale = lerpf(p.pitch_scale, pitch, 1.0 - exp(-7.0 * dt)) if p.playing else pitch
-		elif n == "water" or n == "slide":
+		elif n == "water" or n == "slide" or n == "wind":
 			p.pitch_scale = 0.8 + 0.35 * clampf(boat.speed / 30.0, 0.0, 1.0)
 		if not p.playing:
 			p.play()

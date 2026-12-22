@@ -2,6 +2,7 @@ extends CanvasLayer
 ## Everything drawn over the game: dials, minimap, menus.
 
 const Map = preload("res://scripts/map.gd")
+const Controls = preload("res://scripts/controls.gd")
 const INK := Color(0.09, 0.13, 0.13)
 const CREAM := Color(1.0, 0.96, 0.87)
 const ORANGE := Color(1.0, 0.55, 0.13)
@@ -19,6 +20,26 @@ void fragment() {
 	vec3 c = texture(map, at + p * span).rgb;
 	c = mix(c, vec3(1.0, 0.96, 0.87), smoothstep(0.462, 0.470, r));
 	COLOR = vec4(c, 0.94 * (1.0 - smoothstep(0.492, 0.5, r)));
+}
+"
+
+const RUSH := "
+shader_type canvas_item;
+uniform float power = 0.0;
+uniform float t = 0.0;
+uniform float ratio = 1.8;
+float hash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+void fragment() {
+	// Streaks that shoot from the horizon to the edges of the screen; the middle stays clear.
+	vec2 q = (UV - vec2(0.5, 0.42)) * vec2(ratio, 1.0) / max(min(ratio, 1.0), 0.6);
+	float r = length(q);
+	float a = (atan(q.y, q.x) / 6.28318 + 0.5) * 110.0;
+	float id = floor(a);
+	float run = fract(hash(id) + t * (0.9 + 0.9 * hash(id + 3.0)));
+	float across = smoothstep(0.5, 0.05, abs(fract(a) - 0.5));
+	float along = 1.0 - smoothstep(0.02, 0.22, abs(r - 0.35 - 1.25 * run));
+	float edge = smoothstep(0.42, 0.95, r);
+	COLOR = vec4(1.0, 0.98, 0.94, across * along * edge * step(0.45, hash(id + 7.0)) * power * 0.55);
 }
 "
 
@@ -40,6 +61,11 @@ var card: VBoxContainer
 var middle: BoxContainer
 var panel: PanelContainer
 var labels := {}
+var rush: ColorRect
+var thumbs: Control
+## Seconds left of the picture that explains the thumbs.
+var hint := 0.0
+var _touches: Array = []
 var tall := false
 var _message := 0.0
 var _speed := 0.0
@@ -68,6 +94,19 @@ func build() -> void:
 	play_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
 	play_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(play_ui)
+	rush = ColorRect.new()
+	rush.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rush.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lines := ShaderMaterial.new()
+	lines.shader = Shader.new()
+	lines.shader.code = RUSH
+	rush.material = lines
+	play_ui.add_child(rush)
+	thumbs = Control.new()
+	thumbs.set_anchors_preset(Control.PRESET_FULL_RECT)
+	thumbs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	thumbs.draw.connect(_draw_thumbs)
+	play_ui.add_child(thumbs)
 	for d in [["score", 40, 0], ["combo", 28, 0], ["time", 40, 2], ["best", 22, 2], ["split", 26, 2], ["message", 46, 1], ["sub", 26, 1], ["count", 130, 1]]:
 		labels[d[0]] = _label(d[1], d[2])
 		play_ui.add_child(labels[d[0]])
@@ -296,6 +335,30 @@ func _place(l: Label, x: float, y: float, w: float) -> void:
 	l.size = Vector2(w, 50)
 
 
+## Shows where to put your thumbs, and a soft ring under each thumb.
+func _draw_thumbs() -> void:
+	var s := thumbs.size
+	var a := clampf(hint, 0.0, 1.0)
+	if a > 0.0:
+		for side in [0, 1]:
+			var w := s.x * 0.26
+			var x: float = s.x - w if side else 0.0
+			for z in [[0.42, 0.64, 0.17, "flauwe bocht"], [0.655, 0.97, 0.30, "scherpe bocht"]]:
+				var box := Rect2(x + 14, s.y * z[0], w - 28, s.y * (z[1] - z[0]))
+				thumbs.draw_style_box(_style(Color(CREAM, z[2] * a), 26, 0), box)
+				var words: PackedStringArray = z[3].split(" ")
+				for i in 2:
+					thumbs.draw_string_outline(_font, Vector2(box.position.x, box.get_center().y + i * 30 - 4), words[i], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 25, 8, Color(INK, 0.7 * a))
+					thumbs.draw_string(_font, Vector2(box.position.x, box.get_center().y + i * 30 - 4), words[i], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 25, Color(CREAM, a))
+		var y := s.y * (0.215 if tall else 0.13)
+		var line := "Beide duimen tegelijk: springen"
+		thumbs.draw_string_outline(_font, Vector2(0, y), line, HORIZONTAL_ALIGNMENT_CENTER, s.x, 28, 9, Color(INK, 0.75 * a))
+		thumbs.draw_string(_font, Vector2(0, y), line, HORIZONTAL_ALIGNMENT_CENTER, s.x, 28, Color(1.0, 0.76, 0.32, a))
+	for f in _touches:
+		var hard := absf(Controls.strength(f.pos, s))
+		thumbs.draw_arc(f.pos, 62, 0, TAU, 40, Color(CREAM.lerp(ORANGE, hard), 0.20 + 0.25 * hard), 5.0 + 5.0 * hard, true)
+
+
 ## True for a touch that belongs to a button and not to the helm.
 func on_button(p: Vector2) -> bool:
 	return pause_button.get_global_rect().has_point(p) or sound_button.get_global_rect().has_point(p)
@@ -320,6 +383,13 @@ func _draw_speaker() -> void:
 ## s: everything the dials need this frame.
 func update(dt: float, s: Dictionary) -> void:
 	_message -= dt
+	hint = maxf(0.0, hint - dt)
+	_touches = s.touches
+	thumbs.queue_redraw()
+	rush.visible = s.rush > 0.03
+	rush.material.set_shader_parameter("power", s.rush)
+	rush.material.set_shader_parameter("t", s.boat.time)
+	rush.material.set_shader_parameter("ratio", rush.size.x / maxf(rush.size.y, 1.0))
 	labels.message.visible = _message > 0.0
 	labels.sub.visible = _message > 0.0
 	labels.score.text = str(s.score)

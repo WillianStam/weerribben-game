@@ -92,10 +92,10 @@ Het moet super simpel zijn en soepel aanvoelen. Dit is het voorstel om te testen
 | Actie | Bediening |
 |---|---|
 | Varen | Automatisch, tot kruissnelheid |
-| Sturen | Duim naar links of rechts slepen |
-| Springen | Tikken |
+| Sturen | Duim links of rechts: halverwege het scherm flauw, onderin scherp |
+| Springen | Beide duimen tegelijk |
 | Trick | In de lucht swipen, elke richting een andere trick |
-| Afremmen of scherpe bocht | Twee duimen vasthouden, kost snelheid |
+| Afremmen | Tweede duim erbij houden, kost snelheid |
 | Boost | Verdienen met tricks |
 
 De camera staat achter de speler. First person komt later als tweede stand.

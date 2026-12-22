@@ -39,7 +39,8 @@ Elke ronde levert een speelbare versie op die online komt.
 - Klaar: geluid van motor (elke boot anders), water, drift, riet, sprongen en klappen, met een knop om het uit te zetten
 - Klaar: camera leunt mee in de bocht en trilt bij klappen, de boot veert door bij een landing, spetters en een golfring
 - Klaar: geest van je eigen snelste race, met het tijdverschil per poort
-- Nog te doen: bijstellen op basis van jouw test op de iPhone
+- Klaar na jouw test: sturen met duimzones, springen met beide duimen, plankje snijdt en blijft hangen, sterker gevoel van snelheid
+- Nog te doen: verder bijstellen op basis van jouw test op de iPhone
 
 **Klaar als:** jij drie races achter elkaar wilt varen zonder dat ik het vraag.
 
@@ -87,7 +88,7 @@ Dwars gaan kost snelheid. Een drift moet dus een krappe bocht opleveren.
 ## Werkwijze per ronde
 
 1. Bouwen in kleine stappen.
-2. De automatische proefvaart en de menutest draaien (`game/tests/sim.gd`, `race.gd` en `menu.gd`).
+2. De automatische proefvaart en de menutest draaien (`game/tests/sim.gd`, `race.gd`, `touch.gd` en `menu.gd`).
 3. Foto's op vaste plekken maken en de zwaarte van het beeld meten (`game/tests/look.gd`).
 4. Bijstellen tot de eisen van die ronde gehaald zijn.
 5. Online zetten en jouw reactie verwerken in dit plan.

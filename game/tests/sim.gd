@@ -51,6 +51,27 @@ func lap(style: String, seconds: float, kind := "boat") -> Dictionary:
 
 
 func _rider() -> void:
+	var h := Rider.new()
+	h.place()
+	for i in 240: h.step(DT)
+	h.steer = 1.0
+	var quick := 0.0
+	for i in 240:
+		h.step(DT)
+		quick = maxf(quick, absf(h.swing) * Rider.ROPE)
+	var out: float = h.angle
+	var move := 0.0
+	for i in 180:
+		h.step(DT)
+		move = maxf(move, absf(h.angle - out))
+	check(out > 0.8 and move < 0.06, "plank: buiten blijven hangen zolang je stuurt (%.2f rad, schuift %.2f)" % [out, move])
+	check(quick < 10.0, "plank: zijwaarts hooguit %.1f m/s" % quick)
+	h.steer = 0.0
+	var least := 9.0
+	for i in 300:
+		h.step(DT)
+		least = minf(least, h.angle)
+	check(least > 0.0 and h.angle < out, "plank: loslaten schiet niet naar de andere kant (na 5 s %.2f rad)" % h.angle)
 	for kind in Boat.TYPES:
 		for style in ["stil", "zwaaien", "tricks"]:
 			var b := Rider.new()

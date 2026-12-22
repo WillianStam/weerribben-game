@@ -10,6 +10,9 @@ signal landed(power: float)
 signal crashed(reason: String)
 
 const ROPE := 15.0
+## Furthest out to the side, and how fast the board can carve there (radians, per second).
+const WIDE := 1.0
+const CARVE := 0.58
 const HOP := 3.6
 const POP := 3.8
 const TRICKS := Boat.TRICKS
@@ -44,6 +47,8 @@ var tow_yaw := 0.0
 var tow_speed := 0.0
 var angle := 0.0
 var swing := 0.0
+## How far the board is on its edge; follows the thumb with some weight.
+var edge := 0.0
 var _since_ground := 0.0
 var _since_slope := 9.0
 var _last_surface := 0.0
@@ -54,6 +59,7 @@ func place(_p := Vector2.ZERO, _heading := Vector2.ZERO, start_speed := 0.0) -> 
 	tow_speed = start_speed
 	angle = 0.0
 	swing = 0.0
+	edge = 0.0
 	steer = 0.0
 	flow = 0.0
 	vy = 0.0
@@ -146,11 +152,19 @@ func step(dt: float) -> void:
 	var turned := angle_difference(tow_yaw, _path_yaw())
 	tow_yaw += turned
 
-	var edge := steer * (0.12 if airborne else 1.0) * (0.0 if immune > 0.8 else 1.0)
-	swing += (9.0 * edge - 6.5 * sin(angle) - (0.25 if airborne else (3.5 if brake else 1.7)) * swing) * dt
-	angle = clampf(angle + swing * dt - turned * 0.6, -1.25, 1.25)
-	if absf(angle) >= 1.25:
-		swing = 0.0
+	edge = lerpf(edge, 0.0 if immune > 0.8 else steer, 1.0 - exp(-(5.0 if absf(steer) > absf(edge) else 3.5) * dt))
+	if not airborne:
+		# The board carves out to the place that fits its edge and hangs there against the rope.
+		# Flat on the water it only drifts back behind the boat, slowly. It never springs across.
+		var want := clampf((WIDE * edge - angle) * 1.5, -CARVE, CARVE)
+		if absf(steer) < 0.05:
+			want = clampf(-angle * 0.35, -0.10, 0.10)
+		if brake:
+			want *= 0.4
+		swing = lerpf(swing, want, 1.0 - exp(-4.0 * dt))
+	else:
+		swing *= 1.0 - 0.15 * dt
+	angle = clampf(angle + swing * dt - turned * 0.6, -1.15, 1.15)
 	slip = -edge * 0.55
 
 	var before := pos

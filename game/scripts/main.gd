@@ -7,13 +7,11 @@ const Rider = preload("res://scripts/rider.gd")
 const World = preload("res://scripts/world.gd")
 const Sound = preload("res://scripts/sound.gd")
 const Ghost = preload("res://scripts/ghost.gd")
+const Controls = preload("res://scripts/controls.gd")
 const Hud = preload("res://scripts/hud.gd")
 const SAVE := "user://best.cfg"
 const TRACK := "belt_schutsloot_v3_"
 const RUN_TIME := 90.0
-const TAP_TIME := 0.22
-const TAP_MOVE := 28.0
-const SWIPE := 55.0
 const COMBO_TIME := 2.5
 const RING := "
 shader_type spatial;
@@ -30,8 +28,8 @@ void fragment() {
 }
 "
 const HELP := {
-	"boat": "Sleep om te sturen, tik om te springen\nSwipe na een schans voor een trick\nTwee duimen vasthouden om te remmen\n\nVaar strak en vloeiend: dat geeft flow en snelheid",
-	"board": "Sleep om naar links of rechts te zwaaien\nTik op de golf of schans voor een hogere sprong\nSwipe in de lucht voor een trick\n\nLand netjes: dan trekt je maat harder",
+	"boat": "Duim halverwege: flauwe bocht. Duim onderin: scherpe bocht\nBeide duimen tegelijk: springen\nSwipe na een schans voor een trick\nTweede duim erbij houden: remmen\n\nVaar strak en vloeiend: dat geeft flow en snelheid",
+	"board": "Duim halverwege: rustig naar buiten. Duim onderin: hard snijden\nBeide duimen tegelijk op de golf of schans: hoger springen\nSwipe in de lucht voor een trick\n\nLand netjes: dan trekt je maat harder",
 }
 
 ## The player: a boat.gd or a rider.gd, which look the same from here.
@@ -63,7 +61,12 @@ var dip := 0.0
 var dip_speed := 0.0
 var split := NAN
 var away := false
-var touches := {}
+var controls := Controls.new()
+var bow: Array[CPUParticles3D] = []
+## Beat of the hull on the chop, and how hard the boat is pulling away.
+var beat := 0.0
+var pull_away := 0.0
+var last_speed := 0.0
 var started := false
 
 var score := 0
@@ -96,6 +99,8 @@ func _ready() -> void:
 	hud.play.connect(play)
 	hud.paused.connect(func(_on): _pause())
 	hud.choose.connect(_choose)
+	controls.jump.connect(_jump)
+	controls.swipe.connect(func(which): _trick(which))
 	hud.sound.connect(func(): _set_sound(not sound.on, true))
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE) == OK:
@@ -181,7 +186,7 @@ func to_start() -> void:
 	pending = 0
 	combo = 0
 	trail.clear()
-	touches.clear()
+	controls.clear()
 	split = NAN
 	shake = 0.0
 	dip = 0.0
@@ -207,6 +212,7 @@ func play(race: bool) -> void:
 		countdown = 3.0
 		sound.one("beep")
 	started = true
+	hud.hint = 5.0
 
 
 func _main_menu() -> void:
@@ -231,7 +237,7 @@ func _pause() -> void:
 
 func _resume() -> void:
 	sound.one("click")
-	touches.clear()
+	controls.clear()
 	hud.hide_menu()
 	started = true
 
@@ -291,15 +297,23 @@ func _process(dt: float) -> void:
 	var spin := Vector3.ZERO
 	if boat.trick != "":
 		spin = Boat.TRICKS[boat.trick][1] * boat.trick_t * TAU
-	var lean: float = 0.0 if boat.airborne else -steer * (0.55 if board else boat.type.lean)
+	var lean: float = 0.0 if boat.airborne else -(boat.edge * 0.62 if board else steer * boat.type.lean)
+	# 0 when slow, 1 flat out. Everything that shows speed hangs on this.
+	var pace: float = boat.tow_speed * 1.12 if board else boat.speed
+	var fast := smoothstep(9.0, 31.0, pace) if started and countdown <= 0.0 else 0.0
+	pull_away = lerpf(pull_away, clampf((pace - last_speed) / maxf(dt, 0.001), -8.0, 12.0), 1.0 - exp(-3.0 * dt))
+	last_speed = pace
+	var floating: float = 0.0 if boat.airborne or boat.on_land else 1.0
+	beat += dt * (3.0 + 0.55 * pace)
+	var chop := (sin(beat) + 0.6 * sin(beat * 1.73 + 1.0)) * fast * floating
 	var k := 1.0 - exp(-10.0 * dt)
 	body.set_meta("pitch", lerpf(body.get_meta("pitch", 0.0), pitch, k))
 	body.set_meta("lean", lerpf(body.get_meta("lean", 0.0), lean, k))
-	body.rotation = Vector3(body.get_meta("pitch") + spin.x, spin.y, body.get_meta("lean"))
+	body.rotation = Vector3(body.get_meta("pitch") + spin.x + 0.030 * chop, spin.y, body.get_meta("lean") + 0.022 * fast * floating * sin(beat * 0.61))
 	var pull := -170.0 * dip - 13.0 * dip_speed
 	dip_speed += pull * minf(dt, 0.03)
 	dip += dip_speed * minf(dt, 0.03)
-	body.position.y = dip
+	body.position.y = dip + 0.055 * chop
 	body.visible = boat.immune <= 0.0 or fmod(boat.immune, 0.2) > 0.08
 	fluff.emitting = started and boat.in_reeds and boat.speed > 3.0
 	# Sliding or edging throws a sheet of water to the outside.
@@ -308,6 +322,12 @@ func _process(dt: float) -> void:
 	spray.direction = Vector3(clampf(slip * 3.2, -1.6, 1.6), 1.0, 0.7)
 	spray.initial_velocity_max = 4.0 + 6.0 * minf(absf(slip), 0.8)
 	spray.scale_amount_max = 1.4 + 1.6 * minf(absf(slip), 0.8)
+	for i in 2:
+		var side := -1.0 if i == 0 else 1.0
+		bow[i].emitting = moving and not board and floating > 0.0 and boat.speed > 13.0
+		# The outside of the turn throws up the most water.
+		bow[i].direction = Vector3(side * 1.2, 0.8 + 0.5 * fast, 0.5)
+		bow[i].initial_velocity_max = 2.0 + 4.5 * fast * (1.0 + 0.8 * maxf(0.0, side * slip))
 	if board:
 		_place_tow()
 	ring.set_meta("age", minf(ring.get_meta("age", 1.0) + dt / 0.8, 1.0))
@@ -334,23 +354,27 @@ func _process(dt: float) -> void:
 	else:
 		cam.h_offset = 0.0
 		cam.v_offset = 0.0
-		var back := (6.4 if portrait else 5.4) if board else (9.0 if portrait else 7.2)
-		var want := Vector3(boat.pos.x - fwd.x * back, maxf(boat.y, 0.0) * 0.7 + (2.5 if board else 3.2), boat.pos.y - fwd.y * back)
+		# At speed the camera drops towards the water and the view gets wider; pulling away leaves it behind.
+		var back := (6.4 if portrait else 5.4) if board else lerpf(9.4 if portrait else 7.8, 7.6 if portrait else 6.1, fast)
+		back += 0.11 * maxf(pull_away, 0.0) + (0.7 if boat.boost > 0.0 else 0.0)
+		var height := 2.3 if board else lerpf(3.5, 2.35, fast)
+		var want := Vector3(boat.pos.x - fwd.x * back, maxf(boat.y, 0.0) * 0.7 + height, boat.pos.y - fwd.y * back)
 		# Stay with the boat at speed; only the turning lags a little.
 		cam.position += Vector3(fwd.x, 0, fwd.y) * (boat.speed * dt if moving else 0.0) * 0.8
 		cam.position = cam.position.lerp(want, 1.0 - exp(-8.0 * dt))
-		cam.look_at(Vector3(boat.pos.x + fwd.x * 6.0, boat.y * 0.7 + 1.1, boat.pos.y + fwd.y * 6.0))
-		var fov: float = (76.0 if portrait else 62.0) + 12.0 * boat.flow + (8.0 if boat.boost > 0.0 else 0.0)
-		cam.fov = lerpf(cam.fov, fov, 1.0 - exp(-3.0 * dt))
+		cam.look_at(Vector3(boat.pos.x + fwd.x * 6.0, boat.y * 0.7 + 1.15, boat.pos.y + fwd.y * 6.0))
+		var fov: float = (70.0 if portrait else 57.0) + (19.0 if portrait else 24.0) * fast + (9.0 if boat.boost > 0.0 else 0.0)
+		cam.fov = lerpf(cam.fov, fov, 1.0 - exp(-3.5 * dt))
 		# Lean into the turn, shake after a blow, and a fine tremble at top speed.
-		roll = lerpf(roll, 0.0 if boat.airborne else -0.055 * steer - 0.05 * slip, 1.0 - exp(-5.0 * dt))
+		roll = lerpf(roll, 0.0 if boat.airborne else (-0.05 * boat.edge) if board else (-0.075 * steer - 0.07 * slip), 1.0 - exp(-5.0 * dt))
 		shake = maxf(0.0, shake - 1.7 * dt)
-		var hit := shake * shake + (0.018 * smoothstep(0.7, 1.0, boat.flow) if moving and not boat.airborne else 0.0)
+		var hit := shake * shake + floating * fast * fast * (0.10 if boat.boost > 0.0 else 0.055)
 		var now: float = boat.time * 31.0
 		cam.rotate_object_local(Vector3.BACK, roll + 0.055 * hit * sin(now * 1.13))
 		cam.rotate_object_local(Vector3.RIGHT, 0.045 * hit * sin(now * 1.37 + 1.0))
+		cam.rotate_object_local(Vector3.RIGHT, 0.0045 * chop)
 		cam.h_offset = 0.28 * hit * sin(now * 0.91 + 2.0)
-		cam.v_offset = 0.35 * dip + 0.28 * hit * sin(now + 4.0)
+		cam.v_offset = 0.35 * dip - 0.035 * chop + 0.28 * hit * sin(now + 4.0)
 		var target := _aim()
 		arrow.visible = racing and started and not board
 		if arrow.visible:
@@ -363,7 +387,8 @@ func _process(dt: float) -> void:
 		clock = Hud.clock(maxf(RUN_TIME - race_time, 0.0) if board else race_time)
 	hud.update(dt, {
 		"boat": boat, "speed": boat.tow_speed if board else boat.speed, "score": score, "pending": pending, "combo": combo, "clock": clock,
-		"record": "Record " + _best_text() if racing and best > 0.0 else "", "show_next": racing and not board,
+		"record": "Record " + _best_text() if racing and best > 0.0 else "", "show_next": racing and not board, "touches": controls.touches.values(),
+		"rush": clampf(smoothstep(0.55, 1.0, fast) * 0.75 + (0.45 if boat.boost > 0.0 else 0.0), 0.0, 1.0) if started else 0.0,
 		"split": split if racing else NAN, "ghost": Vector2(ghost.position.x, ghost.position.z) if ghost.visible else null,
 		"count": str(ceili(countdown)) if countdown > 0.0 else "", "target": Map.gates[next_gate].p,
 		"progress": float((next_gate - 1 + Map.gates.size()) % Map.gates.size()) / Map.gates.size(),
@@ -407,25 +432,12 @@ func _input(e: InputEvent) -> void:
 	if not started:
 		return
 	if e is InputEventScreenTouch:
-		if e.pressed:
-			if hud.on_button(e.position):
-				return
-			touches[e.index] = {"start": e.position, "pos": e.position, "flick": e.position, "t": 0.0, "used": false}
-		elif touches.has(e.index):
-			var f: Dictionary = touches[e.index]
-			touches.erase(e.index)
-			if not f.used and f.t < TAP_TIME and f.start.distance_to(e.position) < TAP_MOVE:
-				_jump()
-	elif e is InputEventScreenDrag and touches.has(e.index):
-		var f: Dictionary = touches[e.index]
-		f.pos = e.position
-		var d: Vector2 = f.pos - f.flick
-		if boat.airborne and d.length() > SWIPE:
-			var which := ("right" if d.x > 0 else "left") if absf(d.x) > absf(d.y) else ("down" if d.y > 0 else "up")
-			if _trick(which):
-				f.used = true
-				f.start = f.pos
-			f.flick = f.pos
+		if not e.pressed:
+			controls.release(e.index)
+		elif not hud.on_button(e.position):
+			controls.press(e.index, e.position)
+	elif e is InputEventScreenDrag:
+		controls.move(e.index, e.position, boat.airborne)
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.physical_keycode:
 			KEY_SPACE: _jump()
@@ -438,23 +450,14 @@ func _input(e: InputEvent) -> void:
 
 func _read_controls() -> void:
 	var dt := get_physics_process_delta_time()
-	var steer := 0.0
-	var held := 0
-	for f in touches.values():
-		f.t += dt
-		# The flick origin trails the thumb: slow steering never counts as a swipe.
-		f.flick = f.flick.lerp(f.pos, 1.0 - exp(-5.0 * dt))
-		if f.t > TAP_TIME:
-			held += 1
-		var s := clampf((f.pos.x - f.start.x) / 150.0, -1.0, 1.0)
-		if absf(s) > absf(steer):
-			steer = s
+	var read := controls.read(dt)
+	var steer: float = read[0]
 	if Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A):
 		steer = -1.0
 	elif Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D):
 		steer = 1.0
 	boat.steer = lerpf(boat.steer, steer, 1.0 - exp(-14.0 * dt))
-	boat.brake = held >= 2 or Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_S)
+	boat.brake = read[1] or Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_S)
 
 
 func _jump() -> void:
@@ -632,6 +635,18 @@ func _build_boat() -> void:
 	splash.initial_velocity_max = 6.5
 	boat_node.add_child(splash)
 
+	for side in [-1.0, 1.0]:
+		var b: CPUParticles3D = spray.duplicate()
+		b.emitting = false
+		b.amount = 34
+		b.lifetime = 0.55
+		b.position = Vector3(side * 0.75, 0.12, -0.7)
+		b.emission_box_extents = Vector3(0.08, 0.03, 0.7)
+		b.spread = 20.0
+		b.scale_amount_max = 1.0
+		boat_node.add_child(b)
+		bow.append(b)
+
 	fluff = spray.duplicate()
 	fluff.emitting = false
 	fluff.amount = 40
@@ -669,6 +684,7 @@ func _layout() -> void:
 	# Phones report very dense pixels: draw the 3D part at a size they can keep up with.
 	get_viewport().scaling_3d_scale = clampf(1500.0 / maxf(win.size.x, win.size.y), 0.5, 1.0)
 	var turned: bool = hud.tall != is_tall
-	hud.layout(get_viewport().get_visible_rect().size, is_tall)
+	controls.size = get_viewport().get_visible_rect().size
+	hud.layout(controls.size, is_tall)
 	if turned and menu_open:
 		_main_menu()

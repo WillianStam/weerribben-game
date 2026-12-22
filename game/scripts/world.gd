@@ -25,6 +25,36 @@ float ground(vec2 p) {
 }
 "
 
+const FLECKS := "
+shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
+" + LOOKUP + "
+uniform vec2 at;
+uniform vec2 heading;
+uniform float stretch = 0.0;
+varying float white;
+float hash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+void vertex() {
+	// Bits of foam and duckweed that stay put in the water: they show how fast you go.
+	float id = float(INSTANCE_ID);
+	vec2 span = vec2(52.0);
+	vec2 p = at + mod(vec2(hash(id), hash(id + 91.7)) * span - at, span) - span * 0.5;
+	float d = metres(tile(p).r);
+	float big = mix(0.03, 0.10, pow(hash(id + 17.3), 3.0)) * step(d, -0.35);
+	big *= 1.0 - smoothstep(19.0, 26.0, length(p - at));
+	vec2 side = vec2(-heading.y, heading.x);
+	vec2 q = p + (side * VERTEX.x + heading * VERTEX.z * (1.0 + stretch)) * big;
+	white = hash(id + 5.1);
+	VERTEX = vec3(q.x, wave(p, d) + 0.05, q.y);
+}
+void fragment() {
+	ALBEDO = mix(vec3(0.42, 0.50, 0.24), vec3(0.88, 0.93, 0.92), step(0.35, white));
+	// Soft drops with thin tails, fainter the longer they are drawn out.
+	float r = length(UV * 2.0 - 1.0);
+	ALPHA = (1.0 - smoothstep(0.15, 1.0, r)) * mix(0.75, 0.42, clamp(stretch / 6.0, 0.0, 1.0));
+}
+"
+
 const SKY := "
 shader_type sky;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
@@ -175,6 +205,7 @@ var _noise: ImageTexture
 var _ripples: ImageTexture
 var _tiles: ImageTexture
 var _area: Vector4
+var _flecks: ShaderMaterial
 var _water: ShaderMaterial
 var _plant_mats: Array[ShaderMaterial] = []
 var _wake := ArrayMesh.new()
@@ -197,6 +228,25 @@ func build() -> void:
 	_bridges()
 	_obstacles()
 	_gates()
+	_build_flecks()
+
+
+func _build_flecks() -> void:
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	var flat := PlaneMesh.new()
+	flat.size = Vector2(2, 2)
+	many.mesh = flat
+	many.instance_count = 420
+	for i in many.instance_count:
+		many.set_instance_transform(i, Transform3D.IDENTITY)
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = many
+	_flecks = _shader(FLECKS)
+	node.material_override = _flecks
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.custom_aabb = AABB(Vector3(-3000, -5, -3000), Vector3(6000, 10, 6000))
+	add_child(node)
 
 
 ## Fills in everything around a point at once; used at the start and after a jump to another place.
@@ -208,6 +258,11 @@ func arrive(p: Vector2) -> void:
 ## Called every frame: moves water, plants and wake along with the boat.
 func update(boat, trail: Array[Vector4], gate: int) -> void:
 	_water.set_shader_parameter("t", boat.time)
+	var way := Vector2(-sin(boat.vel_yaw), -cos(boat.vel_yaw))
+	_flecks.set_shader_parameter("t", boat.time)
+	_flecks.set_shader_parameter("at", boat.pos + way * 8.0)
+	_flecks.set_shader_parameter("heading", way)
+	_flecks.set_shader_parameter("stretch", minf(boat.speed, 34.0) * 0.22)
 	for r in _rings:
 		var step: float = r[1] * 2.0
 		r[0].position.x = snappedf(boat.pos.x, step)

@@ -103,4 +103,27 @@ func _run() -> void:
 			await process_frame
 		await _shot(tag + "landing")
 		g.total = 0.0
+	# Flat out through the ditch and the village, and the thumbs picture.
+	for d in [["snel_dorp", "boat", 130, Vector2i(1266, 585)], ["snel_meer", "console", 330, Vector2i(1266, 585)], ["snel_staand", "boat", 700, Vector2i(585, 1266)]]:
+		root.size = d[3]
+		for i in 4: await process_frame
+		main._choose("boat", d[1])
+		main.play(false)
+		main.set_physics_process(false)
+		if d[0] != "snel_dorp": main.hud.hint = 0.0
+		var p := Pilot.new()
+		p.at = d[2]
+		main.boat.place(Map.route[d[2]], Map.route[d[2] + 2] - Map.route[d[2]], 28.0)
+		main.boat.flow = 1.0
+		main.world.arrive(main.boat.pos)
+		var f := Vector2(Map.route[d[2] + 2] - Map.route[d[2]]).normalized()
+		main.cam.position = Vector3(main.boat.pos.x - f.x * 7, 3, main.boat.pos.y - f.y * 7)
+		if d[0] == "snel_dorp": main.controls.press(0, Vector2(1150, 600))
+		for i in 60:
+			p.drive(main.boat, 1.0 / 60.0)
+			main.boat.step(1.0 / 60.0)
+			main.route_at = p.at
+			main._process(1.0 / 60.0)
+			await process_frame
+		await _shot(d[0])
 	quit()
