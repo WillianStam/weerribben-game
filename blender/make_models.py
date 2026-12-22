@@ -1,0 +1,346 @@
+"""Builds the game models. Run: blender -b --factory-startup -P make_models.py -- <boat|hull|house|willow>"""
+import bpy, sys, math, os, random
+import numpy as np
+from mathutils import Vector, Matrix
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "..", "game", "models")
+WHAT = sys.argv[sys.argv.index("--") + 1]
+random.seed(4); rng = np.random.default_rng(4)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+PARTS = []
+
+# ---------------------------------------------------------------- textures
+def noise(n, cells, octaves=4):
+    """Seamless value noise, 0..1."""
+    out = np.zeros((n, n)); amp = 1.0; tot = 0
+    for o in range(octaves):
+        c = min(cells * 2 ** o, n); g = rng.random((c, c))
+        x = np.arange(n) * c / n; i = x.astype(int); f = x - i; f = f * f * (3 - 2 * f); j = (i + 1) % c
+        r0 = g[np.ix_(i, i)] * (1 - f) + g[np.ix_(i, j)] * f
+        r1 = g[np.ix_(j, i)] * (1 - f) + g[np.ix_(j, j)] * f
+        out += amp * (r0 * (1 - f[:, None]) + r1 * f[:, None]); tot += amp; amp *= 0.5
+    return out / tot
+
+def image(name, rgb):
+    n = rgb.shape[0]; im = bpy.data.images.new(name, n, n)
+    px = np.ones((n, n, 4), np.float32); px[..., :3] = np.clip(rgb, 0, 1)
+    im.pixels.foreach_set(px.ravel()); im.pack(); return im
+
+def tint(base, v): return np.array(base)[None, None, :] * v[..., None]
+
+def tex_brick():
+    n = 256; y, x = np.mgrid[0:n, 0:n]; row = y // 16; xs = (x + (row % 2) * 16) % n
+    b = xs // 32; mortar = ((y % 16) < 2) | ((xs % 32) < 2)
+    shade = 0.72 + 0.45 * rng.random((16, 8))[row, b]
+    c = tint((0.56, 0.27, 0.19), shade * (0.85 + 0.3 * noise(n, 32)))
+    c[mortar] = np.array((0.62, 0.57, 0.50)) * 0.9
+    return image("brick", c)
+
+def tex_thatch():
+    n = 256; streak = rng.random((8, n)); streak = np.repeat(streak, n // 8, 0)
+    v = 0.55 + 0.3 * streak + 0.35 * noise(n, 6) + 0.15 * rng.random((n, n))
+    v *= 1 - 0.09 * ((np.arange(n) % 64) < 5)[:, None]
+    c = tint((0.44, 0.36, 0.25), v); moss = np.clip(noise(n, 5) * 2.6 - 1.45, 0, 1)[..., None] * 0.6
+    return image("thatch", c * (1 - moss) + tint((0.30, 0.36, 0.15), v) * moss)
+
+def tex_wood(name, base):
+    n = 256; x = np.arange(n); plank = x // 43
+    v = 0.8 + 0.25 * rng.random(7)[plank][None, :] + 0.25 * (np.repeat(rng.random((4, n)), n // 4, 0) - 0.5) + 0.2 * (noise(n, 8) - 0.5)
+    v = v * np.where((x % 43) < 2, 0.45, 1.0)[None, :]
+    return image(name, tint(base, v))
+
+def tex_paint(name, base):
+    n = 256; v = 0.88 + 0.22 * noise(n, 6); c = tint(base, v)
+    scr = noise(n, 24, 3); chip = np.clip((scr - 0.68) * 14, 0, 1)[..., None]
+    return image(name, c * (1 - chip) + tint((0.50, 0.46, 0.40), v) * chip)
+
+def tex_plaid():
+    n = 128; a = ((np.arange(n) // 16) % 2).astype(float); line = ((np.arange(n) % 32) == 8)
+    m = (a[None, :] + a[:, None]) / 2
+    c = tint((0.70, 0.13, 0.10), 1 - 0.72 * m); c[line, :] = (0.85, 0.75, 0.55); c[:, line] = (0.85, 0.75, 0.55)
+    return image("plaid", c)
+
+def tex_denim():
+    n = 128; return image("denim", tint((0.17, 0.27, 0.44), 0.8 + 0.25 * noise(n, 5) + 0.18 * rng.random((n, n))))
+
+def tex_bark():
+    n = 256; s = np.repeat(rng.random((16, 64)), 4, 1); s = np.repeat(s, 16, 0)
+    return image("bark", tint((0.40, 0.33, 0.25), 0.5 + 0.45 * s + 0.4 * noise(n, 8)))
+
+MATS = {}
+def mat(name, color=(1, 1, 1), rough=0.7, metal=0.0, tex=None, glow=0.0):
+    if name in MATS: return MATS[name]
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree
+    b = next(x for x in nt.nodes if x.type == "BSDF_PRINCIPLED")
+    b.inputs["Base Color"].default_value = (*[c ** 2.2 for c in color], 1)
+    b.inputs["Roughness"].default_value = rough; b.inputs["Metallic"].default_value = metal
+    if glow:
+        b.inputs["Emission Color"].default_value = (*[c ** 2.2 for c in color], 1); b.inputs["Emission Strength"].default_value = glow
+    if tex:
+        t = nt.nodes.new("ShaderNodeTexImage"); t.image = tex; nt.links.new(t.outputs[0], b.inputs["Base Color"])
+    MATS[name] = m; return m
+
+# ---------------------------------------------------------------- geometry
+def obj(name, verts, faces, m, uv=1.0, bevel=0.0, smooth=35, mats=None, idx=None, uvs=None):
+    me = bpy.data.meshes.new(name); me.from_pydata([tuple(v) for v in verts], [], faces)
+    for x in (mats or [m]): me.materials.append(x)
+    if idx: me.polygons.foreach_set("material_index", idx)
+    me.validate(); me.update()
+    o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
+    import bmesh
+    if uvs is None:
+        bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+    if bevel:
+        mod = o.modifiers.new("b", "BEVEL"); mod.width = bevel; mod.segments = 2; mod.limit_method = "ANGLE"
+        dg = bpy.context.evaluated_depsgraph_get(); new = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); o.modifiers.clear(); o.data = new; me = new
+    layer = me.uv_layers.new(name="UVMap") if not me.uv_layers else me.uv_layers[0]
+    for p in me.polygons:
+        n = p.normal; ax = max(range(3), key=lambda k: abs(n[k]))
+        for li in p.loop_indices:
+            vi = me.loops[li].vertex_index; c = me.vertices[vi].co
+            layer.data[li].uv = uvs[vi] if uvs else ((c.y, c.z) if ax == 0 else (c.x, c.z) if ax == 1 else (c.x, c.y))[0:2]
+            if not uvs: layer.data[li].uv = layer.data[li].uv * uv
+    for p in me.polygons: p.use_smooth = True
+    me.set_sharp_from_angle(angle=math.radians(smooth))
+    PARTS.append(o); return o
+
+def box(c, s, m, bevel=0.015, rot=None, uv=1.0):
+    x, y, z = [k / 2 for k in s]
+    v = [Vector((a * x, b * y, d * z)) for a in (-1, 1) for b in (-1, 1) for d in (-1, 1)]
+    if rot: r = Matrix.Rotation(rot[1], 3, rot[0]); v = [r @ p for p in v]
+    v = [p + Vector(c) for p in v]
+    return obj("box", v, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], m, uv, bevel)
+
+def tube(pts, rad, m, seg=10, flat=(1, 1), round_ends=True, uv=1.0, jitter=0.0):
+    """Smooth loft along points. Radii per point; ends are rounded."""
+    pts = [Vector(p) for p in pts]; rad = list(rad)
+    if round_ends:
+        a = (pts[0] - pts[1]).normalized(); b = (pts[-1] - pts[-2]).normalized()
+        P, R = [], []
+        for k in (0.98, 0.8, 0.45): P.append(pts[0] + a * rad[0] * k); R.append(rad[0] * math.sqrt(1 - k * k))
+        P += pts; R += rad
+        for k in (0.45, 0.8, 0.98): P.append(pts[-1] + b * rad[-1] * k); R.append(rad[-1] * math.sqrt(1 - k * k))
+        pts, rad = P, R
+    v, f, prev = [], [], None
+    for i, p in enumerate(pts):
+        t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        s = prev if prev is not None else (Vector((1, 0, 0)) if abs(t.x) < 0.8 else Vector((0, 1, 0)))
+        s = (s - t * s.dot(t)).normalized(); prev = s; q = t.cross(s)
+        for k in range(seg):
+            a = k * 2 * math.pi / seg; r = rad[i] * (1 + jitter * (random.random() - 0.5))
+            v.append(p + s * math.cos(a) * r * flat[0] + q * math.sin(a) * r * flat[1])
+    for i in range(len(pts) - 1):
+        for k in range(seg):
+            a, b = i * seg + k, i * seg + (k + 1) % seg; f.append((a, b, b + seg, a + seg))
+    f += [tuple(range(seg)), tuple(range(len(v) - seg, len(v)))]
+    return obj("tube", v, f, m, uv, smooth=60)
+
+def ball(c, r, m, seg=14, rings=9, cut=None):
+    r = (r, r, r) if not isinstance(r, tuple) else r; v, f = [], []
+    for i in range(rings + 1):
+        a = math.pi * i / rings
+        for k in range(seg):
+            b = 2 * math.pi * k / seg; z = math.cos(a)
+            if cut is not None: z = max(z, cut)
+            v.append((c[0] + r[0] * math.sin(a) * math.cos(b), c[1] + r[1] * math.sin(a) * math.sin(b), c[2] + r[2] * z))
+    for i in range(rings):
+        for k in range(seg):
+            a, b = i * seg + k, i * seg + (k + 1) % seg; f.append((a, b, b + seg, a + seg))
+    return obj("ball", v, f, m, smooth=60)
+
+# ---------------------------------------------------------------- boat
+def hull():
+    N, S = 26, 9
+    def shape(u, s, inner):
+        beam = 0.88 * (1 - max(0, (u - 0.42) / 0.58) ** 2.3) * (0.93 + 0.07 * min(1, u * 4)) + 0.025
+        sheer = 0.56 + 0.34 * u ** 2.6; keel = -0.16 + 0.62 * max(0, (u - 0.68) / 0.32) ** 2.3
+        if inner: beam = max(0.004, beam - 0.07); keel += 0.12
+        a = s * math.pi / 2; z = keel + (sheer - keel) * (1 - math.cos(a)) ** 0.8; x = beam * math.sin(a) ** 0.7
+        if inner: z = max(z, 0.06 if u < 0.85 else z)
+        return x, -2.0 + 4.4 * u + 0.12 * z * u + (0.07 * (1 - u) if inner else 0), z
+    v, f, idx = [], [], []
+    W = 2 * S - 1
+    for inner in (0, 1):
+        for i in range(N):
+            for k in range(W):
+                s = (k - (S - 1)) / (S - 1); x, y, z = shape(i / (N - 1), abs(s), inner); v.append((math.copysign(x, s) if s else 0, y, z))
+    off = N * W
+    for i in range(N - 1):
+        for k in range(W - 1):
+            a = i * W + k; s = abs((k + 0.5 - (S - 1)) / (S - 1))
+            f.append((a, a + 1, a + W + 1, a + W)); idx.append(0 if s < 0.5 else (1 if s < 0.88 else 2))
+            f.append((off + a, off + a + W, off + a + W + 1, off + a + 1)); idx.append(3)
+    for i in range(N - 1):
+        for k in (0, W - 1): a = i * W + k; f.append((a, a + W, off + a + W, off + a)); idx.append(2)
+    for k in range(W - 1):
+        f.append((k, off + k, off + k + 1, k + 1)); idx.append(1)
+        a = (N - 1) * W + k; f.append((a, a + 1, off + a + 1, off + a)); idx.append(1)
+    mid = S - 1
+    for base in (0, off):
+        f.append(tuple(base + k for k in range(W))); idx.append(1 if base == 0 else 3)
+    mats = [mat("bottom", tex=tex_paint("bottom", (0.42, 0.13, 0.10)), rough=0.6), mat("paint", tex=tex_paint("paint", (0.13, 0.36, 0.33)), rough=0.4),
+            mat("cream", tex=tex_paint("cream", (0.90, 0.84, 0.68)), rough=0.45), mat("inside", tex=tex_paint("inside", (0.62, 0.62, 0.56)), rough=0.7)]
+    obj("hull", v, f, None, 0.6, mats=mats, idx=idx, smooth=50)
+    for sx in (-1, 1):
+        rim = [];
+        for i in range(0, N, 2):
+            x, y, z = shape(i / (N - 1), 1, 0); rim.append((sx * x, y, z + 0.015))
+        x, y, z = shape(1, 1, 0); rim.append((0, y + 0.03, z + 0.015))
+        tube(rim, [0.045] * len(rim), mat("wood", tex=tex_wood("wood", (0.60, 0.40, 0.23))), 8)
+    tube([(0, -1.95, -0.17), (0, 0.8, -0.18), (0, 1.5, -0.08)], [0.03, 0.035, 0.03], mats[0], 6)
+
+def outboard():
+    dark = mat("motor", (0.10, 0.11, 0.13), 0.3); steel = mat("steel", (0.60, 0.62, 0.63), 0.35, 0.8)
+    ball((0, -2.22, 0.92), (0.19, 0.27, 0.22), dark, cut=-0.75); box((0, -2.22, 0.93), (0.395, 0.46, 0.05), mat("stripe", (0.90, 0.42, 0.10), 0.4))
+    tube([(0, -2.22, 0.76), (0, -2.24, 0.3), (0, -2.26, -0.28)], [0.10, 0.07, 0.05], dark, 10, (0.7, 1.3))
+    tube([(0, -2.05, -0.28), (0, -2.42, -0.28)], [0.05, 0.05], dark, 8)
+    for a in (0, 2.09, 4.19): box((math.sin(a) * 0.1, -2.46, -0.28 + math.cos(a) * 0.1), (0.07, 0.02, 0.17), steel, 0.005, ("Y", a))
+    box((0, -2.02, 0.55), (0.24, 0.16, 0.2), steel); tube([(0, -2.05, 0.82), (-0.02, -1.62, 0.86)], [0.025, 0.03], dark, 8)
+
+def driver():
+    X = 0.30
+    skin = mat("skin", (0.85, 0.60, 0.46), 0.6); denim = mat("denim", tex=tex_denim(), rough=0.9); plaid = mat("plaid", tex=tex_plaid(), rough=0.9)
+    boot = mat("boots", (0.14, 0.25, 0.14), 0.5); hair = mat("hair", (0.36, 0.20, 0.10), 0.9); cap = mat("cap", (0.93, 0.42, 0.07), 0.8); white = mat("mesh", (0.90, 0.87, 0.80), 0.9)
+    tube([(X, -1.2, 0.58), (X, -1.2, 0.80), (X, -1.19, 1.02), (X, -1.17, 1.20)], [0.20, 0.235, 0.215, 0.15], plaid, 16, (1.0, 0.78), uv=3)
+    tube([(X, -1.2, 0.55), (X, -1.2, 0.74)], [0.215, 0.245], denim, 16, (1.0, 0.8), uv=2)
+    box((X, -0.995, 0.92), (0.26, 0.04, 0.26), denim, 0.015, uv=2)
+    for s in (-1, 1):
+        tube([(X + s * 0.11, -0.99, 1.03), (X + s * 0.12, -1.08, 1.235), (X + s * 0.11, -1.30, 1.17), (X + s * 0.05, -1.385, 0.80)], [0.022] * 4, denim, 6, uv=2)
+        tube([(X + s * 0.11, -1.15, 0.58), (X + s * 0.17, -0.74, 0.60), (X + s * 0.17, -0.69, 0.42)], [0.105, 0.09, 0.075], denim, 12, uv=2)
+        tube([(X + s * 0.17, -0.69, 0.42), (X + s * 0.17, -0.67, 0.14)], [0.085, 0.075], boot, 12); tube([(X + s * 0.17, -0.68, 0.12), (X + s * 0.18, -0.50, 0.11)], [0.075, 0.065], boot, 10)
+    # Left hand on the tiller, right hand holds the bottle.
+    tube([(X - 0.18, -1.18, 1.14), (X - 0.31, -1.28, 0.96)], [0.085, 0.07], plaid, 12, uv=3); tube([(X - 0.31, -1.28, 0.96), (0.0, -1.62, 0.88)], [0.055, 0.042], skin, 10); ball((-0.01, -1.63, 0.88), 0.06, skin)
+    tube([(X + 0.18, -1.17, 1.14), (X + 0.36, -1.08, 0.94)], [0.085, 0.07], plaid, 12, uv=3); tube([(X + 0.36, -1.08, 0.94), (X + 0.34, -0.84, 1.12)], [0.055, 0.042], skin, 10); ball((X + 0.34, -0.81, 1.14), 0.06, skin)
+    glass = mat("bottle", (0.10, 0.42, 0.20), 0.12)
+    tube([(X + 0.34, -0.80, 1.06), (X + 0.34, -0.80, 1.22), (X + 0.34, -0.80, 1.28), (X + 0.34, -0.80, 1.36)], [0.042, 0.042, 0.018, 0.016], glass, 12, round_ends=False)
+    tube([(X + 0.34, -0.80, 1.10), (X + 0.34, -0.80, 1.18)], [0.044, 0.044], white, 12, round_ends=False)
+    tube([(X, -1.17, 1.18), (X, -1.15, 1.32)], [0.075, 0.07], skin, 10); ball((X, -1.13, 1.43), (0.125, 0.145, 0.165), skin, 18, 12)
+    ball((X, -1.0, 1.42), (0.026, 0.04, 0.032), skin, 8, 6); ball((X, -1.06, 1.345), (0.108, 0.095, 0.10), hair, 14, 9)
+    for s in (-1, 1): ball((X + s * 0.125, -1.14, 1.42), (0.02, 0.035, 0.045), skin, 8, 6); ball((X + s * 0.052, -0.995, 1.462), (0.044, 0.018, 0.032), mat("shades", (0.03, 0.03, 0.04), 0.1), 10, 6)
+    for k in range(9):
+        a = math.radians(200 + k * 17.5); dx, dy = math.cos(a), math.sin(a)
+        tube([(X + dx * 0.10, -1.14 + dy * 0.12, 1.47), (X + dx * 0.125, -1.15 + dy * 0.15, 1.34), (X + dx * 0.12, -1.17 + dy * 0.19, 1.17 + random.random() * 0.05)], [0.035, 0.036, 0.012], hair, 6)
+    ball((X, -1.13, 1.49), (0.138, 0.158, 0.13), white, 18, 12, cut=0.0); ball((X, -1.105, 1.492), (0.139, 0.138, 0.132), cap, 18, 12, cut=0.0)
+    tube([(X, -1.02, 1.50), (X, -0.86, 1.475)], [0.11, 0.095], cap, 14, (1.0, 0.13))
+
+def boat():
+    hull(); outboard(); driver(); wood = MATS["wood"]
+    box((0, -1.2, 0.36), (1.50, 0.42, 0.05), wood, 0.012); box((0, 0.35, 0.36), (1.56, 0.34, 0.05), wood, 0.012)
+    box((0, -0.4, 0.05), (1.0, 2.9, 0.03), wood, 0.008); box((0, 1.65, 0.56), (0.85, 0.5, 0.04), wood, 0.01)
+    # Crate with bottles, jerrycan, cool box, rope, car tyres as fenders and a flag.
+    for s in (-1, 1): box((0.18 + s * 0.24, -0.2, 0.20), (0.03, 0.36, 0.26), mat("crate", (0.80, 0.55, 0.12), 0.6)); box((0.18, -0.2 + s * 0.17, 0.20), (0.48, 0.03, 0.26), MATS["crate"])
+    for i in range(4):
+        for j in range(3): x, y = 0.02 + i * 0.105, -0.31 + j * 0.105; tube([(x, y, 0.08), (x, y, 0.27), (x, y, 0.33), (x, y, 0.40)], [0.04, 0.04, 0.017, 0.015], MATS["bottle"], 8, round_ends=False)
+    box((-0.42, -0.75, 0.25), (0.20, 0.34, 0.38), mat("can", (0.72, 0.10, 0.08), 0.4), 0.04); tube([(-0.42, -0.86, 0.47), (-0.42, -0.64, 0.47)], [0.02, 0.02], MATS["can"], 6)
+    box((-0.35, 0.85, 0.22), (0.38, 0.52, 0.32), mat("coolbox", (0.16, 0.40, 0.66), 0.5), 0.03); box((-0.35, 0.85, 0.41), (0.40, 0.54, 0.07), MATS["mesh"], 0.02)
+    rope = mat("rope", (0.72, 0.60, 0.40), 0.95); pts = [(0.25 + (0.17 - k * 0.0012) * math.cos(k * 0.45), 1.05 + (0.17 - k * 0.0012) * math.sin(k * 0.45), 0.09 + k * 0.0011) for k in range(70)]; tube(pts, [0.02] * 70, rope, 5)
+    tyre = mat("tyre", (0.07, 0.07, 0.075), 0.9)
+    for sx in (-1, 1):
+        for y in (-0.75, 0.55):
+            pts = [(sx * 0.955, y + 0.19 * math.cos(a), 0.36 + 0.19 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 19)]; tube(pts, [0.065] * 19, tyre, 8, round_ends=False)
+            tube([(sx * 0.95, y, 0.53), (sx * 0.88, y, 0.63)], [0.014, 0.014], rope, 5)
+    tube([(-0.62, -1.9, 0.55), (-0.66, -2.05, 1.75)], [0.018, 0.013], wood, 6)
+    v, uvs = [], []; c = 9
+    for z in range(4):
+        for k in range(c): v.append((-0.66 + 0.05 * math.sin(k * 0.9), -2.05 - k * 0.085, 1.30 + z * 0.14 - 0.012 * k)); uvs.append((k / 8, z / 3))
+    f = [(z * c + k, z * c + k + 1, (z + 1) * c + k + 1, (z + 1) * c + k) for z in range(3) for k in range(c - 1)]
+    fl = [mat("fl_b", (0.13, 0.25, 0.52), 0.9), mat("fl_w", (0.93, 0.92, 0.88), 0.9), mat("fl_r", (0.72, 0.12, 0.13), 0.9)]
+    for m in fl: m.use_backface_culling = False
+    obj("flag", v, f, None, mats=fl, idx=[z for z in range(3) for _ in range(c - 1)], uvs=uvs, smooth=80)
+
+# ---------------------------------------------------------------- house
+def house():
+    brick = mat("brick", tex=tex_brick(), rough=0.95); th = mat("thatch", tex=tex_thatch(), rough=1.0); white = mat("white", (0.90, 0.88, 0.82), 0.6); green = mat("green", tex=tex_wood("greenwood", (0.10, 0.30, 0.20)), rough=0.6)
+    glass = mat("glass", (0.95, 0.70, 0.36), 0.15, glow=0.35); tar = mat("tar", (0.13, 0.12, 0.12), 0.9); tile = mat("tile", (0.52, 0.22, 0.14), 0.8)
+    g = [(-3.9, 0), (3.9, 0), (3.9, 2.45), (2.35, 3.85), (-2.35, 3.85), (-3.9, 2.45)]; v = [(x, y, z) for y in (-5.4, 5.4) for x, z in g]
+    obj("walls", v, [(0, 1, 2, 3, 4, 5), (11, 10, 9, 8, 7, 6)] + [(i, i + 6, (i + 1) % 6 + 6, (i + 1) % 6) for i in range(6)], brick, 0.55)
+    box((0, 0, 0.15), (7.95, 10.95, 0.5), tar, 0.02)
+    # Thatched roof with half-hipped ends; UVs run down the slope.
+    k = 4.1 / 4.7; L = math.hypot(4.7, 4.1); T = 0.42
+    def slope(sx):
+        nu, nv = 13, 9; v, uv = [], []
+        for t in (0, 1):
+            for j in range(nv):
+                for i in range(nu):
+                    a = j / (nv - 1); y = (i / (nu - 1) * 2 - 1); end = 6.0 if a < 0.48 else 6.0 - (a - 0.48) / 0.52 * 1.7
+                    x, z = 4.7 * (1 - a), 2.05 + 4.1 * a; sag = 0.10 * math.sin(i * 1.7 + j) * (a * (1 - a) * 2)
+                    x -= t * T * k / math.hypot(1, k); z -= t * T / math.hypot(1, k)
+                    v.append((sx * max(x, 0), y * end, z + sag)); uv.append((y * end * 0.45, a * L * 0.45))
+        n = nu * nv; f = [(j * nu + i, j * nu + i + 1, (j + 1) * nu + i + 1, (j + 1) * nu + i) for j in range(nv - 1) for i in range(nu - 1)]
+        f = [q if sx > 0 else q[::-1] for q in f]; f += [tuple(n + c for c in q[::-1]) for q in f]
+        ring = [i for i in range(nu)] + [j * nu + nu - 1 for j in range(1, nv)] + [(nv - 1) * nu + i for i in range(nu - 2, -1, -1)] + [j * nu for j in range(nv - 2, 0, -1)]
+        for a, b in zip(ring, ring[1:] + ring[:1]): q = (a, n + a, n + b, b); f.append(q if sx > 0 else q[::-1])
+        obj("roof", v, f, th, uvs=uv, smooth=50)
+    slope(1); slope(-1)
+    for s in (-1, 1):
+        a = [(-2.5, s * 6.0, 4.0), (2.5, s * 6.0, 4.0), (0.06, s * 4.28, 6.18), (-0.06, s * 4.28, 6.18)]; b = [(x, y - s * 0.4, z - 0.25) for x, y, z in a]
+        f = [(0, 1, 2, 3), (7, 6, 5, 4)] + [(i, i + 4, (i + 1) % 4 + 4, (i + 1) % 4) for i in range(4)]; f = [q[::s] for q in f]
+        obj("hip", a + b, f, th, uvs=[(x * 0.45, z * 0.6) for x, y, z in a + b])
+    tube([(0, -4.4, 6.13), (0, 0, 6.09), (0, 4.4, 6.13)], [0.2] * 3, tile, 8); box((0, 2.2, 6.4), (0.75, 0.75, 1.5), brick, 0.02, uv=0.55); box((0, 2.2, 7.18), (0.9, 0.9, 0.12), tar)
+    def window(c, w, h, ax, shutters=True):
+        def at(u, z, d): return (c[0] + d * ax[0] + u * -ax[1], c[1] + d * ax[1] + u * ax[0], c[2] + z)
+        def sz(u, z, d): return (d, u, z) if ax[0] else (u, d, z)
+        box(at(0, 0, 0), sz(w, h, 0.10), glass, 0)
+        for s in (-1, 1): box(at(s * w / 2, 0, 0.05), sz(0.11, h + 0.1, 0.12), white, 0.01); box(at(0, s * h / 2, 0.05), sz(w + 0.1, 0.11, 0.12), white, 0.01)
+        box(at(0, 0, 0.05), sz(0.06, h, 0.08), white, 0); box(at(0, h * 0.18, 0.05), sz(w, 0.06, 0.08), white, 0); box(at(0, -h / 2 - 0.09, 0.1), sz(w + 0.3, 0.08, 0.25), tar)
+        if shutters:
+            for s in (-1, 1): box(at(s * (w * 0.75 + 0.1), 0, 0.06), sz(w * 0.48, h + 0.1, 0.06), green, 0.01, uv=1.5)
+    for sx in (-1, 1):
+        for y in (-3.6, 2.0): window((sx * 3.9, y, 1.38), 1.15, 1.25, (sx, 0))
+        box((sx * 3.95, -0.8, 1.15), (0.12, 1.1, 2.1), green, 0.01, uv=1.5); box((sx * 3.93, -0.8, 1.15), (0.10, 1.32, 2.3), white, 0.01); box((sx * 4.25, -0.8, 0.1), (0.7, 1.4, 0.2), tar)
+    for sy in (-1, 1):
+        for x in (-1.75, 1.75): window((x, sy * 5.4, 1.38), 1.1, 1.3, (0, sy))
+        window((0, sy * 5.4, 3.05), 0.8, 0.8, (0, sy), False)
+
+# ---------------------------------------------------------------- pollard willow
+def willow():
+    bark = mat("bark", tex=tex_bark(), rough=1.0)
+    tube([(0, 0, -0.3), (0.02, 0, 0.15), (0.08, 0.03, 0.8), (0.02, 0.08, 1.5), (0.05, 0.05, 1.95), (0.03, 0.05, 2.25)], [0.50, 0.36, 0.28, 0.29, 0.42, 0.36], bark, 11, jitter=0.25)
+    cards, norms, cols = [], [], []
+    for i in range(20):
+        a = i * 2.4; tilt = 0.15 + 0.85 * (i / 20); L = 2.3 - 0.7 * tilt + random.random() * 0.4
+        d = Vector((math.cos(a) * tilt, math.sin(a) * tilt, 1.15)).normalized(); p0 = Vector((0.03, 0.05, 2.15)) + Vector((math.cos(a), math.sin(a), 0)) * 0.25
+        P = [p0 + d * L * t + Vector((math.cos(a), math.sin(a), -0.5)) * 0.35 * t * t for t in (0, 0.35, 0.7, 1)]
+        tube(P, [0.06, 0.045, 0.03, 0.012], bark, 5)
+        for _ in range(52):
+            t = 0.25 + 0.8 * random.random(); k = min(int(t * 3), 2); q = P[k].lerp(P[k + 1], t * 3 - k) + Vector([random.gauss(0, 0.21) for _ in range(3)])
+            n = (q - Vector((0, 0, 2.6))).normalized(); u = (d + Vector([random.gauss(0, 0.5) for _ in range(3)]) + Vector((0, 0, -0.5 * random.random()))).normalized(); w = u.cross(Vector([random.gauss(0, 1) for _ in range(3)])).normalized()
+            l, b = 0.32 + 0.18 * random.random(), 0.06 + 0.035 * random.random(); cards.append([q, q + u * l * 0.5 + w * b, q + u * l, q + u * l * 0.5 - w * b]); norms.append(n); cols.append(random.randrange(3))
+    mats = [mat("leaf%d" % i, c, 0.85) for i, c in enumerate([(0.33, 0.45, 0.20), (0.44, 0.54, 0.26), (0.55, 0.60, 0.33)])]
+    for m in mats: m.use_backface_culling = False
+    v = [p for c in cards for p in c]; f = [(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 3) for i in range(len(cards))]
+    o = obj("leaves", v, f, None, mats=mats, idx=cols, uvs=[(0, 0)] * len(v))
+    o.data.normals_split_custom_set([tuple(norms[i // 4]) for i in range(len(v))]); globals()["LEAVES"] = o
+
+def log():
+    bark = mat("bark", tex=tex_bark(), rough=1.0); xs = np.linspace(-8.8, 8.6, 14)
+    tube([(x, 0.10 * math.sin(x * 0.7), 0.28 + 0.05 * math.sin(x * 1.3)) for x in xs], np.linspace(0.30, 0.44, 14), bark, 12, jitter=0.12, uv=0.7)
+    for k in range(9):
+        a = k * 0.7; x = 8.5; c = Vector((x, 0, 0.3)); d = Vector((0.35, math.cos(a), math.sin(a)))
+        tube([c, c + d * 0.7, c + d * 1.3 + Vector((0.3, 0, 0.1))], [0.24, 0.13, 0.03], bark, 6)
+    for k in range(7):
+        x = -8.4 + k * 0.55; d = Vector((-0.4, random.uniform(-0.7, 0.7), 1)); c = Vector((x, 0, 0.4))
+        tube([c, c + d * 0.6, c + d * (1.1 + random.random() * 0.6) + Vector((0, d.y * 0.3, 0))], [0.09, 0.055, 0.015], bark, 6)
+
+{"boat": boat, "log": log, "hull": hull, "house": house, "willow": willow}[WHAT]()
+keep = globals().get("LEAVES")
+bpy.ops.object.select_all(action="DESELECT")
+for o in PARTS:
+    if o is not keep: o.select_set(True); bpy.context.view_layer.objects.active = o
+bpy.ops.object.join(); bpy.context.active_object.name = WHAT
+bpy.ops.object.select_all(action="SELECT")
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, WHAT + ".glb"), export_format="GLB", export_image_format="JPEG", use_selection=True, export_yup=True)
+tris = sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == "MESH" for p in o.data.polygons)
+
+# ---------------------------------------------------------------- preview
+sc = bpy.context.scene; cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam
+view = {"boat": ((-3.2, -5.2, 3.0), (0, -0.2, 0.5)), "hull": ((4, -4, -2.5), (0, 0, 0.2)), "log": ((3, -14, 5), (0, 0, 0.3)), "house": ((15, -15, 5), (0, 0, 2.8)), "willow": ((6, -6, 3), (0, 0, 2.3))}[WHAT]
+cam.location = view[0]; cam.rotation_euler = (Vector(view[1]) - Vector(view[0])).to_track_quat("-Z", "Y").to_euler()
+sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 4; sun.rotation_euler = (0.8, -0.2, 0.9 if WHAT != "hull" else 3); sc.collection.objects.link(sun)
+w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True
+bg = next((n for n in w.node_tree.nodes if n.type == "BACKGROUND"), None)
+if bg: bg.inputs[0].default_value = (0.55, 0.65, 0.75, 1); bg.inputs[1].default_value = 0.8
+sc.render.engine = "BLENDER_EEVEE"; sc.view_settings.view_transform = "Standard"
+sc.render.resolution_x, sc.render.resolution_y = 760, 560; sc.render.filepath = os.path.join(HERE, "preview", WHAT + ".png")
+bpy.ops.render.render(write_still=True); print("KLAAR", WHAT, "driehoeken", tris)
