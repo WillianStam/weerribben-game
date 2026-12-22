@@ -90,7 +90,7 @@ Nog te doen:
 ### Ronde 4c: de radio (staat online)
 
 - Vier zenders, vrij te spelen met al je punten samen: 5.000, 20.000, 50.000 en 100.000.
-- Eigen muziek uit `sound/make_radio.py`: moerascountry, polka, boerentechno en zwoele saxofoon. Het koor is een robot, de teksten lopen mee in beeld.
+- Eigen muziek uit `sound/make_radio.py`: snelle moerasrock, polka, boerentechno en zwoele saxofoon. Het koor is een robot, de teksten lopen mee in beeld.
 - Ideeën voor later: echte zang, meer nummers per zender, een presentator.
 
 ### Ronde 5: grotere wereld en verhaal

@@ -29,8 +29,8 @@ func _run() -> void:
 	check(r.now == 0 and r.total == 5200, "vrijgespeeld en meteen aan: %s" % r.text()[0])
 	main._process(0.1)
 	check(r._player.playing and main.hud.radio_name.visible, "speelt, en de zender staat in beeld")
-	r.time = 0.26 * r.stations[0].seconds
-	check(r.text()[1].begins_with("IJsvogel, ijsvogel"), "tekst loopt mee: %s" % r.text()[1])
+	r.time = 0.35 * r.stations[0].seconds
+	check(r.text()[1].begins_with("IJsvogel! IJsvogel!"), "tekst loopt mee: %s" % r.text()[1])
 	main._set_sound(false, false)
 	main._process(0.1)
 	check(not r._player.playing, "geluid uit is echt stil")

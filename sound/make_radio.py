@@ -3,7 +3,7 @@ Notes are numbers in the scale of the song (0 = root, 7 = an octave higher), '.'
 import json, os, subprocess, sys, tempfile, wave
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
-from scipy.signal import butter, lfilter, sosfilt
+from scipy.signal import butter, resample_poly, sosfilt
 SR = 32000; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "game", "sounds")
 MAJOR, MIXO, MINOR = (0, 2, 4, 5, 7, 9, 11), (0, 2, 4, 5, 7, 9, 10), (0, 2, 3, 5, 7, 8, 10)
 T = lambda s: np.arange(int(s * SR)) / SR
@@ -71,20 +71,71 @@ class Song:
         F = np.fft.rfftfreq(s.n, 1 / SR); P = np.abs(np.fft.rfft(x)) ** 2
         return s.n / SR, "%-8s %.1f s  rms %.2f  zwaartepunt %4.0f Hz  %d kB" % (name, s.n / SR, np.sqrt((x ** 2).mean()), (F * P).sum() / P.sum(), os.path.getsize(o) / 1024)
 
+def amp(x, drive, top=4600):
+    """Guitar amplifier: overdriven at four times the rate, so it does not whistle, and then through a loudspeaker."""
+    y = resample_poly(np.tanh(drive * resample_poly(x, 4, 1)), 1, 4)[:len(x)]; y = band(y, 130, top); return y * .75 + 1.5 * band(y, 1300, 3600, 1)
+def string(m, sec, cents=0., decay=.8, mute=False):
+    t = T(sec); f = hz(m + cents / 100); return sum(np.sin(2 * np.pi * f * h * t) * np.sin(h * .7) / h ** (1.25 if mute else .95) * np.exp(-t * (13 + 4 * h if mute else decay * (1 + .15 * h))) for h in range(1, 16) if f * h < 3600) * np.minimum(t / .002, 1)
+def chord(notes, sec, mute=False):
+    """Two guitars that are never quite together."""
+    out = 0
+    for c, late in ((-5, 0), (6, .011)):
+        x = sum(string(m, sec, c + i, mute=mute) for i, m in enumerate(notes)); x = amp(x * .8, 5 if mute else 7) * env(len(x), .001, .02 if mute else .035); k = int(late * SR); out = out + np.r_[np.zeros(k), x[:len(x) - k]]
+    return out * (1.15 if mute else .85)
+def solo(m, sec, bend=0.):
+    t = T(sec); f = hz(m) * 2 ** (-bend / 12 * np.exp(-t * 16)) * (1 + .009 * np.sin(2 * np.pi * 6.1 * t) * np.clip((t - .16) * 6, 0, 1)); ph = 2 * np.pi * np.cumsum(f) / SR
+    return amp(sum(np.sin(h * ph) / h for h in range(1, 9)) * np.exp(-t * .9), 6, 5200) * env(len(t), .003, .02) * .8
+def crash(): t = T(1.3); return band(rs.normal(0, 1, len(t)), 3500, 14000) * np.exp(-t * 3.6) * .55
+def tom(f): t = T(.3); return np.sin(2 * np.pi * (f * t + f * .5 * (1 - np.exp(-t * 25)) / 25)) * np.exp(-t * 10) + .12 * band(rs.normal(0, 1, len(t)), 500, 4000) * np.exp(-t * 40)
+def rocksnare(): t = T(.26); return np.tanh(2 * (band(rs.normal(0, 1, len(t)), 700, 10000) * np.exp(-t * 17) * .6 + np.sin(2 * np.pi * 205 * t) * np.exp(-t * 24) * .8)) * .7
 def ijsvogel():
-    """Swamp country: stomping bass, banjo rolls, a dirty guitar and a fiddle that thinks it is a bird."""
-    s = Song(112, 45, MIXO, 32, .30); A, B = [0, 0, 3, 0, 0, 0, 4, 0], [3, 3, 0, 0, 3, 3, 4, 4]; ch = (A + B) * 2
-    for b, c in enumerate(ch):
-        for k in range(4): s.put(b * 4 + k, bass(s.m([c, c + 4, c, c + 2][k], 0), s.b * .8), .75); s.put(b * 4 + k, kick(.7) if k % 2 == 0 else snare(), .62 if k % 2 == 0 else .42)
-        for k in range(8): s.put(b * 4 + k / 2, brush(), .22 if k % 2 else .13)
-        roll = [0, 2, 4, 7, 4, 2, 7, 4] if b % 2 else [4, 2, 0, 7, 2, 4, 0, 2]
-        for k, r in enumerate(roll): s.put(b * 4 + k / 2, banjo(s.m(c + r, 1), .45), .34, .2)
-        if b // 8 % 2 == 0: s.line(b, "0 - 0 2 - 3 2 0" if b % 2 == 0 else "- 6 0 - 2 . - -", guitar, .42, 1 if c == 0 else 1)
-        else: [s.put(b * 4 + k, guitar(s.m(c + i, 1), s.b * .9), .17, .2) for k in (1, 3) for i in (0, 2, 4)]
-    hook = "4 . 5 4 2 . 0 . | 2 . 4 . 2 . . - | 3 . 5 3 2 . 0 . | -1 . 0 . 0 . . - | 7 . 7 6 5 . 4 . | 5 . 7 . 5 . . - | 4 . 5 4 2 . 3 . | 4 . . . 4 . 2 ."
-    for q in (8, 24): s.line(q, hook, fiddle, .34, 2); s.line(q, hook, voice, .42, 1, vowels=("oe", "a"))
-    s.line(16, "7 . . 6 4 . 2 . | 3 4 2 . 0 . . - | 5 . . 3 5 7 5 . | 4 . . . . . . - | 7 . 9 7 6 . 4 . | 6 7 4 . 2 . . - | 4 3 2 0 2 3 4 5 | 7 . . . . . . -", fiddle, .36, 2)
-    return s.done("rietkraag")
+    """Fast swamp rock: a stomping riff, two loud guitars, a chorus to shout along to and a solo that lasts too long."""
+    s = Song(168, 45, MIXO, 48); R = 45; P = lambda d: [R + d, R + d + 7, R + d + 12]
+    riff = [[(0, 0, 1), (1, 0, 1), (2, 3, 1), (3, 0, 1), (4, 5, 1), (5, 0, 1), (6, 3, 1), (7, 5, 1)], [(0, 0, 1), (1, 0, 1), (2, 7, 1), (3, 5, 2), (5, 3, 1), (6, -2, 2)]]
+    def drums(b, ride=False, fill=False):
+        for k in (0, 1.5, 2, 3.5) if b % 2 else (0, 2, 2.5): s.put(b * 4 + k, kick(1.3), .62)
+        for k in (1, 3): s.put(b * 4 + k, rocksnare(), .74, .15)
+        for k in range(8): s.put(b * 4 + k / 2, hat(18 if ride else 55), (.62 if ride else .5) * (1 if k % 2 == 0 else .7))
+        if fill: [s.put(b * 4 + 2 + k / 4, tom([210, 210, 165, 165, 130, 130, 98, 98][k]) if k % 2 == 0 else rocksnare(), .62) for k in range(8)]
+    def riffs(b, g=.62, low_=True):
+        for k, d, n in riff[b % 2]:
+            s.put(b * 4 + k / 2, chord(P(d)[:2 if n == 1 else 3], n / 2 * s.b * (.92 if d else .8), mute=d == 0 and k % 4 != 0), g)
+            if low_: s.put(b * 4 + k / 2, bass(R - 12 + d, n / 2 * s.b), .40)
+    def chorus(b0):
+        for b, d in zip(range(b0, b0 + 8), (0, 0, -2, -2, 5, 5, 0, 0)):
+            drums(b, True, b == b0 + 7); s.put(b * 4, crash(), .45 if (b - b0) % 2 == 0 else 0)
+            for k, n in ((0, 1.5), (1.5, 1), (2.5, 1.5)): s.put(b * 4 + k, chord(P(d), n * s.b * .97), .42)
+            for k in range(8): s.put(b * 4 + k / 2, bass(R - 12 + d + (12 if k % 4 == 3 else 0), s.b * .5), .42)
+        tune = "4 4 . 4 5 . 4 2 | 0 . 2 . 4 . . - | 6 . 5 4 3 . 1 . | 3 . . . . . - - | 5 5 . 5 7 . 5 3 | 5 . 3 . 5 . . - | 7 . 7 6 4 . 2 . | 4 . . . 2 . 0 ."
+        s.line(b0, tune, voice, .95, 1, .35, vowels=("e", "a")); s.line(b0, tune, voice, .50, 2, .35, vowels=("e", "a")); s.line(b0, tune, solo, .36, 2, .3, part=.95)
+    for b in range(4): riffs(b, .66, b >= 2); s.put(b * 4, kick(1.2), .6); [s.put(b * 4 + k, hat(40), .4) for k in range(4)]
+    [s.put(12 + 2 + k / 4, rocksnare(), .25 + .06 * k) for k in range(8)]
+    for b in range(4, 8): riffs(b); drums(b, True, b == 7); s.put(b * 4, crash(), .5 if b == 4 else 0)
+    s.line(4, "- - - - - - 7 7 | - - - - - - 7 7 | - - - - - - 7 7 | - - - - 7 7 7 -", voice, .8, 1, .4, vowels=("e", "e"))
+    for b, d in zip(range(8, 16), (0, 0, 0, 0, 5, 5, 7, 7)):
+        drums(b, fill=b == 15)
+        for k in range(8): s.put(b * 4 + k / 2, chord(P(d)[:2], s.b * .4, mute=k not in (0, 3, 6)), .62); s.put(b * 4 + k / 2, bass(R - 12 + d, s.b * .45), .40)
+    s.line(8, "- 2 4 4 . 2 0 - | - 2 4 4 5 4 2 - | - 2 4 4 . 2 0 - | 2 . 0 -1 0 . - - | - 5 7 7 . 5 3 - | - 5 7 7 8 7 5 - | 8 . 8 7 6 . 4 . | 6 . 6 7 8 . . -", voice, .80, 1, .3, vowels=("o", "a"))
+    chorus(16)
+    for b in range(24, 28): riffs(b); drums(b, True, b == 27); s.put(b * 4, crash(), .5 if b == 24 else 0)
+    run = "0 3 5 7 . 5 3 0|3 5 7 10 12 . . .|12 10 7 5 7 5 3 0|3 . 5 . 3 0 -2 0|15 . 12 . 10 12 10 7|10 . . . 7 5 3 5|12 15 12 10 12 10 7 10|7 5 3 5 7 10 12 14".replace("|", " ").split()
+    for b, d in zip(range(28, 36), (0, 0, 0, 0, 5, 5, 0, 7)):
+        drums(b, True, b == 35)
+        for k, n in ((0, 1.5), (1.5, 1), (2.5, 1.5)): s.put(b * 4 + k, chord(P(d)[:2], n * s.b * .9), .36)
+        for k in range(8): s.put(b * 4 + k / 2, bass(R - 12 + d + (7 if k in (3, 6) else 0), s.b * .5), .42); s.put(b * 4 + k / 2, banjo(R + 12 + d + [0, 4, 7, 12, 7, 4, 12, 7][k], .3), .26)
+    i = 0
+    while i < 64:
+        j = i + 1
+        while j < 64 and run[j] == ".": j += 1
+        s.put(112 + i / 2, solo(R + 24 + int(run[i]), (j - i) / 2 * s.b, 2 if j - i > 1 else .3), .74, .35); i = j
+    for b in range(36, 40):
+        for k in range(8): s.put(b * 4 + k / 2, tom(98 if k % 4 else 74), .62 if k % 2 == 0 else .40)
+        for k in (1, 3): s.put(b * 4 + k, clap(), .5, .4)
+        s.put(b * 4 + 3, voice(57, s.b * .7, ("e", "e")), 1.0, .5)
+        if b >= 38: riffs(b, .45, False)
+    [s.put(156 + 2 + k / 4, rocksnare(), .3 + .06 * k) for k in range(8)]
+    chorus(40)
+    return s.done("rietkraag", .13)
 def zeskilometer():
     """Polka from the village hall, slowly getting out of hand."""
     s = Song(132, 43, MAJOR, 32); ch = [0, 0, 4, 4, 4, 4, 0, 0, 0, 0, 3, 3, 4, 4, 0, 0] * 2
@@ -127,16 +178,20 @@ def plompenblad():
     return s.done("plomp")
 
 # Station, title, points to unlock it, and the words: one line at each of the bars in AT.
-AT = {"rietkraag": [0, 1, 2, 3, 4, 5, 6, 7, *range(8, 32, 2)], "modder": range(0, 32, 2), "fuik": [0, 4, 8, 10, 12, 14, 16, 19, 22, 24, 28, 32, 36], "plomp": range(0, 24, 2)}
-BARS = {"rietkraag": 32, "modder": 32, "fuik": 40, "plomp": 24}
+AT = {"rietkraag": [0, 4, 8, 10, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 40, 42, 44, 46], "modder": range(0, 32, 2), "fuik": [0, 4, 8, 10, 12, 14, 16, 19, 22, 24, 28, 32, 36], "plomp": range(0, 24, 2)}
+BARS = {"rietkraag": 48, "modder": 32, "fuik": 40, "plomp": 24}
 SONGS = [
- (ijsvogel, "rietkraag", "Radio Rietkraag", "IJsvogel op mijn motorkap", 5000, ["", "", "Ik had een plan, ik had een boot", "ik had een halfje bruin", "Mijn schroef zat vast in iemands net", "mijn anker in zijn tuin", "Toen landde er iets blauws op mijn motor", "en het keek me heel streng aan", "IJsvogel, ijsvogel, zit niet op mijn kap", "die is tachtig graden, straks ben je een hap", "IJsvogel, ijsvogel, wijs me nou de weg", "Hij wees naar links. Daar lag een heg.", "", "(vioolsolo, gespeeld door een neef)", "", "(de neef weet niet hoe hij moet stoppen)", "IJsvogel, ijsvogel, jij hebt mooi praten", "jij hebt geen APK en geen lekke platen", "IJsvogel, ijsvogel, blijf nog even hier", "Hij vloog weg. Met mijn laatste bier."]),
+ (ijsvogel, "rietkraag", "Radio Rietkraag", "IJsvogel op mijn motorkap", 5000, ["(twee gitaren, nul vergunningen)", "Hé! Hé! Gas erop!", "Ik had een plan, ik had een boot", "en een tank vol goeie moed", "Toen landde er iets blauws op de motor", "en dat vroeg: vaar jij wel goed?", "IJsvogel! IJsvogel! Zit niet op mijn kap!", "Die is tachtig graden, straks ben je een hap!", "IJsvogel! IJsvogel! Wijs me nou de weg!", "Hij wees naar links. Daar lag een heg.", "(de buren bellen)", "(solo, gespeeld door een neef)", "(de neef weet niet hoe hij moet stoppen)", "Hé! Hé! Wie heeft mijn stekker?", "IJsvogel! IJsvogel! Jij hebt mooi praten!", "Jij hebt geen APK en geen lekke platen!", "IJsvogel! IJsvogel! Blijf nog even hier!", "Hij vloog weg. Met mijn laatste bier."]),
  (zeskilometer, "modder", "Omroep Modderschroef", "Zes kilometer per uur", 20000, ["Mijn opa voer hier zachtjes, zijn vader net zo zacht", "mijn oma op de fiets had ons allang ingehaald", "Een slak kwam langs met bagage", "en vroeg of het nog ging", "Zes! Zes! Zes kilometer per uur!", "we zijn er bijna, zegt de stuurman, elk uur!", "Zes! Zes! Zes, en niet te hard!", "we zijn sinds dinsdag onderweg, en we zijn net gestart", "De politie wou ons flitsen", "de camera viel in slaap", "Een eend ging ons voorbij", "en die liep", "Zes! Zes! Zes kilometer per uur!", "mijn koffie is al koud, en mijn dochter al getrouwd", "Zes! Zes! Zes, wat een geluk!", "we komen nooit te laat, want de klok is ook al stuk"]),
  (vollebak, "fuik", "Piratenzender De Buitenboord", "Volle bak door de fuik", 50000, ["(DJ Tweetakt zoekt de stekker)", "(gevonden)", "Volle bak! Door de fuik!", "Paling in mijn schoen en een golf op mijn buik!", "Volle bak! Door het riet!", "Of mijn verzekering dit dekt? Nee, dat doet ze niet!", "Even rustig nu...", "voel de modder... wees de modder...", "Visser boos! Nog een keer!", "Volle bak! Door de fuik!", "Moeder belt! Ik neem niet op, ik ben even te druk!", "Volle bak! Door het riet!", "Waar de rem zit weet ik wel, maar gebruiken doe ik niet!"]),
  (plompenblad, "plomp", "Zwoele Plomp FM", "Plompenblad voor jou", 100000, ["(zachte saxofoon)", "Goedenavond, eenzame schippers", "(de saxofoon kijkt je aan)", "Je bilgepomp staat nog aan, schat", "Kom maar op mijn plompenblad", "het zakt een beetje, je wordt wat nat", "Er zit een kikker aan jouw kant", "hij is van mij, hij houdt je hand", "Kom maar op mijn plompenblad", "nu zijn we allebei zeiknat", "De zon gaat onder, de boot ook", "maar o, wat hing er een romantische rook"])]
-def one(i): f, name, *_ = SONGS[i]; sec, info = f(); return name, sec, info
+def one(i):
+    """Names behind the command: only those songs are played again, the rest stay as they are."""
+    f, name, *_ = SONGS[i]; old = os.path.join(OUT, "radio.json")
+    if sys.argv[1:] and name not in sys.argv[1:]: return name, next(r["seconds"] for r in json.load(open(old, encoding="utf8")) if r["name"] == name), name + " blijft"
+    sec, info = f(); return name, sec, info
 if __name__ == "__main__":
     out = []
     with ProcessPoolExecutor(4) as ex:
-        for (f, name, station, title, points, words), (_, sec, info) in zip(SONGS, ex.map(one, range(len(SONGS)))): print(info); out.append(dict(name=name, station=station, title=title, points=points, seconds=round(sec, 3), bars=BARS[name], words=list(map(list, zip(AT[name], words, strict=True)))))
+        for (f, name, station, title, points, words), (_, sec, info) in zip(SONGS, list(ex.map(one, range(len(SONGS))))): print(info); out.append(dict(name=name, station=station, title=title, points=points, seconds=round(sec, 3), bars=BARS[name], words=list(map(list, zip(AT[name], words, strict=True)))))
     json.dump(out, open(os.path.join(OUT, "radio.json"), "w", encoding="utf8"), ensure_ascii=False, indent=1)
