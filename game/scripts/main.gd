@@ -21,7 +21,7 @@ const COUNTS := {"Over de boomstam": "stam", "Over de brug": "brug", "Over de ":
 const PAINTS := [{"name": "Zoals Ome Geert hem kreeg", "show": Color(0.13, 0.36, 0.33), "need": 0}, {"name": "Brandweerrood", "show": Color(0.72, 0.14, 0.10), "need": 2}, {"name": "Boterbloem", "show": Color(0.92, 0.66, 0.12), "need": 5}, {"name": "Delfts blauw", "show": Color(0.14, 0.27, 0.62), "need": 8}, {"name": "Roze van Rinus", "show": Color(0.86, 0.32, 0.55), "need": 12},
 	{"name": "Karnemelk", "show": Color(0.80, 0.77, 0.68), "need": 15}, {"name": "Kikkergroen", "show": Color(0.30, 0.58, 0.16), "need": 19}, {"name": "Teer en modder", "show": Color(0.13, 0.12, 0.12), "need": 23}, {"name": "Oranje boven", "show": Color(0.95, 0.42, 0.06), "need": 28}, {"name": "De Gouden Fuik", "show": Color(0.85, 0.62, 0.18), "need": 34}]
 ## Which part of each boat gets the paint.
-const COAT := {"boat": "paint", "punter": "band", "console": "navy"}
+const COAT := {"boat": "paint", "punter": "band", "console": "navy", "moeras": "swamp"}
 const SAVE := "user://best.cfg"
 const TRACK := "belt_schutsloot_v4_"
 const RUN_TIME := 90.0
@@ -374,8 +374,8 @@ func _coat(m: Node3D, part: String, c: Color) -> void:
 ## Who has found all the ducks gets one on the bow.
 func _bow_duck() -> void:
 	if mode != "boat" or prizes.ducks.size() < Prizes.DUCKS.size(): return
-	var m := _model(body, "eend", {"boat": 0.72, "punter": 0.80, "console": 1.05}[kind])
-	m.position.z = {"boat": -1.45, "punter": -2.55, "console": -2.05}[kind]
+	var m := _model(body, "eend", {"boat": 0.72, "punter": 0.80, "console": 1.05, "moeras": 0.60}[kind])
+	m.position.z = {"boat": -1.45, "punter": -2.55, "console": -2.05, "moeras": -1.95}[kind]
 	m.scale = Vector3.ONE * 0.52
 
 
@@ -429,7 +429,14 @@ func _page(page: String) -> void:
 		_set_player()
 		to_start()
 	var type: Dictionary = Boat.TYPES[kind]
-	var boats: Array = Boat.TYPES.keys().map(func(k): return [k, Boat.TYPES[k].name])
+	# The air boat has to be earned, and its propeller leaves no room for someone behind it.
+	if page == "plank" and kind == "moeras":
+		kind = "boat"
+		_set_player()
+		to_start()
+		type = Boat.TYPES[kind]
+	var sorts: Array = Boat.TYPES.keys().filter(func(k): return page != "plank" or k != "moeras")
+	var boats: Array = sorts.map(func(k): return [k, Boat.TYPES[k].name, Boat.TYPES[k].get("need", 0) > story.total()])
 	var bars := [["Snelheid", type.bars[0]], ["Sturen", type.bars[1]], ["Drift", type.bars[2]]]
 	world.mood(mood if page == "vrij" else Pursuit.LEVELS[pursuit.level].mood if page == "jacht" else "winter" if World.december() and page != "race" else "dag")
 	prizes.save()
@@ -452,7 +459,7 @@ func _page(page: String) -> void:
 		"plank":
 			m.ready_page("plank", {"title": "Achter de boot", "mode": "board", "boats": boats, "kind": kind, "boards": Rider.BOARDS.keys().map(func(k): return [k, Rider.BOARDS[k].name]), "board": plank, "info": Rider.BOARDS[plank].info + " Je maat vaart de " + type.name.to_lower() + ".", "bars": [["Snelheid", type.bars[0]], ["Hekgolf", (type.wake - 0.25) / 0.35]], "goal": "Zwaai over de hekgolf, spring en veeg in de lucht voor tricks. Je hebt 90 seconden.", "record": "Record " + _best_text() if best > 0.0 else "", "start": "Trickrun", "begin": "run"})
 		"schuur":
-			m.shed({"boats": boats, "kind": kind, "info": type.info, "bars": bars, "paints": PAINTS, "paint": paint, "stars": story.total(), "hint": "Meer kleuren krijg je met sterren uit het verhaal."})
+			m.shed({"boats": boats, "kind": kind, "info": type.info, "bars": bars, "paints": PAINTS, "paint": paint, "stars": story.total(), "hint": "Meer kleuren krijg je met sterren uit het verhaal." + ("" if story.total() >= Boat.TYPES.moeras.need else " De %s komt bij %d sterren." % [Boat.TYPES.moeras.name.to_lower(), Boat.TYPES.moeras.need])})
 		"verhaal":
 			m.story(story.done, story.next_job(), story.rank(), story.total())
 		"radio":
@@ -697,6 +704,7 @@ func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 	var i: int = story.now
 	var j: Dictionary = story.job
 	sound.one("finish", 1.0 if good else 0.7)
+	var gifts := []
 	var show := func():
 		var buttons := []
 		if good and i + 1 < Story.JOBS.size(): buttons.append(["Volgende", true, play_job.bind(i + 1)])
@@ -707,12 +715,19 @@ func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 		var rows := [j.goal] if not good else []
 		if good and stars < 3 and j.unit != "voorsprong": rows.append("Drie sterren: %s" % ("binnen %d s" % j.stars[2] if j.unit == "tijd" else "alle %d bitterballen heel" % j.stars[2] if j.unit == "ballen" else "%d punten" % j.stars[2]))
 		elif good and stars < 3: rows.append("Drie sterren: win met %d s voorsprong" % j.stars[2])
+		rows.append_array(gifts)
 		hud.menus.result({"title": j.name if good else why, "stars": stars if good else -1, "value": story.text(value) if good else "", "rows": rows, "radio": _to_radio(), "buttons": buttons})
 	if good:
 		var first: bool = not story.done.has(i)
 		radio.earn(500 * stars if first else 100 * stars)
+		var had: int = story.total()
 		story.done[i] = maxi(stars, story.done.get(i, 0))
 		_keep("story", "done", story.done)
+		for k in Boat.TYPES:
+			var need: int = Boat.TYPES[k].get("need", 0)
+			if had < need and story.total() >= need: gifts.append("Nieuw in de schuur: de %s!" % Boat.TYPES[k].name.to_lower())
+		for p in PAINTS:
+			if had < p.need and story.total() >= p.need: gifts.append("Nieuwe verf: %s" % p.name)
 		menu_open = true
 		hud.menus.talk(j.after, show, "Gelukt!")
 	else: show.call()

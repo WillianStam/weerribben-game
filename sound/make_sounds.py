@@ -83,3 +83,6 @@ if __name__ == "__main__":
     def quack(f0, sec):
         t = t_(sec); ph = 2 * np.pi * np.cumsum(f0 * (1.1 - 0.35 * t / sec)) / SR; return sum(np.sin(k * ph) * a for k, a in ((1, .3), (2, .7), (3, 1), (4, .8), (5, .5), (6, .3))) * np.sin(np.pi * np.minimum(t / sec, 1)) ** 0.6
     save("quack", fade(seq([quack(300, 0.16), quack(280, 0.14), quack(265, 0.13), quack(250, 0.11)], 0.19)), 0.5)
+    # Air boat: a rough V8 with the chop of the propeller through it.
+    v = motor(118, 176, [(74, 1), (148, .9), (296, .7), (610, .45), (1150, .2)], 24, 0.26, 0.08); k = len(v); q = np.arange(k) / SR; beats = round(59 * k / SR) * SR / k
+    save("motor_moeras", v * (0.72 + 0.28 * np.sin(2 * np.pi * beats * q)) + 0.30 * noise(k / SR, 180, 1400, 1.0)[:k] * (0.6 + 0.4 * np.sin(2 * np.pi * beats * q)), 0.7)

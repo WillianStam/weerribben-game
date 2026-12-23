@@ -36,7 +36,7 @@ func _run() -> void:
 			check(out.is_empty() and m.page == page, "%s %s %s" % [size, page, out])
 		main._page("race")
 		var rects := []
-		for k in ["boat", "punter", "console"]:
+		for k in ["boat", "punter", "console", "moeras"]:
 			main._choose("boat", k)
 			for i in 3: await process_frame
 			rects.append(m.panel.get_global_rect())

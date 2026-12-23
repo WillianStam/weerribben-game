@@ -29,6 +29,8 @@ var board := ""
 var motor: Node3D
 var wheel: Node3D
 var throttle: Node3D
+var prop: Node3D
+var rudders: Array = []
 var flags: Array[ShaderMaterial] = []
 var bottle: MeshInstance3D
 var pole: Node3D
@@ -53,6 +55,8 @@ func helm(new_kind: String, model: Node3D, outfit := "skipper", colours := {}, p
 	motor = model.find_child("motor*", true, false)
 	wheel = model.find_child("wheel*", true, false)
 	throttle = model.find_child("throttle*", true, false)
+	prop = model.find_child("prop*", true, false)
+	rudders = model.find_children("rudder*", "", true, false).filter(func(n): return not n.get_parent().name.begins_with("rudder"))
 	var flag: Node3D = model.find_child("flag*", true, false)
 	if flag:
 		var sh := Shader.new()
@@ -148,6 +152,27 @@ func helm_pose(dt: float, s: Dictionary, at_once := false) -> void:
 			p.look = Vector3(0.10, -0.42 * _steer + back * 1.2, 0)
 			p.fl = Vector3(-0.19, foot, 0.36)
 			p.fr = Vector3(0.19, foot, 0.62)
+		"moeras":
+			# High in the chair: left hand on the stick, right hand on the knee, on the horn or in the air.
+			if prop: prop.rotate_object_local(Vector3.BACK, dt * (9.0 + 34.0 * fast))
+			for r in rudders: r.rotation.y = -0.55 * _steer
+			if throttle: throttle.rotation.x = -0.42 * _steer
+			var stick_at := Vector3(-0.44, 1.10, 0.22) + Basis(Vector3.RIGHT, -0.42 * _steer) * Vector3(0, 0.43, -0.21)
+			var seat := Vector3(0, 1.14, 0.42)
+			p.hl = stick_at
+			p.pl = Vector3(0.6, -0.5, -0.2)
+			p.hip = seat + Vector3(0.05 * _steer, 0.11 + 0.10 * air + maxf(dip, -0.06) * 0.8 + jig, 0)
+			p.turn = Vector3(0.10 - 0.18 * fast, 0, -0.18 * _steer - 0.15 * slip)
+			p.bend = Vector3(-0.04 + dip * 1.4, 0.0, -0.12 * _steer)
+			p.look = Vector3(0.12, -0.42 * _steer + back * 1.2, 0)
+			p.fl = Vector3(-0.20, 0.60 + 0.10 * air, -0.42)
+			p.fr = Vector3(0.20, 0.60 + 0.14 * air, -0.44)
+			p.knee = Vector3(0, 0.6, -1)
+			p.hr = seat + Vector3(0.26, 0.24, -0.42)
+			if boost or cheer: p.hr = seat + Vector3(0.34, 1.26 + 0.05 * sin(t * 13.0), -0.10)
+			elif air > 0.0: p.hr = seat + Vector3(0.56, 0.86, -0.10)
+			elif fmod(t, 9.0) > 8.2: p.hr = Vector3(0.36, 1.10, -0.02)
+			p.pr = Vector3(-0.6, -0.6, -0.4)
 		"politieski":
 			if wheel: wheel.rotation.y = -0.45 * _steer
 			var hop := 0.05 * fast * absf(sin(t * 9.0)) + 0.10 * air

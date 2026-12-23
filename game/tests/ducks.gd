@@ -31,7 +31,7 @@ func _run() -> void:
 		for k in 20: await process_frame
 		await _shot(str(i))
 	for i in 20: main.prizes.ducks[i] = true
-	for k in ["boat", "punter", "console"]:
+	for k in ["boat", "punter", "console", "moeras"]:
 		main._choose("boat", k)
 		main._page("schuur")
 		main.menu_turn = 3.6

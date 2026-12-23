@@ -19,6 +19,8 @@ const TYPES := {
 		"cruise": 18.5, "flow": 9.5, "accel": 7.0, "turn": 2.5, "quick": 9.0, "grip": 10.0, "lean": 0.12, "reeds": 0.95, "wake": 0.34, "tow": Vector3(0, 0.75, 2.9)},
 	"console": {"name": "Consoleboot", "info": "Zwaar en snel. Stuur op tijd in, want hij schuift lang door.", "bars": [1.0, 0.65, 0.55],
 		"cruise": 23.0, "flow": 8.5, "accel": 7.5, "turn": 3.1, "quick": 7.0, "grip": 4.8, "lean": 0.42, "reeds": 0.74, "wake": 0.60, "tow": Vector3(0, 2.2, 1.6)},
+	"moeras": {"name": "Moerasboot", "info": "Propeller achterop. Vliegt over riet en gras, maar luistert half.", "bars": [0.7, 0.55, 1.0], "need": 10,
+		"cruise": 20.5, "flow": 8.0, "accel": 8.0, "turn": 4.2, "quick": 8.0, "grip": 2.6, "lean": 0.16, "reeds": 1.0, "land": 15.0, "wake": 0.24, "tow": Vector3(0, 2.4, 2.2)},
 }
 const BOOST_SPEED := 6.0
 const LAND_SPEED := 8.0
@@ -205,7 +207,7 @@ func _drive(dt: float) -> void:
 	if on_land:
 		rate = -0.6
 	elif in_reeds:
-		rate = -0.22
+		rate = -0.22 if type.reeds < 1.0 else 0.04
 	elif brake:
 		rate = -0.4
 	elif absf(steer) > 0.85:
@@ -217,7 +219,7 @@ func _drive(dt: float) -> void:
 
 	var target: float = type.cruise + type.flow * flow + (BOOST_SPEED if boost > 0.0 else 0.0)
 	if on_land:
-		target = LAND_SPEED
+		target = type.get("land", LAND_SPEED)
 	if in_reeds:
 		target *= type.reeds
 	if brake:

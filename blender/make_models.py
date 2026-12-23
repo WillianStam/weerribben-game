@@ -722,7 +722,67 @@ def log():
         x = -8.4 + k * 0.55; d = Vector((-0.4, random.uniform(-0.7, 0.7), 1)); c = Vector((x, 0, 0.4))
         tube([c, c + d * 0.6, c + d * (1.1 + random.random() * 0.6) + Vector((0, d.y * 0.3, 0))], [0.09, 0.055, 0.015], bark, 6)
 
-MODELS = {"punter": punter, "console": console, "boat": boat, "log": log, "hull": hull, "willow": lambda: tree("willow"), "alder": lambda: tree("alder"), **FLEET}
+def moeras():
+    """Air boat: a flat tin hull with a car engine and an aeroplane propeller in a cage. Not from here, but it feels at home."""
+    paint = mat("swamp", (0.34, 0.40, 0.20), 0.5); tin = mat("tin", (0.50, 0.52, 0.50), 0.5, 0.3); inn = mat("inntin", (0.34, 0.37, 0.33), 0.8); steel = mat("steel", (0.40, 0.42, 0.44), 0.4, 0.5); dark = mat("motor", (0.10, 0.11, 0.13), 0.35)
+    red = mat("redtin", (0.72, 0.12, 0.08), 0.4); wood = mat("teak", (0.58, 0.38, 0.21)); seat = mat("seat2", (0.30, 0.16, 0.10), 0.6); bone = mat("bone", (0.88, 0.84, 0.72)); crate = mat("crate", (0.86, 0.60, 0.12)); glass = mat("bottles", (0.10, 0.36, 0.17), 0.2)
+    # Hull: a tray with a flat bottom that curls up at the bow.
+    n = 13; rows = []
+    for i in range(n):
+        u = i / (n - 1); y = -2.35 + 4.75 * u; k = -0.10 + 0.62 * max(0, (u - 0.62) / 0.38) ** 2; top = 0.42 + 0.22 * u ** 3; b = 1.02 - 0.16 * max(0, (u - 0.7) / 0.3) ** 2
+        rows.append([(-b - 0.06, y, top), (-b, y, max(k + 0.16, 0.02)), (-b + 0.16, y, k), (0, y, k), (b - 0.16, y, k), (b, y, max(k + 0.16, 0.02)), (b + 0.06, y, top)])
+    v = [p for r in rows for p in r]; f = [(i * 7 + k, i * 7 + k + 1, (i + 1) * 7 + k + 1, (i + 1) * 7 + k) for i in range(n - 1) for k in range(6)]
+    obj("tray", v, [q[::-1] for q in f] + [tuple(range(7))], None, mats=[paint], smooth=25)
+    m = len(v); obj("inside", [(x * 0.965, y + 0.02, z + 0.035) for x, y, z in v], f + [tuple(range(7))[::-1]], None, mats=[inn], smooth=25)
+    for s in (-1, 1): tube([(s * (abs(r[0][0])), r[0][1], r[0][2]) for r in rows], [0.035] * n, tin, 7)
+    tube([rows[-1][0], (0, 2.43, rows[-1][0][2] + 0.02), rows[-1][6]], [0.04] * 3, tin, 7); tube([rows[0][0], rows[0][6]], [0.035] * 2, tin, 7)
+    for y in (-1.9, -1.1, -0.3, 0.5, 1.2): box((0, y, -0.02), (1.7, 0.07, 0.05), tin, 0.005)
+    for s in (-1, 1):
+        for y in np.linspace(-2.0, 1.5, 8): ball((s * 1.035, y, 0.30), 0.018, tin, 6, 4)
+    # A high chair on a frame, a foot rest, and the stick on the left.
+    for s in (-1, 1): tube([(s * 0.42, -0.78, 0.0), (s * 0.30, -0.62, 1.02)], [0.028] * 2, steel, 7); tube([(s * 0.42, 0.18, 0.0), (s * 0.30, -0.12, 1.02)], [0.028] * 2, steel, 7); tube([(s * 0.38, -0.70, 0.45), (s * 0.38, 0.06, 0.45)], [0.02] * 2, steel, 6)
+    box((0, -0.36, 1.08), (0.66, 0.58, 0.13), seat, 0.05); box((0, -0.68, 1.42), (0.62, 0.12, 0.62), seat, 0.05, ("X", 0.10)); box((0, 0.42, 0.52), (0.75, 0.22, 0.04), tin, 0.01)
+    for s in (-1, 1): tube([(s * 0.36, 0.12, 0.45), (s * 0.34, 0.42, 0.50)], [0.018] * 2, steel, 6)
+    tube([(-0.44, -0.30, 0.85), (-0.44, -0.22, 1.18)], [0.02] * 2, steel, 6)
+    group("throttle", (-0.44, -0.22, 1.10), lambda: (tube([(-0.44, -0.22, 1.10), (-0.44, -0.02, 1.52)], [0.016, 0.014], steel, 6), ball((-0.44, -0.01, 1.54), 0.045, red, 10, 7)))
+    # Engine with a row of pipes on both sides.
+    box((0, -1.22, 1.02), (0.44, 0.62, 0.42), dark, 0.04); box((0, -1.22, 1.28), (0.30, 0.52, 0.12), red, 0.03); tube([(0, -1.10, 1.32), (0, -1.10, 1.48)], [0.13, 0.15], steel, 12)
+    for s in (-1, 1):
+        tube([(s * 0.40, -1.52, 0.02), (s * 0.24, -1.42, 0.82)], [0.035] * 2, steel, 7); tube([(s * 0.40, -0.95, 0.02), (s * 0.24, -1.02, 0.82)], [0.035] * 2, steel, 7)
+        for y in (-1.02, -1.18, -1.34): tube([(s * 0.20, y, 1.10), (s * 0.36, y, 1.10), (s * 0.44, y - 0.03, 1.28), (s * 0.46, y - 0.06, 1.62)], [0.035, 0.035, 0.036, 0.042], steel, 8)
+        for y in (-1.02, -1.18, -1.34): tube([(s * 0.46, y - 0.06, 1.60), (s * 0.46, y - 0.065, 1.63)], [0.030] * 2, dark, 7)
+    tube([(0, -1.50, 1.36), (0, -1.92, 1.42)], [0.05, 0.05], steel, 9)
+    c = (0, -1.92, 1.42)
+    def prop():
+        ball(c, (0.10, 0.12, 0.10), red, 10, 7)
+        for k in range(3):
+            a = k * 2.0944 + 0.3; d = Vector((math.cos(a), 0, math.sin(a))); w = Vector((-math.sin(a), 0, math.cos(a)))
+            P = [Vector(c) + d * r + (w * h + Vector((0, h * 0.55, 0))) for r, h in ((0.08, -0.05), (0.40, -0.10), (0.86, -0.06), (0.92, 0.0), (0.86, 0.05), (0.40, 0.08), (0.08, 0.05))]
+            obj("blade", P + [p + Vector((0, 0.02, 0)) for p in P], [tuple(range(7)), tuple(range(7, 14))[::-1]] + [(i, 7 + i, 7 + (i + 1) % 7, (i + 1) % 7) for i in range(7)], None, mats=[wood], smooth=20)
+    group("prop", c, prop)
+    # Cage: two rings with spokes and wires.
+    for y, r in ((-1.70, 1.02), (-2.16, 1.06)): loop((0, y, 1.42), r, 0.024, steel, 33, "xz")
+    for k in range(12): a = k * math.pi / 6; tube([(1.02 * math.cos(a), -1.70, 1.42 + 1.02 * math.sin(a)), (1.06 * math.cos(a), -2.16, 1.42 + 1.06 * math.sin(a))], [0.012] * 2, steel, 5, round_ends=False)
+    for k in range(6): a = k * math.pi / 6 + 0.26; tube([(1.02 * math.cos(a), -1.70, 1.42 + 1.02 * math.sin(a)), (-1.02 * math.cos(a), -1.70, 1.42 - 1.02 * math.sin(a))], [0.007] * 2, steel, 4, round_ends=False)
+    for r in (0.36, 0.70): loop((0, -1.70, 1.42), r, 0.007, steel, 25, "xz", 0.0, 4)
+    for s in (-1, 1): tube([(s * 0.80, -2.12, 0.30), (s * 0.78, -2.14, 0.72)], [0.03] * 2, steel, 7)
+    # Two rudders in the wind.
+    for s, nm in ((-1, "rudder1"), (1, "rudder2")):
+        group(nm, (s * 0.36, -2.22, 1.42), lambda s=s: (box((s * 0.36, -2.46, 1.42), (0.028, 0.48, 1.66), paint, 0.01), box((s * 0.36, -2.46, 1.95), (0.034, 0.40, 0.16), crate, 0.004)))
+        tube([(s * 0.36, -2.20, 0.42), (s * 0.36, -2.20, 2.42)], [0.018] * 2, steel, 6)
+    # Things: antlers on the bow, a crate, an eel bucket, a horn, a lamp, a jerrycan.
+    for s in (-1, 1):
+        tube([(s * 0.05, 2.30, 0.68), (s * 0.24, 2.34, 0.92), (s * 0.46, 2.26, 1.10), (s * 0.52, 2.18, 1.32)], [0.035, 0.032, 0.024, 0.008], bone, 7)
+        tube([(s * 0.24, 2.34, 0.92), (s * 0.24, 2.44, 1.18)], [0.024, 0.007], bone, 6); tube([(s * 0.42, 2.28, 1.07), (s * 0.40, 2.40, 1.26)], [0.02, 0.006], bone, 6)
+    box((0.45, 1.05, 0.16), (0.46, 0.36, 0.26), crate, 0.01)
+    for i in range(4):
+        for j in range(3): tube([(0.30 + 0.10 * i, 0.94 + 0.11 * j, 0.10), (0.30 + 0.10 * i, 0.94 + 0.11 * j, 0.36)], [0.034, 0.018], glass, 6)
+    tube([(-0.50, 1.15, 0.03), (-0.50, 1.15, 0.36)], [0.17, 0.21], tin, 13, round_ends=False); box((-0.52, 0.52, 0.20), (0.18, 0.34, 0.34), red, 0.03)
+    tube([(0.30, 0.02, 1.02), (0.44, 0.10, 1.02), (0.46, 0.36, 1.04)], [0.02, 0.025, 0.07], mat("brass", (0.80, 0.60, 0.22), 0.3, 0.7), 10)
+    for s in (-1, 1): tube([(s * 0.70, 2.05, 0.66), (s * 0.70, 2.16, 0.67)], [0.09, 0.11], steel, 11); ball((s * 0.70, 2.17, 0.67), (0.09, 0.02, 0.09), mat("lamp", (1.0, 0.92, 0.62), 0.3), 10, 6)
+    coil((0, 1.75, 0.22), mat("rope", (0.80, 0.70, 0.50)), 0.2, 4)
+
+MODELS = {"moeras": moeras, "punter": punter, "console": console, "boat": boat, "log": log, "hull": hull, "willow": lambda: tree("willow"), "alder": lambda: tree("alder"), **FLEET}
 FLAT = WHAT in FLEET; MODELS[WHAT]()
 def flatten(o):
     """Colours of the materials go into the corners; one material is left, so one draw call."""
@@ -753,7 +813,7 @@ tris = sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == "MESH" for
 
 # ---------------------------------------------------------------- preview
 sc = bpy.context.scene; cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam
-view = {"zeilboot": ((-7.5, -8.5, 4.0), (0, 0, 2.6)), "boei_rood": ((-2.6, 4.4, 2.6), (0, 0, 1.0)), "boei_groen": ((-3.6, -4.4, 2.6), (0, 0, 0.9)), "punter": ((-4.2, -6.2, 3.4), (0, -0.1, 0.5)), "console": ((-4.4, -5.6, 3.6), (0, 0, 0.8)), "boat": ((-3.2, -5.2, 3.0), (0, -0.2, 0.5)), "hull": ((4, -4, -2.5), (0, 0, 0.2)), "log": ((3, -14, 5), (0, 0, 0.3)), "alder": ((9, -9, 4), (0, 0, 3.2)), "willow": ((6, -6, 3), (0, 0, 2.3)), "heli": ((-9, 9, 3.5), (0, -1, 0.3)), "politieski": ((-3, 3.6, 2.2), (0, 0, 0.5)), "sneeuwpop": ((2.0, 4.2, 2.0), (0, 0, 0.95)), "kerstboom": ((3.5, 7.5, 3.0), (0, 0, 1.7)), "spuiterij": ((-8, 10, 4.5), (0, 0, 2)), "tjasker": ((-7.5, 5, 3.5), (0, -0.6, 1.8)), "molen": ((-11, 13, 6), (0, 0, 5.2)), "toren": ((9, -11, 6), (0, 0, 4))}.get(WHAT, ((-5, 6, 3.6), (0, 0, 0.5)))
+view = {"moeras": ((-4.6, -5.6, 3.6), (0, -0.3, 0.9)), "zeilboot": ((-7.5, -8.5, 4.0), (0, 0, 2.6)), "boei_rood": ((-2.6, 4.4, 2.6), (0, 0, 1.0)), "boei_groen": ((-3.6, -4.4, 2.6), (0, 0, 0.9)), "punter": ((-4.2, -6.2, 3.4), (0, -0.1, 0.5)), "console": ((-4.4, -5.6, 3.6), (0, 0, 0.8)), "boat": ((-3.2, -5.2, 3.0), (0, -0.2, 0.5)), "hull": ((4, -4, -2.5), (0, 0, 0.2)), "log": ((3, -14, 5), (0, 0, 0.3)), "alder": ((9, -9, 4), (0, 0, 3.2)), "willow": ((6, -6, 3), (0, 0, 2.3)), "heli": ((-9, 9, 3.5), (0, -1, 0.3)), "politieski": ((-3, 3.6, 2.2), (0, 0, 0.5)), "sneeuwpop": ((2.0, 4.2, 2.0), (0, 0, 0.95)), "kerstboom": ((3.5, 7.5, 3.0), (0, 0, 1.7)), "spuiterij": ((-8, 10, 4.5), (0, 0, 2)), "tjasker": ((-7.5, 5, 3.5), (0, -0.6, 1.8)), "molen": ((-11, 13, 6), (0, 0, 5.2)), "toren": ((9, -11, 6), (0, 0, 4))}.get(WHAT, ((-5, 6, 3.6), (0, 0, 0.5)))
 cam.location = view[0]; cam.rotation_euler = (Vector(view[1]) - Vector(view[0])).to_track_quat("-Z", "Y").to_euler()
 sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 4; sun.rotation_euler = (0.8, -0.2, 0.9 if WHAT != "hull" else 3); sc.collection.objects.link(sun)
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True
