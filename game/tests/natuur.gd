@@ -17,8 +17,7 @@ func check(ok: bool, text: String) -> void:
 
 func _run() -> void:
 	seed(5)
-	var there := "giethoorn" in OS.get_cmdline_user_args()
-	if there: Map.go("giethoorn")
+	for a in OS.get_cmdline_user_args(): Map.go(a)
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	main.waters = Map.place
@@ -32,7 +31,7 @@ func _run() -> void:
 	main.prizes.counts.clear()
 	var many := {}
 	for a in nat.list: many[a.kind] = many.get(a.kind, 0) + 1
-	check(many.size() == 8 and many.values().min() >= 2, "ieder dier heeft een plek: %s" % many)
+	check(many.size() == 8 and many.values().min() >= (1 if Map.place == "beulaker" else 2), "ieder dier heeft een plek: %s" % many)
 	for a in nat.list:
 		var w := Map.water_distance(a.at)
 		if (a.kind in ["ree", "ooievaar", "roerdomp"] and w <= 0.0) or (a.kind in ["otter", "ringslang"] and w > -1.0): check(false, "%s staat verkeerd: %.1f" % [a.kind, w])
@@ -61,8 +60,9 @@ func _run() -> void:
 		var kinds := {}
 		for k in got: kinds[k] = kinds.get(k, 0) + 1
 		var shy := kinds.keys().filter(func(k): return Nature.KINDS[k].has("shy"))
-		if fast: check(shy.is_empty() and fled.size() > 2, "te hard: %s, gevlucht %s" % [kinds, fled])
-		else: check(kinds.size() >= 10, "rustig: %d soorten %s" % [kinds.size(), kinds])
+		if fast: check(shy.is_empty() and fled.size() > (0 if Map.place == "beulaker" else 2), "te hard: %s, gevlucht %s" % [kinds, fled])
+		else: check(kinds.size() >= (6 if Map.place == "beulaker" else 10),   # a wide lake: for the rest you go to the bank
+			 "rustig: %d soorten %s" % [kinds.size(), kinds])
 	for k in Nature.KINDS: nat.spotted.emit(k)
 	check(main.prizes.counts.get("soort", 0.0) == 12.0, "twaalf soorten op de kaart: %s" % main.prizes.counts.get("soort", 0.0))
 	print("KLAAR natuur ", Map.place, ", fouten: ", bad)

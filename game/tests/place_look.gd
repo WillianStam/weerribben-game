@@ -11,7 +11,7 @@ func _init() -> void: _run.call_deferred()
 
 
 func _run() -> void:
-	Map.go("belt" if "belt" in OS.get_cmdline_user_args() else "giethoorn")
+	Map.go("belt" if "belt" in OS.get_cmdline_user_args() else "beulaker" if "beulaker" in OS.get_cmdline_user_args() else "giethoorn")
 	var t0 := Time.get_ticks_msec()
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
@@ -21,7 +21,7 @@ func _run() -> void:
 	main.mood = "dag"
 	var spots := []
 	for a in OS.get_cmdline_user_args():
-		if a in ["belt", "kaal"]: continue
+		if a in ["belt", "beulaker", "kaal"]: continue
 		if a.begins_with("mood="): main.mood = a.trim_prefix("mood=")
 		else: spots.append(int(a))
 	main._choose("boat", "boat")

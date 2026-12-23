@@ -12,11 +12,14 @@ const HEAD := 1.80        # how far whoever steers sticks out above the boat, du
 const FIT_UNDER := 2.0   # a bridge with a lower deck stops the boat
 const GATE_STEP := 60
 
-## The places you can sail. The first one is part of the game; the other is fetched when you go there.
-const PLACES := {"belt": {"name": "Belt-Schutsloot", "folder": "map"}, "giethoorn": {"name": "Giethoorn", "folder": "giethoorn", "files": ["map.json", "tiles.bin", "cover.bin", "nav.bin", "village.json", "village.bin", "ground.jpg", "minimap.png"], "size": 4840}}
+const FILES := ["map.json", "tiles.bin", "cover.bin", "nav.bin", "village.json", "village.bin", "ground.jpg", "minimap.png"]
+## The places you can sail. The first one is part of the game; the others are fetched when you go there.
+const PLACES := {"belt": {"name": "Belt-Schutsloot", "folder": "map"}, "giethoorn": {"name": "Giethoorn", "folder": "giethoorn", "files": FILES, "size": 4840},
+	"beulaker": {"name": "Beulakerwijde", "folder": "beulaker", "files": FILES, "size": 1650}}
 static var place := "belt"
 ## Files that came over the internet: name -> bytes.
 static var cargo := {}
+static var cargo_of := ""
 ## What to do after arriving, and what to take along from the scene before.
 static var errand: Array = []
 static var luggage := {}
@@ -69,11 +72,13 @@ static func picture(name: String) -> Texture2D:
 
 ## Is the map of this place here, or does it still have to come?
 static func aboard(to: String) -> bool:
-	return to == "belt" or cargo.size() >= PLACES[to].files.size() or OS.get_environment("PLAATSEN") == "" and FileAccess.file_exists("res://%s/map.json" % PLACES[to].folder)
+	return to == "belt" or cargo_of == to and cargo.size() >= PLACES[to].files.size() or OS.get_environment("PLAATSEN") == "" and FileAccess.file_exists("res://%s/map.json" % PLACES[to].folder)
 
 
 ## Forget everything about the old place. The scene has to be built again after this.
 static func go(to: String) -> void:
+	# What was fetched belongs to one place only.
+	if to != "belt" and cargo_of != to: cargo = {}
 	place = to
 	ready = false
 	houses = []

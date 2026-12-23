@@ -441,7 +441,7 @@ nests = []
 for _ in range(6000):
     i = yrng.integers(len(P)); a = yrng.uniform(0, 6.3); r = yrng.uniform(10, 24); x, z = P[i][0] + math.cos(a) * r, P[i][1] + math.sin(a) * r
     if len(nests) < 7 and -930 < x < 1430 and -630 < z < 930 and cov(x, z, 1) < .1 and cov(x, z, 0) < .1 and water(x, z) > 2.5 and free(x, z, 3, 6) and all(math.hypot(x - n[0], z - n[1]) > 260 for n in nests): nests.append((x, z)); yard("stork", x, z, yrng.uniform(0, 6.3))
-print("erf", {k: v for k, v in STAT.items() if k.startswith("erf")}); print("dichtbij", {k: min(y for y in YARDS if y[1] == k)[2:] for k in YARD})
+print("erf", {k: v for k, v in STAT.items() if k.startswith("erf")}); print("dichtbij", {k: min((y for y in YARDS if y[1] == k), default=(0, 0, "geen"))[2:] for k in YARD})
 # Cows and bales in the meadows, stacks of cut reed where the reed has been mown; only where you can see them from the water.
 for kind, layer, tries, gap in (("cow", 2, 5000, 5), ("bale", 2, 900, 9), ("stack", 3, 9000, 6)):
     for _ in range(tries):

@@ -5,7 +5,7 @@ extends Node3D
 const Map = preload("res://scripts/map.gd")
 const World = preload("res://scripts/world.gd")
 const Person = preload("res://scripts/person.gd")
-const SPOTS := {"belt": Vector2(675, 630), "giethoorn": Vector2(-130, 645)}
+const SPOTS := {"belt": Vector2(675, 630), "giethoorn": Vector2(-130, 645), "beulaker": Vector2(504, 599)}
 const NEAR := 11.5
 const REST := 25.0
 signal served

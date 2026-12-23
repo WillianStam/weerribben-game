@@ -8,12 +8,16 @@ const SAVE := "user://best.cfg"
 const DUCKS := [Vector2(34, 14), Vector2(1054, -570), Vector2(-880, 746), Vector2(-870, -290), Vector2(-10, 878), Vector2(546, -418), Vector2(-632, 106), Vector2(330, 462), Vector2(-358, -318), Vector2(-256, 442), Vector2(-454, 874), Vector2(930, -274), Vector2(-682, 456), Vector2(300, -180), Vector2(178, 242), Vector2(680, -194), Vector2(-182, -126), Vector2(102, -170), Vector2(-142, 54), Vector2(506, -214)]
 ## The wooden shoes of Giethoorn.
 const CLOGS := [Vector2(18, 30), Vector2(1256, 876), Vector2(-500, -520), Vector2(-446, 878), Vector2(866, -312), Vector2(350, 738), Vector2(-558, 50), Vector2(872, 386), Vector2(-250, -504), Vector2(-106, 538), Vector2(498, 84), Vector2(1370, 414), Vector2(1142, 34), Vector2(302, -450), Vector2(-582, -222), Vector2(-398, 310), Vector2(534, 454), Vector2(202, 458), Vector2(36, -578), Vector2(466, -206)]
+## Bottles with a letter in them, on the Beulakerwijde.
+const LETTERS := [Vector2(224, -292), Vector2(810, 878), Vector2(586, 258), Vector2(244, 872), Vector2(646, -560), Vector2(532, 664), Vector2(790, 562), Vector2(475, -376), Vector2(528, 60), Vector2(442, 862), Vector2(664, 616), Vector2(684, 336), Vector2(338, 834), Vector2(-250, -60), Vector2(-640, -520), Vector2(-840, 60), Vector2(-420, 120), Vector2(-60, 480), Vector2(-330, 730), Vector2(60, 150)]
 ## what is counted, how many, name, what it takes
 const MEDALS := [
 	["eend", 5, "Badmeester", "Vind 5 badeendjes"],
 	["eend", 20, "Eendenkoning", "Vind ze alle 20. Er vaart er een mee op je boeg"],
 	["klomp", 5, "Losse veter", "Vind 5 klompen in Giethoorn"],
 	["klomp", 20, "Klompendans", "Vind ze alle 20. Er vaart er een mee op je boeg"],
+	["post", 5, "Postbode", "Vis 5 keer flessenpost uit de Beulakerwijde"],
+	["post", 20, "Verdronken post", "Vind ze alle 20. Er vaart er een mee op je boeg"],
 	["stam", 25, "Houthakker", "Spring 25 keer over een boomstam"],
 	["brug", 1, "Bruggenbouwer", "Spring een keer over een brug"],
 	["langs", 30, "Kapper", "Scheer 30 keer rakelings langs een boot"],
@@ -55,6 +59,7 @@ signal won(title: String, text: String, points: int)
 var counts := {}
 var ducks := {}          # index -> true
 var clogs := {}
+var letters := {}
 ## What there is to find in this village: the places, the ones found, the model and its name.
 var spots: Array: get = _spots
 var here: Dictionary: get = _here
@@ -68,9 +73,9 @@ var _since := 0.0
 var _wait := 0.0
 
 
-func _spots() -> Array: return DUCKS if Map.home() else CLOGS
-func _here() -> Dictionary: return ducks if Map.home() else clogs
-static func thing() -> String: return "eend" if Map.home() else "klomp"
+func _spots() -> Array: return {"eend": DUCKS, "klomp": CLOGS, "post": LETTERS}[thing()]
+func _here() -> Dictionary: return {"eend": ducks, "klomp": clogs, "post": letters}[thing()]
+static func thing() -> String: return {"belt": "eend", "giethoorn": "klomp", "beulaker": "post"}[Map.place]
 
 
 func setup() -> void:
@@ -85,6 +90,7 @@ func setup() -> void:
 		counts = cfg.get_value("prizes", "counts", {})
 		ducks = cfg.get_value("prizes", "ducks", {})
 		clogs = cfg.get_value("prizes", "clogs", {})
+		letters = cfg.get_value("prizes", "letters", {})
 		day = cfg.get_value("prizes", "day", 0)
 		day_count = cfg.get_value("prizes", "day_count", 0.0)
 		day_done = cfg.get_value("prizes", "day_done", false)
@@ -168,7 +174,7 @@ func save() -> void:
 	_dirty = false
 	var cfg := ConfigFile.new()
 	cfg.load(SAVE)
-	for k in ["counts", "ducks", "clogs", "day", "day_count", "day_done"]: cfg.set_value("prizes", k, get(k))
+	for k in ["counts", "ducks", "clogs", "letters", "day", "day_count", "day_done"]: cfg.set_value("prizes", k, get(k))
 	cfg.save(SAVE)
 
 

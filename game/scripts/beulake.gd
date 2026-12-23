@@ -19,7 +19,7 @@ var shown := false
 
 
 func setup() -> void:
-	AT = Vector2(872, 238) if Map.home() else Vector2(90000, 90000)
+	AT = {"belt": Vector2(872, 238), "beulaker": Vector2(-542, -313)}.get(Map.place, Vector2(90000, 90000))
 	node = load("res://models/kerktoren.glb").instantiate()
 	add_child(node)
 	node.position = Vector3(AT.x, 0, AT.y)

@@ -6,7 +6,7 @@ const World = preload("res://scripts/world.gd")
 const Person = preload("res://scripts/person.gd")
 ## Which model, around which point of the lap, how far from the water at least and at most.
 ## The mills and tjaskers stand around Dwarsgracht and Giethoorn, not at Belt-Schutsloot.
-const PLACES := {"belt": [["toren", 352, 5.0, 16.0]], "giethoorn": [["molen", 62, 11.0, 26.0], ["tjasker", 86, 4.0, 14.0], ["tjasker", 312, 4.0, 14.0], ["toren", 352, 5.0, 16.0], ["tjasker", 640, 4.0, 14.0], ["tjasker", 700, 4.0, 14.0], ["molen", 742, 11.0, 26.0], ["tjasker", 800, 4.0, 14.0]]}
+const PLACES := {"belt": [["toren", 352, 5.0, 16.0]], "giethoorn": [["molen", 62, 11.0, 26.0], ["tjasker", 86, 4.0, 14.0], ["tjasker", 312, 4.0, 14.0], ["toren", 352, 5.0, 16.0], ["tjasker", 640, 4.0, 14.0], ["tjasker", 700, 4.0, 14.0], ["molen", 742, 11.0, 26.0], ["tjasker", 800, 4.0, 14.0]], "beulaker": []}
 const ANGLERS := 20       # somewhere else along the lap every time
 signal chased(at: Vector3)
 ## For the map: place and picture.

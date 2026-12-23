@@ -33,7 +33,8 @@ const TRACKS := {
 	"wijde": {"name": "De Wijde", "from": 6, "to": 10, "say": "Volgas over het grote water, met golven als schansen."},
 	"riet": {"name": "Het riet", "from": 10, "to": 13, "say": "Slingeren door de rietlanden. Recht is hier niets."},
 	"giet": {"name": "Giethoorn", "place": "giethoorn", "from": 0, "to": 0, "far": 4492.0, "say": "Het hele rondje om Giethoorn: gracht, meer en rietland."},
-	"gracht": {"name": "Dorpsgracht", "place": "giethoorn", "from": 1, "to": 5, "far": 960.0, "say": "Dwars door het dorp, onder acht bruggen door. Sorry zeggen mag."}}
+	"gracht": {"name": "Dorpsgracht", "place": "giethoorn", "from": 1, "to": 5, "far": 960.0, "say": "Dwars door het dorp, onder acht bruggen door. Sorry zeggen mag."},
+	"meer": {"name": "Beulaker", "place": "beulaker", "from": 0, "to": 0, "far": 4768.0, "say": "Volgas over het grote meer, om de strekdam heen en langs de verdronken kerk."}}
 const PACE := [0.1, 0.76, 0.88]      # part of the top speed, for one, two and three stars
 const TRACK := "belt_schutsloot_v4_"
 const RUN_TIME := 90.0
@@ -230,7 +231,7 @@ func _ready() -> void:
 	add_child(prizes)
 	prizes.setup()
 	prizes.found.connect(func(n):
-		hud.say("Badeendje!" if Map.home() else "Klomp!", "%d van de %d, +%d" % [n, Prizes.DUCKS.size(), Prizes.DUCK_POINTS])
+		hud.say({"eend": "Badeendje!", "klomp": "Klomp!", "post": "Flessenpost!"}[Prizes.thing()], "%d van de %d, +%d" % [n, Prizes.DUCKS.size(), Prizes.DUCK_POINTS])
 		if Map.home(): sound.one("quack", 1.5)
 		else: sound.one("thud", 1.9, 0.7)
 		sound.one("bank", 1.3, 0.6)
@@ -332,7 +333,7 @@ func _ready() -> void:
 	_layout()
 	for k in Map.luggage: set(k, Map.luggage[k])
 	if Map.luggage.has("level"): pursuit.level = Map.luggage.level
-	if not Map.home() and mode == "board":
+	if Map.place != "belt" and mode == "board":
 		mode = "boat"
 		_set_player()
 	_main_menu()
@@ -365,7 +366,7 @@ func _sail_to(place: String, what: String, values: Array) -> bool:
 
 ## The whole lap of the place where we are.
 func _round() -> String:
-	return "rond" if Map.home() else "giet"
+	return {"belt": "rond", "giethoorn": "giet", "beulaker": "meer"}[Map.place]
 
 
 func _place_of(which: String) -> String:
@@ -625,7 +626,7 @@ func _page(page: String) -> void:
 		"race":
 			m.ready_page("race", {"title": "Tijdrace", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "levels": TRACKS.keys().map(func(k): return [k, TRACKS[k].name]), "level": lap, "medals": _race_stars(best), "goal": TRACKS[lap].say + (" Je snelste race vaart als geest met je mee.\n\nTwee sterren onder %s, drie onder %s." % [Hud.clock(_race_goal(2)), Hud.clock(_race_goal(3))]), "record": "Record " + _best_text() if best > 0.0 else "", "start": "Start", "begin": "race"})
 		"vrij":
-			m.ready_page("vrij", {"title": "Vrij varen", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "places": Map.PLACES.keys().map(func(k): return [k, Map.PLACES[k].name]), "place": waters, "goal": "Geen klok. Wel politie, een boze visser en vrienden op een vlot die een puntgolf maken." if waters == "belt" else "Bruggen, rieten daken en de drukste gracht van het land. Geen klok, wel fluisterboten.", "moods": [["dag", "Dag"], ["avond", "Avond"], ["nacht", "Nacht"], ["mist", "Mist"], ["storm", "Onweer"], ["winter", "Winter"], ["kerstnacht", "Kerstnacht"]], "mood": mood, "record": "", "start": "Varen", "begin": "vrij"})
+			m.ready_page("vrij", {"title": "Vrij varen", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "places": Map.PLACES.keys().map(func(k): return [k, Map.PLACES[k].name]), "place": waters, "goal": "Geen klok. Wel politie, een boze visser en vrienden op een vlot die een puntgolf maken." if waters == "belt" else "Een meer van drie kilometer, met zeilboten, vrienden op een vlot en een kerktoren die er niet hoort te staan. Geen klok, wel wind." if waters == "beulaker" else "Bruggen, rieten daken en de drukste gracht van het land. Geen klok, wel fluisterboten.", "moods": [["dag", "Dag"], ["avond", "Avond"], ["nacht", "Nacht"], ["mist", "Mist"], ["storm", "Onweer"], ["winter", "Winter"], ["kerstnacht", "Kerstnacht"]], "mood": mood, "record": "", "start": "Varen", "begin": "vrij"})
 		"jacht":
 			var lv: Dictionary = Pursuit.LEVELS[pursuit.level]
 			var had: float = jacht_times.get(pursuit.level, 0.0)
@@ -652,7 +653,7 @@ func _page(page: String) -> void:
 
 
 func _chart(back: Callable) -> void:
-	hud.menus.chart(prizes, boat.pos, boat.yaw, life.landmarks.marks + [[Life.Snack.at, "friet"]] + ([[Life.Party.MID, "vlag"]] if Map.home() else []) + ([[Life.Beulake.AT, "toren"]] if life.beulake.shown else []), back)
+	hud.menus.chart(prizes, boat.pos, boat.yaw, life.landmarks.marks + [[Life.Snack.at, "friet"]] + ([[Life.Party.MID, "vlag"]] if Map.place != "giethoorn" else []) + ([[Life.Beulake.AT, "toren"]] if life.beulake.shown else []), back)
 
 
 func _begin(what: String) -> void:

@@ -81,6 +81,7 @@ print("gebouwen", len(B), "bruggen", len(R))
 px = lambda a, b: (198800 + a / 0.4 - OX, OY - (522300 - b / 0.4))
 WAY = [px(806, 800), px(742, 752), px(731, 700), px(880, 665), px(1010, 654), px(1099, 660), px(1100, 700), px(1200, 800), px(1090, 950), px(1010, 1010), px(945, 965), px(900, 900), px(860, 815)]
 if NAME == "giethoorn": WAY = [(-545, -450), (-560, -250), (-530, -50), (-478, 105), (-438, 250), (-402, 375), (-300, 402), (-172, 440), (-190, 590), (-228, 690), (-180, 750), (-105, 705), (-62, 620), (-40, 545), (10, 502), (400, 488), (795, 390), (709, 215), (507, -112), (330, -390), (225, -560), (0, -582), (-300, -590), (-505, -522)]
+if NAME == "beulaker": WAY = [(725, 690), (712, 560), (650, 300), (590, 100), (540, -60), (515, -230), (440, -300), (300, -440), (170, -420), (60, -330), (-350, -450), (-700, -300), (-750, 100), (-500, 450), (-150, 650), (120, 760), (240, 812), (330, 835), (400, 815), (427, 785), (440, 745), (455, 700), (470, 640), (590, 550), (650, 610)]
 G = 2; g = sd[::int(G / FINE), ::int(G / FINE)]; gh, gw = g.shape
 cell = lambda p: (int(round((p[1] - Z0) / G)), int(round((p[0] - X0) / G)))
 def snap(p):
@@ -107,7 +108,9 @@ def resample(P, step):
     Q = np.vstack([P, P[:1]]); s = np.r_[0, np.cumsum(np.hypot(*np.diff(Q, axis=0).T))]; n = int(s[-1] / step); t = np.linspace(0, s[-1], n, endpoint=False); return np.stack([np.interp(t, s, Q[:, 0]), np.interp(t, s, Q[:, 1])], 1)
 val = lambda P: nd.map_coordinates(sd, [(P[:, 1] - Z0) / FINE, (P[:, 0] - X0) / FINE], order=1)
 P = resample(P, 4)
-for _ in range(60):
+for _ in range(900 if NAME == "beulaker" else 0):         # wide sweeps on the big lake, but not closer to the bank than 18 m
+    N = P * 0.4 + 0.3 * (np.roll(P, 1, 0) + np.roll(P, -1, 0)); v = val(N); P = np.where(((v < -18) | (v <= val(P)))[:, None], N, P)
+for _ in range(6 if NAME == "beulaker" else 60):
     N = P * 0.4 + 0.3 * (np.roll(P, 1, 0) + np.roll(P, -1, 0)); ok = val(N) < np.minimum(-2.2, val(P) * 0.75); P = np.where(ok[:, None], N, P)
 P = resample(P, 4); clear = -val(P)
 # Too tight at speed: widen the channel to at least 4.2 m on both sides of the line. The rest stays as mapped.
@@ -179,7 +182,7 @@ def gap(b):
 B = [b for b in B if gap(b) > 3.6]; print("gebouwen over", len(B))
 # ---- circuit for riding behind the boat: a big smooth loop on the open lake with its own ramps
 best = None
-for cx in range(900, 1300, 20) if NAME == "belt" else ():
+for cx in {"belt": range(900, 1300, 20), "beulaker": range(-500, 0, 40)}.get(NAME, ()):
     for cz in range(-100, 400, 25):
         for a in (110, 135, 160, 190):
             for b in (170, 210, 250, 300):

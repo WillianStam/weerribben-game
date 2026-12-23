@@ -161,10 +161,18 @@ Verzonnen en niet uit de kaart: de plek van molens, tjaskers, uitkijktoren, viss
 - **De kaart** staat bij Prijzen: plaatje en een waar weetje per dier, een schaduw met een tip zolang je hem niet hebt. Twee medailles en een dagklus erbij.
 - Tests: `natuur.gd` in beide dorpen; beelden met `natuur_look.gd`; plaatjes maken met `portret.gd`.
 
+### Ronde 11: de Beulakerwijde (staat online, wacht op jouw test)
+
+- **Derde vaargebied uit open kaartdata** (`PLACE=beulaker`): het echte meer, de vaargeul langs de weg, de dam met het gat, de strekdam, het vakantiepark en de huizen van Blauwe Hand. Rondje van 4,5 km.
+- **Op het meer:** de verdronken kerktoren met klok, zeilboten, het vlot met de puntgolf, De Natte Hap en aan de horizon de overkant (`shore.gd`) waar de oever echt ligt.
+- **Twintig keer flessenpost** om te zoeken, met twee medailles. Tijdrace "Beulaker" erbij.
+- De server met 3D-huizen gaf geen antwoord; `fetch_houses.py vlakken` bouwt de huizen op uit dakvlakken van dezelfde bron.
+- Test: `wijde.gd`; beelden met `place_look.gd -- beulaker` en `oever_look.gd`.
+
 ### Hierna, in deze volgorde
 
 1. **Nieuwe muziek via Suno.**
-2. **Beulakerwijde** als eigen vaargebied, met de toren. Tot die tijd staat de toren alleen in verhaaldeel zeven.
+2. **Beulakerwijde uitbreiden:** een eigen achtervolging op open water, en varen achter de boot op het grote meer (het parcours ligt al in de kaart).
 
 ## Hoe de boten verschillen
 

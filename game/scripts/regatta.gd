@@ -23,13 +23,13 @@ var _left := 0.0
 
 
 func setup() -> void:
-	MID = Vector2(905, 405) if Map.home() else Vector2(90000, 90000)
+	MID = {"belt": Vector2(905, 405), "beulaker": Vector2(-150, -80)}.get(Map.place, Vector2(90000, 90000))
 	for i in MANY:
 		boats.append({"id": FIRST + i, "pos": Vector2.ZERO, "yaw": 0.0, "node": null, "crew": [], "sail": null, "rock": 0.0, "mood": 0.0, "last": 9.0, "push": Vector2.ZERO, "seed": 70 + i})
 	step(0.0, 0.0, Vector2.ZERO)
-	if not Map.home(): return
+	if Map.place == "giethoorn": return
 	for k in 11:
-		var i := 432 + k * 13
+		var i := (432 if Map.home() else 560) + k * 13
 		var d := (Map.route[i + 2] - Map.route[i - 2]).normalized()
 		for side in [-1.0, 1.0]:
 			var p: Vector2 = Map.route[i] + Vector2(-d.y, d.x) * side * 13.0

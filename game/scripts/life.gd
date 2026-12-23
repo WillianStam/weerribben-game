@@ -10,14 +10,16 @@ const Party = preload("res://scripts/party.gd")
 const World = preload("res://scripts/world.gd")
 ## Places on the lap: where the police lies in wait, and where the fyke poles stand.
 ## Where the police lies in wait and where the fykes stand, per village.
-const WAIT := {"belt": [30, 150, 300, 400, 660], "giethoorn": [65, 245, 500, 785, 980]}
-const FYKES := {"belt": [55, 262, 690, 752], "giethoorn": [262, 598, 770, 988]}
+const WAIT := {"belt": [30, 150, 300, 400, 660], "giethoorn": [65, 245, 500, 785, 980], "beulaker": [90, 330, 700, 960, 1080]}
+const FYKES := {"belt": [55, 262, 690, 752], "giethoorn": [262, 598, 770, 988], "beulaker": [120, 210, 1020]}
 const Beulake = preload("res://scripts/beulake.gd")
 const Snack = preload("res://scripts/snack.gd")
 var snack: Node3D
 var beulake: Node3D
 const Landmarks = preload("res://scripts/landmarks.gd")
 const Real = preload("res://scripts/real.gd")
+const Shore = preload("res://scripts/shore.gd")
+var shore: MeshInstance3D
 const Nature = preload("res://scripts/nature.gd")
 var nature: Node3D
 var real: Node3D
@@ -97,6 +99,9 @@ func setup(world: Node3D) -> void:
 	real = Real.new()
 	add_child(real)
 	real.setup()
+	shore = Shore.new()
+	add_child(shore)
+	shore.setup()
 	nature = Nature.new()
 	add_child(nature)
 	nature.setup()
@@ -251,7 +256,7 @@ func _build_signs() -> void:
 
 ## Start, or a jump to another place.
 func arrive() -> void:
-	beulake.show_up(Map.home() and main.game == "story" and int(main.story.job.get("part", 0)) == 6)
+	beulake.show_up(Map.place == "beulaker" or Map.home() and main.game == "story" and int(main.story.job.get("part", 0)) == 6)
 	_crumbs.clear()
 	_calm = 6.0
 	_post = -1
@@ -490,6 +495,7 @@ func update(dt: float) -> void:
 	traffic.update(dt, boat.time, me)
 	birds.update(boat, boat.time, dt)
 	landmarks.update(boat.pos, boat.speed, boat.time, dt)
+	shore.update(main.world._env.fog_light_color)
 	nature.winter(main.world.now in ["winter", "kerstnacht"])
 	nature.update(boat.time, dt, boat.pos)
 	real.update(dt, boat.pos, 1.4 if main.world.now == "storm" else 0.0)

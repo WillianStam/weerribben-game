@@ -48,7 +48,7 @@ var _t := 0.0
 
 
 func setup(noise: Texture2D) -> void:
-	MID = Vector2(884, 216) if Map.home() else Vector2(90000, 90000)
+	MID = {"belt": Vector2(884, 216), "beulaker": Vector2(-349, 542)}.get(Map.place, Vector2(90000, 90000))
 	_raft = load("res://models/vlot.glb").instantiate()
 	_raft.position = Vector3(MID.x, 0, MID.y)
 	add_child(_raft)

@@ -20,6 +20,9 @@ func go(to: String) -> void:
 	_to = to
 	if not Map.aboard(to):
 		_web = str(JavaScriptBridge.eval("new URL('%s/',location.href).href" % to)) if OS.has_feature("web") else OS.get_environment("PLAATSEN")
+		if Map.cargo_of != to:
+			Map.cargo = {}
+			Map.cargo_of = to
 		_todo = Map.PLACES[to].files.filter(func(f): return not Map.cargo.has(f))
 		_got = 0
 		for f in Map.cargo: _got += Map.cargo[f].size()
