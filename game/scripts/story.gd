@@ -1,14 +1,14 @@
 extends Node3D
-## From tourist to local in twelve jobs, five more in the snow, and four with the cap of the police. What happens in each job stands in JOBS; the rest of this file plays them.
+## From tourist to local in twelve jobs, five more in the snow, four with the cap of the police, and four around the regatta. What happens in each job stands in JOBS; the rest of this file plays them.
 
 const Map = preload("res://scripts/map.gd")
 const Boat = preload("res://scripts/boat.gd")
 const World = preload("res://scripts/world.gd")
 const Person = preload("res://scripts/person.gd")
 const Rival = preload("res://scripts/rival.gd")
-const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "loes": "Loes van de Gemeente", "jij": "Jij"}
-const PARTS := ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter"]
-const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"]]
+const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "loes": "Loes van de Gemeente", "barones": "Barones van Beulake", "jij": "Jij"}
+const PARTS := ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter", "De Grote Regatta"]
+const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"]]
 
 ## at: where on the lap you start. way: 1 along, -1 against. Everything with three numbers is for one, two and three stars.
 const JOBS := [
@@ -75,6 +75,18 @@ const JOBS := [
 	{"part": 4, "name": "De Eendenkoningin", "goal": "Hou Loes aan. Spring over de zeep", "type": "arrest", "mode": "boat", "kind": "console", "cop": true, "at": 8, "who": ["loes"], "need": 1, "limit": 120.0, "mood": "avond", "stars": [120, 58, 36], "unit": "tijd",
 		"before": [["loes", "Tweehonderd vaartuigen zonder registratie! Zonder lichten! Zonder schipper! Iemand moest ingrijpen!"], ["jij", "Het zijn badeendjes, Loes."], ["loes", "Dat zei u ook van die sneeuwpoppen!"], ["wouter", "Zij heeft mijn scooter! Pak haar! Voorzichtig met de scooter!"]],
 		"after": [["loes", "Ik... ik heb ze allemaal een naam gegeven. In drievoud."], ["truus", "Weet je wat? Jij mag de eendenrace organiseren. Met formulieren en al."], ["loes", "Met... startnummers? En een reglement?"], ["truus", "Zoveel reglement als je wilt, meid."], ["wouter", "Mijn pet graag terug. Of eigenlijk. Hij staat jou beter."]]},
+	{"part": 5, "name": "Ruimte!", "goal": "Scheer rakelings langs vijf zeilboten", "type": "sail", "mode": "boat", "kind": "boat", "at": 474, "need": 5, "limit": 110.0, "stars": [110, 60, 42], "unit": "tijd",
+		"before": [["barones", "Jongeman. Dit is de Grote Regatta van de Wijde. Al honderd jaar gewonnen door een Van Beulake."], ["jij", "Al honderd jaar?"], ["barones", "Al honderd jaar. Zelfs in 1976, toen er drie weken geen wind stond."], ["truus", "Hoor je dat? Geen wind. En toch won ze. Vaar jij eens langs die zeilers en vraag wat ze gezien hebben."], ["truus", "Dichtbij. Zeilers praten alleen als ze schrikken."]],
+		"after": [["jij", "Vijf zeilers. Vijf keer uitgescholden."], ["truus", "En verder?"], ["jij", "Ze zeggen alle vijf dat de boot van de barones... bromt."]]},
+	{"part": 5, "name": "Bitterballen voor de jury", "goal": "Breng de bitterballen heel naar de jury. Niet botsen!", "type": "cargo", "mode": "boat", "kind": "boat", "at": 112, "spots": [142, 176, 212, 250, 290, 326], "load": 6, "limit": 75.0, "stars": [1, 4, 6], "unit": "ballen",
+		"before": [["truus", "De jury wil bitterballen. En een jury met volle mond stelt geen vragen, dus blijf even plakken en kijk rond."], ["jij", "Zes stuks? Voor de hele jury?"], ["truus", "De jury is Siem. Elke botsing kost je een bal. En ze moeten warm blijven, dus schiet op."]],
+		"after": [["siem", "HEET! HEET! HEET!"], ["jij", "Siem, jij bent de jury. Is je nooit iets opgevallen aan de barones?"], ["siem", "Er komt rook uit haar mast. Ik dacht: dat zal wel adel zijn."]]},
+	{"part": 5, "name": "Windstil", "goal": "Wees eerder bij de finish dan de barones", "type": "race", "mode": "boat", "kind": "boat", "at": 434, "metres": 500, "rivals": [["barones", 24.2, 2.6]], "mood": "avond", "stars": [0, 1.0, 2.5], "unit": "voorsprong",
+		"before": [["barones", "Er staat geen zuchtje wind. Ik win dus met karakter."], ["jij", "Mag ik meedoen? Met een motor?"], ["barones", "Tegen karakter helpt geen motor, jongeman."], ["geert", "Hou haar kont in de gaten, neef. Die van de boot. Daar komt schuim uit."]],
+		"after": [["jij", "Gewonnen! En ze deed negentig. Onder zeil. Zonder wind."], ["loes", "Negentig? Een zeilboot mag zes. Dat is vijftien keer adel te veel."], ["barones", "Bewijst u het maar. Ik vertrek. Goedenavond."]]},
+	{"part": 5, "name": "Adel op de vlucht", "goal": "Hou de barones aan. Spring over de champagne", "type": "arrest", "mode": "boat", "kind": "console", "cop": true, "at": 398, "who": ["barones"], "need": 1, "limit": 120.0, "mood": "avond", "stars": [120, 60, 38], "unit": "tijd",
+		"before": [["wouter", "Ze gaat ervandoor met de beker! Honderd jaar oud! De beker! Zij ook bijna!"], ["wouter", "Hier. De pet. Hij was nog warm van de vorige keer."], ["barones", "Champagne! Gooi alle champagne overboord! Niet de goede!"]],
+		"after": [["barones", "Goed dan. Er zit een motor in. Van mijn overgrootvader. Uit een tractor."], ["rinus", "Een tractor onder een zeil... Mevrouw, heeft u al een zakenpartner?"], ["truus", "De beker gaat naar wie echt gezeild heeft. Wie was er tweede?"], ["siem", "IK. IN 1976. IK WAS GAAN DRIJVEN EN IN SLAAP GEVALLEN."], ["geert", "Zie je, neef? Als je maar lang genoeg blijft liggen, win je hier vanzelf."]]},
 ]
 const COLUMN := "
 shader_type spatial;
@@ -84,6 +96,8 @@ uniform vec3 paint = vec3(1.0, 0.55, 0.13);
 void fragment() { ALBEDO = paint; ALPHA = pow(clamp(UV.y * 2.0, 0.0, 1.0), 2.2) * 0.42 * (0.8 + 0.2 * sin(t * 4.0 + UV.y * 30.0)); }
 "
 
+var _lost := 0          # bitterballen overboard
+var _dropped := -9.0
 signal finished(good: bool, stars: int, value: float, why: String)
 
 var main: Node
@@ -180,6 +194,8 @@ func prepare(i: int) -> void:
 	time = 0.0
 	count = 0
 	_mine = 0.0
+	_lost = 0
+	_dropped = -9.0
 	_place = 1
 	_tail = 0.0
 	for s in job.get("spots", []): _spots.append(Map.route[s])
@@ -189,7 +205,8 @@ func prepare(i: int) -> void:
 		for d in job.rivals:
 			var r := Rival.new()
 			add_child(r)
-			if d[0] == "rinus": r.build("console", "man", {0: Color(0.86, 0.56, 0.38), 1: Color(0.92, 0.90, 0.86), 2: Color(0.75, 0.20, 0.42), 4: Color(0.86, 0.70, 0.32), 3: Color(0.95, 0.94, 0.92)})
+			if d[0] == "barones": r.build("zeilboot", "man", main.duty.CAST.barones[4])
+			elif d[0] == "rinus": r.build("console", "man", {0: Color(0.86, 0.56, 0.38), 1: Color(0.92, 0.90, 0.86), 2: Color(0.75, 0.20, 0.42), 4: Color(0.86, 0.70, 0.32), 3: Color(0.95, 0.94, 0.92)})
 			else: r.build("visser", "fisher", {1: Color(0.42, 0.44, 0.40), 2: Color(0.22, 0.30, 0.20), 4: Color(0.62, 0.60, 0.57), 5: Color(0.80, 0.68, 0.42)})
 			r._wake.material_override = main.world._shader(World.WAKE)
 			r.name_ = NAMES[d[0]]
@@ -235,6 +252,7 @@ func target():
 	if job.type == "score" and job.mode == "boat": return _ramp()
 	if job.type == "snow": return _snowman()
 	if job.type == "arrest": return main.duty.target()
+	if job.type == "sail": return main.life.regatta.next(main.boat.pos)
 	return _spots[count] if count < _spots.size() else null
 
 
@@ -276,7 +294,7 @@ func step(dt: float) -> void:
 	time += dt
 	var boat = main.boat
 	match job.type:
-		"trip", "sneak", "deliver":
+		"trip", "sneak", "deliver", "cargo":
 			var p: Vector2 = _spots[count]
 			if boat.pos.distance_to(p) < (7.0 if job.type == "deliver" else 5.5):
 				if job.type == "deliver": _throw(_folk[count])
@@ -286,7 +304,8 @@ func step(dt: float) -> void:
 					_win()
 					return
 				if job.has("lights"): main.world.lights(float(count) / _spots.size())
-				if job.has("hit"): main.hud.say(job.hit, "%d van %d" % [count, _spots.size()])
+				if job.type == "cargo": main.hud.say("%d van %d" % [count, _spots.size()], "Nog %d bitterballen aan boord" % left())
+				elif job.has("hit"): main.hud.say(job.hit, "%d van %d" % [count, _spots.size()])
 				elif job.type != "deliver": main.hud.say("%d van %d" % [count, _spots.size()])
 		"race":
 			var i := Map.nearest_route(boat.pos, _last)
@@ -323,7 +342,7 @@ func step(dt: float) -> void:
 			if count >= job.need and not main.life.fisher.busy:
 				_win()
 				return
-		"pass", "snow", "arrest":
+		"pass", "snow", "arrest", "sail":
 			if count >= job.need:
 				_win()
 				return
@@ -344,7 +363,19 @@ func note(what: String) -> void:
 		count += 1
 		main.hud.say("Sneeuwpop %d van %d" % [count, job.need])
 	elif what == "arrest" and job.type == "arrest": count += 1
+	elif what == "zeil" and job.type == "sail":
+		count += 1
+		main.hud.say("Zeiler %d van %d" % [count, job.need], "\"%s\"" % ["Hij bromt! Haar boot bromt!", "Ruimte!", "Mijn thee!", "Diesel! Ik rook diesel!", "Protest!"][count % 5])
+	elif what in ["bots", "klap"] and job.type == "cargo" and time - _dropped > 1.5:
+		_dropped = time
+		_lost += 1 if what == "bots" else 2
+		if left() <= 0: _lose("Alle bitterballen in de vaart")
+		else: main.hud.say("Plons! Bitterbal!", "Nog %d aan boord" % left())
 	elif what == "gepakt": _lose("Gepakt!")
+
+
+func left() -> int:
+	return maxi(0, int(job.get("load", 0)) - _lost)
 
 
 func _throw(c: Dictionary) -> void:
@@ -360,6 +391,7 @@ func _win() -> void:
 	var v := time
 	var stars := 1
 	if job.unit == "punten": v = main.score + (main.pursuit.points if job.type == "chase" else 0.0)
+	if job.unit == "ballen": v = left()
 	if job.unit == "voorsprong":
 		v = 99.0
 		for r in rivals: v = minf(v, (_mine - (r.at - job.at * 4.0)) / 24.0)
@@ -381,6 +413,8 @@ func line() -> String:
 		"poles": return "Palen %d / %d" % [mini(count, job.need), job.need] if count < job.need else "Schud Siem af"
 		"snow": return "Poppen %d / %d" % [count, job.need]
 		"arrest": return "Aangehouden %d / %d" % [count, job.need]
+		"sail": return "Zeilers %d / %d" % [count, job.need]
+		"cargo": return "Bitterballen %d   punt %d / %d" % [left(), count, _spots.size()]
 		"pass": return "Folders %d / %d" % [count, job.need]
 		"race": return "Plek %d van %d" % [_place, rivals.size() + 1]
 		"score": return "Doel %d" % (job.stars[0] if main.score < job.stars[0] else job.stars[1] if main.score < job.stars[1] else job.stars[2])
@@ -396,6 +430,7 @@ func text(v: float) -> String:
 	match job.unit:
 		"tijd": return "%.1f s" % v
 		"punten": return "%d punten" % v
+		"ballen": return "%d bitterballen heel" % v
 	return "%.1f s voor" % v
 
 

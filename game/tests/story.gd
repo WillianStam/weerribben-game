@@ -52,6 +52,12 @@ func job(i: int) -> Dictionary:
 			if main.duty.it and boat.pos.distance_to(main.duty.it.pos) < 16.0: _aim(main.duty.it.pos)
 			for s in main.duty._soap:
 				if boat.pos.distance_to(s.pos) < 7.0: boat.jump()
+			if j.type == "sail":
+				var s = main.story.target()
+				if s != null:
+					var off: Vector2 = (s - boat.pos).normalized().orthogonal() * 4.4
+					_aim(s + off)
+					if boat.pos.distance_to(s) < 7.0: boat.steer = 0.0
 			if j.type == "poles" and main.story.count < j.need: _seek(main.life.poles)
 		if end.is_empty() and k % 15 == 0: main._process(DT * 15)
 		main.life.step(DT, true)

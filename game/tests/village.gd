@@ -3,6 +3,7 @@ extends SceneTree
 ## Run: godot --path game --position -3000,0 --resolution 1266x585 --disable-vsync -s tests/village.gd [-- name name]
 
 const VIEWS := {  # eye x, y, z -> target x, y, z
+	"regatta": [858, 3.0, 390, 900, 2.0, 420], "regatta2": [890, 2.0, 350, 878, 2.0, 385], "geul": [905, 2.6, 250, 860, 1.0, 295],
 	"ophaalbrug": [556, 2.6, -214, 536, 3, -219], "ophaalbrug2": [-118, 2.6, -143, -140, 2.5, -141], "loopbrug": [463, 2.4, -212, 485, 2, -218],
 	"vaart": [505, 2.6, -218, 470, 1, -214], "pad": [592, 3.2, -210, 570, 0.8, -222], "kade": [-60, 2.6, -146, -90, 0.8, -150],
 	"huizen": [510, 9, -205, 490, 2, -190], "boven": [-90, 45, -90, -130, 0, -150], "beschoeiing": [600, 1.6, -213, 590, 0.2, -219], "houtbrug": [648, 2.6, -204, 664, 2, -199],
@@ -55,6 +56,8 @@ func _run() -> void:
 		for i in 40:
 			main.world.people.update(main.boat.pos, i / 30.0, 1.0 / 30.0)
 			main.life.landmarks.update(main.boat.pos, 5.0, i / 30.0, 1.0 / 30.0)
+			main.life.regatta.step(1.0 / 30.0, 40.0 + i / 30.0, main.boat.pos)
+			main.life.regatta.update(1.0 / 30.0, i / 30.0, Vector3(eye.x, 1.0, eye.z))
 		cam.look_at_from_position(eye, Vector3(v[3], v[4], v[5]))
 		cam.make_current()
 		for i in 3: await process_frame

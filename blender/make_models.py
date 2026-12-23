@@ -619,7 +619,46 @@ def kerstboom():
     for k in range(10): j = (k + 1) % 10; f += [(k, j, 10), (j, k, 11)]
     obj("star", v, f, gold, smooth=0)
 
-FLEET = {"sneeuwpop": sneeuwpop, "kerstboom": kerstboom, "spuiterij": spuiterij, "eend": eend, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
+def sail(name, rows, m):
+    """Cloth between rows of points, seen from both sides."""
+    n = len(rows[0]); v = [p for r in rows for p in r]; f = [(i * n + k, i * n + k + 1, (i + 1) * n + k + 1, (i + 1) * n + k) for i in range(len(rows) - 1) for k in range(n - 1)]
+    obj(name, v + [(x + 0.012, y, z) for x, y, z in v], f + [tuple(len(v) + i for i in q[::-1]) for q in f], m)
+
+def zeilboot():
+    """Small open sailing boat with a gaff sail, the kind you hire with a deposit and lose the deposit with."""
+    red = mat("red", (0.42, 0.13, 0.10)); hull = mat("hull", (0.52, 0.27, 0.11)); teak = mat("teak", (0.62, 0.40, 0.21)); w = mat("cloth", (0.93, 0.90, 0.82)); spar = mat("spar", (0.66, 0.45, 0.24)); rope = mat("rope", (0.80, 0.70, 0.50)); brown = mat("tan", (0.60, 0.24, 0.12))
+    shell(5.6, 1.02, 0.62, 0.34, [red, hull, mat("white", (0.92, 0.91, 0.86)), teak], 0.25, 0.55, -0.22, 0.05, 0.08, 2.0, rimmat=teak)
+    for y in (-1.7, -0.3, 0.95): box((0, y, 0.44), (1.6 if y < 0.9 else 1.35, 0.30, 0.05), teak, 0.01)
+    box((0, 2.0, 0.76), (0.95, 1.0, 0.04), teak, 0.01)
+    tube([(0, 0.95, 0.1), (0, 0.95, 5.6)], [0.07, 0.045], spar, 8); tube([(0, 2.7, 0.95), (0, 3.5, 1.10)], [0.05, 0.03], spar, 7)
+    def boom():
+        a = 0.36; d = lambda r, z, b=0.0: (r * math.sin(a) + b, 0.95 - r * math.cos(a), z)
+        tube([d(0.05, 1.15), d(3.0, 1.22)], [0.045, 0.035], spar, 7); tube([d(0.05, 4.0), d(1.75, 5.9)], [0.04, 0.028], spar, 7)
+        rows = []
+        for i in range(6):
+            t = i / 5; z0 = 1.24 + t * 2.74; z1 = 1.30 + t * 4.55; long = 2.95 * (1 - t) + 1.70 * t
+            rows.append([d(0.08 + (long - 0.08) * k / 5, z0 + (z1 - z0) * k / 5, 0.20 * math.sin(math.pi * k / 5) * (1 - 0.4 * t)) for k in range(6)])
+        sail("grootzeil", rows, w)
+        for i in (2, 4): r = rows[i]; tube([(x + 0.02, y, z) for x, y, z in r], [0.012] * 6, brown, 4, round_ends=False)
+    group("sail", (0, 0.95, 1.2), boom)
+    sail("fok", [[(0.0 + 0.30 * math.sin(math.pi * k / 4) * (1 - i / 5) + 0.42 * k / 4 * (1 - i / 5), 3.35 + (1.15 - 3.35) * k / 4 * (1 - i / 5) - 2.35 * i / 5, 1.15 + 3.6 * i / 5) for k in range(5)] for i in range(6)], w)
+    for p, q in (((0, 3.45, 1.08), (0, 0.97, 5.0)), ((-0.95, 0.6, 0.7), (0, 0.95, 5.0)), ((0.95, 0.6, 0.7), (0, 0.95, 5.0))): tube([p, q], [0.010] * 2, rope, 4)
+    box((0, 0.95, 5.72), (0.012, 0.50, 0.20), mat("flag", (0.85, 0.25, 0.10)), 0); tube([(0, -2.62, 0.72), (0, -1.75, 0.92)], [0.03, 0.022], teak, 6); box((0, -2.82, 0.36), (0.05, 0.34, 0.95), teak, 0.01)
+    for sx in (-1, 1): fend(sx * 1.02, -0.6, 0.22, mat("fnd", (0.12, 0.20, 0.34)), rope, 0.72, 0.30)
+    coil((0, 2.05, 0.80), rope, 0.15, 4); box((0.35, -0.95, 0.24), (0.34, 0.44, 0.28), mat("bag", (0.90, 0.62, 0.14)), 0.05)
+
+def boei(c):
+    """Channel buoy; a cormorant thinks it is his."""
+    m = mat("buoy", c); w = mat("white", (0.92, 0.92, 0.88)); bird = mat("bird", (0.05, 0.06, 0.07)); beak = mat("beak", (0.85, 0.62, 0.20))
+    tube([(0, 0, -0.5), (0, 0, 0.30), (0, 0, 0.42)], [0.55, 0.62, 0.50], m, 14)
+    if c[0] > c[1]: tube([(0, 0, 0.42), (0, 0, 1.75)], [0.34, 0.30], m, 12)
+    else: tube([(0, 0, 0.42), (0, 0, 1.95)], [0.42, 0.03], m, 12)
+    tube([(0, 0, 0.90), (0, 0, 1.10)], [0.345, 0.335] if c[0] > c[1] else [0.31, 0.26], w, 12)
+    if c[0] > c[1]:
+        ball((0, 0, 2.02), (0.13, 0.20, 0.22), bird, 9, 6); tube([(0, 0.10, 2.12), (0, 0.17, 2.38), (0, 0.13, 2.52)], [0.07, 0.045, 0.05], bird, 7); tube([(0, 0.16, 2.53), (0, 0.30, 2.52)], [0.02, 0.008], beak, 5); tube([(0, -0.10, 1.95), (0, -0.36, 1.78)], [0.06, 0.03], bird, 6)
+        for sx in (-1, 1): sail("wing", [[(sx * 0.10, 0.05, 2.14), (sx * 0.10, -0.14, 1.95)], [(sx * 0.42, 0.02, 2.28), (sx * 0.42, -0.10, 1.90)], [(sx * 0.62, -0.04, 2.10), (sx * 0.58, -0.10, 1.86)]], bird)
+
+FLEET = {"zeilboot": zeilboot, "boei_rood": lambda: boei((0.78, 0.10, 0.08)), "boei_groen": lambda: boei((0.08, 0.42, 0.18)), "sneeuwpop": sneeuwpop, "kerstboom": kerstboom, "spuiterij": spuiterij, "eend": eend, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
 
 def boat():
     hull(); outboard(-2.03, 0.62, 1.0, tiller=0.66); wood = MATS["wood"]
@@ -714,7 +753,7 @@ tris = sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == "MESH" for
 
 # ---------------------------------------------------------------- preview
 sc = bpy.context.scene; cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam
-view = {"punter": ((-4.2, -6.2, 3.4), (0, -0.1, 0.5)), "console": ((-4.4, -5.6, 3.6), (0, 0, 0.8)), "boat": ((-3.2, -5.2, 3.0), (0, -0.2, 0.5)), "hull": ((4, -4, -2.5), (0, 0, 0.2)), "log": ((3, -14, 5), (0, 0, 0.3)), "alder": ((9, -9, 4), (0, 0, 3.2)), "willow": ((6, -6, 3), (0, 0, 2.3)), "heli": ((-9, 9, 3.5), (0, -1, 0.3)), "politieski": ((-3, 3.6, 2.2), (0, 0, 0.5)), "sneeuwpop": ((2.0, 4.2, 2.0), (0, 0, 0.95)), "kerstboom": ((3.5, 7.5, 3.0), (0, 0, 1.7)), "spuiterij": ((-8, 10, 4.5), (0, 0, 2)), "tjasker": ((-7.5, 5, 3.5), (0, -0.6, 1.8)), "molen": ((-11, 13, 6), (0, 0, 5.2)), "toren": ((9, -11, 6), (0, 0, 4))}.get(WHAT, ((-5, 6, 3.6), (0, 0, 0.5)))
+view = {"zeilboot": ((-7.5, -8.5, 4.0), (0, 0, 2.6)), "boei_rood": ((-2.6, 4.4, 2.6), (0, 0, 1.0)), "boei_groen": ((-3.6, -4.4, 2.6), (0, 0, 0.9)), "punter": ((-4.2, -6.2, 3.4), (0, -0.1, 0.5)), "console": ((-4.4, -5.6, 3.6), (0, 0, 0.8)), "boat": ((-3.2, -5.2, 3.0), (0, -0.2, 0.5)), "hull": ((4, -4, -2.5), (0, 0, 0.2)), "log": ((3, -14, 5), (0, 0, 0.3)), "alder": ((9, -9, 4), (0, 0, 3.2)), "willow": ((6, -6, 3), (0, 0, 2.3)), "heli": ((-9, 9, 3.5), (0, -1, 0.3)), "politieski": ((-3, 3.6, 2.2), (0, 0, 0.5)), "sneeuwpop": ((2.0, 4.2, 2.0), (0, 0, 0.95)), "kerstboom": ((3.5, 7.5, 3.0), (0, 0, 1.7)), "spuiterij": ((-8, 10, 4.5), (0, 0, 2)), "tjasker": ((-7.5, 5, 3.5), (0, -0.6, 1.8)), "molen": ((-11, 13, 6), (0, 0, 5.2)), "toren": ((9, -11, 6), (0, 0, 4))}.get(WHAT, ((-5, 6, 3.6), (0, 0, 0.5)))
 cam.location = view[0]; cam.rotation_euler = (Vector(view[1]) - Vector(view[0])).to_track_quat("-Z", "Y").to_euler()
 sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 4; sun.rotation_euler = (0.8, -0.2, 0.9 if WHAT != "hull" else 3); sc.collection.objects.link(sun)
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True

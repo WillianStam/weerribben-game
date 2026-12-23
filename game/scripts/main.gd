@@ -705,7 +705,7 @@ func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 			_main_menu()
 			_page("verhaal")])
 		var rows := [j.goal] if not good else []
-		if good and stars < 3 and j.unit != "voorsprong": rows.append("Drie sterren: %s" % ("binnen %d s" % j.stars[2] if j.unit == "tijd" else "%d punten" % j.stars[2]))
+		if good and stars < 3 and j.unit != "voorsprong": rows.append("Drie sterren: %s" % ("binnen %d s" % j.stars[2] if j.unit == "tijd" else "alle %d bitterballen heel" % j.stars[2] if j.unit == "ballen" else "%d punten" % j.stars[2]))
 		elif good and stars < 3: rows.append("Drie sterren: win met %d s voorsprong" % j.stars[2])
 		hud.menus.result({"title": j.name if good else why, "stars": stars if good else -1, "value": story.text(value) if good else "", "rows": rows, "radio": _to_radio(), "buttons": buttons})
 	if good:
@@ -1151,6 +1151,7 @@ func _on_crash(reason: String) -> void:
 	hud.say(reason, "combo kwijt" if pending > 0 else "")
 	shake = 1.0
 	prizes.add("plons")
+	if game == "story": story.note("klap")
 	if reason == "Plons!":
 		_blow_water(1.0)
 		sound.one("splash", 0.85)

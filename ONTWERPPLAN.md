@@ -96,7 +96,8 @@ Nog te doen:
 
 ### Ronde 5: verhaal en achtervolging (staat online, wacht op jouw test)
 
-- **Verhaal:** 21 klussen in vijf delen: De toerist, Halve local, De Gouden Fuik, Donkere dagen en De pet van Wouter. De klussen staan in `game/scripts/story.gd`. Deel vier mag rond kerst ook zonder de eerste drie.
+- **De Wijde:** een zeilclub van acht boten vaart rondjes om twee boeien; langs vijf zeilers scheren geeft een bonus. Boeien geven de vaargeul aan. Alles staat in `game/scripts/regatta.gd`. De club en de barones zijn verzonnen.
+- **Verhaal:** 25 klussen in zes delen: De toerist, Halve local, De Gouden Fuik, Donkere dagen, De pet van Wouter en De Grote Regatta. De klussen staan in `game/scripts/story.gd`. Deel vier mag rond kerst ook zonder de eerste drie.
 - **Achtervolging:** vijf niveaus (Dorp, Nacht, Mist, Wraak, Sneeuw) met politieboten, waterscooters, blokkades en een helikopter. Twee sterren openen het volgende niveau.
 - **Politie:** het zesde niveau draait het om. Jij vaart de politieboot en houdt vluchters aan. Elke aanhouding geeft extra tijd.
 - **Siems spuiterij:** vaar er ongezien doorheen en je hebt een andere kleur en twee sterren minder.

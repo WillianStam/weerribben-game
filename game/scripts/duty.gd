@@ -23,6 +23,7 @@ const CAST := {
 	"tukker": ["Tinus de Tukker", "Sliep en voer toch 80", "boat", "man", {0: Color(0.76, 0.54, 0.40), 1: Color(0.18, 0.30, 0.52), 2: Color(0.20, 0.20, 0.24), 4: Color(0.40, 0.38, 0.36)}, "\"Huh? Zijn we er al?\"", 0.0, 1.0],
 	"bakker": ["Bakker Bram", "Oliebollen zonder keurmerk", "punter", "man", {0: Color(0.86, 0.64, 0.50), 1: Color(0.93, 0.92, 0.88), 2: Color(0.93, 0.92, 0.88), 4: Color(0.52, 0.34, 0.16)}, "\"Eentje proeven, agent?\"", 3.6, 1.1],
 	"loes": ["Loes van de Gemeente", "Tweehonderd badeendjes. Gestolen.", "politieski", "man", {0: Color(0.84, 0.62, 0.48), 1: Color(0.20, 0.42, 0.40), 2: Color(0.16, 0.18, 0.24), 4: Color(0.34, 0.18, 0.10)}, "\"Ze dreven zonder vergunning!\"", 3.4, 1.7],
+	"barones": ["Barones van Beulake", "Zeilboot met tractormotor. Doet 90.", "zeilboot", "man", {0: Color(0.88, 0.68, 0.58), 1: Color(0.42, 0.16, 0.42), 2: Color(0.88, 0.86, 0.80), 4: Color(0.86, 0.84, 0.80)}, "\"Weet u wel wie mijn overgrootvader was?\"", 3.2, 1.6],
 }
 
 signal arrested(n: int)
@@ -76,6 +77,7 @@ func start(who := [], solo := false, from := 9) -> void:
 	if _order.is_empty():
 		_order = CAST.keys()
 		_order.erase("loes")
+		_order.erase("barones")   # her mast does not fit under the bridges
 		_order.shuffle()
 		# Someone easy to begin with.
 		_order.erase("toerist")

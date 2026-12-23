@@ -169,5 +169,28 @@ func _run() -> void:
 		var b = t.boats.filter(func(b): return b.kind == kind)
 		if b.is_empty(): print("      let op: geen %s op de route" % kind)
 	for i in 30: main._process(DT)
+	# The sailing club: sails on deep water, keeps apart, gives points for a slalom, and buoys can be hit.
+	var r: Node = life.regatta
+	var least := 99.0
+	var apart := 99.0
+	for sec in range(0, 400, 5):
+		r.step(0.0, float(sec), Vector2.ZERO)
+		for s1 in r.boats:
+			least = minf(least, -Map.water_distance(s1.pos))
+			least = minf(least, s1.pos.distance_to(Map.route[Map.nearest_route(s1.pos)]))
+			for b in r.boats:
+				if b.id > s1.id: apart = minf(apart, s1.pos.distance_to(b.pos))
+	check(least > 8.0, "de zeilboten houden %.1f m afstand van de kant en de geul" % least)
+	check(apart > 9.0, "en %.1f m van elkaar" % apart)
+	var won := [0]
+	r.slalom.connect(func(): won[0] += 1)
+	var fake := {"pos": Vector2.ZERO, "speed": 20.0}
+	for b in r.boats:
+		b.last = 9.0
+	for k in 5:
+		fake.pos = r.boats[k].pos + Vector2(4, 0)
+		r.look(fake)
+	check(won[0] == 1, "vijf zeilers rakelings: slalom geteld")
+	check(r.buoys.size() >= 14 and r.hit(950, Vector2.ZERO) == "boei", "%d boeien, en je kunt ertegenaan varen" % r.buoys.size())
 	print("KLAAR leven, fouten: ", bad)
 	quit()

@@ -162,7 +162,7 @@ def bridge(b):
         e = q(s * (h + re), 0, 0); g = max(land(e[0], e[2]), .3) + .04; n = unit(np.cross(q(s * h, D, w / 2) - q(s * h, D, -w / 2), q(s * (h + re), g, 0) - q(s * h, D, 0))); n = n if n[1] > 0 else -n
         m.quad([q(s * h, D, -w / 2), q(s * h, D, w / 2), q(s * (h + re), g, w / 2), q(s * (h + re), g, -w / 2)], n, top, tk)
         for t in (-1, 1):
-            if wide: m.quad([q(s * h, D, t * w / 2), q(s * (h + re), g, t * w / 2), q(s * (h + re), g - .3, t * (w / 2 + .2)), q(s * h, -.2, t * (w / 2 + (D * .9 if D > 1.6 else .4)))], unit(ax[0] * t + V(0, .8, 0)), (.38, .49, .22))
+            if wide: m.quad([q(s * h, D, t * w / 2), q(s * (h + re), g, t * w / 2), q(s * (h + re), g - .3, t * (w / 2 + .2)), q(s * h, -.2, t * (w / 2 + (D * .9 if D > 1.6 else .4)))], unit(ax[0] * t + V(0, .8, 0)), (.36, .50, .20), LEAF)
             else: m.quad([q(s * h, D, t * w / 2), q(s * (h + re), g, t * w / 2), q(s * (h + re), g - .3, t * w / 2), q(s * h, D - .35, t * w / 2)], ax[0] * t, DARK if kind == "foot" else WHITE)
     def rail(a0, a1, tall, rows, col=WHITE, gap=1.9, off=.06, th=.07):
         for t in (-1, 1):
@@ -290,7 +290,7 @@ def run(p3, narrow, use):
             if deck(a[0], a[2]) and deck(b[0], b[2]): continue
             m.quad([l, r, r2, l2], V(0, 1, 0), g, CLINKER, [(s[k], 0), (s[k], 2 * half), (s[k + 1], 2 * half), (s[k + 1], 0)]); strips += 1
             if max(a[1] - land(a[0], a[2]), b[1] - land(b[0], b[2])) > .12:
-                for e, f, o in ((l, l2, -S_[k]), (r, r2, S_[k])): de, df = e[1] - land(e[0], e[2]) + .2, f[1] - land(f[0], f[2]) + .2; m.quad([e, f, f + o * df * .5 - V(0, df, 0), e + o * de * .5 - V(0, de, 0)], unit(o + V(0, .8, 0)), (.38, .49, .22))
+                for e, f, o, o2 in ((l, l2, -S_[k], -S_[k + 1]), (r, r2, S_[k], S_[k + 1])): de, df = e[1] - land(e[0], e[2]) + .2, f[1] - land(f[0], f[2]) + .2; m.quad([e, f, f + o2 * df * .9 - V(0, df, 0), e + o * de * .9 - V(0, de, 0)], unit(o + V(0, 1.1, 0)), (.40, .55, .22), LEAF)
     e = len(EDGES); EDGES.append([[round(float(v), 2) for v in q] for q in p3]); NODES[node(p3[0])].append([e, 0]); NODES[node(p3[-1])].append([e, 1])
 for f in load("wegdeel_hartlijn"):
     g = f["geometry"]; pr = f["properties"]; use = "voet" if "voet" in pr["hoofdverkeersgebruik"] else "fiets" if "fiets" in pr["hoofdverkeersgebruik"] else "weg"; thin = pr["verhardingsbreedteklasse"] == "< 2 meter"
