@@ -403,7 +403,7 @@ func _next_line() -> void:
 	var m := margins()
 	var h := 250.0 if tall else 196.0
 	var who: String = _talk[_line][0]
-	var right: bool = who in ["rinus", "wouter", "siem", "barones", "schipper"]
+	var right: bool = who in ["rinus", "wouter", "siem", "barones", "schipper", "berta"]
 	var r := Rect2(m.x, view.y - h - (60 if tall else 26), view.x - 2 * m.x, h)
 	var hold := Control.new()
 	hold.name = "spreker"

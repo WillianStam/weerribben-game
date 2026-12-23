@@ -23,6 +23,7 @@ const CAST := {
 	"tukker": ["Tinus de Tukker", "Sliep en voer toch 80", "boat", "man", {0: Color(0.76, 0.54, 0.40), 1: Color(0.18, 0.30, 0.52), 2: Color(0.20, 0.20, 0.24), 4: Color(0.40, 0.38, 0.36)}, "\"Huh? Zijn we er al?\"", 0.0, 1.0],
 	"bakker": ["Bakker Bram", "Oliebollen zonder keurmerk", "punter", "man", {0: Color(0.86, 0.64, 0.50), 1: Color(0.93, 0.92, 0.88), 2: Color(0.93, 0.92, 0.88), 4: Color(0.52, 0.34, 0.16)}, "\"Eentje proeven, agent?\"", 3.6, 1.1],
 	"loes": ["Loes van de Gemeente", "Tweehonderd badeendjes. Gestolen.", "politieski", "man", {0: Color(0.84, 0.62, 0.48), 1: Color(0.20, 0.42, 0.40), 2: Color(0.16, 0.18, 0.24), 4: Color(0.34, 0.18, 0.10)}, "\"Ze dreven zonder vergunning!\"", 3.4, 1.7],
+	"berta": ["Berta", "Koe. Geen vaarbewijs, wel haast.", "berta", "koe", {}, "\"Boe.\"", 4.2, 0.75],
 	"schipper": ["De bleke schipper", "Vaart uit als de klok luidt", "punter", "man", {}, "\"Oeoe... au, mijn laken!\"", 0.0, 1.5],
 	"barones": ["Barones van Beulake", "Zeilboot met tractormotor. Doet 90.", "zeilboot", "man", {0: Color(0.88, 0.68, 0.58), 1: Color(0.42, 0.16, 0.42), 2: Color(0.88, 0.86, 0.80), 4: Color(0.86, 0.84, 0.80)}, "\"Weet u wel wie mijn overgrootvader was?\"", 3.2, 1.6],
 }
@@ -113,13 +114,30 @@ func _send(ahead: int) -> void:
 	it.tough = c[7]
 	it._wake.material_override = main.world._shader(World.WAKE)
 	it.threw.connect(_drop)
-	it.flee(main.route_at + ahead, 20.4 + minf(count * 0.6, 5.0))
+	it.flee(main.route_at + ahead, 20.4 + minf(count * 0.6, 5.0) - (2.4 if _who == "berta" else 0.0))
 	grip = 0.0
 	main.hud.say(c[0], c[1])
 	main.sound.one("beep", 1.3)
+	if _who == "berta": main.sound.one("boe", 1.0, 0.9)
+
+
+## What a cow leaves behind: a brown pancake in three layers.
+func _pat(at: Vector2) -> void:
+	var node := Node3D.new()
+	add_child(node)
+	node.position = Vector3(at.x, 0.10, at.y)
+	for k in 3:
+		var disc := World.cyl(1.9 - 0.55 * k, 0.16, 1.7 - 0.55 * k)
+		World.add(node, disc, World.material(Color(0.13, 0.085, 0.03).lerp(Color(0.19, 0.14, 0.05), k * 0.5)), Vector3(0.14 * k, 0.11 * k, 0.10 * k), Vector3(0, k * 1.3, 0))
+	_soap.append({"pos": at, "age": 0.0, "node": node, "pat": true})
+	main.sound.one("plop", 0.6, 0.8)
+	main.sound.one("boe", randf_range(0.95, 1.1), 0.7)
 
 
 func _drop(at: Vector2) -> void:
+	if _who == "berta":
+		_pat(at)
+		return
 	var flat := PlaneMesh.new()
 	flat.size = Vector2(5.4, 5.4)
 	var node := World.add(self, flat, main.world._shader(Pursuit.SLICK), Vector3(at.x, 0.16, at.y))
@@ -190,6 +208,7 @@ func _arrest() -> void:
 	main.hud.say("%s aangehouden!" % it.name_, it.line + ("" if _solo else "   +%d s" % bonus))
 	main.hud._message = 2.4
 	main.sound.one("finish", 1.25, 0.7)
+	if _who == "berta": main.sound.one("boe", 0.9, 1.0)
 	it = null
 	grip = 0.0
 	_next = 2.2
@@ -206,7 +225,7 @@ func _slick(dt: float, boat) -> void:
 			boat.flow = 0.0
 			boat.vel_yaw += [-0.22, 0.22].pick_random()
 			main.shake = maxf(main.shake, 0.35)
-			main.hud.say("Glad!", "Spring eroverheen of stuur eromheen")
+			main.hud.say("Vlaai!" if s.has("pat") else "Glad!", "Spring eroverheen of stuur eromheen")
 			main.sound.one("whoosh", 0.8)
 		if s.age > 9.0:
 			s.node.queue_free()
@@ -218,7 +237,7 @@ func target():
 
 
 func siren() -> float:
-	return 0.13 if on else 0.0
+	return 0.13 if on and aboard else 0.0
 
 
 func update(dt: float, t: float, me: Vector3) -> void:
@@ -233,6 +252,9 @@ func update(dt: float, t: float, me: Vector3) -> void:
 	if it: it.update(dt, t, me, 220.0)
 	for r in _old: r.update(dt, t, me, 220.0)
 	for s in _soap:
+		if s.has("pat"):
+			s.node.position.y = Map.wave(s.pos, t) + 0.10 - 0.5 * smoothstep(8.0, 9.0, s.age)
+			continue
 		s.node.material_override.set_shader_parameter("t", t)
 		s.node.material_override.set_shader_parameter("age", s.age / 9.0)
 

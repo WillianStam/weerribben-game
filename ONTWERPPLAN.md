@@ -99,6 +99,8 @@ Nog te doen:
 - **Moerasboot:** vierde boot, met propeller achterop. Glijdt over riet en gras. Vrij te spelen met tien sterren; kan niemand achter zich trekken.
 - **Achtervolging, extra:** touw over het water (springen, vanaf twee sterren), vuurpijl (helikopter weg of agenten afgeleid), krat kippen (twee boten stil), niveau "Smokkel" dat telt in bezorgde pakketten. Code in `pursuit.gd`, foto's met `tests/chase_look.gd`.
 - **Beulake:** scheve kerktoren en een dak in de Wijde (872, 238). De klok luidt als je er binnen 11 meter langs vaart. Het echte dorp Beulake verdronk in 1775 en 1776, in de Beulakerwijde; deze toren is verzonnen. Verhaaldeel zeven, opdracht 26 tot en met 29. Code in `beulake.gd`, foto's met `tests/beulake_look.gd`.
+- **De koe van Harm:** verhaaldeel acht, opdracht 30 tot en met 33. Berta jat een sloep en laat vlaaien achter. Ze zit ook in het niveau "Politie". Twee koeienponten varen op de brede stukken water. Foto's met `tests/cow_look.gd`.
+- **Tijdrace:** vier banen (Rondje, Dorp, De Wijde, Het riet), elk met eigen record, geest en sterren. Getest met `tests/tracks.gd`.
 - **Erven:** moestuinen, kabouters, badkuipen met bloemen, kippenhokken, omgekeerde kano's, tractors en ooievaarsnesten. Verzonnen aankleding, geplaatst door `mapdata/village.py` op plekken waar ruimte is.
 - **De Wijde:** een zeilclub van acht boten vaart rondjes om twee boeien; langs vijf zeilers scheren geeft een bonus. Boeien geven de vaargeul aan. Alles staat in `game/scripts/regatta.gd`. De club en de barones zijn verzonnen.
 - **Verhaal:** 25 klussen in zes delen: De toerist, Halve local, De Gouden Fuik, Donkere dagen, De pet van Wouter en De Grote Regatta. De klussen staan in `game/scripts/story.gd`. Deel vier mag rond kerst ook zonder de eerste drie.

@@ -1,14 +1,14 @@
 extends Node3D
-## From tourist to local in twelve jobs, five more in the snow, four with the cap of the police, four around the regatta and four around a drowned village. What happens in each job stands in JOBS; the rest of this file plays them.
+## From tourist to local in twelve jobs, five more in the snow, four with the cap of the police, four around the regatta, four around a drowned village and four around a cow. What happens in each job stands in JOBS; the rest of this file plays them.
 
 const Map = preload("res://scripts/map.gd")
 const Boat = preload("res://scripts/boat.gd")
 const World = preload("res://scripts/world.gd")
 const Person = preload("res://scripts/person.gd")
 const Rival = preload("res://scripts/rival.gd")
-const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "loes": "Loes van de Gemeente", "barones": "Barones van Beulake", "schipper": "De bleke schipper", "jij": "Jij"}
-const PARTS := ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter", "De Grote Regatta", "De klok van Beulake"]
-const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"]]
+const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "loes": "Loes van de Gemeente", "barones": "Barones van Beulake", "schipper": "De bleke schipper", "harm": "Boer Harm", "berta": "Berta", "jij": "Jij"}
+const PARTS := ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter", "De Grote Regatta", "De klok van Beulake", "De koe van Harm"]
+const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"]]
 
 ## at: where on the lap you start. way: 1 along, -1 against. Everything with three numbers is for one, two and three stars.
 const JOBS := [
@@ -57,7 +57,7 @@ const JOBS := [
 	{"part": 3, "name": "Kerstpakketten", "goal": "Gooi bij zes huizen een pakket op de kant", "type": "deliver", "mode": "boat", "kind": "boat", "at": 190, "spots": [206, 226, 246, 266, 286, 306], "limit": 75.0, "mood": "winter", "stars": [75, 34, 24], "unit": "tijd", "gift": "Kerstpakket!", "thanks": ["Alweer paling!", "Een kaars! Die brandt!", "Is dit van vorig jaar?", "Au! Vrolijk kerstfeest!", "Mijn sneeuwschep!", "Een sok. Eén sok."],
 		"before": [["geert", "Iedereen zit in het donker. Dus krijgt iedereen een pakket: een kaars, een worst en een paling."], ["jij", "In die volgorde?"], ["geert", "Van boven naar onder. Gooi ze maar op de kant. De paling vindt zijn eigen weg wel."]],
 		"after": [["truus", "Zes pakketten, zes keer gescholden. Ze zijn weer in de kerststemming."], ["wouter", "STOP! Er is een piek gestolen! Van de grote boom! Goud! Glimmend! En er voer net een boot heel hard langs!"]]},
-	{"part": 3, "name": "Kerstdienst", "goal": "Blijf 65 seconden uit handen van de politie", "type": "chase", "mode": "boat", "kind": "boat", "at": 160, "limit": 65.0, "force": [2, 4], "mood": "winter", "stars": [0, 2500, 6000], "unit": "punten",
+	{"part": 3, "name": "Kerstdienst", "goal": "Blijf 55 seconden uit handen van de politie", "type": "chase", "mode": "boat", "kind": "boat", "at": 160, "limit": 55.0, "force": [2, 4], "mood": "winter", "stars": [0, 2500, 6000], "unit": "punten",
 		"before": [["jij", "Weer ik?!"], ["wouter", "U vaart altijd weg als ik kom. Dat is verdacht."], ["jij", "U komt altijd met vijf boten!"], ["geert", "Praten kan met kerst. Varen, neef! Omgevallen sneeuwpoppen leiden ze af."]],
 		"after": [["loes", "Brigadier? Er zit iets glimmends in het nest van die ijsvogel."], ["wouter", "Dat is... de piek. De ijsvogel heeft hem gestolen."], ["wouter", "Vogel! In naam der wet en der pieken!"], ["geert", "Hij heeft een advocaat, Wouter. Laat maar."]]},
 	{"part": 3, "name": "Het licht aan", "goal": "Sluit in het hele dorp de lampjes aan", "type": "trip", "mode": "boat", "kind": "boat", "at": 96, "spots": [112, 140, 168, 198, 228, 258, 288, 310], "limit": 110.0, "mood": "kerstnacht", "lights": true, "stars": [110, 50, 39], "unit": "tijd", "hit": "Licht aan!",
@@ -99,6 +99,18 @@ const JOBS := [
 	{"part": 6, "name": "Het laken", "goal": "Hou het spook aan. Blijf dichtbij of ram het", "type": "arrest", "mode": "boat", "kind": "console", "cop": true, "at": 470, "who": ["schipper"], "need": 1, "limit": 120.0, "mood": "mist", "stars": [120, 60, 36], "unit": "tijd",
 		"before": [["wouter", "In naam der wet en der levenden! Blijf staan! Of zweven!"], ["schipper", "OEOEOE! Ik ben doorzichtig! U kunt mij niet bekeuren!"], ["wouter", "Dat zullen we nog weleens zien. Vaar maar, collega."]],
 		"after": [["wouter", "En nu trek ik dit laken weg, en dan zien we... RINUS?"], ["rinus", "Spooktochten! Vijfenzeventig euro per persoon, inclusief gil! Het liep als een trein!"], ["loes", "Zonder vergunning voor bovennatuurlijke activiteiten?"], ["geert", "Slim, hoor. Maar die klok, Rinus. Hoe deed je de klok?"], ["rinus", "Klok? Welke klok? Ik had alleen dat laken."], ["jij", "..."], ["truus", "..."], ["geert", "Zullen we naar huis?"]]},
+	{"part": 7, "name": "De melkronde", "goal": "Gooi bij vijf klanten een fles melk op de kant", "type": "deliver", "mode": "boat", "kind": "punter", "at": 98, "spots": [118, 142, 170, 200, 232], "limit": 75.0, "stars": [75, 40, 30], "unit": "tijd", "gift": "Melk!", "thanks": ["Is dit boter?", "Nog warm!", "Ik wou halfvolle!", "Au! Volle melk!", "Er zit een haar in!"],
+		"before": [["harm", "Jij daar. Ik ben Harm. Ik heb dertig koeien en een zere rug."], ["jij", "Aangenaam. Waar doet het pijn?"], ["harm", "Bij het melk rondbrengen. Vijf klanten in het dorp. En niet te wild varen, anders is het onderweg boter."], ["berta", "Boe."], ["harm", "Dat is Berta. Niet in haar ogen kijken. Ze leert dingen."]],
+		"after": [["jij", "Vijf flessen, vijf klanten. Drie zeiden dat het boter was."], ["harm", "Dan reken ik ze boter. Zeg, heb jij mijn sloep ergens gezien?"], ["jij", "Die rode? Die voer net weg."], ["harm", "Met wie?"], ["jij", "Boe, zei ze."]]},
+	{"part": 7, "name": "Berta is weg", "goal": "Blijf dicht bij Berta tot ze stopt. Spring over de vlaaien", "type": "arrest", "mode": "boat", "kind": "boat", "at": 236, "who": ["berta"], "need": 1, "limit": 130.0, "stars": [130, 60, 36], "unit": "tijd",
+		"before": [["harm", "Ze keek al weken naar mijn sloep. Ik dacht: ze houdt van de kleur."], ["truus", "Een koe met een buitenboordmotor. En ze steekt nog haar hoef uit in de bocht ook. Netter dan jij."], ["harm", "Breng haar terug voor het melken van zes uur. En pas op wat ze achterlaat."], ["jij", "Een spoor?"], ["harm", "Zo kan je het noemen."]],
+		"after": [["berta", "Boe."], ["harm", "Ze zegt dat het gras in Giethoorn groener is."], ["jij", "Verstaat u haar?"], ["harm", "Nee. Maar dat zeggen ze allemaal."]]},
+	{"part": 7, "name": "Verstekeling", "goal": "Hou Berta 60 seconden uit handen van de politie", "type": "chase", "mode": "boat", "kind": "console", "at": 356, "limit": 60.0, "force": [2, 5], "mood": "avond", "stars": [0, 2000, 5000], "unit": "punten",
+		"before": [["wouter", "Halt! Is dat een koe aan boord?"], ["jij", "Nee."], ["berta", "Boe."], ["wouter", "Een koe zonder zwemvest! Dat is artikel negen! Dat is mijn lievelingsartikel!"], ["jij", "Hou je vast, Berta."]],
+		"after": [["loes", "Brigadier, artikel negen gaat over kinderen onder de twaalf."], ["wouter", "Hoe oud is die koe?"], ["harm", "Zeven."], ["wouter", "Zie je wel!"], ["berta", "Boe."], ["truus", "Weet je wat? Laat haar gewoon meedoen zondag. Dan is het sport."]]},
+	{"part": 7, "name": "De Gouden Koebel", "goal": "Wees eerder bij de finish dan Berta en Rinus", "type": "race", "mode": "boat", "kind": "boat", "at": 346, "metres": 1500, "rivals": [["berta", 24.3, 2.4], ["rinus", 23.2, -2.4]], "stars": [0, 2, 5], "unit": "voorsprong",
+		"before": [["wouter", "Dames, heren en rundvee! De Gouden Koebel! Een keer over het water, de eerste wint de bel."], ["rinus", "Ik verlies toch niet van een koe?"], ["berta", "Boe."], ["rinus", "Wat zei ze?"], ["harm", "Dat wil je niet weten."]],
+		"after": [["wouter", "De winnaar is onze neef! Tweede: Berta! Laatste: de heer Reuring!"], ["rinus", "Ze sneed me af! Met opzet! Ze keek me aan!"], ["truus", "Geef haar de bel, neef. Kijk dan hoe ze kijkt."], ["jij", "Alsjeblieft, Berta. Je hebt hem verdiend."], ["berta", "..."], ["berta", "Dank je."], ["jij", "ZEI ZE NOU...?"], ["harm", "Boe. Ze zei boe."]]},
 ]
 const COLUMN := "
 shader_type spatial;
@@ -225,6 +237,7 @@ func prepare(i: int) -> void:
 			var r := Rival.new()
 			add_child(r)
 			if d[0] == "barones": r.build("zeilboot", "man", main.duty.CAST.barones[4])
+			elif d[0] == "berta": r.build("berta", "koe", {})
 			elif d[0] == "schipper":
 				r.build("punter", "man", {})
 				r.haunt()
@@ -482,7 +495,8 @@ func update(dt: float, t: float, me: Vector3) -> void:
 		n.position.y = Map.wave(_spots[i], t)
 		n.rotation = Vector3(0.09 * sin(t * 1.5 + i), t * 0.3 + i, 0.09 * cos(t * 1.2 + i))
 	var p = target() if now >= 0 else main.pursuit.drop.get("goal")
-	_ring.visible = p != null and (running or now < 0 or main.countdown > 0.0)
+	# Around a moving boat the column of light would hide who it is: there the arrow is enough.
+	_ring.visible = p != null and (running or now < 0 or main.countdown > 0.0) and not (now >= 0 and job.type in ["arrest", "sail"])
 	if _ring.visible:
 		_ring.position = Vector3(p.x, 0, p.y)
 		_ring.get_child(0).material_override.set_shader_parameter("t", t)

@@ -13,6 +13,7 @@ const KINDS := {
 	"sloep": {"name": "sloep", "speed": 2.4, "half": Vector2(1.15, 3.1), "tall": 1.45, "share": 0.20, "seats": [[Vector3(0.32, 0.62, 1.95), 0.0, "wheel"], [Vector3(-0.66, 0.64, 0.45), -1.3, "sit"], [Vector3(0.25, 0.64, -0.85), 2.9, "sit"]]},
 	"kano": {"name": "kano", "speed": 1.7, "half": Vector2(0.5, 2.4), "tall": 0.95, "share": 0.20, "seats": [[Vector3(0, 0.21, 1.10), 0.0, "paddle"], [Vector3(0, 0.21, -0.80), 0.0, "paddle"]]},
 	"sup": {"name": "supper", "speed": 1.3, "half": Vector2(0.45, 1.7), "tall": 1.6, "share": 0.14, "seats": [[Vector3(0, 0.0, 0.15), 0.0, "sup"]]},
+	"koepont": {"name": "koeienpont", "speed": 1.8, "half": Vector2(1.45, 4.1), "tall": 2.0, "share": 0.0, "seats": [[Vector3(0.0, 0.29, 3.40), 0.0, "stand"]]},
 	"rondvaart": {"name": "rondvaartboot", "speed": 2.1, "half": Vector2(1.35, 5.4), "tall": 2.1, "share": 0.10, "seats": [[Vector3(0, 0.12, 4.35), 0.0, "stand"], [Vector3(-0.55, 0.49, 2.05), 0.0, "sit"], [Vector3(0.45, 0.49, 1.10), 0.0, "sit"], [Vector3(-0.35, 0.49, 0.15), 0.0, "sit"], [Vector3(0.60, 0.49, -0.75), 0.0, "sit"], [Vector3(-0.60, 0.49, -1.70), 0.0, "sit"]]},
 }
 const TOPS := [Color(0.80, 0.78, 0.70), Color(0.18, 0.42, 0.55), Color(0.75, 0.30, 0.22), Color(0.86, 0.66, 0.20), Color(0.35, 0.50, 0.30), Color(0.55, 0.25, 0.42), Color(0.20, 0.24, 0.34), Color(0.88, 0.52, 0.42)]
@@ -52,6 +53,16 @@ func setup() -> void:
 		for m in many:
 			var kind := _pick(rng, a, b)
 			boats.append({"id": boats.size(), "kind": kind, "a": a * 4.0, "len": len, "phase": fmod(start + float(m) / many, 1.0), "pos": Vector2.ZERO, "yaw": 0.0, "push": Vector2.ZERO, "rock": 0.0, "mood": 0.0, "last": 9.0, "node": null, "crew": [], "seed": rng.randi()})
+	# Two loads of cows, where the water is wide enough and not on the lake.
+	var left := 2
+	for b in boats:
+		var a := int(b.a / 4.0)
+		var least := 99.0
+		for i in range(a, a + int(b.len / 4.0)):
+			least = minf(least, _wide[i % n])
+		if left == 0 or least < 3.8 or least > 12.0 or b.kind == "rondvaart" or boats.any(func(c): return c.a == b.a and c.kind == "koepont"): continue
+		b.kind = "koepont"
+		left -= 1
 	# One pace per stretch: the slowest of them.
 	for b in boats:
 		b.speed = 9.0
@@ -67,7 +78,7 @@ func _pick(rng: RandomNumberGenerator, a: int, b: int) -> String:
 		for k in KINDS:
 			r -= KINDS[k].share
 			if r <= 0.0:
-				if k == "rondvaart" and least < 3.4 or k == "sloep" and least < 2.9: break
+				if k in ["rondvaart", "koepont"] and least < 3.4 or k == "sloep" and least < 2.9: break
 				return k
 	return "kano"
 

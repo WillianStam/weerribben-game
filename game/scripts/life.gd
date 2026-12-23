@@ -307,11 +307,13 @@ func _pass(b: Dictionary, k: Dictionary, boat) -> void:
 		b.last = 0.0
 		b.mood = 4.0
 		main._on_event("Over de %s!" % k.name, 300)
+		if b.kind == "koepont": main.sound.one("boe", 1.1, 0.8)
 		if main.game == "story": main.story.note("langs")
 	elif beside < k.half.x + 2.0 and beside > k.half.x + 0.8 and boat.speed > 15.0 and boat.y < 1.0:
 		b.last = 0.0
 		b.mood = 2.5
 		main._on_event("Rakelings langs de %s" % k.name, 50)
+		if b.kind == "koepont": main.sound.one("boe", randf_range(0.9, 1.15), 0.7)
 		if main.game == "story": main.story.note("langs")
 
 

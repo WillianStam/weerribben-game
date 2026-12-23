@@ -16,6 +16,8 @@ const FACES := {
 	"loes": ["woman", {0: Color(0.74, 0.54, 0.44), 1: Color(0.14, 0.20, 0.36), 2: Color(0.20, 0.22, 0.28), 4: Color(0.30, 0.30, 0.33)}, Color(0.80, 0.86, 0.94), Vector3(0.10, -0.2, 0.0)],
 	"barones": ["woman", {0: Color(0.90, 0.72, 0.62), 1: Color(0.42, 0.16, 0.42), 2: Color(0.88, 0.86, 0.80), 4: Color(0.88, 0.86, 0.82)}, Color(0.86, 0.74, 0.46), Vector3(-0.12, 0.25, 0.10)],
 	"schipper": ["fisher", {0: Color(0.62, 0.92, 0.78), 1: Color(0.42, 0.74, 0.62), 2: Color(0.36, 0.62, 0.52), 4: Color(0.80, 1.0, 0.90), 5: Color(0.34, 0.60, 0.50)}, Color(0.05, 0.13, 0.15), Vector3(0.12, -0.3, -0.10)],
+	"harm": ["skipper", {0: Color(0.84, 0.50, 0.40), 1: Color(0.24, 0.36, 0.60), 4: Color(0.66, 0.42, 0.20), 5: Color(0.24, 0.42, 0.22), 6: Color(0.90, 0.76, 0.24)}, Color(0.62, 0.74, 0.42), Vector3(0.06, 0.28, -0.08)],
+	"berta": ["koe", {}, Color(0.56, 0.78, 0.90), Vector3.ZERO],
 	"jij": ["man", {0: Color(0.80, 0.57, 0.43), 1: Color(0.95, 0.52, 0.12), 2: Color(0.25, 0.30, 0.42), 4: Color(0.36, 0.21, 0.11)}, Color(0.60, 0.80, 0.78), Vector3(0.0, 0.22, 0.0)],
 }
 var main: Node
@@ -50,14 +52,19 @@ func _face(name: String) -> void:
 	sun.shadow_enabled = true
 	v.add_child(sun)
 	var who := Person.new()
-	v.add_child(who)
-	who.wear(d[0], d[1])
-	for i in 60: who.pose({"look": d[3], "hl": Vector3(-0.32, 0.95, -0.1), "hr": Vector3(0.32, 0.95, -0.1)}, 0.05)
+	if d[0] == "koe": v.add_child(load("res://models/berta.glb").instantiate())
+	else:
+		v.add_child(who)
+		who.wear(d[0], d[1])
+		for i in 60: who.pose({"look": d[3], "hl": Vector3(-0.32, 0.95, -0.1), "hr": Vector3(0.32, 0.95, -0.1)}, 0.05)
 	var cam := Camera3D.new()
 	v.add_child(cam)
 	cam.fov = 24.0
 	cam.position = Vector3(0.10, 1.66, -1.62)
 	cam.look_at(Vector3(0, 1.58, 0))
+	if d[0] == "koe":
+		cam.position = Vector3(0.75, 2.42, -2.1)
+		cam.look_at(Vector3(0, 2.18, 0.2))
 	for i in 5: await process_frame
 	await RenderingServer.frame_post_draw
 	var img := v.get_texture().get_image()

@@ -89,3 +89,7 @@ if __name__ == "__main__":
     # The bell of the drowned village: old, cracked and a little under water.
     t = t_(5.0); f0 = 174.0; bell = sum(a * np.sin(2 * np.pi * f0 * r * t + p) * np.exp(-t * d) for r, a, d, p in ((.5, .55, .55, 0), (1, .9, .75, 1), (1.004, .5, .8, 2), (1.19, .75, 1.0, 0), (1.5, .45, 1.4, 1), (2, .8, 1.7, 0), (2.52, .35, 2.6, 2), (3.01, .3, 3.4, 0), (4.1, .2, 5.0, 1), (5.4, .12, 8.0, 0)))
     save("klok", fade(bell + 0.5 * burst(5.0, 900, 5000, 0.001, 45, 1) * 0.6, 0.3), 0.8)
+    # A cow: a rough low voice that opens from "m" to "oe" and sags at the end.
+    t = t_(1.7); u = t / 1.7; f0 = np.interp(u, [0, .18, .55, .85, 1], [118, 132, 168, 142, 104]) * (1 + .012 * np.sin(2 * np.pi * 6 * t)); ph = 2 * np.pi * np.cumsum(f0) / SR; op = np.interp(u, [0, .2, .4, .8, 1], [0, .15, 1, .9, .3]); x = np.zeros(len(t))
+    for k in range(1, 26): f = k * f0; x += np.sin(k * ph + k * k * .7) * (np.exp(-((f - 260) / 130) ** 2) * (1.1 - .6 * op) + op * (1.2 * np.exp(-((f - (330 + 170 * op)) / 150) ** 2) + .6 * np.exp(-((f - 900) / 220) ** 2) + .16 * np.exp(-((f - 2300) / 500) ** 2)))
+    save("boe", fade(np.tanh(1.5 * x / np.abs(x).max()) * np.interp(u, [0, .07, .75, 1], [0, 1, .85, 0]) * (1 + .18 * np.sin(2 * np.pi * 29 * t) * op), 0.05), 0.75)

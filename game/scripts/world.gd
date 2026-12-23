@@ -421,9 +421,9 @@ const Winter = preload("res://scripts/winter.gd")
 ## Times of the day. bank: what the shore looks like in the water.
 const MOODS := {
 	"dag": {"low": Color(0.97, 0.80, 0.60), "middle": Color(0.55, 0.72, 0.84), "high": Color(0.20, 0.42, 0.68), "cloud": Color(1.0, 0.95, 0.88), "glow": Color(1.0, 0.72, 0.40), "bank": Color(0.10, 0.14, 0.05), "stars": 0.0, "lit": 0.0,
-		"sun": Vector3(-36, -46, 0), "light": Color(1.0, 0.86, 0.66), "power": 1.35, "ambient": Color(0.70, 0.76, 0.84), "fill": 0.72, "fog": Color(0.88, 0.80, 0.70), "thick": 0.0032, "lamp": 0.0},
+		"sun": Vector3(-36, -46, 0), "light": Color(1.0, 0.86, 0.66), "power": 0.98, "ambient": Color(0.70, 0.76, 0.84), "fill": 0.78, "fog": Color(0.88, 0.80, 0.70), "thick": 0.0032, "lamp": 0.0},
 	"avond": {"low": Color(1.0, 0.52, 0.24), "middle": Color(0.80, 0.52, 0.56), "high": Color(0.24, 0.26, 0.50), "cloud": Color(1.0, 0.66, 0.48), "glow": Color(1.0, 0.50, 0.20), "bank": Color(0.07, 0.06, 0.03), "stars": 0.12, "lit": 0.75,
-		"sun": Vector3(-13, -72, 0), "light": Color(1.0, 0.62, 0.34), "power": 1.45, "ambient": Color(0.66, 0.58, 0.72), "fill": 0.66, "fog": Color(0.92, 0.60, 0.44), "thick": 0.0042, "lamp": 0.0},
+		"sun": Vector3(-13, -72, 0), "light": Color(1.0, 0.62, 0.34), "power": 1.15, "ambient": Color(0.66, 0.58, 0.72), "fill": 0.66, "fog": Color(0.92, 0.60, 0.44), "thick": 0.0042, "lamp": 0.0},
 	"nacht": {"low": Color(0.13, 0.20, 0.32), "middle": Color(0.05, 0.10, 0.21), "high": Color(0.015, 0.035, 0.10), "cloud": Color(0.17, 0.22, 0.32), "glow": Color(0.62, 0.74, 0.95), "bank": Color(0.010, 0.018, 0.020), "stars": 1.0, "lit": 2.2,
 		"sun": Vector3(-38, 150, 0), "light": Color(0.52, 0.66, 0.95), "power": 0.62, "ambient": Color(0.34, 0.46, 0.72), "fill": 0.62, "fog": Color(0.10, 0.15, 0.25), "thick": 0.0050, "lamp": 7.0},
 	"mist": {"low": Color(0.90, 0.88, 0.82), "middle": Color(0.80, 0.83, 0.84), "high": Color(0.55, 0.66, 0.76), "cloud": Color(0.98, 0.96, 0.92), "glow": Color(1.0, 0.86, 0.62), "bank": Color(0.20, 0.23, 0.18), "stars": 0.0, "lit": 0.25,
@@ -431,7 +431,7 @@ const MOODS := {
 	"kerstnacht": {"low": Color(0.20, 0.24, 0.40), "middle": Color(0.07, 0.12, 0.27), "high": Color(0.02, 0.04, 0.13), "cloud": Color(0.22, 0.27, 0.40), "glow": Color(0.70, 0.80, 1.0), "bank": Color(0.07, 0.09, 0.14), "stars": 1.0, "lit": 2.4,
 		"sun": Vector3(-42, 150, 0), "light": Color(0.58, 0.70, 1.0), "power": 0.55, "ambient": Color(0.36, 0.46, 0.76), "fill": 0.50, "fog": Color(0.13, 0.18, 0.31), "thick": 0.0046, "lamp": 5.0},
 	"winter": {"low": Color(0.98, 0.80, 0.70), "middle": Color(0.72, 0.78, 0.90), "high": Color(0.36, 0.52, 0.76), "cloud": Color(0.98, 0.94, 0.95), "glow": Color(1.0, 0.76, 0.52), "bank": Color(0.40, 0.43, 0.47), "stars": 0.0, "lit": 1.1,
-		"sun": Vector3(-21, -36, 0), "light": Color(1.0, 0.84, 0.70), "power": 0.92, "ambient": Color(0.68, 0.76, 0.94), "fill": 0.66, "fog": Color(0.86, 0.84, 0.90), "thick": 0.0050, "lamp": 0.0},
+		"sun": Vector3(-21, -36, 0), "light": Color(1.0, 0.84, 0.70), "power": 0.80, "ambient": Color(0.68, 0.76, 0.94), "fill": 0.66, "fog": Color(0.86, 0.84, 0.90), "thick": 0.0050, "lamp": 0.0},
 }
 ## Snow on the land? Then this much.
 const SNOW := {"winter": 1.0, "kerstnacht": 1.0}
@@ -903,12 +903,12 @@ func _trees() -> void:
 		shade.set_shader_parameter("paint", Color(0.17, 0.24, 0.08) if file == "willow" else Color(0.10, 0.17, 0.055))
 		var up := list.map(func(t): return t * Transform3D(Basis(), Vector3(0, 3.4 if file == "willow" else 3.8, 0)))
 		_scatter([crown], shade, up, 168.0, 0.0, 650.0, false, 56.0)
-		if file == "willow":
-			var stem := cyl(0.33, 2.4)
-			stem.radial_segments = 5
-			var bark := _shader(FAR.replace("TREES", "80.0"))
-			bark.set_shader_parameter("paint", Color(0.33, 0.28, 0.21))
-			_scatter([stem], bark, list.map(func(t): return t * Transform3D(Basis(), Vector3(0, 1.1, 0))), 112.0, 0.0, 350.0, false, 56.0)
+		var stem := cyl(0.33, 2.4) if file == "willow" else cyl(0.20, 3.4, 0.12)
+		stem.radial_segments = 5
+		stem.rings = 0
+		var bark := _shader(FAR.replace("TREES", "80.0"))
+		bark.set_shader_parameter("paint", Color(0.33, 0.28, 0.21))
+		_scatter([stem], bark, list.map(func(t): return t * Transform3D(Basis(), Vector3(0, 1.1 if file == "willow" else 1.4, 0))), 112.0, 0.0, 350.0, false, 56.0)
 
 
 ## Crown of a tree far away: a lumpy shape, dark below and light on top.

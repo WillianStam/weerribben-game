@@ -39,6 +39,8 @@ func run(dt: float, gap: float, ahead: float, side: float) -> void:
 	want -= _tired
 	# Fast when you are on their tail, careless when you are far away.
 	want += clampf((16.0 - ahead) * 0.16, -6.0, 1.4)
+	# Overtaken? Then they dash past you again, instead of dawdling behind your back.
+	if ahead < -1.0: want += minf(2.0 - ahead * 0.7, 10.0)
 	speed = move_toward(speed, want, 8.0 * dt)
 	at += speed * dt
 	_swerve -= dt
