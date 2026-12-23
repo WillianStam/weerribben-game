@@ -17,7 +17,7 @@ const Duty = preload("res://scripts/duty.gd")
 const Story = preload("res://scripts/story.gd")
 const Prizes = preload("res://scripts/prizes.gd")
 ## Which events count for the medals: beginning of the words -> what is counted.
-const COUNTS := {"Over de boomstam": "stam", "Over de brug": "brug", "Over de ": "over", "Rakelings": "langs", "Strakke bocht": "bocht", "Mooie drift": "bocht", "Afgeschud": "los", "Politie afgeschud": "los", "Daar kan hij": "los", "Verstopt in": "los", "Door de blokkade": "blok", "Uitgegleden": "paling", "Helikopter kwijt": "heli"}
+const COUNTS := {"Over de boomstam": "stam", "Over de brug": "brug", "Over de ": "over", "Rakelings": "langs", "Strakke bocht": "bocht", "Mooie drift": "bocht", "Afgeschud": "los", "Politie afgeschud": "los", "Daar kan hij": "los", "Verstopt in": "los", "Door de blokkade": "blok", "Uitgegleden": "paling", "Helikopter kwijt": "heli", "Helikopter ziet": "heli", "Over het touw": "touw", "Paling bezorgd": "bezorgd"}
 const PAINTS := [{"name": "Zoals Ome Geert hem kreeg", "show": Color(0.13, 0.36, 0.33), "need": 0}, {"name": "Brandweerrood", "show": Color(0.72, 0.14, 0.10), "need": 2}, {"name": "Boterbloem", "show": Color(0.92, 0.66, 0.12), "need": 5}, {"name": "Delfts blauw", "show": Color(0.14, 0.27, 0.62), "need": 8}, {"name": "Roze van Rinus", "show": Color(0.86, 0.32, 0.55), "need": 12},
 	{"name": "Karnemelk", "show": Color(0.80, 0.77, 0.68), "need": 15}, {"name": "Kikkergroen", "show": Color(0.30, 0.58, 0.16), "need": 19}, {"name": "Teer en modder", "show": Color(0.13, 0.12, 0.12), "need": 23}, {"name": "Oranje boven", "show": Color(0.95, 0.42, 0.06), "need": 28}, {"name": "De Gouden Fuik", "show": Color(0.85, 0.62, 0.18), "need": 34}]
 ## Which part of each boat gets the paint.
@@ -473,7 +473,7 @@ func _page(page: String) -> void:
 
 
 func _chart(back: Callable) -> void:
-	hud.menus.chart(prizes, boat.pos, boat.yaw, life.landmarks.marks + [[Life.Party.MID, "vlag"]], back)
+	hud.menus.chart(prizes, boat.pos, boat.yaw, life.landmarks.marks + [[Life.Party.MID, "vlag"], [Life.Beulake.AT, "toren"]], back)
 
 
 func _begin(what: String) -> void:

@@ -658,7 +658,52 @@ def boei(c):
         ball((0, 0, 2.02), (0.13, 0.20, 0.22), bird, 9, 6); tube([(0, 0.10, 2.12), (0, 0.17, 2.38), (0, 0.13, 2.52)], [0.07, 0.045, 0.05], bird, 7); tube([(0, 0.16, 2.53), (0, 0.30, 2.52)], [0.02, 0.008], beak, 5); tube([(0, -0.10, 1.95), (0, -0.36, 1.78)], [0.06, 0.03], bird, 6)
         for sx in (-1, 1): sail("wing", [[(sx * 0.10, 0.05, 2.14), (sx * 0.10, -0.14, 1.95)], [(sx * 0.42, 0.02, 2.28), (sx * 0.42, -0.10, 1.90)], [(sx * 0.62, -0.04, 2.10), (sx * 0.58, -0.10, 1.86)]], bird)
 
-FLEET = {"zeilboot": zeilboot, "boei_rood": lambda: boei((0.78, 0.10, 0.08)), "boei_groen": lambda: boei((0.08, 0.42, 0.18)), "sneeuwpop": sneeuwpop, "kerstboom": kerstboom, "spuiterij": spuiterij, "eend": eend, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
+def kerktoren():
+    """What is left of a drowned village: the top of a church tower with its bell, and the ridge of one farmhouse."""
+    brick = mat("brick", (0.50, 0.26, 0.19)); old = mat("old", (0.40, 0.23, 0.18)); stone = mat("stone", (0.74, 0.70, 0.60)); slate = mat("slate", (0.24, 0.27, 0.32)); slate2 = mat("slate2", (0.18, 0.21, 0.25)); moss = mat("moss", (0.24, 0.34, 0.14)); weed = mat("weed", (0.13, 0.22, 0.10)); wood = mat("wood", (0.33, 0.26, 0.19)); bronze = mat("bronze", (0.86, 0.70, 0.30)); gold = mat("gold", (0.90, 0.70, 0.22)); dark = mat("dark", (0.05, 0.05, 0.06)); reed = mat("reed", (0.44, 0.35, 0.22)); bird = mat("bird", (0.05, 0.06, 0.07)); beak = mat("beak", (0.85, 0.62, 0.20)); white = mat("white", (0.90, 0.89, 0.85))
+    rnd = random.Random(7); W = 2.0; H = 5.0
+    # Shaft, with a green band where the water comes and goes, and stones at the corners.
+    box((0, 0, -0.3), (2 * W, 2 * W, 2.6), brick, 0); box((0, 0, 0.18), (2 * W + 0.06, 2 * W + 0.06, 0.62), weed, 0); box((0, 0, 0.62), (2 * W + 0.04, 2 * W + 0.04, 0.34), moss, 0); box((0, 0, 1.42), (2 * W + 0.16, 2 * W + 0.16, 0.16), stone, 0.03)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box((sx * (W - 0.42), sy * (W - 0.42), 3.2), (0.84, 0.84, 3.6), brick, 0)
+            for k in range(9): long = k % 2; box((sx * (W - (0.24 if long else 0.15)), sy * (W - (0.15 if long else 0.24)), 1.68 + k * 0.38), (0.54 if long else 0.36, 0.36 if long else 0.54, 0.20), stone, 0.015)
+    # Arches: a row of bricks round every opening.
+    for s in range(4):
+        c, d = [(1, 0), (0, 1), (-1, 0), (0, -1)][s]; q = lambda u, out, z: (c * out - d * u, d * out + c * u, z)
+        for k in range(9):
+            a = math.pi * (k + 0.5) / 9; box(q(math.cos(a) * 1.16, W - 0.12, 3.62 + math.sin(a) * 1.02), (0.30, 0.30, 0.42), old if k % 2 else stone, 0.01, rot=((c, d, 0), a - math.pi / 2))
+        box(q(0, W - 0.2, 4.86), (2.4 if c == 0 else 0.4, 0.4 if c == 0 else 2.4, 0.36), brick, 0); box(q(0, W - 0.16, 1.62), (2.5 if c == 0 else 0.5, 0.5 if c == 0 else 2.5, 0.18), stone, 0.02)
+        for sx in (-1, 1): box(q(sx * 1.0, W - 0.2, 4.52), (0.5 if c == 0 else 0.4, 0.4 if c == 0 else 0.5, 0.5), brick, 0)
+        # Clock face: it stopped at the hour of the storm.
+        if s in (1, 3): tube([q(0, W + 0.02, 5.32), q(0, W + 0.10, 5.32)], [0.60, 0.60], slate2, 18, round_ends=False); [box(q(math.cos(a) * 0.48, W + 0.11, 5.32 + math.sin(a) * 0.48), (0.07, 0.03, 0.07), gold, 0) for a in [k * math.pi / 6 for k in range(12)]]; tube([q(0, W + 0.12, 5.32), q(0.12, W + 0.12, 5.66)], [0.03, 0.02], gold, 5); tube([q(0, W + 0.12, 5.32), q(-0.24, W + 0.12, 5.16)], [0.035, 0.025], gold, 5)
+    box((0, 0, 1.46), (3.2, 3.2, 0.10), wood, 0); box((0, 0, 5.35), (2 * W - 0.1, 2 * W - 0.1, 0.75), brick, 0); box((0, 0, 5.78), (2 * W + 0.36, 2 * W + 0.36, 0.16), stone, 0.03)
+    # Spire: eight sides, slates gone here and there so the ribs show.
+    R = lambda z: 2.35 * (1 - (z - 5.86) / 7.6); P = lambda k, z: (R(z) * math.cos(math.pi / 8 + k * math.pi / 4), R(z) * math.sin(math.pi / 8 + k * math.pi / 4), z); Z = [5.86 + k * 0.76 for k in range(11)]
+    for i in range(10):
+        for k in range(8):
+            if (i, k) in ((2, 1), (3, 1), (3, 2), (5, 5), (1, 6)): continue
+            o = 0.05 * (i % 2); a, b, c, d = P(k, Z[i]), P(k + 1, Z[i]), P(k + 1, Z[i + 1] if i < 9 else 13.40), P(k, Z[i + 1] if i < 9 else 13.40); obj("sl", [a, b, c, d], [(0, 1, 2, 3)], slate if (i * 3 + k * 5) % 4 else slate2)
+    for k in range(8): tube([P(k, 5.86), P(k, 13.3)], [0.055, 0.03], wood, 4, round_ends=False)
+    for z in (7.4, 8.2, 9.7): [tube([[x * 0.97 for x in P(k, z)][:2] + [z], [x * 0.97 for x in P(k + 1, z)][:2] + [z]], [0.04] * 2, wood, 4, round_ends=False) for k in range(8)]
+    tube([(0, 0, 13.2), (0, 0, 14.6)], [0.05, 0.03], dark, 5); ball((0, 0, 13.75), 0.15, gold, 9, 6)
+    # The cock on top.
+    ball((0, 0, 14.75), (0.07, 0.24, 0.14), gold, 9, 6); tube([(0, 0.16, 14.82), (0, 0.28, 15.02)], [0.08, 0.05], gold, 6); tube([(0, 0.30, 15.02), (0, 0.42, 14.98)], [0.03, 0.005], gold, 4); obj("tail", [(0, -0.15, 14.75), (0, -0.52, 14.86), (0, -0.50, 15.16), (0, -0.28, 15.10)], [(0, 1, 2, 3)], gold); box((0, 0.27, 15.12), (0.02, 0.14, 0.08), gold, 0)
+    # The bell on its beam, with a piece of rope that nobody pulls.
+    box((0, 0, 4.55), (3.5, 0.24, 0.24), wood, 0.02); tube([(0.95, 0, 4.5), (0.98, 0.05, 2.9), (1.02, 0.02, 1.6)], [0.025] * 3, reed, 5)
+    group("bell", (0, 0, 4.5), lambda: (tube([(0, 0, 4.05), (0, 0, 3.95), (0, 0, 3.75), (0, 0, 3.37), (0, 0, 3.07), (0, 0, 2.97)], [0.12, 0.38, 0.46, 0.54, 0.74, 0.80], bronze, 16, round_ends=False), tube([(0, 0, 3.27), (0, 0, 3.31)], [0.60, 0.59], gold, 16, round_ends=False), tube([(0, 0, 3.25), (0, 0, 2.87)], [0.03, 0.03], dark, 5), ball((0, 0, 2.85), 0.13, dark, 8, 5), box((0, 0, 4.13), (0.5, 0.18, 0.2), wood, 0.01)))
+    # The farmhouse beside it: thatch full of moss, a chimney, a stove pipe. (Blender y points forward: -z in the game.)
+    x0, y0 = -8.5, -6.0
+    for s in (-1, 1): obj("thatch", [(x0 + s * 1.9, y0 - 3.9, -0.6), (x0 + s * 1.9, y0 + 3.9, -0.6), (x0, y0 + 3.3, 1.75), (x0, y0 - 3.1, 1.75)], [(0, 1, 2, 3)], reed)
+    for s in (-1, 1): obj("hip", [(x0 - 1.9, y0 + s * 3.9, -0.6), (x0 + 1.9, y0 + s * 3.9, -0.6), (x0, y0 + s * 3.2, 1.75)], [(0, 1, 2)], reed)
+    tube([(x0, y0 - 3.1, 1.76), (x0, y0 + 3.3, 1.76)], [0.16, 0.16], moss, 7); box((x0, y0 + 1.6, 1.9), (0.62, 0.62, 1.5), brick, 0.01); box((x0, y0 + 1.6, 2.68), (0.76, 0.76, 0.12), stone, 0.02)
+    for k in range(16): s = rnd.choice((-1, 1)); h = rnd.uniform(0.05, 0.9); ball((x0 + s * 1.9 * (1 - (h * 1.55 + 0.6) / 2.35), y0 + rnd.uniform(-2.8, 2.8), h * 1.55), (0.24, 0.34, 0.12), moss, 7, 4)
+    # Cormorants own the place now.
+    for bx, by, bz, t in ((x0, y0 - 1.4, 1.90, 0.4), (x0, y0 - 2.4, 1.90, -0.5), (x0, y0 + 1.6, 2.76, 1.4), (1.9, 1.9, 5.88, 0.8)):
+        f = (math.sin(t), math.cos(t)); ball((bx, by, bz + 0.24), (0.13, 0.17, 0.24), bird, 8, 5); tube([(bx, by, bz + 0.40), (bx + f[0] * 0.08, by + f[1] * 0.08, bz + 0.66), (bx + f[0] * 0.05, by + f[1] * 0.05, bz + 0.80)], [0.075, 0.045, 0.05], bird, 6); tube([(bx + f[0] * 0.08, by + f[1] * 0.08, bz + 0.81), (bx + f[0] * 0.23, by + f[1] * 0.23, bz + 0.80)], [0.02, 0.006], beak, 4)
+    for k in range(7): ball((rnd.uniform(-1.9, 1.9), rnd.choice((-1, 1)) * 2.12, 1.52), (0.16, 0.05, 0.10), white, 6, 4)
+
+FLEET = {"kerktoren": kerktoren, "zeilboot": zeilboot, "boei_rood": lambda: boei((0.78, 0.10, 0.08)), "boei_groen": lambda: boei((0.08, 0.42, 0.18)), "sneeuwpop": sneeuwpop, "kerstboom": kerstboom, "spuiterij": spuiterij, "eend": eend, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
 
 def boat():
     hull(); outboard(-2.03, 0.62, 1.0, tiller=0.66); wood = MATS["wood"]
@@ -813,7 +858,7 @@ tris = sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == "MESH" for
 
 # ---------------------------------------------------------------- preview
 sc = bpy.context.scene; cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam
-view = {"moeras": ((-4.6, -5.6, 3.6), (0, -0.3, 0.9)), "zeilboot": ((-7.5, -8.5, 4.0), (0, 0, 2.6)), "boei_rood": ((-2.6, 4.4, 2.6), (0, 0, 1.0)), "boei_groen": ((-3.6, -4.4, 2.6), (0, 0, 0.9)), "punter": ((-4.2, -6.2, 3.4), (0, -0.1, 0.5)), "console": ((-4.4, -5.6, 3.6), (0, 0, 0.8)), "boat": ((-3.2, -5.2, 3.0), (0, -0.2, 0.5)), "hull": ((4, -4, -2.5), (0, 0, 0.2)), "log": ((3, -14, 5), (0, 0, 0.3)), "alder": ((9, -9, 4), (0, 0, 3.2)), "willow": ((6, -6, 3), (0, 0, 2.3)), "heli": ((-9, 9, 3.5), (0, -1, 0.3)), "politieski": ((-3, 3.6, 2.2), (0, 0, 0.5)), "sneeuwpop": ((2.0, 4.2, 2.0), (0, 0, 0.95)), "kerstboom": ((3.5, 7.5, 3.0), (0, 0, 1.7)), "spuiterij": ((-8, 10, 4.5), (0, 0, 2)), "tjasker": ((-7.5, 5, 3.5), (0, -0.6, 1.8)), "molen": ((-11, 13, 6), (0, 0, 5.2)), "toren": ((9, -11, 6), (0, 0, 4))}.get(WHAT, ((-5, 6, 3.6), (0, 0, 0.5)))
+view = {"kerktoren": ((-19, 17, 7.5), (-3, -2, 5.6)), "moeras": ((-4.6, -5.6, 3.6), (0, -0.3, 0.9)), "zeilboot": ((-7.5, -8.5, 4.0), (0, 0, 2.6)), "boei_rood": ((-2.6, 4.4, 2.6), (0, 0, 1.0)), "boei_groen": ((-3.6, -4.4, 2.6), (0, 0, 0.9)), "punter": ((-4.2, -6.2, 3.4), (0, -0.1, 0.5)), "console": ((-4.4, -5.6, 3.6), (0, 0, 0.8)), "boat": ((-3.2, -5.2, 3.0), (0, -0.2, 0.5)), "hull": ((4, -4, -2.5), (0, 0, 0.2)), "log": ((3, -14, 5), (0, 0, 0.3)), "alder": ((9, -9, 4), (0, 0, 3.2)), "willow": ((6, -6, 3), (0, 0, 2.3)), "heli": ((-9, 9, 3.5), (0, -1, 0.3)), "politieski": ((-3, 3.6, 2.2), (0, 0, 0.5)), "sneeuwpop": ((2.0, 4.2, 2.0), (0, 0, 0.95)), "kerstboom": ((3.5, 7.5, 3.0), (0, 0, 1.7)), "spuiterij": ((-8, 10, 4.5), (0, 0, 2)), "tjasker": ((-7.5, 5, 3.5), (0, -0.6, 1.8)), "molen": ((-11, 13, 6), (0, 0, 5.2)), "toren": ((9, -11, 6), (0, 0, 4))}.get(WHAT, ((-5, 6, 3.6), (0, 0, 0.5)))
 cam.location = view[0]; cam.rotation_euler = (Vector(view[1]) - Vector(view[0])).to_track_quat("-Z", "Y").to_euler()
 sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 4; sun.rotation_euler = (0.8, -0.2, 0.9 if WHAT != "hull" else 3); sc.collection.objects.link(sun)
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True

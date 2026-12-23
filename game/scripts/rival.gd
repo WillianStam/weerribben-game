@@ -13,6 +13,19 @@ var _over := 0.0
 var name_ := ""
 
 
+## Turns boat and skipper into something you can see through.
+func haunt() -> void:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.55, 1.0, 0.82, 0.55)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+	m.emission_enabled = true
+	m.emission = Color(0.25, 0.85, 0.62)
+	m.emission_energy_multiplier = 0.45
+	for g in body.find_children("*", "MeshInstance3D", true, false):
+		g.material_override = m
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 func line_up(index: int, metres: float, new_pace: float, side: float) -> void:
 	at = index * 4.0 + 5.0
 	_from = index * 4.0

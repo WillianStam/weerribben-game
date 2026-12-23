@@ -1,14 +1,14 @@
 extends Node3D
-## From tourist to local in twelve jobs, five more in the snow, four with the cap of the police, and four around the regatta. What happens in each job stands in JOBS; the rest of this file plays them.
+## From tourist to local in twelve jobs, five more in the snow, four with the cap of the police, four around the regatta and four around a drowned village. What happens in each job stands in JOBS; the rest of this file plays them.
 
 const Map = preload("res://scripts/map.gd")
 const Boat = preload("res://scripts/boat.gd")
 const World = preload("res://scripts/world.gd")
 const Person = preload("res://scripts/person.gd")
 const Rival = preload("res://scripts/rival.gd")
-const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "loes": "Loes van de Gemeente", "barones": "Barones van Beulake", "jij": "Jij"}
-const PARTS := ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter", "De Grote Regatta"]
-const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"]]
+const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "loes": "Loes van de Gemeente", "barones": "Barones van Beulake", "schipper": "De bleke schipper", "jij": "Jij"}
+const PARTS := ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter", "De Grote Regatta", "De klok van Beulake"]
+const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"]]
 
 ## at: where on the lap you start. way: 1 along, -1 against. Everything with three numbers is for one, two and three stars.
 const JOBS := [
@@ -87,6 +87,18 @@ const JOBS := [
 	{"part": 5, "name": "Adel op de vlucht", "goal": "Hou de barones aan. Spring over de champagne", "type": "arrest", "mode": "boat", "kind": "console", "cop": true, "at": 398, "who": ["barones"], "need": 1, "limit": 120.0, "mood": "avond", "stars": [120, 60, 38], "unit": "tijd",
 		"before": [["wouter", "Ze gaat ervandoor met de beker! Honderd jaar oud! De beker! Zij ook bijna!"], ["wouter", "Hier. De pet. Hij was nog warm van de vorige keer."], ["barones", "Champagne! Gooi alle champagne overboord! Niet de goede!"]],
 		"after": [["barones", "Goed dan. Er zit een motor in. Van mijn overgrootvader. Uit een tractor."], ["rinus", "Een tractor onder een zeil... Mevrouw, heeft u al een zakenpartner?"], ["truus", "De beker gaat naar wie echt gezeild heeft. Wie was er tweede?"], ["siem", "IK. IN 1976. IK WAS GAAN DRIJVEN EN IN SLAAP GEVALLEN."], ["geert", "Zie je, neef? Als je maar lang genoeg blijft liggen, win je hier vanzelf."]]},
+	{"part": 6, "name": "Gelui in de mist", "goal": "Volg het gelui door de mist", "type": "trip", "mode": "boat", "kind": "boat", "at": 392, "spots": [412, 430, 448, 466, [885, 229]], "limit": 70.0, "mood": "mist", "toll": true, "hit": "Het klinkt dichterbij", "stars": [70, 28, 22], "unit": "tijd",
+		"before": [["geert", "Neef. Wakker worden. Hoor je dat?"], ["jij", "Een kerkklok. Mooi. Slaap lekker."], ["geert", "Wij hebben geen kerk."], ["truus", "Dat is Beulake. Een heel dorp, verdronken in een storm. Precies tweehonderdvijftig jaar geleden."], ["truus", "Kerk, kroeg, alles. Als de klok luidt, vaart de bleke schipper uit. Ga jij even kijken?"], ["jij", "Waarom ik?"], ["truus", "Jij bent nog niet afbetaald, maar wel verzekerd."]],
+		"after": [["jij", "Er steekt een toren uit het water. Scheef. Met een klok. Hij luidde, en er hing niemand aan het touw."], ["geert", "Zie je wel! En stond er een schipper bij?"], ["jij", "Nee. Alleen aalscholvers."], ["geert", "Dat zeggen ze allemaal. De eerste nacht."]]},
+	{"part": 6, "name": "Lichtjes op het water", "goal": "Vis de zes drijvende lantaarns op", "type": "trip", "mode": "boat", "kind": "boat", "at": 490, "spots": [[862, 276], [874, 306], [816, 328], [842, 362], [804, 396], [834, 430]], "props": true, "limit": 50.0, "mood": "nacht", "hit": "Lantaarn aan boord", "stars": [50, 25, 19], "unit": "tijd",
+		"before": [["loes", "Er drijven lichtjes op de Wijde. Onbeheerd. Vannacht. Zonder vergunning."], ["truus", "Zielen van Beulake, zeggen ze."], ["loes", "Zielen hebben ook een vergunning nodig. Ophalen, allemaal."], ["jij", "En als de schipper ze terug wil?"], ["loes", "Dan mag hij een formulier invullen."]],
+		"after": [["jij", "Zes lantaarns. Op de onderkant staat: made in China."], ["truus", "Dat had Beulake in 1776 toch nog niet?"], ["geert", "Ze waren hun tijd vooruit, daar beneden."]]},
+	{"part": 6, "name": "De bleke schipper", "goal": "Wees eerder bij de finish dan het spook", "type": "race", "mode": "boat", "kind": "boat", "at": 434, "metres": 520, "rivals": [["schipper", 24.4, 2.6]], "mood": "nacht", "stars": [0, 1.0, 2.5], "unit": "voorsprong",
+		"before": [["schipper", "Oeoeoeoe... wie stoort de rust van Beulake..."], ["jij", "Ik. Sorry. Mooie boot."], ["schipper", "Wie van mij wint... mag blijven leven. Wie verliest... betaalt vijfenzeventig euro."], ["jij", "Vijfenzeventig euro?"], ["schipper", "...oeoeoe."]],
+		"after": [["jij", "Gewonnen van een spook. En weet je wat gek is? Hij rook naar zonnebrand."], ["truus", "Ik ken maar een man die in december naar zonnebrand ruikt."], ["wouter", "Zeg niets meer. Ik haal mijn pet. Nee. Haal jij hem maar."]]},
+	{"part": 6, "name": "Het laken", "goal": "Hou het spook aan. Blijf dichtbij of ram het", "type": "arrest", "mode": "boat", "kind": "console", "cop": true, "at": 470, "who": ["schipper"], "need": 1, "limit": 120.0, "mood": "mist", "stars": [120, 60, 36], "unit": "tijd",
+		"before": [["wouter", "In naam der wet en der levenden! Blijf staan! Of zweven!"], ["schipper", "OEOEOE! Ik ben doorzichtig! U kunt mij niet bekeuren!"], ["wouter", "Dat zullen we nog weleens zien. Vaar maar, collega."]],
+		"after": [["wouter", "En nu trek ik dit laken weg, en dan zien we... RINUS?"], ["rinus", "Spooktochten! Vijfenzeventig euro per persoon, inclusief gil! Het liep als een trein!"], ["loes", "Zonder vergunning voor bovennatuurlijke activiteiten?"], ["geert", "Slim, hoor. Maar die klok, Rinus. Hoe deed je de klok?"], ["rinus", "Klok? Welke klok? Ik had alleen dat laken."], ["jij", "..."], ["truus", "..."], ["geert", "Zullen we naar huis?"]]},
 ]
 const COLUMN := "
 shader_type spatial;
@@ -113,6 +125,8 @@ var _spots: Array = []
 var _ring: Node3D
 var _folk: Array = []
 var _throws: Array = []
+var _props: Array = []       # lanterns on the water
+var _toll := 0.0
 var _mine := 0.0
 var _last := 0
 var _place := 1
@@ -180,6 +194,9 @@ func clear() -> void:
 	for n in _folk: n.node.queue_free()
 	for n in _throws: n.node.queue_free()
 	for r in rivals: r.queue_free()
+	for n in _props: n.queue_free()
+	_props.clear()
+	_toll = 0.0
 	_folk.clear()
 	_throws.clear()
 	rivals.clear()
@@ -198,7 +215,9 @@ func prepare(i: int) -> void:
 	_dropped = -9.0
 	_place = 1
 	_tail = 0.0
-	for s in job.get("spots", []): _spots.append(Map.route[s])
+	for s in job.get("spots", []): _spots.append(Vector2(s[0], s[1]) if s is Array else Map.route[s])
+	if job.has("props"):
+		for p in _spots: _props.append(_lantern(p))
 	if job.type == "deliver":
 		for k in job.spots.size(): _folk.append(_customer(job.spots[k], k))
 	if job.type == "race":
@@ -206,6 +225,9 @@ func prepare(i: int) -> void:
 			var r := Rival.new()
 			add_child(r)
 			if d[0] == "barones": r.build("zeilboot", "man", main.duty.CAST.barones[4])
+			elif d[0] == "schipper":
+				r.build("punter", "man", {})
+				r.haunt()
 			elif d[0] == "rinus": r.build("console", "man", {0: Color(0.86, 0.56, 0.38), 1: Color(0.92, 0.90, 0.86), 2: Color(0.75, 0.20, 0.42), 4: Color(0.86, 0.70, 0.32), 3: Color(0.95, 0.94, 0.92)})
 			else: r.build("visser", "fisher", {1: Color(0.42, 0.44, 0.40), 2: Color(0.22, 0.30, 0.20), 4: Color(0.62, 0.60, 0.57), 5: Color(0.80, 0.68, 0.42)})
 			r._wake.material_override = main.world._shader(World.WAKE)
@@ -236,6 +258,18 @@ func _customer(i: int, k: int) -> Dictionary:
 	who.position = Vector3(best.x, maxf(Map.ground(best), 0.2), best.y)
 	who.rotation.y = atan2(-to.x, -to.y)
 	return {"node": who, "p": best, "got": false}
+
+
+func _lantern(p: Vector2) -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	n.position = Vector3(p.x, 0, p.y)
+	World.add(n, World.box(1.0, 0.12, 1.0), World.material(Color(0.42, 0.30, 0.18)), Vector3(0, 0.05, 0))
+	World.add(n, World.box(0.56, 0.72, 0.56), World.material(Color(1.0, 0.66, 0.26), 1.6), Vector3(0, 0.50, 0))
+	for x in [-0.3, 0.3]:
+		for z in [-0.3, 0.3]: World.add(n, World.box(0.06, 0.80, 0.06), World.material(Color(0.20, 0.12, 0.08)), Vector3(x, 0.50, z))
+	World.add(n, World.cyl(0.52, 0.28, 0.08), World.material(Color(0.55, 0.12, 0.10)), Vector3(0, 1.02, 0))
+	return n
 
 
 func go() -> void:
@@ -293,11 +327,18 @@ func step(dt: float) -> void:
 	if not running: return
 	time += dt
 	var boat = main.boat
+	# The bell gets louder as you come nearer.
+	if job.has("toll"):
+		_toll -= dt
+		if _toll <= 0.0:
+			_toll = 4.2
+			main.sound.one("klok", 1.0, clampf(1.0 - boat.pos.distance_to(_spots[-1]) / 420.0, 0.12, 0.9))
 	match job.type:
 		"trip", "sneak", "deliver", "cargo":
 			var p: Vector2 = _spots[count]
 			if boat.pos.distance_to(p) < (7.0 if job.type == "deliver" else 5.5):
 				if job.type == "deliver": _throw(_folk[count])
+				if job.has("props"): _props[count].visible = false
 				count += 1
 				main.sound.one("gate", 1.0 + 0.08 * count, 0.8)
 				if count >= _spots.size():
@@ -436,6 +477,10 @@ func text(v: float) -> String:
 
 func update(dt: float, t: float, me: Vector3) -> void:
 	for r in rivals: r.update(dt, t, me, 220.0)
+	for i in _props.size():
+		var n: Node3D = _props[i]
+		n.position.y = Map.wave(_spots[i], t)
+		n.rotation = Vector3(0.09 * sin(t * 1.5 + i), t * 0.3 + i, 0.09 * cos(t * 1.2 + i))
 	var p = target() if now >= 0 else main.pursuit.drop.get("goal")
 	_ring.visible = p != null and (running or now < 0 or main.countdown > 0.0)
 	if _ring.visible:

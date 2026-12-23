@@ -717,7 +717,7 @@ func around(me: Vector2) -> Array:
 	var out := []
 	for i in units.size():
 		var u = units[i]
-		if u.block and u.pos.distance_to(me) < 26.0: out.append([u.pos.x, u.pos.y, u.yaw, 2.2, 5.6, 1.9, 920 + i])
+		if u.block and u.pos.distance_to(me) < 26.0: out.append([u.pos.x, u.pos.y, u.yaw, 2.2, 5.6, 1.9, 990 + i])
 	return out
 
 

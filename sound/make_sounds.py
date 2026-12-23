@@ -86,3 +86,6 @@ if __name__ == "__main__":
     # Air boat: a rough V8 with the chop of the propeller through it.
     v = motor(118, 176, [(74, 1), (148, .9), (296, .7), (610, .45), (1150, .2)], 24, 0.26, 0.08); k = len(v); q = np.arange(k) / SR; beats = round(59 * k / SR) * SR / k
     save("motor_moeras", v * (0.72 + 0.28 * np.sin(2 * np.pi * beats * q)) + 0.30 * noise(k / SR, 180, 1400, 1.0)[:k] * (0.6 + 0.4 * np.sin(2 * np.pi * beats * q)), 0.7)
+    # The bell of the drowned village: old, cracked and a little under water.
+    t = t_(5.0); f0 = 174.0; bell = sum(a * np.sin(2 * np.pi * f0 * r * t + p) * np.exp(-t * d) for r, a, d, p in ((.5, .55, .55, 0), (1, .9, .75, 1), (1.004, .5, .8, 2), (1.19, .75, 1.0, 0), (1.5, .45, 1.4, 1), (2, .8, 1.7, 0), (2.52, .35, 2.6, 2), (3.01, .3, 3.4, 0), (4.1, .2, 5.0, 1), (5.4, .12, 8.0, 0)))
+    save("klok", fade(bell + 0.5 * burst(5.0, 900, 5000, 0.001, 45, 1) * 0.6, 0.3), 0.8)

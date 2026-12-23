@@ -58,6 +58,9 @@ func job(i: int) -> Dictionary:
 					var off: Vector2 = (s - boat.pos).normalized().orthogonal() * 4.4
 					_aim(s + off)
 					if boat.pos.distance_to(s) < 7.0: boat.steer = 0.0
+			if j.type == "trip" and j.spots.any(func(s): return s is Array):
+				var s = main.story.target()
+				if s != null and boat.pos.distance_to(s) < 75.0: _aim(s)
 			if j.type == "poles" and main.story.count < j.need: _seek(main.life.poles)
 		if end.is_empty() and k % 15 == 0: main._process(DT * 15)
 		main.life.step(DT, true)

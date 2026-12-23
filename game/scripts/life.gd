@@ -11,6 +11,8 @@ const World = preload("res://scripts/world.gd")
 ## Places on the lap: where the police lies in wait, and where the fyke poles stand.
 const POSTS := [30, 150, 300, 400, 660]
 const POLES := [55, 262, 690, 752]
+const Beulake = preload("res://scripts/beulake.gd")
+var beulake: Node3D
 const Landmarks = preload("res://scripts/landmarks.gd")
 var landmarks: Node3D
 const Regatta = preload("res://scripts/regatta.gd")
@@ -58,6 +60,15 @@ func setup(world: Node3D) -> void:
 		main.hud.say("Regatta geslalomd!", "\"%s\"" % SAILORS[_shout % SAILORS.size()])
 		main.sound.one("finish", 1.0, 0.7)
 		_shout += 1)
+	beulake = Beulake.new()
+	add_child(beulake)
+	beulake.setup()
+	beulake.rang.connect(func():
+		main.sound.one("klok", 1.0, 1.0)
+		if not main.started: return
+		main.prizes.add("klok")
+		main._on_event("De klok van Beulake", 250)
+		if main.game != "story": main.hud.say("De klok luidt!", ["Er hangt niemand aan het touw", "Onder water antwoordt iets", "Het is hier altijd acht uur"].pick_random()))
 	landmarks = Landmarks.new()
 	add_child(landmarks)
 	landmarks.setup()
@@ -251,6 +262,8 @@ func step(dt: float, playing: bool) -> void:
 	if boat.pos.distance_to(Party.MID) < 60.0: around.append_array(party.blocks())
 	if police.visible and not police.busy and police.pos.distance_to(boat.pos) < 26.0: around.append([police.pos.x, police.pos.y, police.yaw, 2.2, 5.6, 1.9, 910])
 	around.append_array(regatta.blocks(boat.pos))
+	around.append_array(beulake.blocks(boat.pos))
+	if playing: beulake.step(dt, boat)
 	if playing:
 		regatta.look(boat)
 		if regatta.knock(boat):
@@ -401,6 +414,7 @@ func update(dt: float) -> void:
 	landmarks.update(boat.pos, boat.speed, boat.time, dt)
 	party.update(dt, boat.time, me)
 	regatta.update(dt, boat.time, me)
+	beulake.update(dt, boat.time)
 	police.update(dt, boat.time, me, 190.0)
 	fisher.update(dt, boat.time, me, 150.0)
 	for p in poles:

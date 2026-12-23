@@ -139,6 +139,10 @@ static func icon(on: Control, name: String, c: Vector2, k: float, ink: Color) ->
 			for i in 4:
 				var a := i * PI / 2 + 0.5
 				on.draw_line(c + Vector2(0, -4) * k, c + Vector2(0, -4) * k + Vector2(cos(a), sin(a)) * 19 * k, ink, 4.5 * k)
+		"toren":
+			on.draw_rect(Rect2(c + Vector2(-8, 0) * k, Vector2(16, 16) * k), ink)
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-11, 1) * k, c + Vector2(0, -22) * k, c + Vector2(11, 1) * k]), ink)
+			on.draw_circle(c + Vector2(0, 7) * k, 4.0 * k, ORANGE)
 		"kijker":
 			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-16, -8) * k, c + Vector2(0, -20) * k, c + Vector2(16, -8) * k]), ink)
 			on.draw_line(c + Vector2(-13, 4) * k, c + Vector2(13, 4) * k, ink, 5.0 * k)
