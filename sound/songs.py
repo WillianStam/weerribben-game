@@ -379,7 +379,74 @@ def theedoek():
     s.sing(38, r[3], c[3], "bas", 1., 1, .5, also=[("truus", 2, .55)], vib=.018, scoop=1.1, glide=.08)
     return s.done("theedoek", .3)
 
+def codepaars():
+    """Heavy metal about the weather. The weatherman stays perfectly calm."""
+    s = Song(152, 40, MINOR, 44); P = lambda d: (lambda m: [m, m + 7, m + 12])(s.m(d, 0) + (0 if d > -3 else 12)); prog = [0, 0, 5, 6, 0, 0, 2, 6]
+    def boom(): t = T(3.2); return (band(rs.normal(0, 1, len(t)), 45, 260) * 1.6 + band(rs.normal(0, 1, len(t)), 200, 1400) * .5 * np.exp(-t * 3)) * np.exp(-t * 1.5) * np.minimum(t / .02, 1)
+    def double(b, fill=False):
+        for k in range(16): s.put(b * 4 + k / 4, kick(1.2), .40 if k % 4 else .56)
+        for k in (1, 3): s.put(b * 4 + k, rocksnare(), .74, .2)
+        for k in range(8): s.put(b * 4 + k / 2, hat(22), .42 if k % 2 == 0 else .26)
+        if fill: [s.put(b * 4 + 2 + k / 4, tom((220, 200, 170, 150, 125, 105, 90, 75)[k]), .7, .2) for k in range(8)]
+    for b in range(0, 4): [s.put(b * 4, bell(s.m(d, 1), 2.6), g, .8) for d, g in ((0, .6), (4, .3))]; [s.put(b * 4, organ(s.m((0, 5, 3, 4)[b] + i - (7 if b else 0), 1), s.b * 3.9), .13, .7) for i in (0, 2, 4)]
+    for beat in (0, 14, 78, 160): s.put(beat, boom(), .8, .4)
+    s.cap(0, "(donder, een kerkorgel en een barometer)")
+    for q in (4, 24):
+        for b in range(q, q + 8):
+            d = (0, 0, 0, 0, 5 - 7, 5 - 7, 6 - 7, 6 - 7)[b - q]
+            for k in range(4):                                   # the gallop
+                for off, n in ((0, .5), (.5, .25), (.75, .25)): s.put(b * 4 + k + off, chord(P(d)[:2], n * s.b * .85, mute=not (k == 3 and off == 0)), .44); s.put(b * 4 + k + off, bass(s.m(d, 0) - 12 + (12 if d < -2 else 0), n * s.b * .9), .36)
+            for k in (0, 1.5, 2, 3.5): s.put(b * 4 + k, kick(1.3), .6)
+            for k in (1, 3): s.put(b * 4 + k, rocksnare(), .62, .2)
+            for k in range(8): s.put(b * 4 + k / 2, hat(55), .34)
+            if b == q + 7: [s.put(b * 4 + 2 + k / 4, tom((220, 200, 170, 150, 125, 105, 90, 75)[k]), .7, .2) for k in range(8)]
+    for q in (12, 32):
+        for b in range(q, q + 8):
+            d = prog[b - q]; d = d - 7 if d > 2 else d; double(b, b == q + 7); s.put(b * 4, crash(), .5 if b % 2 == 0 else .25, .2)
+            s.put(b * 4, chord(P(d), s.b * 3.9), .46); [s.put(b * 4 + k / 2, bass(s.m(d, 0) - 12 + (12 if d < -2 else 0), s.b * .45), .38) for k in range(8)]
+            [s.put(b * 4, organ(s.m(d + i, 1), s.b * 3.9), .12, .5) for i in (0, 2, 4)]
+    for b in range(20, 24):
+        d = (0, -2, -1, 0)[b - 20]; double(b, b == 23); s.put(b * 4, chord(P(d), s.b * 3.9), .40); [s.put(b * 4 + k / 2, bass(s.m(d, 0) - 12, s.b * .45), .38) for k in range(8)]
+    s.line(20, "7 9 11 9 14 11 9 7 | 5 7 9 7 12 9 7 5 | 6 8 10 8 13 10 8 6 | 7 . 11 . 14 . . .", solo, .42, 1, .5); s.cap(20, "(solo van een man met een bliksemafleider)")
+    say_ = "0 0 0 0 0 0 0 0 | 0 0 0 0 0 . - -"
+    r = ("7 7 9 . . . - - | 7 7 11 . . . - -", "- 9 9 9 9 8 7 . | 6 . . . - - - -", "7 7 9 . . . - - | 7 7 11 . . . - -", "- 9 9 9 8 7 6 . | 7 . . . . . - -")
+    for q, ls in ((4, ("Goedenavond, hier het weer, er komt een buitje aan", "De schuur van Harm die vloog voorbij, de koe is blijven staan", "Morgen af en toe wat zon en af en toe een dak", "Harrie hangt al in een wilg, nog altijd op zijn gemak")), (24, ("Kans op hagel, kans op storm, een kleine kans op vis", "De wind die komt uit alle kanten, behalve waar hij is", "Rinus zoekt zijn hotel nog, het was nog niet betaald", "Dit was Wim, ik ga naar huis, dat net is weggewaaid"))):
+        for k, w in enumerate(ls): s.sing(q + 2 * k, say_, w, "alex", 1.05, 0, .2, talk=1)
+    for q, ls in ((12, ("Code paars! Code paars!", "De lucht valt naar beneden", "Code paars! Code paars!", "En Truus is uitgegleden")), (32, ("Code paars! Code paars!", "De straat is weggedreven", "Code paars! Code paars!", "Wie heeft dit goedgekeurd"))):
+        for k, w in enumerate(ls): s.sing(q + 2 * k, r[k], w, "geert", 1., 1, .6, also=[("bas", -7, .8), ("alex", 0, .6), ("truus", 2, .5)], vib=.020, scoop=.9, glide=.06)
+    s.put(160, chord(P(0), s.b * 7), .5); s.put(160, crash(), .6, .3); s.put(160, kick(1.3), .7); [s.put(164 + k, bell(s.m(0, 1), 2.6), .5, .8) for k in (0, 4, 8)]
+    s.sing(42, "0 0 0 0 0 . - - | - - - - - - - -", "En dan nu de sport", "alex", 1., 0, .3, talk=1)
+    return s.done("paars", .3)
+
+def brugopen():
+    """Gospel for people who have been waiting at a bridge since this morning."""
+    s = Song(98, 41, MAJOR, 38, .30); verse = [0, 0, 3, 4, 0, 5, 4, 0]; ref = [3, 0, 3, 0, 3, 5, 4, 0]
+    for b in range(38):
+        big = 10 <= b < 18 or 26 <= b < 34; c = ref[(b - 10) % 8] if big else 0 if b >= 36 else verse[(b - 2) % 8] if b >= 2 else (3, 4)[b]; d = c - (7 if c > 3 else 0); nxt = 0
+        for k, n in enumerate((d, d + 2, d + 4, d + 5)): s.put(b * 4 + k, bass(s.m(n, 0), s.b * .8), .85)
+        for k in ((0, 1.5, 2.5) if big else (0, 2.5)): [s.put(b * 4 + k, organ(s.m(d + i, 1), s.b * (1.3 if k == 0 else .8)), .17 if big else .12, .4) for i in (0, 2, 4, 7)]
+        for k in (1, 3): s.put(b * 4 + k, clap(), .80 if big else .55, .45); s.put(b * 4 + k, snare(), .30)
+        for k in ((0, 1.5, 2) if big else (0, 2)): s.put(b * 4 + k, kick(1.), .6)
+        for k in range(8): s.put(b * 4 + k / 2, sleigh(), .42 if big and k % 2 else .18)
+        for k in (.5, 1.5, 2.5, 3.5): [s.put(b * 4 + k, rhodes(s.m(d + i, 1), s.b * .35), .15, .3) for i in (2, 4, 7)]
+        if b in (9, 25): [s.put(b * 4 + 2 + k / 4, tom(230 - 18 * k), .5, .3) for k in range(8)]
+    s.line(0, "9 8 7 5 4 5 7 8 | 9 . 8 . 6 . 4 .", organ, .34, 1, .5); s.cap(0, "(orgel, koor en een draaiende motor)")
+    v = ("- 4 4 4 4 5 4 2 | 4 . . . - - - -", "- 5 5 5 5 4 2 . | 1 . . . - - - -", "- 4 4 4 4 5 7 5 | 7 . . . - - - -", "- 8 8 7 5 4 2 . | 0 . . . - - - -")
+    r = ("7 7 9 . 7 5 5 7 | 9 . 7 . - - - -", "7 7 9 . 7 5 5 5 | 4 . . . - - - -", "7 7 9 . 11 . 9 7 | 9 . 7 . - - - -", "- 8 8 8 8 7 5 6 | 7 . . . - - - -")
+    crew = [("bas", -7, .7), ("alex", 0, .6), ("truus", 2, .6)]
+    for q, ls in ((2, ("Ik sta al sinds vanmorgen vroeg", "voor een lampje rood en klein", "Mijn koffie is al uren koud", "en mijn boot wil ergens zijn")), (18, ("Er staat een rij tot Zwartsluis toe", "daar is een kind geboren", "Er is een stel getrouwd vandaag", "en de brug heeft niets te horen"))):
+        for k, w in enumerate(ls):
+            s.sing(q + 2 * k, v[k], w, "truus", 1., 1, .5, vib=.018, scoop=1.0, glide=.08)
+            s.sing(q + 2 * k + 1, "- - - - 5 . 4 .", ("Amen", "O ja")[k % 2], "geert", .75, 1, .6, show=False, also=[("bas", -7, .7), ("alex", 2, .5)], scoop=1.2)
+    c = ("Halleluja, de brug gaat open", "Halleluja, het licht springt op groen", "Halleluja, nooit meer hopen", "Nee toch, hij heeft nog iets te doen")
+    for q in (10, 26):
+        for k, w in enumerate(c): s.sing(q + 2 * k, r[k], w, "geert", 1., 1, .6, also=crew, vib=.022, scoop=1.0, glide=.07)
+    s.sing(34, r[0], "Halleluja, hij komt eraan nu", "truus", 1., 1, .6, also=[("geert", -2, .6), ("bas", -7, .6)], vib=.022, scoop=1.0); s.sing(36, "- 8 8 8 8 7 5 6 | 7 . . . - - - -", "maar nu wil ik niet meer varen", "truus", 1., 1, .6, also=[("geert", -2, .6), ("bas", -7, .6)], vib=.022, scoop=1.0)
+    return s.done("brug", .32)
+
 TALK = {
+ "paars": ("alex", ["Radio Code Paars. Blijf binnen. Of ga naar buiten, dat maakt niet meer uit.", "Hier is Wim. De barometer staat op stuk."]),
+ "brug": ("truus", ["Radio Slagboom. Wij wachten samen met u.", "De brugwachter is even weg. Hij is al even weg sinds maart."]),
  "loeizat": ("geert", ["Radio Loeizat! Vers van de uier!", "Het verkeer. Op de Wijde vaart een koe tegen de richting in. Of met de richting mee. Zij weet het ook niet."]),
  "theedoek": ("truus", ["Radio Theedoek. Voor de betere droger.", "Heren, mag ik uw aandacht. Er staat nog afwas."]),
  "rietkraag": ("geert", ["Radio Rietkraag! Hard, nat, en zonder vergunning.", "Dit was de IJsvogel. Hij heeft een advocaat genomen."]),

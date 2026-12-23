@@ -108,12 +108,12 @@ Nog te doen:
 - **Tijdrace:** vier banen (Rondje, Dorp, De Wijde, Het riet), elk met eigen record, geest en sterren. Getest met `tests/tracks.gd`.
 - **Erven:** moestuinen, kabouters, badkuipen met bloemen, kippenhokken, omgekeerde kano's, tractors en ooievaarsnesten. Verzonnen aankleding, geplaatst door `mapdata/village.py` op plekken waar ruimte is.
 - **De Wijde:** een zeilclub van acht boten vaart rondjes om twee boeien; langs vijf zeilers scheren geeft een bonus. Boeien geven de vaargeul aan. Alles staat in `game/scripts/regatta.gd`. De club en de barones zijn verzonnen.
-- **Verhaal:** 25 klussen in zes delen: De toerist, Halve local, De Gouden Fuik, Donkere dagen, De pet van Wouter en De Grote Regatta. De klussen staan in `game/scripts/story.gd`. Deel vier mag rond kerst ook zonder de eerste drie.
-- **Achtervolging:** vijf niveaus (Dorp, Nacht, Mist, Wraak, Sneeuw) met politieboten, waterscooters, blokkades en een helikopter. Twee sterren openen het volgende niveau.
+- **Verhaal:** 38 klussen in negen delen, van De toerist tot en met Code paars. De klussen staan in `game/scripts/story.gd`. Deel vier mag rond kerst ook zonder de eerste drie.
+- **Achtervolging:** acht niveaus, waaronder Dorp, Nacht, Mist, Wraak, Sneeuw, Onweer en Smokkel, met politieboten, waterscooters, blokkades en een helikopter. Twee sterren openen het volgende niveau.
 - **Politie:** het zesde niveau draait het om. Jij vaart de politieboot en houdt vluchters aan. Elke aanhouding geeft extra tijd.
 - **Siems spuiterij:** vaar er ongezien doorheen en je hebt een andere kleur en twee sterren minder.
 - **Prijzenkast:** badeendjes zoeken, medailles en een klus van de dag.
-- **Sfeer:** dag, avond, nacht, mist, winter en kerstnacht. In december opent het spel in de sneeuw.
+- **Sfeer:** dag, avond, nacht, mist, onweer, winter en kerstnacht. In december opent het spel in de sneeuw.
 - **Foto:** vanuit het pauzemenu loop je met de camera om je boot en deel of bewaar je een foto.
 - **Trage telefoon:** het spel tekent zelf stap voor stap minder riet en schaduw. Met "Beeld" bij de opties kies je het zelf.
 
