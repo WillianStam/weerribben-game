@@ -182,6 +182,82 @@ def surfdeur():
         if m is r: s.line(q, " | ".join(r), twang, .30, 2, .6)
     return s.done("deur", .3)
 
+def petvanwouter():
+    """Ska: the police brass band, on a boat that is too small for it."""
+    s = Song(156, 45, MAJOR, 44); ch = [0, 0, 3, 4]
+    trumpet = lambda m, sec: band(saw(hz(m), T(sec), .006, 5.5, .04), 350, 6000) * env(int(sec * SR), .012, .04) * .8
+    for b in range(44):
+        c = 0 if b == 43 else ch[b % 4]; d = c - (7 if c > 2 else 0); quiet = 20 <= b < 22
+        for k, i in enumerate((0, 2, 4, 5 if b % 2 else 2)): s.put(b * 4 + k, bass(s.m(d + i, 0), s.b * .8), .9)
+        if quiet: continue
+        for k in range(4): [s.put(b * 4 + k + .5, guitar(s.m(c + i - (7 if c > 2 else 0), 2), .07), .26, .15) for i in (0, 2, 4)]
+        for k in (0, 2): s.put(b * 4 + k, kick(.9), .6)
+        for k in (1, 3): s.put(b * 4 + k, snare(), .7, .2)
+        for k in range(8): s.put(b * 4 + k / 2, hat(50), .42 if k % 2 else .18)
+        if b % 8 == 7: [s.put(b * 4 + 2 + k / 4, snare(), .3 + .05 * k, .2) for k in range(8)]
+    def brass(q, tune, g):
+        for i, o in ((0, 1), (2, 1), (0, 0)): s.line(q, " | ".join(" ".join(str(int(n) + i) if n not in ".-" else n for n in part.split()) for part in tune.split("|")), trumpet if o else sax, g, o + (0 if o else 1), .35, .8)
+    riff = "7 - 7 7 - 9 - 7 | 4 . . - - - - - | 7 - 7 7 - 9 - 10 | 8 . . - 6 . 4 ."
+    brass(0, riff, .34); brass(32, riff, .34); s.cap(0, "(politiekapel, drie man, een toeter)"); s.cap(32, "(de toeter krijgt een solo)"); s.line(32, "- - 11 . 9 7 9 . | 7 . 4 . 2 . 4 . | - - 10 . 9 7 5 . | 6 7 8 . 11 . . .", sax, .5, 1, .4)
+    v = ("- 4 4 4 4 4 5 4 | 2 . . . . - - -", "- 5 5 5 5 5 7 5 | 4 . . . . - - -", "- 4 4 4 4 4 5 4 | 2 . . . . - - -", "- 5 5 5 5 7 6 5 | 4 . . . . - - -")
+    r = ("- 7 7 7 9 . 7 . | - 5 5 5 4 . . -", "- 7 7 7 10 . 9 . | - 8 8 8 8 . . -", "- 7 7 7 9 . 7 . | - 5 5 5 4 . . -", "- 7 7 7 10 . 8 . | - 6 6 8 7 . . -")
+    for q, m, ls in ((4, v, ("Ik stond daar met mijn laserpen", "je weet toch wel wie dat ik ben", "Je zwaaide nog, je lachte luid", "toen ging jouw mooie motor uit")), (12, r, ("De pet van Wouter, die staat mij goed", "Ik draag hem altijd, ook in de vloed", "De pet van Wouter, hij zit wat scheef", "ik ben de wet hier, zolang ik leef")),
+                     (24, v, ("Ik heb een fluitje en een bon", "ik schrijf zo snel als ik maar kon", "U krijgt een boete van een tien", "wegens te mooi om aan te zien")), (36, r, ("De pet van Wouter, die staat mij goed", "Ik draag hem altijd, ook in de vloed", "De pet van Wouter, hij zit wat scheef", "ik ben de wet hier, zolang ik leef"))):
+        for k, w in enumerate(ls): s.sing(q + 2 * k, m[k], w, "geert", 1., 1, .4, also=[("alex", 0, .6), ("truus", 2, .4)] if m is r else (), vib=.014, scoop=.7, glide=.05)
+        if m is r: [brass(q + 2 * k, "- - - - - - - - | - - - - - 7 - 7", .30) for k in range(4)]
+    s.sing(20, "0 0 0 0 0 0 0 0 | 0 0 0 . - - - -", "Papieren graag. Nee, niet die. Die zijn nat.", "bas", 1., 0, .4, talk=1)
+    return s.done("blauw", .22)
+
+def eendjes():
+    """Happy hardcore for two hundred rubber ducks."""
+    s = Song(168, 45, MAJOR, 48); ch = [5, 3, 0, 4]
+    def quack(f=620): t = T(.13); x = saw(f, t, slide=-.35); return (band(x, 700, 1500) + .7 * band(x, 2300, 3300)) * env(len(t), .006, .04) * 1.2
+    for b in range(48):
+        c = ch[b % 4]; soft = 4 <= b < 12 or 24 <= b < 32; d = c - (7 if c > 2 else 0)
+        for k in range(4):
+            if not soft or k % 2 == 0: s.put(b * 4 + k, kick(1.5), .9 if not soft else .5)
+            s.put(b * 4 + k + .5, donk(s.m(d, 1), s.b * .45), .55); s.put(b * 4 + k + .5, hat(40), .35)
+        if not soft:
+            for k in (1, 3): s.put(b * 4 + k, clap(), .5, .3)
+        for k in (0, .75, 1.5, 2.5, 3.25): [s.put(b * 4 + k, pluck(s.m(d + i, 2), .22, 1.2, 5), .20, .35) for i in (0, 2, 4)]
+        if soft: [s.put(b * 4, pad(s.m(d + i, 1), s.b * 4), .35, .4) for i in (0, 2, 4)]
+        if b % 4 == 3: s.put(b * 4 + 3, quack(), .5, .3); s.put(b * 4 + 3.5, quack(700), .5, .3)
+        if b in (11, 31): [s.put(b * 4 + k / 4, snare(), .15 + .03 * k, .2) for k in range(16)]
+    hook = "9 . 9 7 - 7 9 . | 10 . 9 7 5 . . . | 7 . 7 9 - 9 11 . | 9 . 8 . 6 . 8 ."
+    for q in (0, 20, 40, 44): s.line(q, hook, lead, .5, 1, .5)
+    s.cap(0, "(tweehonderd eendjes, geen badkuip)"); s.cap(20, "(handjes in de lucht, zwemvliezen ook)"); s.cap(40, "(alle eendjes tegelijk)")
+    v = ("4 4 4 2 4 4 5 . | 4 . . . - - - -", "4 4 4 2 4 4 6 . | . . . . - - - -", "4 4 4 2 4 4 5 . | 4 . . . - - - -", "4 4 4 2 5 6 8 . | . . . . - - - -")
+    r = ("7 . 7 . 7 . - 7 | 9 7 5 . 4 . - -", "7 . 7 . 7 . - 5 | 5 . 6 . 4 . . -", "7 . 7 . 7 . - 7 | 9 7 5 . 4 . - -", "- 4 4 4 5 5 6 7 | 8 . . . . - - -")
+    for q, m, ls in ((4, v, ("Nummer een die had een bril op", "nummer twee die dronk te veel", "nummer drie was heel verlegen", "nummer vier was extra geel")), (12, r, ("Kwaak kwaak kwaak, tweehonderd eendjes", "Kwaak kwaak kwaak, waar zijn ze heen?", "Kwaak kwaak kwaak, ze gingen zwemmen", "en kwamen nooit meer een voor een")),
+                     (24, v, ("Nummer vijf ging met vakantie", "nummer zes had last van wind", "nummer zeven zocht een baantje", "nummer acht heeft al een kind")), (32, r, ("Kwaak kwaak kwaak, tweehonderd eendjes", "Kwaak kwaak kwaak, waar zijn ze heen?", "Kwaak kwaak kwaak, ze gingen zwemmen", "en kwamen nooit meer een voor een"))):
+        for k, w in enumerate(ls): s.sing(q + 2 * k, m[k], w, "truus", 1., 1, .5, also=[("alex", 0, .6), ("geert", -7, .5)] if m is r else (), size=1.12, vib=.008, scoop=.3, glide=.04)
+        if m is r: s.line(q, hook + " | " + hook, lead, .18, 2, .5)
+    return s.done("kwaak", .22)
+
+def zwemvest():
+    """Disco. The mirror ball is a fishing float."""
+    s = Song(118, 45, MINOR, 36); ch = [0, 3, 6, 2]
+    strings = lambda m, sec: band(sum(saw(hz(m) * d, T(sec), .006, 5.6) for d in (.994, 1., 1.007)), 400, 6500) * env(int(sec * SR), .05, .08) * .4
+    for b in range(36):
+        c = ch[b % 4]; d = c - (7 if c > 3 else 0); down = 16 <= b < 18
+        for k in range(8): s.put(b * 4 + k / 2, bass(s.m(d, 0) + (12 if k % 2 else 0), s.b * .42), .95)
+        if down: continue
+        for k in range(4): s.put(b * 4 + k, kick(1.0), .75); s.put(b * 4 + k + .5, hat(18), .50); s.put(b * 4 + k, hat(70), .2)
+        for k in (1, 3): s.put(b * 4 + k, clap(), .6, .3); s.put(b * 4 + k, snare(), .25, .2)
+        for k in (.5, .75, 1.5, 2.25, 2.75, 3.5): [s.put(b * 4 + k, band(guitar(s.m(d + i, 2), .06), 700, 7000), .22, .2) for i in (0, 2, 4)]
+        for k in (0, 1.5): [s.put(b * 4 + k, rhodes(s.m(d + i, 1), s.b * 1.2), .13, .4) for i in (0, 2, 4, 6)]
+        if b % 8 == 7: [s.put(b * 4 + 3 + k / 4, tom(220 - 30 * k), .5, .4) for k in range(4)]
+    fall = "- - 11 10 9 8 7 . | - - 10 9 8 7 5 . | - - 13 12 11 10 8 . | 9 . 8 . 6 . 4 ."
+    for q in (0, 18, 32): s.line(q, fall, strings, .55, 1, .6)
+    s.cap(0, "(de discobal is een dobber)"); s.cap(18, "(violen, waterdicht)")
+    v = ("- 4 4 4 4 4 5 . | 3 . . . - - - -", "- - 6 6 8 6 6 . | 4 . . . - - - -", "- 4 4 4 4 4 5 . | 3 . . . - - - -", "- 6 6 8 6 6 5 . | 4 . . . - - - -")
+    r = ("7 . 7 . 9 7 . 5 | . . 7 . . - - -", "- - 6 6 8 . 6 . | 4 . . . - - - -", "7 . 7 . 9 7 . 5 | . . 7 . . - - -", "- - 6 6 8 . 9 . | 9 . . . - - - -")
+    for q, m, ls in ((4, v, ("Je stond daar op de steiger", "in het licht van de maan", "Je broek die was van glitter", "en je sokken half vergaan")), (12, r, ("Doe je zwemvest aan, schat", "want ik val voor jou")), (22, v, ("Je vroeg mij om te dansen", "op het dek van een boot")), (26, v[3:], ("toen lagen we in de sloot",)), (28, r, ("Doe je zwemvest aan, schat", "want ik val voor jou"))):
+        for k, w in enumerate(ls): s.sing(q + 2 * k, m[k], w, "truus", 1., 1, .5, also=[("alex", 2, .5), ("geert", -7, .5)] if m is r else (), vib=.018, scoop=.7, glide=.07)
+        if m is r: s.line(q, " | ".join(r[:2]), strings, .25, 2, .6)
+    s.sing(16, "0 0 0 0 0 0 0 0 | 0 0 - - - - - -", "Maat L? Nee. Ik ben meer een M met een verleden.", "alex", 1., 0, .5, talk=1)
+    return s.done("zwemvest", .26)
+
 # --- Between the songs ------------------------------------------------------------------------------------------------
 TALK = {
  "rietkraag": ("geert", ["Radio Rietkraag! Hard, nat, en zonder vergunning.", "Dit was de IJsvogel. Hij heeft een advocaat genomen."]),
@@ -195,6 +271,9 @@ TALK = {
  "kerstbal": ("truus", ["Radio Kerstbal. Het hele jaar door kerst, want niemand weet hoe de installatie uit moet.", "Denk aan elkaar deze dagen. En aan het kattenluik."]),
  "koord": ("bas", ["Omroep Trekkoord. Als u ons niet hoort, geef dan nog een ruk.", "Met dank aan alle schouders uit de regio."]),
  "deur": ("alex", ["Radio Deurpost. Golfhoogte vandaag: nee.", "Dit was een plaat. En dat was een deur."]),
+ "blauw": ("bas", ["Radio Blauw. De enige zender met zwaailicht.", "Een vermist persoon: mijn collega. Hij staat waarschijnlijk in het riet."]),
+ "kwaak": ("alex", ["Kwaak FM! Harder, sneller, geler!", "Verzoekje van Kees, nummer veertien. Kees zegt: kwaak."]),
+ "zwemvest": ("truus", ["Zwemvest FM. Veilig dansen doe je samen.", "Trek iets aan wat glimt. Dan vinden ze je terug."]),
  "plomp": ("truus", ["Zwoele Plomp FM. Doe je zwemvest maar uit. Nee, toch maar aan.", "Dit was voor alle kikkers die vanavond alleen zijn."]),
 }
 ADS = [("bas", "Lekt uw boot? Koop dan de emmer van Emmer Emmo! Emmer Emmo. Een emmer. Meer is het niet."),
@@ -204,6 +283,8 @@ ADS = [("bas", "Lekt uw boot? Koop dan de emmer van Emmer Emmo! Emmer Emmo. Een 
  ("truus", "Dit is een bericht van de waterpolitie. Zes is zes. Ook als u zwaait."),
  ("geert", "Siems Spuiterij! Uw boot in een uur een andere kleur! Wij vragen niks. U ook niet."),
  ("truus", "Zwemles voor volwassenen, elke dinsdag. Neem een vriend mee. En een touw."),
+ ("alex", "Gladde Gerrit's groene zeep! Ook lekker op brood!"),
+ ("bas", "De gemeente zoekt een vrijwilliger voor het tellen van eendjes. Eigen eendje is een pre."),
  ("bas", "Zoekt u rust, ruimte en stilte? Dan bent u net langs ons gevaren. Bedankt.")]
 def talk(job):
     name, who, text = job; x, _ = sing.say(who, text, 1.0); x = resample_poly(x, 640, 441); x = band(x, 180, 7500); e = np.sqrt(np.convolve(x ** 2, np.ones(3200) / 3200, "same")) + .01; x = np.tanh(x / e ** .6 * .9); x /= np.abs(x).max()

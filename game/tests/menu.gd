@@ -58,6 +58,17 @@ func _run() -> void:
 		var o := []
 		_outside(m, view, o)
 		check(o.is_empty() and m.page == "uitslag", "%s pauze %s" % [size, o])
+		# From the pause to the photo and the options and back, and the game is still there.
+		var was: Vector2 = main.boat.pos
+		main._photo()
+		await process_frame
+		check(m.page == "foto" and not main.shot.is_empty(), "%s foto" % size)
+		main._page("pauze")
+		m.options(main.options, "pauze")
+		main._page("pauze")
+		main._resume()
+		check(main.started and main.shot.is_empty() and main.boat.pos.distance_to(was) < 1.0, "%s na foto en opties gaat het spel verder" % size)
+		main._pause()
 		main._job_done(true, 2, 1800, "")
 		m._end_talk()
 		for i in 3: await process_frame

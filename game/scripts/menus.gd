@@ -475,7 +475,7 @@ func result(s: Dictionary) -> void:
 			bar.draw_style_box(Look.plate(Look.TEAL, 8, 0), Rect2(30, 32, maxf((bar.size.x - 60) * clampf(s.radio[1], 0.0, 1.0), 18.0), 16)))
 		v.add_child(bar)
 	var line := GridContainer.new()
-	line.columns = 1 if tall and s.buttons.size() == 3 else (2 if s.buttons.size() == 4 else s.buttons.size())
+	line.columns = 1 if tall and s.buttons.size() == 3 else (2 if s.buttons.size() >= 4 else s.buttons.size())
 	for way in ["h_separation", "v_separation"]: line.add_theme_constant_override(way, 14)
 	v.add_child(line)
 	for d in s.buttons:
@@ -489,6 +489,47 @@ func result(s: Dictionary) -> void:
 	if is_instance_valid(hold):
 		hold.size = Vector2(w, 0)
 		hold.position = Vector2((view.x - w) * 0.5, maxf((view.y - hold.get_combined_minimum_size().y) * 0.5, 10.0))
+
+
+# --- Photo -------------------------------------------------------------------
+
+## The boat stands still, you walk round it. turn(d): drag; zoom(k): closer or further; snap: take it.
+func photo(turn: Callable, zoom: Callable, snap: Callable) -> void:
+	_open("foto", 0.0)
+	var m := margins()
+	var pad := Control.new()
+	var fingers := {}
+	pad.gui_input.connect(func(e):
+		if e is InputEventScreenTouch:
+			if e.pressed: fingers[e.index] = e.position
+			else: fingers.erase(e.index)
+		elif e is InputEventScreenDrag and fingers.has(e.index):
+			if fingers.size() == 2:
+				var other: Vector2 = fingers[fingers.keys().filter(func(k): return k != e.index)[0]]
+				zoom.call(clampf(fingers[e.index].distance_to(other) / maxf(e.position.distance_to(other), 1.0), 0.8, 1.25))
+			fingers[e.index] = e.position
+		elif e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT and fingers.size() < 2: turn.call(e.relative)
+		elif e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: zoom.call(0.93 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.07))
+	_put(pad, Rect2(Vector2.ZERO, view))
+	_back("pauze")
+	_title("Foto", "Sleep om je boot heen")
+	var x := view.x - m.x
+	var y := view.y - m.y - (60 if tall else 10)
+	for d in [["foto", Rect2(x - 124, y - 124, 124, 124), Look.ORANGE, 1.9, snap], ["min", Rect2(x - 230, y - 100, 84, 84), Look.TEAL, 1.1, zoom.bind(1.18)], ["plus", Rect2(x - 330, y - 100, 84, 84), Look.TEAL, 1.1, zoom.bind(0.85)]]:
+		var b := Look.button("", d[2])
+		b.draw.connect(func(): Look.icon(b, d[0], b.size * 0.5 - Vector2(0, 4), d[3], Look.CREAM if d[2] != Look.ORANGE else Look.INK))
+		_press(b, d[4])
+		_put(b, d[1])
+
+
+## Only the name of the game in the corner, for on the photo.
+func stamp() -> void:
+	_open("stempel", 0.0)
+	var logo := Control.new()
+	logo.mouse_filter = MOUSE_FILTER_IGNORE
+	logo.draw.connect(_logo.bind(logo))
+	_put(logo, Rect2(margins().x, view.y - margins().y - (150 if tall else 104), 520, 150))
+	logo.scale = Vector2.ONE * 0.72
 
 
 # --- Radio, options ----------------------------------------------------------

@@ -121,13 +121,14 @@ Keuze: we testen op een iPhone, als webapp via GitHub Pages. Dat geeft een vaste
 - Huizen: 3DBAG (tudelft3d en 3DGI, CC BY 4.0). Hoogtes van bruggen en bomen: AHN via PDOK. Volgorde: `fetch.py`, `fetch_photo.py`, `fetch_houses.py photo`, `fetch_houses.py houses`, `fetch_trees.py`, `build.py`, `village.py`
 - `docs/` is de webversie die GitHub Pages toont
 - `sound/make_sounds.py` maakt alle geluiden zelf, zonder opnames of licenties van anderen
-- `sound/make_radio.py` componeert en speelt de nummers van de radio (heeft ffmpeg nodig)
+- `sound/make_radio.py` en `sound/songs.py` componeren en spelen de nummers van de radio, `sound/sing.py` laat de stemmen zingen (nodig: ffmpeg, piper-tts, pyworld en de stemmen van Piper, CC0)
+- Letters: Lilita One en Nunito (OFL)
+- `mapdata/build_nav.py` rekent uit waar achtervolgers kunnen varen
 - `figures/` maakt de mensen en vogels, `mapdata/garden.py` de spullen in de tuinen
 - `blender/make_models.py` maakt de modellen (boot met schipper, boerderij, knotwilg, boomstam)
 - `game/tests/sim.gd` is een automatische proefvaart die de natuurkunde controleert
 
 ## Nog te beslissen
 
-1. **Verhaal.** Het idee was: je begint als toerist in Giethoorn en Belt-Schutsloot is de hoofdprijs. De eerste versie speelt juist in Belt-Schutsloot. Voorstel: zie die als testgebied en laat het verhaal staan.
-2. **Naam van de game.**
-3. **Seizoenen.** In de winter schaatsen over bevroren vaarten is geopperd, maar nog niet besproken.
+1. **Naam van de game.** Nu staat er "Weerribben, volle bak door het riet".
+2. **Schaatsen.** In de winter schaatsen over bevroren vaarten is geopperd, maar nog niet besproken. De winter zelf zit er wel in.

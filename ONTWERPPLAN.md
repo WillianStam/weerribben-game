@@ -89,15 +89,29 @@ Nog te doen:
 
 ### Ronde 4c: de radio (staat online)
 
-- Vier zenders, vrij te spelen met al je punten samen: 5.000, 20.000, 50.000 en 100.000.
-- Eigen muziek uit `sound/make_radio.py`: snelle moerasrock, polka, boerentechno en zwoele saxofoon. Het koor is een robot, de teksten lopen mee in beeld.
-- Ideeën voor later: echte zang, meer nummers per zender, een presentator.
+- Vijftien zenders, vrij te spelen met al je punten samen: van 2.500 tot 105.000.
+- Eigen muziek uit `sound/make_radio.py` en `sound/songs.py`: moerasrock, polka, country, reggae, smartlap, hiphop, surf, shanty, ska, disco en nog meer. Alles gezongen door computerstemmen; de tekst loopt mee in beeld.
+- Presentatoren en verzonnen reclames tussen de nummers.
+- Niemand heeft de liedjes nog echt beluisterd. Een spraakherkenner verstaat het grootste deel van de tekst.
 
-### Ronde 5: grotere wereld en verhaal
+### Ronde 5: verhaal en achtervolging (staat online, wacht op jouw test)
+
+- **Verhaal:** 21 klussen in vijf delen: De toerist, Halve local, De Gouden Fuik, Donkere dagen en De pet van Wouter. De klussen staan in `game/scripts/story.gd`. Deel vier mag rond kerst ook zonder de eerste drie.
+- **Achtervolging:** vijf niveaus (Dorp, Nacht, Mist, Wraak, Sneeuw) met politieboten, waterscooters, blokkades en een helikopter. Twee sterren openen het volgende niveau.
+- **Politie:** het zesde niveau draait het om. Jij vaart de politieboot en houdt vluchters aan. Elke aanhouding geeft extra tijd.
+- **Siems spuiterij:** vaar er ongezien doorheen en je hebt een andere kleur en twee sterren minder.
+- **Prijzenkast:** badeendjes zoeken, medailles en een klus van de dag.
+- **Sfeer:** dag, avond, nacht, mist, winter en kerstnacht. In december opent het spel in de sneeuw.
+- **Foto:** vanuit het pauzemenu loop je met de camera om je boot en deel of bewaar je een foto.
+- **Trage telefoon:** het spel tekent zelf stap voor stap minder riet en schaduw. Met "Beeld" bij de opties kies je het zelf.
+
+Verzonnen en niet uit de kaart: de plek van molens, tjaskers, uitkijktoren, vissers, spuiterij, sneeuwpoppen, lichtslingers, kerstbomen, brievenbussen en bankjes.
+
+### Ronde 6: grotere wereld
 
 - Beulakerwijde, Belterwijde en Giethoorn, in stukken geladen
 - Sluis met sluiproute
-- Van toerist naar local, boten vrijspelen, skins
+- Boten vrijspelen
 
 **Klaar als:** een nieuwe speler zonder uitleg weet wat het volgende doel is.
 
@@ -114,7 +128,7 @@ Dwars gaan kost snelheid. Een drift moet dus een krappe bocht opleveren.
 ## Werkwijze per ronde
 
 1. Bouwen in kleine stappen.
-2. De automatische proefvaart en de menutest draaien (`game/tests/sim.gd`, `race.gd`, `touch.gd` en `menu.gd`).
+2. De automatische proefvaart en de menutest draaien (alles in `game/tests`, zoals `sim.gd`, `race.gd`, `story.gd`, `levels.gd` en `menu.gd`).
 3. Foto's op vaste plekken maken en de zwaarte van het beeld meten (`game/tests/look.gd`).
 4. Bijstellen tot de eisen van die ronde gehaald zijn.
 5. Online zetten en jouw reactie verwerken in dit plan.

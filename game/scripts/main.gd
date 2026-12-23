@@ -118,6 +118,9 @@ var route_at := 0
 ## Sharpness of the 3D picture; goes down by itself on a phone that cannot keep up.
 var sharp := 1.0
 var _slow := 0.0
+## The camera of the photo page: turn, high, far; or empty.
+var shot := {}
+var resting := false
 var _pace := 0.02
 var _was := 0.0
 var _vain := 0
@@ -410,6 +413,10 @@ func _choose(new_mode: String, new_kind: String) -> void:
 
 ## Shows a page of the menu.
 func _page(page: String) -> void:
+	if page == "pauze":
+		shot = {}
+		_paused()
+		return
 	var m = hud.menus
 	menu_open = true
 	started = false
@@ -535,6 +542,8 @@ func play_chase() -> void:
 
 ## Away with the menu: the game runs.
 func _off() -> void:
+	resting = false
+	shot = {}
 	hud.menus.close()
 	hud.menu_open(false)
 	menu_open = false
@@ -593,6 +602,8 @@ func play(race: bool) -> void:
 
 
 func _main_menu() -> void:
+	resting = false
+	shot = {}
 	started = false
 	racing = false
 	countdown = 0.0
@@ -625,6 +636,7 @@ func _pause() -> void:
 
 
 func _paused() -> void:
+	resting = true
 	radio.save()
 	prizes.save()
 	started = false
@@ -633,14 +645,38 @@ func _paused() -> void:
 	if game == "story": rows = [story.job.goal]
 	elif game == "jacht" and duty.aboard: rows = ["Blijf vlak achter de vluchter of ram hem. Spring over de zeep."]
 	elif game == "jacht": rows = ["Blijf uit handen van de politie. Riet, boomstammen en paling helpen."]
-	hud.menus.result({"title": "Pauze", "rows": rows, "buttons": [["Verder", true, _resume], ["Kaart", false, _chart.bind(_paused)], ["Opnieuw", false, _again], ["Stoppen", false, _main_menu]]})
+	hud.menus.result({"title": "Pauze", "rows": rows, "buttons": [["Verder", true, _resume], ["Foto", false, _photo], ["Kaart", false, _chart.bind(_paused)], ["Opties", false, func(): hud.menus.options(options, "pauze")], ["Opnieuw", false, _again], ["Stoppen", false, _main_menu]]})
 
 
 func _resume() -> void:
+	resting = false
+	shot = {}
 	controls.clear()
 	hud.menus.close()
 	hud.menu_open(false)
 	started = true
+
+
+## Everything stands still, even in the middle of a jump, and you walk round it with the camera.
+func _photo() -> void:
+	if shot.is_empty(): shot = {"turn": boat.yaw + 0.7, "high": 0.25, "far": (7.0 if mode == "boat" else 5.0) * (1.5 if hud.tall else 1.0)}
+	hud.menus.photo(func(d: Vector2):
+		shot.turn -= d.x * 0.007
+		shot.high = clampf(shot.high + d.y * 0.005, 0.04, 1.35), func(k: float): shot.far = clampf(shot.far * k, 3.2, 22.0), _snap)
+
+
+func _snap() -> void:
+	hud.menus.stamp()
+	for i in 2: await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	sound.one("click", 0.7)
+	_photo()
+	if not img: return
+	if OS.has_feature("web"):
+		# The phone's own share sheet, with "save picture" in it; otherwise an ordinary download.
+		JavaScriptBridge.eval("(()=>{const b=Uint8Array.from(atob('%s'),c=>c.charCodeAt(0)),f=new File([b],'weerribben.jpg',{type:'image/jpeg'});const save=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()};if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(e=>{if(e.name!='AbortError')save()});else save()})()" % Marshalls.raw_to_base64(img.save_jpg_to_buffer(0.92)), true)
+	else:
+		img.save_jpg("user://foto.jpg", 0.92)
 
 
 ## What the radio still wants from you: text and how far along.
@@ -890,7 +926,16 @@ func _process(dt: float) -> void:
 	var fwd := Boat.dir(boat.vel_yaw)
 	var here := Vector3(boat.pos.x, boat.y, boat.pos.y)
 	var portrait: bool = hud.tall
-	if menu_open:
+	if not shot.is_empty() and not started:
+		var mid := here + Vector3(0, 0.9, 0)
+		cam.fov = 48.0
+		cam.h_offset = 0.0
+		cam.v_offset = 0.0
+		cam.position = mid + Vector3(sin(shot.turn) * cos(shot.high), sin(shot.high), cos(shot.turn) * cos(shot.high)) * float(shot.far)
+		cam.position.y = maxf(cam.position.y, 0.6)
+		cam.look_at(mid)
+		arrow.visible = false
+	elif menu_open:
 		# Walk around the boat while choosing; the menu covers the other half of the screen.
 		menu_turn += dt * 0.25
 		var far := (6.4 if board else 8.2) * (1.35 if portrait else 1.0)
@@ -1313,6 +1358,12 @@ func _layout() -> void:
 	# Turned over in a menu: build the same page again. A conversation or a result starts again as the list.
 	if turned and (menu_open or not started):
 		var at: String = hud.menus.page
+		if at in ["foto", "stempel"]:
+			_photo()
+			return
+		if resting:
+			_paused()
+			return
 		if at in ["praat", "uitslag"]:
 			if started or countdown > 0.0: return
 			if at == "uitslag" and not menu_open: _main_menu()

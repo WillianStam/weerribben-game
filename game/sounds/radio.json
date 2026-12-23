@@ -84,99 +84,13 @@
    "talk": [
     {
      "file": "rietkraag_0",
-     "seconds": 5.86,
+     "seconds": 5.84,
      "text": "Radio Rietkraag! Hard, nat, en zonder vergunning."
     },
     {
      "file": "rietkraag_1",
-     "seconds": 5.5,
+     "seconds": 5.54,
      "text": "Dit was de IJsvogel. Hij heeft een advocaat genomen."
-    }
-   ]
-  },
-  {
-   "name": "modder",
-   "station": "Omroep Modderschroef",
-   "title": "Zes kilometer per uur",
-   "points": 8000,
-   "seconds": 58.182,
-   "bars": 32,
-   "words": [
-    [
-     0,
-     "Mijn opa voer hier zachtjes, zijn vader net zo zacht"
-    ],
-    [
-     2,
-     "mijn oma op de fiets had ons allang al ingehaald"
-    ],
-    [
-     4,
-     "Een slak kwam langs met bagage"
-    ],
-    [
-     6,
-     "en vroeg of het nog ging"
-    ],
-    [
-     8,
-     "Zes! Zes! Zes kilometer per uur!"
-    ],
-    [
-     10,
-     "We zijn er bijna, zegt de stuurman, elk uur!"
-    ],
-    [
-     12,
-     "Zes! Zes! Zes en niet te hard!"
-    ],
-    [
-     14,
-     "We zijn sinds dinsdag onderweg en we zijn net gestart!"
-    ],
-    [
-     16,
-     "De wouten wilden flitsen, de camera viel in slaap"
-    ],
-    [
-     18,
-     "Een eend ging ons voorbij en die eend die was te voet"
-    ],
-    [
-     20,
-     "Mijn koffie is al koud"
-    ],
-    [
-     22,
-     "en mijn dochter is getrouwd"
-    ],
-    [
-     24,
-     "Zes! Zes! Zes kilometer per uur!"
-    ],
-    [
-     26,
-     "Wie harder wil, die moet maar lopen, zegt de buur!"
-    ],
-    [
-     28,
-     "Zes! Zes! Zes en wat een geluk!"
-    ],
-    [
-     30,
-     "We komen nooit te laat, want ja, de klok is ook al stuk!"
-    ]
-   ],
-   "talk": [
-    {
-     "file": "modder_0",
-     "seconds": 4.96,
-     "text": "Omroep Modderschroef. Wij zijn onderweg naar u toe. Dat kan nog wel even duren."
-    },
-    {
-     "file": "modder_1",
-     "seconds": 5.11,
-     "text": "U luistert naar Omroep Modderschroef, de zender die ook door eenden wordt ingehaald."
     }
    ]
   },
@@ -260,13 +174,197 @@
    "talk": [
     {
      "file": "kerstbal_0",
-     "seconds": 7.01,
+     "seconds": 7.05,
      "text": "Radio Kerstbal. Het hele jaar door kerst, want niemand weet hoe de installatie uit moet."
     },
     {
      "file": "kerstbal_1",
-     "seconds": 4.99,
+     "seconds": 4.95,
      "text": "Denk aan elkaar deze dagen. En aan het kattenluik."
+    }
+   ]
+  },
+  {
+   "name": "modder",
+   "station": "Omroep Modderschroef",
+   "title": "Zes kilometer per uur",
+   "points": 8000,
+   "seconds": 58.182,
+   "bars": 32,
+   "words": [
+    [
+     0,
+     "Mijn opa voer hier zachtjes, zijn vader net zo zacht"
+    ],
+    [
+     2,
+     "mijn oma op de fiets had ons allang al ingehaald"
+    ],
+    [
+     4,
+     "Een slak kwam langs met bagage"
+    ],
+    [
+     6,
+     "en vroeg of het nog ging"
+    ],
+    [
+     8,
+     "Zes! Zes! Zes kilometer per uur!"
+    ],
+    [
+     10,
+     "We zijn er bijna, zegt de stuurman, elk uur!"
+    ],
+    [
+     12,
+     "Zes! Zes! Zes en niet te hard!"
+    ],
+    [
+     14,
+     "We zijn sinds dinsdag onderweg en we zijn net gestart!"
+    ],
+    [
+     16,
+     "De wouten wilden flitsen, de camera viel in slaap"
+    ],
+    [
+     18,
+     "Een eend ging ons voorbij en die eend die was te voet"
+    ],
+    [
+     20,
+     "Mijn koffie is al koud"
+    ],
+    [
+     22,
+     "en mijn dochter is getrouwd"
+    ],
+    [
+     24,
+     "Zes! Zes! Zes kilometer per uur!"
+    ],
+    [
+     26,
+     "Wie harder wil, die moet maar lopen, zegt de buur!"
+    ],
+    [
+     28,
+     "Zes! Zes! Zes en wat een geluk!"
+    ],
+    [
+     30,
+     "We komen nooit te laat, want ja, de klok is ook al stuk!"
+    ]
+   ],
+   "talk": [
+    {
+     "file": "modder_0",
+     "seconds": 4.99,
+     "text": "Omroep Modderschroef. Wij zijn onderweg naar u toe. Dat kan nog wel even duren."
+    },
+    {
+     "file": "modder_1",
+     "seconds": 5.06,
+     "text": "U luistert naar Omroep Modderschroef, de zender die ook door eenden wordt ingehaald."
+    }
+   ]
+  },
+  {
+   "name": "blauw",
+   "station": "Radio Blauw",
+   "title": "De pet van Wouter",
+   "points": 12000,
+   "seconds": 67.692,
+   "bars": 44,
+   "words": [
+    [
+     0,
+     "(politiekapel, drie man, een toeter)"
+    ],
+    [
+     4,
+     "Ik stond daar met mijn laserpen"
+    ],
+    [
+     6,
+     "je weet toch wel wie dat ik ben"
+    ],
+    [
+     8,
+     "Je zwaaide nog, je lachte luid"
+    ],
+    [
+     10,
+     "toen ging jouw mooie motor uit"
+    ],
+    [
+     12,
+     "De pet van Wouter, die staat mij goed"
+    ],
+    [
+     14,
+     "Ik draag hem altijd, ook in de vloed"
+    ],
+    [
+     16,
+     "De pet van Wouter, hij zit wat scheef"
+    ],
+    [
+     18,
+     "ik ben de wet hier, zolang ik leef"
+    ],
+    [
+     20,
+     "Papieren graag. Nee, niet die. Die zijn nat."
+    ],
+    [
+     24,
+     "Ik heb een fluitje en een bon"
+    ],
+    [
+     26,
+     "ik schrijf zo snel als ik maar kon"
+    ],
+    [
+     28,
+     "U krijgt een boete van een tien"
+    ],
+    [
+     30,
+     "wegens te mooi om aan te zien"
+    ],
+    [
+     32,
+     "(de toeter krijgt een solo)"
+    ],
+    [
+     36,
+     "De pet van Wouter, die staat mij goed"
+    ],
+    [
+     38,
+     "Ik draag hem altijd, ook in de vloed"
+    ],
+    [
+     40,
+     "De pet van Wouter, hij zit wat scheef"
+    ],
+    [
+     42,
+     "ik ben de wet hier, zolang ik leef"
+    ]
+   ],
+   "talk": [
+    {
+     "file": "blauw_0",
+     "seconds": 5.44,
+     "text": "Radio Blauw. De enige zender met zwaailicht."
+    },
+    {
+     "file": "blauw_1",
+     "seconds": 6.7,
+     "text": "Een vermist persoon: mijn collega. Hij staat waarschijnlijk in het riet."
     }
    ]
   },
@@ -354,12 +452,12 @@
    "talk": [
     {
      "file": "knotwilg_0",
-     "seconds": 5.48,
+     "seconds": 5.42,
      "text": "Radio Knotwilg. Voor mannen die iets kwijt zijn."
     },
     {
      "file": "knotwilg_1",
-     "seconds": 6.14,
+     "seconds": 6.19,
      "text": "Truus, als je luistert: de sleutel van de schuur ligt in jouw jas."
     }
    ]
@@ -448,7 +546,7 @@
    "talk": [
     {
      "file": "deur_0",
-     "seconds": 4.28,
+     "seconds": 4.27,
      "text": "Radio Deurpost. Golfhoogte vandaag: nee."
     },
     {
@@ -518,13 +616,111 @@
    "talk": [
     {
      "file": "drijftil_0",
-     "seconds": 4.56,
+     "seconds": 4.64,
      "text": "Radio Drijftil. Wij zenden uit vanaf... nou ja, dat wisselt."
     },
     {
      "file": "drijftil_1",
-     "seconds": 3.12,
+     "seconds": 3.08,
      "text": "Het weer. Ja. Dat is er."
+    }
+   ]
+  },
+  {
+   "name": "kwaak",
+   "station": "Kwaak FM",
+   "title": "Tweehonderd eendjes",
+   "points": 32000,
+   "seconds": 68.571,
+   "bars": 48,
+   "words": [
+    [
+     0,
+     "(tweehonderd eendjes, geen badkuip)"
+    ],
+    [
+     4,
+     "Nummer een die had een bril op"
+    ],
+    [
+     6,
+     "nummer twee die dronk te veel"
+    ],
+    [
+     8,
+     "nummer drie was heel verlegen"
+    ],
+    [
+     10,
+     "nummer vier was extra geel"
+    ],
+    [
+     12,
+     "Kwaak kwaak kwaak, tweehonderd eendjes"
+    ],
+    [
+     14,
+     "Kwaak kwaak kwaak, waar zijn ze heen?"
+    ],
+    [
+     16,
+     "Kwaak kwaak kwaak, ze gingen zwemmen"
+    ],
+    [
+     18,
+     "en kwamen nooit meer een voor een"
+    ],
+    [
+     20,
+     "(handjes in de lucht, zwemvliezen ook)"
+    ],
+    [
+     24,
+     "Nummer vijf ging met vakantie"
+    ],
+    [
+     26,
+     "nummer zes had last van wind"
+    ],
+    [
+     28,
+     "nummer zeven zocht een baantje"
+    ],
+    [
+     30,
+     "nummer acht heeft al een kind"
+    ],
+    [
+     32,
+     "Kwaak kwaak kwaak, tweehonderd eendjes"
+    ],
+    [
+     34,
+     "Kwaak kwaak kwaak, waar zijn ze heen?"
+    ],
+    [
+     36,
+     "Kwaak kwaak kwaak, ze gingen zwemmen"
+    ],
+    [
+     38,
+     "en kwamen nooit meer een voor een"
+    ],
+    [
+     40,
+     "(alle eendjes tegelijk)"
+    ]
+   ],
+   "talk": [
+    {
+     "file": "kwaak_0",
+     "seconds": 4.14,
+     "text": "Kwaak FM! Harder, sneller, geler!"
+    },
+    {
+     "file": "kwaak_1",
+     "seconds": 4.6,
+     "text": "Verzoekje van Kees, nummer veertien. Kees zegt: kwaak."
     }
    ]
   },
@@ -616,12 +812,12 @@
    "talk": [
     {
      "file": "fuik_0",
-     "seconds": 7.66,
+     "seconds": 7.64,
      "text": "Piratenzender De Buitenboord! Als de politie luistert: wij zijn een andere zender!"
     },
     {
      "file": "fuik_1",
-     "seconds": 6.94,
+     "seconds": 6.97,
      "text": "DJ Tweetakt hier. Mijn moeder vraagt of het zachter kan. Nee mam."
     }
    ]
@@ -714,12 +910,12 @@
    "talk": [
     {
      "file": "koord_0",
-     "seconds": 5.92,
+     "seconds": 6.03,
      "text": "Omroep Trekkoord. Als u ons niet hoort, geef dan nog een ruk."
     },
     {
      "file": "koord_1",
-     "seconds": 4.68,
+     "seconds": 4.64,
      "text": "Met dank aan alle schouders uit de regio."
     }
    ]
@@ -812,13 +1008,91 @@
    "talk": [
     {
      "file": "sirene_0",
-     "seconds": 4.49,
+     "seconds": 4.5,
      "text": "Sirene FM. Kijk niet achterom."
     },
     {
      "file": "sirene_1",
      "seconds": 7.08,
      "text": "Verkeersinformatie. Op de Schutsloterwijde staat een file van twee eenden en een sup."
+    }
+   ]
+  },
+  {
+   "name": "zwemvest",
+   "station": "Zwemvest FM",
+   "title": "Doe je zwemvest aan",
+   "points": 60000,
+   "seconds": 73.22,
+   "bars": 36,
+   "words": [
+    [
+     0,
+     "(de discobal is een dobber)"
+    ],
+    [
+     4,
+     "Je stond daar op de steiger"
+    ],
+    [
+     6,
+     "in het licht van de maan"
+    ],
+    [
+     8,
+     "Je broek die was van glitter"
+    ],
+    [
+     10,
+     "en je sokken half vergaan"
+    ],
+    [
+     12,
+     "Doe je zwemvest aan, schat"
+    ],
+    [
+     14,
+     "want ik val voor jou"
+    ],
+    [
+     16,
+     "Maat L? Nee. Ik ben meer een M met een verleden."
+    ],
+    [
+     18,
+     "(violen, waterdicht)"
+    ],
+    [
+     22,
+     "Je vroeg mij om te dansen"
+    ],
+    [
+     24,
+     "op het dek van een boot"
+    ],
+    [
+     26,
+     "toen lagen we in de sloot"
+    ],
+    [
+     28,
+     "Doe je zwemvest aan, schat"
+    ],
+    [
+     30,
+     "want ik val voor jou"
+    ]
+   ],
+   "talk": [
+    {
+     "file": "zwemvest_0",
+     "seconds": 5.0,
+     "text": "Zwemvest FM. Veilig dansen doe je samen."
+    },
+    {
+     "file": "zwemvest_1",
+     "seconds": 4.74,
+     "text": "Trek iets aan wat glimt. Dan vinden ze je terug."
     }
    ]
   },
@@ -891,7 +1165,7 @@
     },
     {
      "file": "waterpas_1",
-     "seconds": 4.5,
+     "seconds": 4.55,
      "text": "Dit programma is mede mogelijk gemaakt door hout."
     }
    ]
@@ -972,12 +1246,12 @@
    "talk": [
     {
      "file": "tranen_0",
-     "seconds": 5.92,
+     "seconds": 5.94,
      "text": "Tranentrekker FM. Pak uw zakdoek. Of uw dweil."
     },
     {
      "file": "tranen_1",
-     "seconds": 4.71,
+     "seconds": 4.75,
      "text": "Deze plaat is voor Harrie, die nog steeds omligt."
     }
    ]
@@ -1038,7 +1312,7 @@
    "talk": [
     {
      "file": "plomp_0",
-     "seconds": 6.83,
+     "seconds": 6.77,
      "text": "Zwoele Plomp FM. Doe je zwemvest maar uit. Nee, toch maar aan."
     },
     {
@@ -1052,42 +1326,52 @@
  "ads": [
   {
    "file": "ad_0",
-   "seconds": 9.44,
+   "seconds": 9.38,
    "text": "Lekt uw boot? Koop dan de emmer van Emmer Emmo! Emmer Emmo. Een emmer. Meer is het niet."
   },
   {
    "file": "ad_1",
-   "seconds": 7.13,
+   "seconds": 7.19,
    "text": "Camping De Natte Slaapzak heeft nog plek. Ook in de sloot. Vooral in de sloot."
   },
   {
    "file": "ad_2",
-   "seconds": 4.77,
+   "seconds": 4.91,
    "text": "Rinus Reuring Bootverhuur. U huurt hem heel, u betaalt hem kapot."
   },
   {
    "file": "ad_3",
-   "seconds": 5.72,
+   "seconds": 5.69,
    "text": "Paling Piet! Vers uit de rook! Vraag niet welke rook!"
   },
   {
    "file": "ad_4",
-   "seconds": 6.61,
+   "seconds": 6.63,
    "text": "Dit is een bericht van de waterpolitie. Zes is zes. Ook als u zwaait."
   },
   {
    "file": "ad_5",
-   "seconds": 8.17,
+   "seconds": 8.21,
    "text": "Siems Spuiterij! Uw boot in een uur een andere kleur! Wij vragen niks. U ook niet."
   },
   {
    "file": "ad_6",
-   "seconds": 6.99,
+   "seconds": 7.0,
    "text": "Zwemles voor volwassenen, elke dinsdag. Neem een vriend mee. En een touw."
   },
   {
    "file": "ad_7",
-   "seconds": 8.13,
+   "seconds": 3.82,
+   "text": "Gladde Gerrit's groene zeep! Ook lekker op brood!"
+  },
+  {
+   "file": "ad_8",
+   "seconds": 7.44,
+   "text": "De gemeente zoekt een vrijwilliger voor het tellen van eendjes. Eigen eendje is een pre."
+  },
+  {
+   "file": "ad_9",
+   "seconds": 8.03,
    "text": "Zoekt u rust, ruimte en stilte? Dan bent u net langs ons gevaren. Bedankt."
   }
  ]

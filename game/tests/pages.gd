@@ -28,6 +28,18 @@ func _run() -> void:
 			main._pause()
 		else: main._page(p)
 		await _shot(p)
+	if only.is_empty() or "foto" in only:
+		main.play(false)
+		main.boat.speed = 20.0
+		main.boat.jump()
+		for i in 40: await process_frame
+		main._pause()
+		main._photo()
+		main._process(0.016)
+		await _shot("foto")
+		main.hud.menus.stamp()
+		await _shot("stempel")
+		main._main_menu()
 	if only.is_empty() or "praat" in only:
 		main.play_job(5)
 		main.hud.menus._letters = 999.0

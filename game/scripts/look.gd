@@ -158,6 +158,14 @@ static func icon(on: Control, name: String, c: Vector2, k: float, ink: Color) ->
 			on.draw_arc(c + Vector2(0, -4) * k, 8.0 * k, PI, TAU, 14, ink, 4.0 * k, true)
 			on.draw_style_box(plate(ink, int(4 * k), 0), Rect2(c + Vector2(-12, -4) * k, Vector2(24, 18) * k))
 			on.draw_circle(c + Vector2(0, 4) * k, 3.0 * k, Color(0, 0, 0, 0.6))
+		"foto":
+			on.draw_style_box(plate(ink, int(6 * k), 0), Rect2(c + Vector2(-20, -10) * k, Vector2(40, 27) * k))
+			on.draw_style_box(plate(ink, int(3 * k), 0), Rect2(c + Vector2(-9, -16) * k, Vector2(18, 10) * k))
+			on.draw_circle(c + Vector2(0, 3) * k, 9.5 * k, Color(0, 0, 0, 0.65))
+			on.draw_circle(c + Vector2(0, 3) * k, 6.0 * k, ink)
+		"plus", "min":
+			on.draw_line(c + Vector2(-12, 0) * k, c + Vector2(12, 0) * k, ink, 6.0 * k)
+			if name == "plus": on.draw_line(c + Vector2(0, -12) * k, c + Vector2(0, 12) * k, ink, 6.0 * k)
 		"pauze":
 			for x in [-10, 3]: on.draw_style_box(plate(ink, int(3 * k), 0), Rect2(c + Vector2(x, -13) * k, Vector2(7, 26) * k))
 		"luid", "stil":
