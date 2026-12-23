@@ -1,14 +1,14 @@
 extends Node3D
-## From tourist to local in twelve jobs, five more in the snow, four with the cap of the police, four around the regatta, four around a drowned village and four around a cow. What happens in each job stands in JOBS; the rest of this file plays them.
+## From tourist to local in twelve jobs, five more in the snow, four with the cap of the police, four around the regatta, four around a drowned village and four around a cow and five in a storm. What happens in each job stands in JOBS; the rest of this file plays them.
 
 const Map = preload("res://scripts/map.gd")
 const Boat = preload("res://scripts/boat.gd")
 const World = preload("res://scripts/world.gd")
 const Person = preload("res://scripts/person.gd")
 const Rival = preload("res://scripts/rival.gd")
-const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "loes": "Loes van de Gemeente", "barones": "Barones van Beulake", "schipper": "De bleke schipper", "harm": "Boer Harm", "berta": "Berta", "jij": "Jij"}
-const PARTS := ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter", "De Grote Regatta", "De klok van Beulake", "De koe van Harm"]
-const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"]]
+const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "loes": "Loes van de Gemeente", "barones": "Barones van Beulake", "schipper": "De bleke schipper", "harm": "Boer Harm", "berta": "Berta", "wim": "Weerman Wim", "jij": "Jij"}
+const PARTS := ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter", "De Grote Regatta", "De klok van Beulake", "De koe van Harm", "Code paars"]
+const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"]]
 
 ## at: where on the lap you start. way: 1 along, -1 against. Everything with three numbers is for one, two and three stars.
 const JOBS := [
@@ -111,6 +111,21 @@ const JOBS := [
 	{"part": 7, "name": "De Gouden Koebel", "goal": "Wees eerder bij de finish dan Berta en Rinus", "type": "race", "mode": "boat", "kind": "boat", "at": 346, "metres": 1500, "rivals": [["berta", 24.3, 2.4], ["rinus", 23.2, -2.4]], "stars": [0, 2, 5], "unit": "voorsprong",
 		"before": [["wouter", "Dames, heren en rundvee! De Gouden Koebel! Een keer over het water, de eerste wint de bel."], ["rinus", "Ik verlies toch niet van een koe?"], ["berta", "Boe."], ["rinus", "Wat zei ze?"], ["harm", "Dat wil je niet weten."]],
 		"after": [["wouter", "De winnaar is onze neef! Tweede: Berta! Laatste: de heer Reuring!"], ["rinus", "Ze sneed me af! Met opzet! Ze keek me aan!"], ["truus", "Geef haar de bel, neef. Kijk dan hoe ze kijkt."], ["jij", "Alsjeblieft, Berta. Je hebt hem verdiend."], ["berta", "..."], ["berta", "Dank je."], ["jij", "ZEI ZE NOU...?"], ["harm", "Boe. Ze zei boe."]]},
+	{"part": 8, "name": "Zand erover", "goal": "Gooi bij vijf huizen een zandzak op de kant", "type": "deliver", "mode": "boat", "kind": "console", "at": 96, "spots": [116, 142, 168, 198, 226], "limit": 70.0, "mood": "storm", "stars": [70, 34, 25], "unit": "tijd", "gift": "Zandzak!", "bag": Color(0.66, 0.56, 0.38), "thanks": ["Au! Dank je!", "Is dit alles?", "Mijn hortensia!", "Er zit een kat in!", "Heb je er nog een?"],
+		"before": [["wim", "Goedenavond. Weerman Wim. Morgen zonnig. Vandaag code paars."], ["jij", "Paars bestaat niet."], ["wim", "Ik had alle andere kleuren al gehad. Er komt een storm. En het water komt mee."], ["truus", "Zandzakken! Ik heb er vijf gevuld. Een met krentenbrood, het zand was op."], ["geert", "Vol gas, neef. Hoe harder je gooit, hoe steviger ze ligt."]],
+		"after": [["truus", "Droge voeten in vijf huizen. En een kat."], ["wim", "Mooi. Het wordt erger."], ["jij", "Hoeveel erger?"], ["wim", "Ik heb mijn moeder gebeld om dag te zeggen."]]},
+	{"part": 8, "name": "Het terras waait weg", "goal": "Vis de zes parasols van Truus uit de Wijde", "type": "trip", "mode": "boat", "kind": "boat", "at": 426, "spots": [[963, 127], [997, 157], [962, 182], [947, 223], [905, 238], [889, 279]], "props": "parasol", "hit": "Parasol aan boord", "limit": 50.0, "mood": "storm", "stars": [50, 24, 18], "unit": "tijd",
+		"before": [["truus", "MIJN PARASOLS! Ze gingen een voor een! Als paardenbloemen!"], ["jij", "Waarom stonden die nog buiten?"], ["truus", "Het terras is open tot tien uur. Dan is het terras open tot tien uur."], ["wim", "Ik zie een lichte bries uit het westen."], ["truus", "Er vloog net een schuur voorbij, Wim."]],
+		"after": [["truus", "Zes parasols! En een is niet eens van mij. Die hou ik."], ["loes", "Mevrouw, op de camping van Rinus stonden ook mensen."], ["jij", "Stonden?"], ["loes", "Ze drijven nu."]]},
+	{"part": 8, "name": "Glamping", "goal": "Haal zes kampeerders uit het water", "type": "trip", "mode": "boat", "kind": "boat", "at": 498, "spots": [[846, 326], [816, 350], [835, 376], [813, 398], [832, 418], [804, 436]], "props": "kampeerder", "hit": "Kampeerder aan boord", "limit": 45.0, "mood": "storm", "stars": [45, 22, 17], "unit": "tijd",
+		"before": [["rinus", "Rustig blijven! Dit hoort bij de belevenis! Reuring Glamping, nu met zwembad!"], ["loes", "Meneer Reuring, uw tenten liggen in de Wijde. Met inhoud."], ["rinus", "Dan is het een waterpark. Dat kost extra."], ["jij", "Ik ga wel."], ["geert", "Goed zo. Vraag of ze gegeten hebben."]],
+		"after": [["jij", "Zes kampeerders. Een wil zijn geld terug, vijf willen nog een keer."], ["rinus", "Zie je wel! Nu nog wat meer water. Heel veel meer water."], ["wim", "Hoe bedoelt u?"], ["rinus", "Niets, niets. Weet iemand waar de sleutel van de sluis ligt?"]]},
+	{"part": 8, "name": "De sleutel van de sluis", "goal": "Hou de sleutel 55 seconden uit handen van de politie", "type": "chase", "mode": "boat", "kind": "boat", "at": 330, "limit": 55.0, "force": [2, 4], "mood": "storm", "stars": [0, 2500, 6000], "unit": "punten",
+		"before": [["geert", "Rinus wil de sluis openzetten. Dan loopt het hele dorp onder en heeft hij zijn waterpark. Hier. De sleutel. Hou hem uit zijn buurt."], ["wouter", "Halt! De heer Reuring meldt diefstal van een sleutel!"], ["jij", "Brigadier, het zit anders."], ["wouter", "Dat zeggen ze allemaal. Meestal zwemmend."]],
+		"after": [["wouter", "Die sleutel... is van de sluis?"], ["jij", "Dat probeer ik al vier bochten uit te leggen."], ["wouter", "Dan heeft de heer Reuring gelogen tegen een ambtenaar in functie! In de regen!"], ["loes", "Brigadier? Meneer Reuring heeft een reservesleutel. En een snelle boot."]]},
+	{"part": 8, "name": "Stormloop", "goal": "Wees eerder bij de sluis dan Rinus", "type": "race", "mode": "boat", "kind": "boat", "at": 590, "metres": 1010, "rivals": [["rinus", 24.6, 2.4], ["siem", 23.2, -2.4]], "mood": "storm", "stars": [0, 2, 5], "unit": "voorsprong",
+		"before": [["rinus", "Te laat! Over een kwartier is dit dorp een golfslagbad!"], ["jij", "Siem, wat doe jij hier?"], ["siem", "IK HOORDE GOLFSLAGBAD. IK HEB MIJN HANDDOEK BIJ ME."], ["geert", "Neef! Vaar! Voor het dorp! Voor de bitterballen!"]],
+		"after": [["jij", "De sluis zit dicht. Hij blijft dicht. Ik zit er bovenop."], ["rinus", "Prima. Prima! Waar is mijn hotel?"], ["wim", "Dat passeerde om kwart over negen Zwartsluis. Met ontbijt."], ["loes", "Zonder vergunning voor varend verblijf."], ["truus", "Het regent niet meer. Hoor je dat? Niets. Alleen de klok van Beulake."], ["geert", "Die luidt als het water zakt. Zeggen ze."], ["jij", "Wie trekt er dan aan dat touw?"], ["berta", "Boe."]]},
 ]
 const COLUMN := "
 shader_type spatial;
@@ -229,7 +244,7 @@ func prepare(i: int) -> void:
 	_tail = 0.0
 	for s in job.get("spots", []): _spots.append(Vector2(s[0], s[1]) if s is Array else Map.route[s])
 	if job.has("props"):
-		for p in _spots: _props.append(_lantern(p))
+		for p in _spots: _props.append(_parasol(p) if job.props is String and job.props == "parasol" else _camper(p) if job.props is String else _lantern(p))
 	if job.type == "deliver":
 		for k in job.spots.size(): _folk.append(_customer(job.spots[k], k))
 	if job.type == "race":
@@ -282,6 +297,47 @@ func _lantern(p: Vector2) -> Node3D:
 	for x in [-0.3, 0.3]:
 		for z in [-0.3, 0.3]: World.add(n, World.box(0.06, 0.80, 0.06), World.material(Color(0.20, 0.12, 0.08)), Vector3(x, 0.50, z))
 	World.add(n, World.cyl(0.52, 0.28, 0.08), World.material(Color(0.55, 0.12, 0.10)), Vector3(0, 1.02, 0))
+	return n
+
+
+## A parasol of the terrace, on its side.
+func _parasol(p: Vector2) -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	n.position = Vector3(p.x, 0, p.y)
+	var tip := Node3D.new()
+	n.add_child(tip)
+	tip.rotation = Vector3(1.15, 0, 0)
+	tip.position.y = 0.70
+	tip.scale = Vector3.ONE * 1.55
+	for i in 8:
+		var a := i * TAU / 8.0
+		var cloth := World.add(tip, World.box(0.95, 0.05, 1.30), World.material(Color(0.88, 0.20, 0.14) if i % 2 else Color(0.96, 0.94, 0.88), 0.25), Vector3(sin(a) * 0.72, 0.0, cos(a) * 0.72))
+		cloth.rotation = Vector3(0.32, a, 0)
+		cloth.rotation_order = EULER_ORDER_YXZ
+	World.add(tip, World.cyl(0.05, 2.2), World.material(Color(0.60, 0.45, 0.28)), Vector3(0, -0.95, 0))
+	return n
+
+
+## Somebody in an inflatable ring, waving.
+func _camper(p: Vector2) -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	n.position = Vector3(p.x, 0, p.y)
+	var k := _props.size()
+	var who := Person.new()
+	n.add_child(who)
+	who.wear(["tourist", "woman", "swimmer"][k % 3], {1: [Color(0.95, 0.80, 0.15), Color(0.20, 0.55, 0.70), Color(0.85, 0.35, 0.25)][k % 3], 2: Color(0.30, 0.45, 0.60)})
+	who.position.y = -1.02
+	who.snap({})
+	n.set_meta("who", who)
+	n.scale = Vector3.ONE * 1.35
+	var hoop := TorusMesh.new()
+	hoop.inner_radius = 0.27
+	hoop.outer_radius = 0.52
+	hoop.rings = 18
+	hoop.ring_segments = 8
+	World.add(n, hoop, World.material([Color(1.0, 0.45, 0.65), Color(1.0, 0.80, 0.20), Color(0.35, 0.75, 0.95)][k % 3], 0.2), Vector3(0, 0.10, 0))
 	return n
 
 
@@ -434,7 +490,7 @@ func left() -> int:
 
 func _throw(c: Dictionary, what := "", said: Array = []) -> void:
 	c.got = true
-	var n := World.add(self, World.box(0.42, 0.20, 0.24), World.material(Color(0.78, 0.14, 0.12) if job.has("gift") else Color(0.58, 0.34, 0.14)), Vector3.ZERO)
+	var n := World.add(self, World.box(0.42, 0.20, 0.24), World.material(job.bag if job.has("bag") else Color(0.78, 0.14, 0.12) if job.has("gift") else Color(0.58, 0.34, 0.14)), Vector3.ZERO)
 	_throws.append({"node": n, "from": Vector3(main.boat.pos.x, main.boat.y + 1.2, main.boat.pos.y), "to": c.node.position + Vector3(0, 1.1, 0), "t": 0.0})
 	var words: Array = said if said else job.get("thanks", ["Dank je! Au!", "Nog warm!", "Mijn raam!", "Goeie worp!", "Heb je ook boter?"])
 	main.hud.say(what if what != "" else job.get("gift", "Krentenbrood!"), "\"%s\"" % words[(count if what == "" else main.pursuit.dropped) % words.size()])
@@ -494,6 +550,9 @@ func update(dt: float, t: float, me: Vector3) -> void:
 		var n: Node3D = _props[i]
 		n.position.y = Map.wave(_spots[i], t)
 		n.rotation = Vector3(0.09 * sin(t * 1.5 + i), t * 0.3 + i, 0.09 * cos(t * 1.2 + i))
+		if n.has_meta("who") and n.visible:
+			n.rotation.y = atan2(_spots[i].x - me.x, _spots[i].y - me.z)
+			n.get_meta("who").pose({"hl": Vector3(-0.42, 1.95 + 0.12 * sin(t * 10.0 + i), 0.0), "hr": Vector3(0.42, 1.95 - 0.12 * sin(t * 10.0 + i), 0.0), "look": Vector3(0.2, 0, 0)}, dt)
 	var p = target() if now >= 0 else main.pursuit.drop.get("goal")
 	# Around a moving boat the column of light would hide who it is: there the arrow is enough.
 	_ring.visible = p != null and (running or now < 0 or main.countdown > 0.0) and not (now >= 0 and job.type in ["arrest", "sail"])

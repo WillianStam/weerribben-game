@@ -103,6 +103,7 @@ Nog te doen:
 - **Huizen:** elke voordeur heeft een eigen kleur, boven ramen en deuren ligt een rand van staande bakstenen, en in de winter zijn de bloemen uitgebloeid.
 - **Onweer:** nieuw weer bij vrij varen en een eigen niveau bij de achtervolging. Regen, kringen op het water, hogere golven, plassen, buigend riet, bliksem en donder die later komt. Een inslag kan een politieboot stilleggen en de helikopter vliegt niet. Code in `storm.gd`.
 - **Menu's:** gezichten in de lijst met opdrachten, sterren per deel, en een donkere laag achter de lijsten (die had door een fout nooit gewerkt).
+- **Code paars:** verhaaldeel negen, opdracht 34 tot en met 38, helemaal in de storm. Nieuw: weerman Wim, parasols en kampeerders in het water. Foto's met `tests/storm_look.gd`.
 - **De koe van Harm:** verhaaldeel acht, opdracht 30 tot en met 33. Berta jat een sloep en laat vlaaien achter. Ze zit ook in het niveau "Politie". Twee koeienponten varen op de brede stukken water. Foto's met `tests/cow_look.gd`.
 - **Tijdrace:** vier banen (Rondje, Dorp, De Wijde, Het riet), elk met eigen record, geest en sterren. Getest met `tests/tracks.gd`.
 - **Erven:** moestuinen, kabouters, badkuipen met bloemen, kippenhokken, omgekeerde kano's, tractors en ooievaarsnesten. Verzonnen aankleding, geplaatst door `mapdata/village.py` op plekken waar ruimte is.
