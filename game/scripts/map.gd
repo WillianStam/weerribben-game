@@ -49,11 +49,18 @@ static var trunks: Array = []   # x, z, yaw of travel, half the water, kind
 static var route := PackedVector2Array()
 static var circuit := PackedVector2Array()  # lap for the boat that pulls the plank
 static var gates: Array = []    # p, d, half, i
+## The race of today, when that is on: its own gates and the way along them. See daily.gd.
+static var course: Array = []
+static var way := PackedVector2Array()
 static var _near := {}
 ## Drawbridges that are open now.
 static var raised := {}
 ## Drawbridges whose bell is ringing: everybody off.
 static var ringing := {}
+
+
+static func marks() -> Array:
+	return gates if course.is_empty() else course
 
 
 static func home() -> bool:
@@ -90,6 +97,8 @@ static func go(to: String) -> void:
 	trunks = []
 	trees = []
 	gates = []
+	course = []
+	way = PackedVector2Array()
 	route = PackedVector2Array()
 	circuit = PackedVector2Array()
 	village = {}
@@ -144,6 +153,7 @@ static func setup() -> void:
 	village = JSON.parse_string(file("village.json").get_string_from_utf8())
 	for b in village.blocks:
 		_put("block", Vector2(b[0], b[1]), b, 4.0 + b[4] * 0.5)
+	for c in village.get("chalets", []): _put("block", Vector2(c[0], c[1]), [c[0], c[1], c[2], c[3], c[4], 2.6], 4.0 + c[4] * 0.5)
 	for r in ramps + crooked:
 		_put("ramp", r.p, r, 8.0)
 	for l in logs:

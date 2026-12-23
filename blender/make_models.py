@@ -979,6 +979,130 @@ def werk_bos():
     def four(): lampjes([(-3.0, -4.6, 2.9), (-2.7, 0, 3.1), (-3.0, 4.6, 2.9)], 11, 0.35, dark, [core, fire, white, red])
     group("extra4", (0, 0, 0), four)
 
+def werk_gras():
+    """A patch of grass by the water: two crates, a plank and a towel."""
+    kr = mat("krat", (0.88, 0.62, 0.10)); wood = mat("wood", (0.58, 0.44, 0.28)); dark = mat("dark", (0.10, 0.10, 0.11)); red = mat("red", (0.72, 0.12, 0.09)); white = mat("white", (0.93, 0.92, 0.88)); blue = mat("blue", (0.15, 0.36, 0.62)); green = mat("green", (0.24, 0.40, 0.14)); steel = mat("steel", (0.62, 0.64, 0.66)); rope = mat("rope", (0.78, 0.68, 0.46)); core = mat("core", (1.0, 0.75, 0.25), 0.5); yellow = mat("yellow", (0.95, 0.78, 0.18)); stone = mat("stone", (0.44, 0.43, 0.41)); bark = mat("bark", (0.30, 0.22, 0.15))
+    def krat(x, y, z):
+        for s in (-1, 1): box((x + s * 0.19, y, z + 0.16), (0.03, 0.52, 0.32), kr, 0.004); box((x, y + s * 0.25, z + 0.16), (0.40, 0.03, 0.32), kr, 0.004)
+        box((x, y, z + 0.02), (0.38, 0.50, 0.03), kr, 0.0)
+    for y in (-0.55, 0.55): krat(0, y, 0); krat(0, y, 0.33)
+    for k in range(150):                                                         # tufts
+        a = k * 2.39996; r = 1.0 + 0.36 * math.sqrt(k * 3.0); x, y = math.cos(a) * r, math.sin(a) * r; h = 0.10 + 0.07 * (k % 4) / 3
+        v = []
+        for j in range(4): b = j * 1.7 + k; v += [(x + 0.05 * math.cos(b), y + 0.05 * math.sin(b), 0), (x + 0.05 * math.cos(b + 0.7), y + 0.05 * math.sin(b + 0.7), 0), (x + 0.13 * math.cos(b), y + 0.13 * math.sin(b), h)]
+        obj("tuft", v, [(3 * j + q, 3 * j + (q + 1) % 3, 3 * j + (q + 2) % 3) for j in range(4) for q in (0,)] + [(3 * j + 2, 3 * j + 1, 3 * j) for j in range(4)], green)
+    for k in range(5): box((-1.75, -1.0 + k * 0.42, 0.016), (0.85, 0.42, 0.012), (red, white, blue)[k % 3], 0.0)          # towel
+    box((0.95, -1.05, 0.12), (0.26, 0.48, 0.22), red, 0.02); tube([(0.95, -1.2, 0.23), (0.95, -1.15, 0.32), (0.95, -0.95, 0.32), (0.95, -0.9, 0.23)], [0.013] * 4, steel, 5)
+    tube([(0.85, 0.9 + 0.17 * math.cos(k * 0.5), 0.04 + 0.002 * k) if False else (0.85 + 0.17 * math.sin(k * 0.5), 0.9 + 0.17 * math.cos(k * 0.5), 0.03 + 0.002 * k) for k in range(38)], [0.016] * 38, rope, 5)
+    def one():
+        for k in range(9): a = k * math.tau / 9; ball((-0.2 + 0.42 * math.cos(a), -3.0 + 0.42 * math.sin(a), 0.06), (0.13, 0.11, 0.10), stone, 7, 5)
+        for a in (0.3, 1.4, 2.5): tube([(-0.2 - 0.32 * math.cos(a), -3.0 - 0.32 * math.sin(a), 0.07), (-0.2 + 0.32 * math.cos(a), -3.0 + 0.32 * math.sin(a), 0.13)], [0.05, 0.045], bark, 6)
+        for k in range(5): a = k * 1.26; tube([(-0.2 + 0.10 * math.cos(a), -3.0 + 0.10 * math.sin(a), 0.10), (-0.2 + 0.12 * math.cos(a + 0.5), -3.0 + 0.12 * math.sin(a + 0.5), 0.32), (-0.2, -3.0, 0.55)], [0.09, 0.06, 0.008], core, 6)
+    group("extra1", (0, 0, 0), one)
+    def two():
+        tube([(-1.9, 0.1, 0), (-1.9, 0.1, 2.5)], [0.03, 0.025], white, 8)
+        for k in range(8): a, b = k * math.tau / 8, (k + 1) * math.tau / 8; q = [(-1.9, 0.1, 2.62), (-1.9 + 1.5 * math.cos(a), 0.1 + 1.5 * math.sin(a), 2.05), (-1.9 + 1.5 * math.cos(b), 0.1 + 1.5 * math.sin(b), 2.05)]; obj("parasol", q + [(x, y, z - 0.012) for x, y, z in q], [(0, 1, 2), (5, 4, 3)], red if k % 2 else white)
+    group("extra2", (0, 0, 0), two)
+    def three():
+        krat(-0.8, 2.4, 0)
+        for i in range(3):
+            for j in range(4): bottle(-0.91 + i * 0.11, 2.23 + j * 0.115, 0.05, green, white)
+        box((-1.35, 3.1, 0.42), (0.50, 0.55, 0.05), blue, 0.01); box((-1.61, 3.1, 0.76), (0.05, 0.55, 0.62), blue, 0.01, ("Y", -0.18))
+        for sy in (-1, 1): tube([(-1.59, 3.1 + sy * 0.28, 0), (-1.11, 3.1 + sy * 0.28, 0.43)], [0.018] * 2, steel, 5); tube([(-1.11, 3.1 + sy * 0.28, 0), (-1.59, 3.1 + sy * 0.28, 0.43)], [0.018] * 2, steel, 5)
+    group("extra3", (0, 0, 0), three)
+    def four():
+        for y in (-3.8, 3.8): tube([(-2.6, y, 0), (-2.6, y, 2.6)], [0.04, 0.035], wood, 6)
+        lampjes([(-2.6, -3.8, 2.55), (-2.6, 0, 2.7), (-2.6, 3.8, 2.55)], 11, 0.35, dark, [core, red, white, yellow])
+    group("extra4", (0, 0, 0), four)
+
+def werk_hok():
+    """A small shed with the doors open: the tube, the pump and forty years of rope."""
+    tar = mat("tar", (0.17, 0.14, 0.12)); red = mat("rood", (0.46, 0.13, 0.09)); beam = mat("beam", (0.40, 0.28, 0.18)); floor = mat("floor", (0.50, 0.39, 0.27)); inner = mat("inner", (0.52, 0.38, 0.25)); inner2 = mat("inner2", (0.46, 0.33, 0.21)); white = mat("white", (0.92, 0.91, 0.87)); dark = mat("dark", (0.10, 0.10, 0.11)); steel = mat("steel", (0.62, 0.64, 0.66)); rope = mat("rope", (0.78, 0.68, 0.46)); blue = mat("blue", (0.15, 0.36, 0.62)); yellow = mat("yellow", (0.95, 0.78, 0.18)); warm = mat("warm", (1.0, 0.85, 0.55), 0.5); green = mat("green", (0.20, 0.40, 0.25)); orange = mat("orange", (0.92, 0.42, 0.10)); roof = mat("roof", (0.52, 0.26, 0.18)); r2 = mat("rubber", (0.13, 0.13, 0.14))
+    W, L, H = 1.7, 2.1, 2.15
+    for k in range(14): box((-W + (k + 0.5) * 2 * W / 14, 0, -0.03), (2 * W / 14 - 0.012, 2 * L, 0.07), floor, 0.0)
+    for k in range(17): y = -L + (k + 0.5) * 2 * L / 17; box((-W, y, H / 2), (0.05, 2 * L / 17 - 0.012, H), inner if k % 3 else inner2, 0.0)
+    plaat((-W - 0.04, 0, H / 2), (0.04, 2 * L, H), red)
+    for s in (-1, 1):
+        for k in range(11):
+            x = -W + (k + 0.5) * 2 * W / 11; box((x, s * L, H / 2), (2 * W / 11 - 0.012, 0.05, H), inner if k % 3 else inner2, 0.0); box((x, s * (L + 0.04), H / 2), (2 * W / 11 - 0.012, 0.04, H), red, 0.0)
+        box((W, s * L, H / 2), (0.12, 0.12, H), white, 0.0)
+        # The door stands open against the outside.
+        for k in range(5): box((W + 0.03, s * (L + 0.16 + k * 0.19), 1.0), (0.05, 0.178, 1.95), red, 0.0)
+        for z in (0.35, 1.7): box((W + 0.07, s * (L + 0.54), z), (0.04, 0.95, 0.10), white, 0.0)
+        box((W + 0.07, s * (L + 0.54), 1.02), (0.04, 1.55, 0.09), white, 0.0, ("X", s * 0.98))
+        v = [(-W - 0.3, 0, H + 1.12), (W + 0.35, 0, H + 1.12), (W + 0.35, s * (L + 0.35), H - 0.12), (-W - 0.3, s * (L + 0.35), H - 0.12)]; v += [(a, b, c + 0.09) for a, b, c in v]; obj("dak", v, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], roof)
+        for k in range(1, 9): t = k / 9; box((0.02, s * (L + 0.35) * t, H + 1.23 - 1.24 * t), (2 * W + 0.65, 0.035, 0.03), roof, 0.0, ("X", -s * 0.47))
+    obj("gevel", [(-W, -L, H), (-W, L, H), (-W, 0, H + 1.1)], [(0, 1, 2), (2, 1, 0)], inner); box((W, 0, H), (0.12, 2 * L, 0.12), white, 0.0)
+    box((-1.42, 0.0, 1.55), (0.42, 3.4, 0.04), beam, 0.004)                       # shelf with old friends
+    for k, m in enumerate((blue, yellow, green, white, orange)): blik(-1.42, -1.45 + k * 0.27, 1.57, m, dark, 0.09, 0.18)
+    ball((-1.42, 0.35, 1.72), 0.15, orange, 12, 8); ball((-1.42, 0.75, 1.72), (0.14, 0.14, 0.17), white, 12, 8); ball((-1.42, 1.15, 1.70), (0.13, 0.13, 0.15), orange, 12, 8)
+    for y in (-1.5, -1.2, 1.45): tube([(-W + 0.10, y + 0.17 * math.cos(k * 0.5), 1.15 + 0.22 * math.sin(k * 0.5)) for k in range(38)], [0.020] * 38, rope if y > 0 or y < -1.4 else blue, 5)
+    box((-0.95, 1.65, 0.05), (0.26, 0.34, 0.05), dark, 0.01); tube([(-0.95, 1.65, 0.05), (-0.95, 1.65, 0.62)], [0.055, 0.05], blue, 10); tube([(-0.95, 1.65, 0.62), (-0.95, 1.65, 0.92)], [0.014] * 2, steel, 6); tube([(-0.95, 1.47, 0.92), (-0.95, 1.83, 0.92)], [0.022] * 2, dark, 6)     # pump
+    tube([(-0.95, 1.58, 0.10), (-0.6, 1.2, 0.03), (-0.2, 1.35, 0.03), (0.1, 0.9, 0.15)], [0.018] * 4, r2, 6)
+    for y in (-0.45, 0.45): box((0, y, 0.16), (0.95, 0.10, 0.32), beam, 0.01)
+    for x, y, a in ((-1.45, -1.75, 0.10), (-1.3, -1.85, 0.05)): tube([(x, y, 0.05), (x - 0.12, y + a, 1.95)], [0.026, 0.022], beam, 6); box((x - 0.01, y, 0.25), (0.16, 0.03, 0.5), white, 0.01)
+    box((-1.35, 0.95, 0.24), (0.50, 0.70, 0.46), beam, 0.01); tube([(-1.35, 0.95, 0.48), (-1.35, 0.95, 0.60)], [0.30, 0.30], r2, 16)
+    def one():
+        box((-1.42, 1.45, 1.70), (0.16, 0.36, 0.22), blue, 0.03); [tube([(-1.335, 1.45 + o, 1.69), (-1.325, 1.45 + o, 1.69)], [0.07, 0.065], dark, 10, round_ends=False) for o in (-0.09, 0.09)]
+    group("extra1", (0, 0, 0), one)
+    def two():
+        for s in (-1, 1): box((W - 0.25, s * 1.55, 0.44), (0.42, 0.42, 0.05), beam, 0.01); [tube([(W - 0.25 + a * 0.16, s * 1.55 + b * 0.16, 0.42), (W - 0.25 + a * 0.2, s * 1.55 + b * 0.2, 0)], [0.022] * 2, beam, 5) for a in (-1, 1) for b in (-1, 1)]
+    group("extra2", (0, 0, 0), two)
+    def three():
+        box((-1.35, -0.45, 0.42), (0.52, 0.55, 0.82), white, 0.04); box((-1.07, -0.25, 0.52), (0.03, 0.03, 0.30), steel, 0.005); plaat((-1.085, -0.52, 0.62), (0.01, 0.16, 0.14), yellow)
+    group("extra3", (0, 0, 0), three)
+    def four(): lampjes([(W + 0.12, -L, H + 0.02), (W + 0.12, 0, H + 0.12), (W + 0.12, L, H + 0.02)], 9, 0.10, dark, [warm, mat("lred", (0.9, 0.2, 0.1), 0.5), yellow])
+    group("extra4", (0, 0, 0), four)
+
+def werk_winkel():
+    """The water sports shop: boards on the wall, wetsuits on a rail, and a boy who calls everything sick."""
+    fl = mat("fl", (0.66, 0.52, 0.36)); fl2 = mat("fl2", (0.60, 0.47, 0.32)); wall = mat("wall", (0.90, 0.91, 0.90)); teal = mat("teal", (0.05, 0.42, 0.46)); orange = mat("orange", (0.95, 0.45, 0.10)); dark = mat("dark", (0.09, 0.10, 0.11)); steel = mat("steel", (0.62, 0.64, 0.66)); white = mat("white", (0.95, 0.95, 0.94)); yellow = mat("yellow", (0.98, 0.80, 0.15)); pink = mat("pink", (0.90, 0.22, 0.45)); lime = mat("lime", (0.55, 0.78, 0.15)); blue = mat("blue", (0.12, 0.35, 0.75)); warm = mat("warm", (1.0, 0.95, 0.85), 0.4); wood = mat("wood", (0.58, 0.42, 0.26)); glass = mat("pane", (0.55, 0.78, 0.86)); gold = mat("gold", (0.85, 0.62, 0.20), 0.3)
+    W, L, H = 2.4, 4.3, 3.2; C = [orange, blue, lime, pink, yellow, white, teal]
+    for k in range(18): box((-W + (k + 0.5) * 2 * W / 18, 0, -0.03), (2 * W / 18 - 0.01, 2 * L, 0.07), fl if k % 3 else fl2, 0.0)
+    plaat((-W, 0, H / 2), (0.10, 2 * L, H), wall); plaat((-W + 0.06, 0, 2.86), (0.03, 2 * L, 0.34), teal)
+    for s in (-1, 1):
+        plaat((0, s * L, 0.35), (2 * W, 0.10, 0.70), teal); plaat((0, s * L, 1.85), (2 * W, 0.03, 2.3), glass); plaat((0, s * L, H - 0.1), (2 * W, 0.10, 0.25), teal)
+        for x in (-W, 0, W): box((x, s * L, H / 2), (0.09, 0.12, H), white, 0.0)
+    plaat((0.1, 0, H + 0.08), (2 * W + 0.9, 2 * L + 0.4, 0.16), dark); box((W + 0.42, 0, H - 0.02), (0.12, 2 * L + 0.4, 0.62), teal, 0.0); box((W + 0.49, 0, H - 0.29), (0.03, 2 * L + 0.4, 0.06), orange, 0.0)
+    def board(x, y, z, l, w, a, b, fins=True):                                     # stands against the wall, seen from +x
+        n = 14; v = []
+        for sx in (0, 0.035):
+            for k in range(n): t = k * math.tau / n; cy, cz = math.cos(t), math.sin(t); v.append((x + sx + 0.05 * abs(cz) ** 3, y + w / 2 * math.copysign(abs(cy) ** 0.6, cy), z + l / 2 * math.copysign(abs(cz) ** 0.75, cz)))
+        obj("board", v, [tuple(range(n))[::-1], tuple(range(n, 2 * n))] + [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)], a, smooth=40)
+        for s in (-1, 1): box((x + 0.05, y, z + s * l * 0.17), (0.05, w * 0.72, 0.13), b, 0.015)
+        box((x + 0.043, y, z), (0.012, w * 0.30, l * 0.12), b, 0.0)
+    for k in range(7): board(-W + 0.10, -3.5 + k * 0.62, 1.72, 1.38, 0.43, C[k], dark if k % 2 else C[(k + 3) % 7])
+    for r in range(2):
+        for k in range(3): board(-W + 0.10, 1.35 + k * 0.72, 1.05 + r * 1.05, 0.90, 0.52, C[(k * 2 + r + 1) % 7], dark)
+    box((-W + 0.24, -1.6, 0.94), (0.30, 4.6, 0.05), wood, 0.005); box((-W + 0.24, 2.05, 0.48), (0.30, 2.4, 0.05), wood, 0.005)
+    for k in range(9): box((-W + 0.24, -3.6 + k * 0.5, 1.02 - 0.55), (0.26, 0.34, 0.20 + 0.05 * (k % 3)), C[(k * 3) % 7], 0.01)
+    box((-W + 0.24, -1.6, 0.35), (0.34, 4.6, 0.05), wood, 0.005)
+    for y0 in (3.25,):                                                             # rail with wetsuits
+        for s in (-1, 1): tube([(-1.2, y0 + s * 0.85, 0), (-1.2, y0 + s * 0.85, 1.75)], [0.025] * 2, steel, 6); box((-1.2, y0 + s * 0.85, 0.02), (0.5, 0.05, 0.04), steel, 0.0)
+        tube([(-1.2, y0 - 0.85, 1.75), (-1.2, y0 + 0.85, 1.75)], [0.022] * 2, steel, 6)
+        for k in range(7):
+            y = y0 - 0.70 + k * 0.23; c = C[(k * 2 + 1) % 7]; box((-1.2, y, 1.30), (0.42, 0.07, 0.62), dark, 0.03); [box((-1.2 + s * 0.25, y, 1.32), (0.12, 0.06, 0.55), c, 0.025, ("Y", s * 0.12)) for s in (-1, 1)]; [box((-1.2 + s * 0.11, y, 0.68), (0.16, 0.065, 0.68), dark, 0.025) for s in (-1, 1)]
+    box((-1.0, -3.35, 0.48), (0.65, 1.25, 0.96), teal, 0.02); box((-1.0, -3.35, 0.99), (0.80, 1.40, 0.06), wood, 0.01); box((-0.95, -3.05, 1.17), (0.28, 0.32, 0.30), dark, 0.02); box((-0.95, -3.6, 1.05), (0.16, 0.24, 0.05), white, 0.005)
+    tube([(0, 0, 0), (0, 0, 0.04)], [0.75, 0.72], dark, 24, round_ends=False)     # the stand in the middle
+    for y in (-0.5, 0.5): box((0, y, 0.36), (0.12, 0.10, 0.70), steel, 0.01); box((0, y, 0.71), (0.40, 0.14, 0.05), dark, 0.01)
+    for y in (-2.9, 0, 2.9):
+        for x in (-1.2, 1.0): tube([(x, y, H), (x, y, H - 0.2)], [0.08, 0.10], dark, 10); tube([(x, y, H - 0.21), (x, y, H - 0.23)], [0.085] * 2, warm, 10, round_ends=False)
+    def one():
+        for k in range(4): box((1.55, -3.3 + k * 0.1, 0.55 + 0.0 * k), (0.40, 0.06, 1.1), C[k], 0.03)
+        box((1.55, -3.15, 0.05), (0.5, 0.6, 0.08), wood, 0.01)
+    group("extra1", (0, 0, 0), one)
+    def two():
+        for y in (-1.9, 1.9): tube([(1.2, y, 0), (1.2, y, 0.42)], [0.10, 0.10], dark, 10); ball((1.2, y, 0.55), (0.42, 0.42, 0.22), orange if y > 0 else pink, 14, 8)
+    group("extra2", (0, 0, 0), two)
+    def three():
+        box((-1.62, 0.55, 1.55), (0.05, 1.10, 0.66), dark, 0.02) if False else box((-W + 0.10, 3.75, 1.75), (0.05, 0.85, 0.52), dark, 0.02); plaat((-W + 0.13, 3.75, 1.75), (0.01, 0.78, 0.45), blue); ball((-W + 0.14, 3.68, 1.72), (0.01, 0.16, 0.06), white, 8, 5)
+        tube([(-0.95, -2.78, 1.02), (-0.95, -2.78, 1.12)], [0.035, 0.04], white, 8)
+    group("extra3", (0, 0, 0), three)
+    def four():
+        for k in range(13): y = -L + 0.3 + k * (2 * L - 0.6) / 12; v = [(W + 0.5, y - 0.18, H - 0.34), (W + 0.5, y + 0.18, H - 0.34), (W + 0.5, y, H - 0.72)]; obj("vlag", v + [(a - 0.01, b, c) for a, b, c in v], [(0, 1, 2), (5, 4, 3)], C[k % 7])
+        for k in range(4): y = -3.85 + k * 0.17; tube([(-1.2, y, 1.02), (-1.2, y, 1.05), (-1.2, y, 1.12), (-1.2, y, 1.26)], [0.05, 0.018, 0.025, 0.07], gold, 10, round_ends=False)
+    group("extra4", (0, 0, 0), four)
+
 def gereedschap(x, y, z, steel, wood, dark):
     """Tools on the wall, seen from +x."""
     for k in range(4): yy = y + k * 0.20; h = 0.24 + 0.05 * (k % 3); tube([(x, yy, z), (x, yy, z - h)], [0.016, 0.016], steel, 5); tube([(x, yy, z + 0.02), (x, yy, z + 0.05)], [0.04, 0.03], steel, 7)     # spanners
@@ -1212,7 +1336,7 @@ def ooievaar():
     ball((0, 0, 0.78), (0.15, 0.25, 0.16), white, 13, 9); tube([(0, 0.17, 0.84), (0, 0.29, 1.00), (0, 0.27, 1.18)], [0.09, 0.055, 0.045], white, 10); ball((0, 0.30, 1.23), (0.056, 0.075, 0.058), white, 10, 7); tube([(0, 0.36, 1.225), (0, 0.64, 1.12)], [0.026, 0.005], red, 7); ball((0, -0.24, 0.74), (0.10, 0.17, 0.08), black, 10, 7)
     for s in (-1, 1): ball((s * 0.13, -0.06, 0.80), (0.04, 0.22, 0.12), white, 10, 7); ball((s * 0.125, -0.18, 0.75), (0.045, 0.19, 0.07), black, 9, 6); ball((s * 0.05, 0.33, 1.245), 0.012, black, 6, 4); tube([(s * 0.06, 0, 0.66), (s * 0.06, -0.02, 0.34), (s * 0.06, 0.02 + 0.10 * (s > 0), 0.0)], [0.020, 0.016, 0.013], red, 6); tube([(s * 0.06, 0.02 + 0.10 * (s > 0), 0.01), (s * 0.06, 0.15 + 0.10 * (s > 0), 0.01)], [0.012, 0.006], red, 5)
 
-FLEET = {"post": post, "ijsvogel": ijsvogel, "otter": otter, "ringslang": ringslang, "roerdomp": roerdomp, "ree": ree, "zeearend": zeearend, "vuurvlinder": vuurvlinder, "ooievaar": ooievaar, "weidemolen": weidemolen, "speeltuin": speeltuin, "werk_bos": werk_bos, "werk_schuur": werk_schuur, "werk_zaak": werk_zaak, "koepont": koepont, "berta": berta, "kerktoren": kerktoren, "zeilboot": zeilboot, "boei_rood": lambda: boei((0.78, 0.10, 0.08)), "boei_groen": lambda: boei((0.08, 0.42, 0.18)), "sneeuwpop": sneeuwpop, "kerstboom": kerstboom, "spuiterij": spuiterij, "eend": eend, "snackbar": snackbar, "klomp": klomp, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
+FLEET = {"werk_gras": werk_gras, "werk_hok": werk_hok, "werk_winkel": werk_winkel, "post": post, "ijsvogel": ijsvogel, "otter": otter, "ringslang": ringslang, "roerdomp": roerdomp, "ree": ree, "zeearend": zeearend, "vuurvlinder": vuurvlinder, "ooievaar": ooievaar, "weidemolen": weidemolen, "speeltuin": speeltuin, "werk_schuur": werk_schuur, "werk_zaak": werk_zaak, "koepont": koepont, "berta": berta, "kerktoren": kerktoren, "zeilboot": zeilboot, "boei_rood": lambda: boei((0.78, 0.10, 0.08)), "boei_groen": lambda: boei((0.08, 0.42, 0.18)), "sneeuwpop": sneeuwpop, "kerstboom": kerstboom, "spuiterij": spuiterij, "eend": eend, "snackbar": snackbar, "klomp": klomp, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
 
 # ---------------------------------------------------------------- pollard willow
 def tree(kind):

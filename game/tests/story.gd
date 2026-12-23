@@ -58,6 +58,8 @@ func job(i: int) -> Dictionary:
 					var off: Vector2 = (s - boat.pos).normalized().orthogonal() * 4.4
 					_aim(s + off)
 					if boat.pos.distance_to(s) < 7.0: boat.steer = 0.0
+					# From a standstill nobody turns by braking.
+					if boat.speed < 6.0: boat.brake = false
 			if j.type == "trip" and j.spots.any(func(s): return s is Array):
 				var s = main.story.target()
 				if s != null and boat.pos.distance_to(s) < 75.0:

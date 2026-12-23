@@ -13,7 +13,7 @@ func _run() -> void:
 		main.story.done = {}
 		for i in int(n) / 3: main.story.done[i] = 3
 		main._page("schuur")
-		for k in ["boat", "punter", "console", "moeras", "board", "wakeboard"]:
+		for k in ["boat", "punter", "console", "moeras", "plank", "band", "kneeboard", "wakeboard"] if OS.get_environment("ONLY") == "" else OS.get_environment("ONLY").split(","):
 			main._choose_bench(k)
 			if k == "punter": main._choose_paint(2 if int(n) > 5 else 0)
 			for i in 24: await process_frame

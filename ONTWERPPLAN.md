@@ -180,10 +180,17 @@ Verzonnen en niet uit de kaart: de plek van molens, tjaskers, uitkijktoren, viss
 - **Stilliggen:** beide duimen vasthouden. Stil tegen de kant vaart de politie je vaker voorbij.
 - **Opbouw:** de roeiboot begint trager en krijgt in het verhaal een betere motor. Punter vanaf 4 sterren, consoleboot 14, moerasboot 30; wie al speelde houdt alles. De eerste twaalf klussen leren elk een ding.
 
+### Ronde 13: themanummer, campings en de dagrace (staat online, wacht op jouw test)
+
+- **Radio:** Hillbilly FM met het themanummer is er meteen, zonder punten. Neonriet FM komt bij 6000 punten. Vijf nieuwe reclames, gemaakt met Suno.
+- **Campings:** ongeveer 500 chalets rond Belt-Schutsloot en 300 bij Blauwe Hand, op de plek en met de dakkleur van de luchtfoto (`mapdata/chalets.py`). Naamborden aan de waterkant.
+- **Sleutelplekken:** het plankje ligt op een grasveldje, de trekkerband in een schuurtje, wakeboard en kneeboard in een watersportwinkel.
+- **Dagrace:** elke dag een andere baan over echt water, 1080 tot 1680 meter, voor iedereen dezelfde, met streeftijden en een telling van dagen op rij (`daily.gd`). De lijn staat op het kaartje. Records gelden een dag.
+
 ### Hierna, in deze volgorde
 
-1. **Nieuwe muziek via Suno.**
-2. **Beulakerwijde uitbreiden:** varen achter de boot op het grote meer (het parcours ligt al in de kaart).
+1. **Beulakerwijde uitbreiden:** varen achter de boot op het grote meer (het parcours ligt al in de kaart).
+2. **Klassement voor de dagrace:** later, heeft een plek nodig om tijden te bewaren.
 
 ## Hoe de boten verschillen
 

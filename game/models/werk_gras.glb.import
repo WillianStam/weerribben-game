@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://baiupqhwuwcu0"
-path="res://.godot/imported/werk_bos.glb-06534832272eaa5142abdcbe17ae1c91.scn"
+uid="uid://cb8y2hg3v07t8"
+path="res://.godot/imported/werk_gras.glb-64ac2dff2fc33eb71fab2d31b7afc7e3.scn"
 
 [deps]
 
-source_file="res://models/werk_bos.glb"
-dest_files=["res://.godot/imported/werk_bos.glb-06534832272eaa5142abdcbe17ae1c91.scn"]
+source_file="res://models/werk_gras.glb"
+dest_files=["res://.godot/imported/werk_gras.glb-64ac2dff2fc33eb71fab2d31b7afc7e3.scn"]
 
 [params]
 

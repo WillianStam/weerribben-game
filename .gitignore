@@ -3,3 +3,6 @@
 .claude/
 blender/preview/
 mapdata/raw/
+
+# Recordings as downloaded
+blender/suno/

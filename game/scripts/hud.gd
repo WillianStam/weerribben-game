@@ -121,6 +121,7 @@ var _font: Font
 ## Others on the map: [place, colour, size]. And who is after you: [text, 0..1 how close, colour], or empty.
 var _dots: Array = []
 var _cones: Array = []
+var _way := PackedVector2Array()
 var _alarm: Array = []
 var siren: Control
 
@@ -374,6 +375,7 @@ func update(dt: float, s: Dictionary) -> void:
 	_ghost = s.ghost
 	_dots = s.dots
 	_cones = s.get("cones", [])
+	_way = s.get("way", PackedVector2Array())
 	# Lying still: say so, and say how to get going again.
 	if s.get("anchor", "") != "":
 		labels.message.text = "Stil"
@@ -490,6 +492,15 @@ func _draw_heat() -> void:
 
 func _draw_marks() -> void:
 	var c := mini_mark.size * 0.5
+	# The race of today has a course of its own: show it.
+	var line := PackedVector2Array()
+	for p in _way:
+		var q: Vector2 = (p - _boat).rotated(_yaw) * mini_mark.size.x / 330.0
+		if q.length() < c.x * 0.92: line.append(c + q)
+		else:
+			if line.size() > 1: mini_mark.draw_polyline(line, Color(1.0, 0.86, 0.30, 0.9), 3.0, true)
+			line.clear()
+	if line.size() > 1: mini_mark.draw_polyline(line, Color(1.0, 0.86, 0.30, 0.9), 3.0, true)
 	if _show_next:
 		var d := (_next - _boat).rotated(_yaw) * mini_mark.size.x / 330.0
 		mini_mark.draw_circle(c + d.limit_length(c.x * 0.86), 8.0, INK)

@@ -34,7 +34,7 @@ func _run() -> void:
 	await process_frame
 	check(main.workshop.visible, "de schuur staat er")
 	for k in Workshop.PLACE_OF:
-		if k == "plank": continue
+		if main.Rider.BOARDS.has(k): continue
 		main._choose_bench(k)
 		await process_frame
 		check(main.workshop.place == Workshop.PLACE_OF[k] and main.kind == k and main.hud.menus.page == "schuur", "%s in %s" % [k, Workshop.NAMES[main.workshop.place]])
@@ -42,9 +42,12 @@ func _run() -> void:
 		check(colour(main.COAT[k]).is_equal_approx(main.PAINTS[1].show), "%s meteen rood" % k)
 		main._choose_paint(0)
 	main._choose_bench("board")
-	check(main.workshop.place == "werk_bos" and main.bench, "plank in het bos")
+	main._choose_bench("plank")
+	check(main.workshop.place == "werk_gras" and main.bench, "plankje op het gras")
+	main._choose_bench("band")
+	check(main.workshop.place == "werk_hok", "trekkerband in het schuurtje")
 	main._choose_bench("wakeboard")
-	check(main.plank == "wakeboard" and main.hud.menus.page == "schuur", "wakeboard gekozen, nog steeds in de schuur")
+	check(main.plank == "wakeboard" and main.workshop.place == "werk_winkel" and main.hud.menus.page == "schuur", "wakeboard gekozen, nog steeds in de schuur")
 	check(extras() == 0, "zonder sterren is het kaal")
 	for q in [[2, 1], [4, 2], [9, 3], [15, 4]]:
 		for i in q[0]: main.story.done[i] = 3

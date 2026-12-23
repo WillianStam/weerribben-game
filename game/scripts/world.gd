@@ -450,6 +450,7 @@ const People = preload("res://scripts/people.gd")
 const Bridges = preload("res://scripts/bridges.gd")
 const Night = preload("res://scripts/night.gd")
 const Smoke = preload("res://scripts/smoke.gd")
+const Camping = preload("res://scripts/camping.gd")
 const Winter = preload("res://scripts/winter.gd")
 const Storm = preload("res://scripts/storm.gd")
 
@@ -589,7 +590,7 @@ func update(boat, trail: Array[Vector4], gate: int) -> void:
 	plants.grow(boat.pos)
 	_buoys.visible = gate >= 0
 	if gate >= 0:
-		var g: Dictionary = Map.gates[gate]
+		var g: Dictionary = Map.marks()[gate]
 		_buoys.position = Vector3(g.p.x, 0, g.p.y)
 		_buoys.rotation.y = atan2(-g.d.x, -g.d.y)
 		_buoys.get_child(0).position.x = -g.half
@@ -1037,6 +1038,7 @@ func _village() -> void:
 		var boats: Array = j.moored.filter(func(b): return int(b[3]) == k).map(func(b): return Transform3D(Basis(Vector3.UP, b[2]), Vector3(b[0], 0, b[1])))
 		_scatter([loose["moored%d" % k]], m, boats, 84.0, 0.0, 260.0, true)
 	_gardens(j.green, loose, m)
+	add_child(Camping.make(j.get("chalets", []), j.get("parks", [])))
 	winter = Winter.new()
 	add_child(winter)
 	night = Night.new()
@@ -1052,7 +1054,7 @@ func _village() -> void:
 	add_child(bridges)
 	bridges.setup(j.get("draws", []), loose, m)
 	# Only needed while building.
-	for k in ["bank", "edges", "nodes", "meshes", "blocks", "trees", "green"]:
+	for k in ["bank", "edges", "nodes", "meshes", "blocks", "trees", "green", "chalets", "parks"]:
 		j.erase(k)
 
 
@@ -1236,7 +1238,7 @@ func _gates() -> void:
 ## Puts the rows of poles at the start and the finish of a race.
 func track(from: int, to: int) -> void:
 	for k in 2:
-		var g: Dictionary = Map.gates[[from, to][k] % Map.gates.size()]
+		var g: Dictionary = Map.marks()[[from, to][k] % Map.marks().size()]
 		var post: Node3D = _posts[k]
 		post.visible = k == 0 or from != to
 		post.position = Vector3(g.p.x, 0, g.p.y)

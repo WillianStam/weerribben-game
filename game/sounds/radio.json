@@ -1,6 +1,33 @@
 {
  "stations": [
   {
+   "name": "hillbilly",
+   "station": "Hillbilly FM",
+   "title": "Hillbilly van de Wieden",
+   "points": 0,
+   "seconds": 179.6,
+   "bars": 4,
+   "words": [
+    [
+     0,
+     "(slidegitaar, laarzen, geen vergunning)"
+    ],
+    [
+     1,
+     "De Wieden is van ons allemaal"
+    ],
+    [
+     2,
+     "Harder! De buren slapen nog"
+    ],
+    [
+     3,
+     "(mondharmonica met modder erin)"
+    ]
+   ],
+   "talk": []
+  },
+  {
    "name": "rietkraag",
    "station": "Radio Rietkraag",
    "title": "IJsvogel op mijn motorkap",
@@ -183,6 +210,29 @@
      "text": "Denk aan elkaar deze dagen. En aan het kattenluik."
     }
    ]
+  },
+  {
+   "name": "neon",
+   "station": "Neonriet FM",
+   "title": "Neonriet",
+   "points": 6000,
+   "seconds": 176.0,
+   "bars": 3,
+   "words": [
+    [
+     0,
+     "(alles is paars, ook het riet)"
+    ],
+    [
+     1,
+     "Zonnebril op, ook in het donker"
+    ],
+    [
+     2,
+     "Neonriet, de hele nacht"
+    ]
+   ],
+   "talk": []
   },
   {
    "name": "modder",
@@ -2137,6 +2187,31 @@
    "file": "ad_9",
    "seconds": 8.09,
    "text": "Zoekt u rust, ruimte en stilte? Dan bent u net langs ons gevaren. Bedankt."
+  },
+  {
+   "file": "ad_10",
+   "seconds": 14.7,
+   "text": "Gatenboot Gerard! Nu met twee gaten voor de prijs van een. U zinkt, wij zwaaien."
+  },
+  {
+   "file": "ad_11",
+   "seconds": 27.9,
+   "text": "De grootste bitterbal van Overijssel! En ook: Bagger en Bemin, daten met een sloot."
+  },
+  {
+   "file": "ad_12",
+   "seconds": 18.3,
+   "text": "Turbo Tonnie! Zet een vliegtuigmotor op je punter. Mijn wenkbrauwen groeien wel weer aan."
+  },
+  {
+   "file": "ad_13",
+   "seconds": 20.8,
+   "text": "Sufferol. Bijwerkingen: kwaken, drijven en spontaan trouwen met een eend."
+  },
+  {
+   "file": "ad_14",
+   "seconds": 8.1,
+   "text": "De Drijvende Polis. Boot kwijt? Niet gedekt! Boot terug? Ook niet gedekt!"
   }
  ]
 }

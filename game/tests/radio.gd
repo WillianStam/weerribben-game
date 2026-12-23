@@ -21,12 +21,13 @@ func _run() -> void:
 	r.total = 0
 	r.tune(-1)
 	main._next_station()
-	check(r.now == -1 and r.text()[1] == "nog 2500 punten", "op slot: %s" % [r.text()])
+	check(r.now == 0 and r.open() == 1 and r.text()[0].begins_with("Hillbilly FM"), "het themanummer is er meteen: %s" % [r.text()])
+	r.tune(-1)
 	main.play(false)
 	main.combo = 2
 	main.pending = 1300
 	main._bank()
-	check(r.now == 0 and r.total == 2600, "vrijgespeeld en meteen aan: %s" % r.text()[0])
+	check(r.now == 1 and r.total == 2600, "vrijgespeeld en meteen aan: %s" % r.text()[0])
 	main._process(0.1)
 	check(r._player.playing and main.hud.radio_name.visible, "speelt, en de zender staat in beeld")
 	check(not r.chat.is_empty() and r.text()[1] == r.chat.text, "eerst de presentator: %s" % r.text()[1])
@@ -35,7 +36,7 @@ func _run() -> void:
 	check(r.chat.is_empty() and r._player.playing, "daarna het nummer")
 	var lines := {}
 	for i in 40:
-		r.time = i / 40.0 * r.stations[0].seconds
+		r.time = i / 40.0 * r.stations[1].seconds
 		lines[r.text()[1]] = true
 	check(lines.size() >= 6, "tekst loopt mee, %d regels: %s" % [lines.size(), lines.keys()[2]])
 	main._set_sound(false, false)

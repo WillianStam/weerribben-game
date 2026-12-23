@@ -41,7 +41,10 @@ func _ready() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE) == OK:
 		total = cfg.get_value("radio", "total", 0)
-		now = mini(cfg.get_value("radio", "station", -1), open() - 1)
+		now = mini(cfg.get_value("radio", "station", 0), open() - 1)
+		# The theme song is for everybody, also for whoever had the radio locked until now.
+		if not cfg.has_section_key("radio", "theme"): now = 0
+	else: now = 0
 	_saved = total
 
 
@@ -107,6 +110,7 @@ func save() -> void:
 	cfg.load(SAVE)
 	cfg.set_value("radio", "total", total)
 	cfg.set_value("radio", "station", now)
+	cfg.set_value("radio", "theme", true)
 	cfg.save(SAVE)
 
 
@@ -154,7 +158,9 @@ func update(dt: float, may: bool) -> void:
 
 ## What comes next.
 func _plan(st: Dictionary, talk: Array) -> void:
-	if _turn % 2 == 1 and not talk.is_empty(): chat = talk[(_turn / 4) % talk.size()] if _turn % 4 == 1 or ads.is_empty() else ads[randi() % ads.size()]
+	# A station without a presenter starts with its song, and has advertisements in between.
+	if talk.is_empty(): chat = ads[randi() % ads.size()] if _turn % 2 == 0 and not ads.is_empty() else {}
+	elif _turn % 2 == 1: chat = talk[(_turn / 4) % talk.size()] if _turn % 4 == 1 or ads.is_empty() else ads[randi() % ads.size()]
 	else: chat = {}
 	_want = chat.file if not chat.is_empty() else st.name
 

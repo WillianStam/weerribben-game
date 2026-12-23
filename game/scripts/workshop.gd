@@ -1,20 +1,25 @@
 extends Node3D
-## Where you tinker with your boat: a clearing in the wood for the planks, an old boathouse for the wooden boats
-## and a real dealer for the fast ones. High above the map, only there while the page of the shed is open.
+## Where you tinker with your boat: a patch of grass for the home-made plank, a small shed for the tube, a shop for
+## the real boards, an old boathouse for the wooden boats and a dealer for the fast ones. High above the map, only there while the page of the shed is open.
 ## The stars of the story bring four more things to every place.
 
 const Look = preload("res://scripts/look.gd")
-const PLACE_OF := {"plank": "werk_bos", "boat": "werk_schuur", "punter": "werk_schuur", "console": "werk_zaak", "moeras": "werk_zaak"}
-const NAMES := {"werk_bos": "Plekje in het bos", "werk_schuur": "De botenschuur", "werk_zaak": "Jachtwerf De Wijde"}
+const PLACE_OF := {"plank": "werk_gras", "band": "werk_hok", "kneeboard": "werk_winkel", "wakeboard": "werk_winkel", "boat": "werk_schuur", "punter": "werk_schuur", "console": "werk_zaak", "moeras": "werk_zaak"}
+const NAMES := {"werk_gras": "Het grasveldje", "werk_hok": "Het schuurtje", "werk_winkel": "Watersport De Hekgolf", "werk_schuur": "De botenschuur", "werk_zaak": "Jachtwerf De Wijde"}
 const NEED := [4, 12, 25, 45]
 const NEW := {
-	"werk_bos": ["een vuurtje", "een zeil tegen de regen", "bier en een stoel", "lampjes"],
+	"werk_gras": ["een vuurtje", "een parasol", "bier en een stoel", "lampjes"],
+	"werk_hok": ["een radio", "twee krukjes", "een koelkast", "lampjes"],
+	"werk_winkel": ["een rek met aanbiedingen", "zitballen", "een filmpje en koffie", "vlaggetjes en bekers"],
 	"werk_schuur": ["een radio", "een kachel", "een koelkast", "lampjes en bekers"],
 	"werk_zaak": ["motoren op een rij", "een rode loper", "een bank en koffie", "vlaggetjes en bekers"],
 }
 ## Upside down: how high and how far along it lies on the trestles.
 const FLIP := {"boat": [1.52, -0.25], "punter": [1.44, 0.0]}
 const AT := Vector3(0, 400, 0)
+## How high the thing lies, and how you look at it: distance, height of the middle, height of the camera, extra on a tall screen.
+const LIES := {"werk_gras": 0.76, "werk_hok": 0.44, "werk_winkel": 0.84}
+const VIEW := {"werk_gras": [5.0, 0.95, 1.2, 1.25], "werk_hok": [6.2, 1.05, 0.9, 1.45], "werk_winkel": [7.9, 1.75, 0.5, 1.5], "werk_schuur": [8.6, 1.45, 0.75, 1.6], "werk_zaak": [9.6, 1.6, 1.0, 1.6]}
 
 var _leaf: Material
 var on := false
@@ -92,9 +97,9 @@ func show_up(what: String, file: String, stars: int, build: Callable) -> void:
 	for k in _places:
 		_places[k].visible = k == place
 		for c in _places[k].find_children("extra*", "", true, false): c.visible = int(str(c.name).trim_prefix("extra")) <= level(stars)
-	_glow.visible = place != "werk_bos"
-	_glow.light_color = Color(1.0, 0.86, 0.62) if place == "werk_schuur" else Color(1.0, 0.98, 0.94)
-	_glow.light_energy = 2.6 if place == "werk_schuur" else 0.9
+	_glow.visible = place != "werk_gras"
+	_glow.light_color = Color(1.0, 0.86, 0.62) if place in ["werk_schuur", "werk_hok"] else Color(1.0, 0.98, 0.94)
+	_glow.light_energy = 2.6 if place == "werk_schuur" else 1.8 if place == "werk_hok" else 0.9
 	if _what != file: _pop = 0.0
 	_what = file
 	for c in stand.get_children():
@@ -117,8 +122,8 @@ func show_up(what: String, file: String, stars: int, build: Callable) -> void:
 			motor.transform = Transform3D(Basis(Vector3.UP, -PI * 0.5 + 0.35), Vector3(1.55, 1.15, 3.05))
 			_motor = motor
 			_rack(motor.position)
-	elif what == "plank":
-		m.position = Vector3(0, 0.76, 0)
+	elif LIES.has(place):
+		m.position = Vector3(0, LIES[place], 0)
 		m.rotation.y = 0.12
 	else:
 		m.position = Vector3(0, 1.0 if what == "console" else 0.88, 0.0)
@@ -168,13 +173,14 @@ func update(dt: float) -> void:
 ## Where the camera stands: on the open side, swaying a little.
 func view(cam: Camera3D, tall: bool) -> void:
 	var a := 0.30 * sin(_turn * 0.32)
-	var far: float = {"werk_bos": 5.4, "werk_schuur": 8.6, "werk_zaak": 9.6}[place] * ((1.25 if place == "werk_bos" else 1.6) if tall else 1.0)
-	var mid := AT + Vector3(0, 0.95 if place == "werk_bos" else 1.45 if place == "werk_schuur" else 1.6, 0)
+	var v: Array = VIEW[place]
+	var far: float = v[0] * (v[3] if tall else 1.0)
+	var mid := AT + Vector3(0, v[1], 0)
 	cam.fov = 50.0
 	cam.h_offset = 0.0 if tall else far * 0.29
 	cam.v_offset = -far * 0.17 if tall else 0.0
 	var up := far * 0.17 if tall else 0.0
-	cam.position = mid + Vector3(0, up, 0) + Vector3(cos(a) * far, 1.3 if place == "werk_bos" else 0.75 if place == "werk_schuur" else 1.0, sin(a) * far).rotated(Vector3.UP, rotation.y)
+	cam.position = mid + Vector3(0, up, 0) + Vector3(cos(a) * far, v[2], sin(a) * far).rotated(Vector3.UP, rotation.y)
 	cam.look_at(mid)
 
 
@@ -190,15 +196,15 @@ func _build(where: String) -> Node3D:
 	disc.radial_segments = 40
 	disc.rings = 1
 	var g := StandardMaterial3D.new()
-	g.albedo_color = Color(0.20, 0.30, 0.11) if where != "werk_zaak" else Color(0.19, 0.19, 0.20)
+	g.albedo_color = Color(0.20, 0.30, 0.11) if where not in ["werk_zaak", "werk_winkel"] else Color(0.19, 0.19, 0.20)
 	g.roughness = 1.0
 	disc.material = g
 	ground.mesh = disc
-	ground.position.y = -0.08 if where == "werk_bos" else -0.20
+	ground.position.y = -0.08 if where in ["werk_gras", "werk_hok"] else -0.20
 	n.add_child(ground)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	var trees: Array = {"werk_bos": [26, 5.5, 15.0], "werk_schuur": [16, 9.0, 22.0], "werk_zaak": [12, 14.0, 26.0]}[where]
+	var trees: Array = {"werk_gras": [9, 11.0, 24.0], "werk_hok": [15, 6.5, 17.0], "werk_winkel": [8, 12.0, 24.0], "werk_schuur": [16, 9.0, 22.0], "werk_zaak": [12, 14.0, 26.0]}[where]
 	var alder := load("res://models/alder.glb")
 	for i in trees[0]:
 		# In a half circle behind the place, never between you and the boat.
@@ -221,6 +227,18 @@ func _build(where: String) -> Node3D:
 	elif where == "werk_schuur":
 		var word := _word("NIET AANKOMEN", 40, Color(0.95, 0.90, 0.78))
 		word.position = Vector3(-2.60, 2.45, 1.75)
+		n.add_child(word)
+	elif where == "werk_winkel":
+		var word := _word("WATERSPORT DE HEKGOLF", 74, Color(1, 1, 1))
+		word.position = Vector3(2.90, 3.22, -1.9)
+		n.add_child(word)
+		var sale := _word("ALLES 10%\nte duur", 26, Look.INK)
+		sale.position = Vector3(-2.28, 2.86, -2.6)
+		sale.modulate = Color(1, 1, 1)
+		n.add_child(sale)
+	elif where == "werk_hok":
+		var word := _word("ZWEMVEST VERPLICHT\n(zwembroek ook)", 26, Color(0.95, 0.90, 0.78))
+		word.position = Vector3(-1.60, 2.10, 0.2)
 		n.add_child(word)
 	else:
 		var fire := OmniLight3D.new()
