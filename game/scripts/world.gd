@@ -312,14 +312,18 @@ void fragment() {
 		c = paint * (0.72 + 0.56 * texture(noise, UV * 0.8).r);
 	} else if (kind == 11) {
 		// Paving bricks across the path, with a row on end along both edges; sand and moss between them.
-		float edge = step(UV.y, 0.11) + step(fract(UV.y + 0.0001), 0.0);
-		vec2 b = vec2(UV.y / 0.21 + 0.5 * floor(UV.x / 0.105), UV.x / 0.105);
+		float half_ = floor(UV.y / 8.0 + 0.5);
+		float side = UV.y - half_ * 8.0;
+		vec2 b = vec2(side / 0.21 + 0.5 * floor(UV.x / 0.105), UV.x / 0.105);
 		vec2 g = step(vec2(0.07, 0.14), fract(b));
 		float tone = fract(sin(dot(floor(b), vec2(12.99, 78.23))) * 437.5);
 		float show = clamp(1.4 - f.x * 24.0, 0.0, 1.0);
 		vec3 stone = mix(paint * vec3(0.92, 0.78, 0.70), paint * vec3(0.80, 0.80, 0.84), tone) * (0.72 + 0.5 * soft);
 		c = mix(stone, mix(vec3(0.055, 0.050, 0.032), stone, mix(1.0, g.x * g.y, 0.8)), show);
-		c = mix(c, vec3(0.055, 0.085, 0.022), smoothstep(0.60, 0.78, texture(noise, UV * 0.35).r) * 0.55);
+		c = mix(c, vec3(0.055, 0.085, 0.022), smoothstep(0.60, 0.78, texture(noise, vec2(UV.x, side) * 0.35).r) * 0.55);
+		// Concrete kerb, a metre at a time, with grass creeping over it.
+		float kerb = smoothstep(-0.02, 0.0, abs(side) - half_ * 0.1 + 0.11) * step(texture(noise, vec2(UV.x, side) * 0.9).r, 0.68);
+		c = mix(c, vec3(0.30, 0.29, 0.27) * (0.75 + 0.5 * soft) * mix(1.0, step(0.03, fract(UV.x)), clamp(1.4 - f.x * 12.0, 0.0, 1.0)), kerb * 0.9);
 	} else if (kind == 12) {
 		// Shutter: green with a white hourglass, as on the old farms here.
 		vec2 q = abs(UV - 0.5) * 2.0;

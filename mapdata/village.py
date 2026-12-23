@@ -279,6 +279,9 @@ def node(p):
     k = (round(p[0] * 2), round(p[2] * 2))
     if k not in idx: idx[k] = len(NODES); NODES.append([])
     return idx[k]
+def curb(a, b, half):
+    """The shader needs to know where the edge of a path is: half the width (dm) sits in steps of 8 in the second number."""
+    c = 8. * round(half * 10); return [(a, c - half), (a, c + half), (b, c + half), (b, c - half)]
 def run(p3, narrow, use):
     global strips
     if len(p3) < 3: return
@@ -288,7 +291,7 @@ def run(p3, narrow, use):
         for k in range(len(p3) - 1):
             a, b = p3[k], p3[k + 1]; m = chunk(SMALL, a[0], a[2]); h = V(0, .05, 0); l, r, r2, l2 = a - S_[k] * half + h, a + S_[k] * half + h, b + S_[k + 1] * half + h, b - S_[k + 1] * half + h
             if deck(a[0], a[2]) and deck(b[0], b[2]): continue
-            m.quad([l, r, r2, l2], V(0, 1, 0), g, CLINKER, [(s[k], 0), (s[k], 2 * half), (s[k + 1], 2 * half), (s[k + 1], 0)]); strips += 1
+            m.quad([l, r, r2, l2], V(0, 1, 0), g, CLINKER, curb(s[k], s[k + 1], half)); strips += 1
             if max(a[1] - land(a[0], a[2]), b[1] - land(b[0], b[2])) > .12:
                 for e, f, o, o2 in ((l, l2, -S_[k], -S_[k + 1]), (r, r2, S_[k], S_[k + 1])): de, df = e[1] - land(e[0], e[2]) + .2, f[1] - land(f[0], f[2]) + .2; m.quad([e, f, f + o2 * df * .9 - V(0, df, 0), e + o * de * .9 - V(0, de, 0)], unit(o + V(0, 1.1, 0)), (.40, .55, .22), LEAF)
     e = len(EDGES); EDGES.append([[round(float(v), 2) for v in q] for q in p3]); NODES[node(p3[0])].append([e, 0]); NODES[node(p3[-1])].append([e, 1])
@@ -343,7 +346,7 @@ for f0, out, i in DOORS:
         if at(road, q[0], q[2], .5) < .15: good = True; break
     if not good: line = line[:4]
     sd_ = V(out[2], 0, -out[0]); line = [V(q[0], land(q[0], q[2]) + .045, q[2]) for q in line]
-    for k, (a, b) in enumerate(zip(line, line[1:])): m.quad([a - sd_ * .6, a + sd_ * .6, b + sd_ * .6, b - sd_ * .6], V(0, 1, 0), (.46, .36, .31), CLINKER, [(k * .8, 0), (k * .8, 1.2), (k * .8 + .8, 1.2), (k * .8 + .8, 0)]); TAKEN.setdefault((int(b[0] // 4), int(b[2] // 4)), []).append((b[0], b[2], 1.1)); lanes += 1
+    for k, (a, b) in enumerate(zip(line, line[1:])): m.quad([a - sd_ * .6, a + sd_ * .6, b + sd_ * .6, b - sd_ * .6], V(0, 1, 0), (.46, .36, .31), CLINKER, curb(k * .8, k * .8 + .8, .6)); TAKEN.setdefault((int(b[0] // 4), int(b[2] // 4)), []).append((b[0], b[2], 1.1)); lanes += 1
     wall = f0 - out * .5; A_ = [sd_, V(0, 1, 0), out]; g_ = land(f0[0], f0[2]); r_ = grng.random()
     if r_ < .45:                                                           # wheelie bins
         for t in range(1 + int(r_ * 5)): c_ = wall + sd_ * (1.75 + t * .68) + out * .42; m.box(V(c_[0], g_ + .52, c_[2]), (.52, .95, .58), ((.16, .18, .19), (.13, .26, .16), (.14, .24, .38))[t % 3], PLAIN, A_); m.box(V(c_[0], g_ + 1.03, c_[2]) + out * .03, (.56, .08, .66), ((.10, .11, .12), (.10, .20, .12), (.72, .42, .10))[t % 3], PLAIN, A_)
@@ -393,6 +396,23 @@ for b in BANK:
     if grng.random() < .05 and min(math.hypot(b[0] - h[0], b[1] - h[1]) for h in homes) < 16:
         q = np.array(b[:2]) - np.array([math.sin(b[2]), math.cos(b[2])]) * 1.0
         if free(*q, 1.0): put("pot", *q, grng.uniform(0, 6), grng.uniform(.9, 1.2), .8)
+# What lies about in a yard: a kitchen garden, gnomes, a bath full of flowers, chickens, a canoe, a dead tractor. Straight into the village mesh.
+import garden
+yrng = np.random.default_rng(77); YARDS = []; YARD = {"veg": (garden.veg(), 2.3), "gnomes": (garden.gnomes(), 1.1), "tub": (garden.tub(), 1.0), "hens": (garden.hens(), 1.9), "rack": (garden.rack(), 2.3), "tractor": (garden.tractor(), 1.9), "stork": (garden.stork(), 1.2)}
+def yard(kind, x, z, yaw): src, gap = YARD[kind]; garden.add(chunk(BIG if kind in ("stork", "tractor") else SMALL, x, z), src, x, z, yaw, land(x, z)); TAKEN.setdefault((int(x // 4), int(z // 4)), []).append((x, z, gap + .4)); STAT["erf " + kind] += 1; YARDS.append((to_route(x, z), kind, round(float(x)), round(float(z))))
+for h in homes:
+    x0, z0, yaw, w, l = h[:5]; big = max(w, l) / 2
+    for kind, chance in (("veg", .32), ("gnomes", .30), ("tub", .22), ("hens", .20), ("rack", .20), ("tractor", .10)):
+        if yrng.random() > chance: continue
+        for _ in range(26):
+            a = yrng.uniform(0, 2 * math.pi); r = big + yrng.uniform(1.5, 8); q = np.array([x0 + math.cos(a) * r, z0 + math.sin(a) * r]); gap = YARD[kind][1]
+            if to_route(*q) < 26 and free(*q, gap, gap * .8) and all(free(*(q + np.array(d) * gap * .8), .5) for d in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                w_ = -np.array([water(q[0] + 2, q[1]) - water(q[0] - 2, q[1]), water(q[0], q[1] + 2) - water(q[0], q[1] - 2)]); yard(kind, *q, math.atan2(-w_[0], -w_[1]) + yrng.normal(0, .35)); break
+nests = []
+for _ in range(6000):
+    i = yrng.integers(len(P)); a = yrng.uniform(0, 6.3); r = yrng.uniform(10, 24); x, z = P[i][0] + math.cos(a) * r, P[i][1] + math.sin(a) * r
+    if len(nests) < 7 and -930 < x < 1430 and -630 < z < 930 and cov(x, z, 1) < .1 and cov(x, z, 0) < .1 and water(x, z) > 2.5 and free(x, z, 3, 6) and all(math.hypot(x - n[0], z - n[1]) > 260 for n in nests): nests.append((x, z)); yard("stork", x, z, yrng.uniform(0, 6.3))
+print("erf", {k: v for k, v in STAT.items() if k.startswith("erf")}); print("dichtbij", {k: min(y for y in YARDS if y[1] == k)[2:] for k in YARD})
 # Cows and bales in the meadows, stacks of cut reed where the reed has been mown; only where you can see them from the water.
 for kind, layer, tries, gap in (("cow", 2, 5000, 5), ("bale", 2, 900, 9), ("stack", 3, 9000, 6)):
     for _ in range(tries):

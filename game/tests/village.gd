@@ -37,6 +37,13 @@ func _run() -> void:
 		var d: Vector2 = (main.Map.route[i + 3] - a).normalized()
 		var b: Vector2 = a + d * 14.0 + d.orthogonal() * (6.0 if i % 20 else -6.0)
 		views["oever%d" % i] = [a.x, 2.4, a.y, b.x, 0.6, b.y]
+	# AT="name x z, name x z": looks at that spot from the lap.
+	for q in OS.get_environment("AT").split(",", false):
+		var w := q.strip_edges().split(" ")
+		var p := Vector2(float(w[1]), float(w[2]))
+		var e: Vector2 = main.Map.route[main.Map.nearest_route(p)]
+		e = p + (e - p).normalized() * minf(e.distance_to(p), 7.0)
+		views[w[0]] = [e.x, 2.6 if w[0] != "stork" else 5.0, e.y, p.x, 0.7 if w[0] != "stork" else 6.5, p.y]
 	var k := 0
 	for n in main.life.landmarks.get_children():
 		var p := Vector2(n.position.x, n.position.z)

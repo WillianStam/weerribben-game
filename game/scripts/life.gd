@@ -181,7 +181,7 @@ func _build_signs() -> void:
 			World.add(n, World.box(0.80, 0.80, 0.03), red, Vector3(0, 2.0, 0))
 			World.add(n, World.box(0.62, 0.62, 0.02), white, Vector3(0, 2.0, 0.014))
 			# From behind it is bare metal.
-			World.add(n, World.box(0.80, 0.80, 0.01), World.material(Color(0.50, 0.52, 0.53)), Vector3(0, 2.0, -0.012))
+			World.add(n, World.box(0.80, 0.80, 0.01), World.material(Color(0.30, 0.32, 0.33)), Vector3(0, 2.0, -0.012))
 			var word := Label3D.new()
 			word.text = "6"
 			word.font_size = 96

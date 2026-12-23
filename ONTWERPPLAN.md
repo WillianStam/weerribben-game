@@ -97,6 +97,7 @@ Nog te doen:
 ### Ronde 5: verhaal en achtervolging (staat online, wacht op jouw test)
 
 - **Moerasboot:** vierde boot, met propeller achterop. Glijdt over riet en gras. Vrij te spelen met tien sterren; kan niemand achter zich trekken.
+- **Erven:** moestuinen, kabouters, badkuipen met bloemen, kippenhokken, omgekeerde kano's, tractors en ooievaarsnesten. Verzonnen aankleding, geplaatst door `mapdata/village.py` op plekken waar ruimte is.
 - **De Wijde:** een zeilclub van acht boten vaart rondjes om twee boeien; langs vijf zeilers scheren geeft een bonus. Boeien geven de vaargeul aan. Alles staat in `game/scripts/regatta.gd`. De club en de barones zijn verzonnen.
 - **Verhaal:** 25 klussen in zes delen: De toerist, Halve local, De Gouden Fuik, Donkere dagen, De pet van Wouter en De Grote Regatta. De klussen staan in `game/scripts/story.gd`. Deel vier mag rond kerst ook zonder de eerste drie.
 - **Achtervolging:** vijf niveaus (Dorp, Nacht, Mist, Wraak, Sneeuw) met politieboten, waterscooters, blokkades en een helikopter. Twee sterren openen het volgende niveau.
