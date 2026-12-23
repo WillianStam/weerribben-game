@@ -154,11 +154,17 @@ Verzonnen en niet uit de kaart: de plek van molens, tjaskers, uitkijktoren, viss
 - **Biertje** (`game/scripts/toss.gd`): een tik in de lucht gooit het flesje weg. Over een brug, met een truc of tegen een politieboot levert het extra op. Val je, dan is alles kwijt.
 - Tests: `flesje.gd`; beelden met `dorp_look.gd`.
 
+### Ronde 10: natuurkaart (staat online, wacht op jouw test)
+
+- **Twaalf dieren om te spotten** (`game/scripts/nature.gd`): eend, meerkoet, zwaan, reiger, ooievaar, ijsvogel, otter, ringslang, roerdomp, ree, zeearend en grote vuurvlinder, elk op een plek die bij het dier past en elke keer ergens anders.
+- **Rustig varen loont:** boven ongeveer 47 km/u vluchten de schuwe dieren (ijsvogel, otter, roerdomp, ree). Ringslang en vuurvlinder zijn er niet in de winter.
+- **De kaart** staat bij Prijzen: plaatje en een waar weetje per dier, een schaduw met een tip zolang je hem niet hebt. Twee medailles en een dagklus erbij.
+- Tests: `natuur.gd` in beide dorpen; beelden met `natuur_look.gd`; plaatjes maken met `portret.gd`.
+
 ### Hierna, in deze volgorde
 
-1. **Natuurkaart:** dieren spotten en verzamelen, zoals zwanen, eenden, ijsvogels en otters.
-2. **Nieuwe muziek via Suno.**
-3. **Beulakerwijde** als eigen vaargebied, met de toren. Tot die tijd staat de toren alleen in verhaaldeel zeven.
+1. **Nieuwe muziek via Suno.**
+2. **Beulakerwijde** als eigen vaargebied, met de toren. Tot die tijd staat de toren alleen in verhaaldeel zeven.
 
 ## Hoe de boten verschillen
 

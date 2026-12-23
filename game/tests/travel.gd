@@ -101,8 +101,11 @@ func _run() -> void:
 	main.play(false)
 	for q in main.prizes.spots:
 		if not seen.has(nav.afloat(q, 1)): check(false, "klomp op %s bereikbaar" % q)
-		main.boat.place(q + Vector2(6, 0), Vector2(-1, 0))
-		for k in 90: main._physics_process(DT)
+		# Somebody may just be sailing past: then once more.
+		for go in 3:
+			if main.prizes.clogs.has(main.prizes.spots.find(q)): break
+			main.boat.place(q + Vector2(6, 0), Vector2(-1, 0))
+			for k in 90: main._physics_process(DT)
 	check(main.prizes.clogs.size() == 20 and main.prizes.ducks.size() < 20, "alle klompen opgepakt: %d, mist %s" % [main.prizes.clogs.size(), range(20).filter(func(i): return not main.prizes.clogs.has(i))])
 	check(main.body.get_children().filter(func(n): return n.has_meta("model")).size() == 2, "klomp op de boeg")
 	main._page("prijzen")

@@ -18,6 +18,8 @@ var snack: Node3D
 var beulake: Node3D
 const Landmarks = preload("res://scripts/landmarks.gd")
 const Real = preload("res://scripts/real.gd")
+const Nature = preload("res://scripts/nature.gd")
+var nature: Node3D
 var real: Node3D
 var landmarks: Node3D
 const Shout = preload("res://scripts/shout.gd")
@@ -95,6 +97,20 @@ func setup(world: Node3D) -> void:
 	real = Real.new()
 	add_child(real)
 	real.setup()
+	nature = Nature.new()
+	add_child(nature)
+	nature.setup()
+	nature.spotted.connect(func(kind):
+		var fresh: bool = main.prizes.counts.get("dier_" + kind, 0.0) < 1.0
+		main.prizes.add("dier_" + kind)
+		if Nature.KINDS[kind].has("many"): main.prizes.add("soort_dag")
+		var name_: String = Nature.KINDS[kind].name
+		if fresh:
+			main.prizes.add("soort")
+			main._on_event(name_ + " gespot!", Nature.NEW)
+			main.hud.say("Nieuw op je natuurkaart", Nature.KINDS[kind].fact)
+		elif Nature.KINDS[kind].has("many"): main._on_event(name_, Nature.AGAIN))
+	nature.scared.connect(func(kind): main.hud.say("Weg is hij!", "%s: vaar rustiger" % Nature.KINDS[kind].name))
 	shout = Shout.new()
 	add_child(shout)
 	world.people.cross.connect(func(at):
@@ -245,6 +261,10 @@ func arrive() -> void:
 	fisher.rest(Vector2(-9999, -9999), 0.0)
 	party.reset()
 	birds.arrive()
+	for g in birds.groups:
+		g.seen = false
+		g.look = 0.0
+	nature.reset()
 	traffic.step(0.0, clock, main.boat.pos)
 	_choose_post()
 
@@ -470,6 +490,8 @@ func update(dt: float) -> void:
 	traffic.update(dt, boat.time, me)
 	birds.update(boat, boat.time, dt)
 	landmarks.update(boat.pos, boat.speed, boat.time, dt)
+	nature.winter(main.world.now in ["winter", "kerstnacht"])
+	nature.update(boat.time, dt, boat.pos)
 	real.update(dt, boat.pos, 1.4 if main.world.now == "storm" else 0.0)
 	party.update(dt, boat.time, me)
 	regatta.update(dt, boat.time, me)

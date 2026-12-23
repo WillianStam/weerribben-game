@@ -1124,7 +1124,89 @@ def speeltuin():
     v = [p for r in rows for p in r]; f = [(i * 4 + k, i * 4 + k + 1, (i + 1) * 4 + k + 1, (i + 1) * 4 + k) for i in range(4) for k in range(3)]; obj("slide", v + [(a, b, c - 0.012) for a, b, c in v], f + [tuple(len(v) + i for i in q[::-1]) for q in f], yellow)
     tube([(3.4, -0.2 + 0.07 * math.cos(k), 0.05 + 0.015 * k) for k in range(24)], [0.018] * 24, steel, 4); ball((3.4, -0.2, 0.62), (0.16, 0.34, 0.20), red, 10, 7); ball((3.4, 0.10, 0.92), 0.13, red, 9, 6); tube([(3.4, 0.2, 0.92), (3.4, 0.33, 0.90)], [0.04, 0.008], yellow, 5)
 
-FLEET = {"weidemolen": weidemolen, "speeltuin": speeltuin, "werk_bos": werk_bos, "werk_schuur": werk_schuur, "werk_zaak": werk_zaak, "koepont": koepont, "berta": berta, "kerktoren": kerktoren, "zeilboot": zeilboot, "boei_rood": lambda: boei((0.78, 0.10, 0.08)), "boei_groen": lambda: boei((0.08, 0.42, 0.18)), "sneeuwpop": sneeuwpop, "kerstboom": kerstboom, "spuiterij": spuiterij, "eend": eend, "snackbar": snackbar, "klomp": klomp, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
+# ---------------------------------------------------------------- animals of the nature card; the small ones larger than life, or you would never see them
+def _wing(side, root, span, chord, m, tip=None, bend=0.12, sweep=0.0, fingers=0):
+    """Flat wing from the root outwards; side -1 left, 1 right."""
+    n = 6; v, f, ids = [], [], []
+    for i in range(n + 1):
+        u = i / n; x = root[0] + side * span * u; c = chord * (1 - 0.35 * u ** 2) if fingers else chord * (1 - 0.72 * u ** 1.8); z = root[2] + bend * math.sin(u * 2.4); y = root[1] - sweep * u * u
+        v += [(x, y + c * 0.42, z), (x, y - c * 0.58, z - 0.01)]
+    for i in range(n): f.append((2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2)); ids.append(1 if tip and i >= n - 2 else 0)
+    w = [(a, b, c - 0.006) for a, b, c in v]; k = len(v)
+    obj("wing", v + w, f + [tuple(k + i for i in q[::-1]) for q in f], None, mats=[m, tip or m], idx=ids * 2, smooth=60)
+    for q in range(fingers): y = v[-2][1] - (v[-2][1] - v[-1][1]) * (q + 0.5) / fingers; x = v[-1][0]; tube([(x - side * 0.08, y, v[-1][2]), (x + side * (0.30 - 0.03 * abs(q - 2)), y - 0.05 * q + 0.06, v[-1][2] + 0.07)], [0.045, 0.012], tip or m, 5, (1, 0.25))
+
+def ijsvogel():
+    """Kingfisher on a bare branch over the water."""
+    blue = mat("blue", (0.05, 0.42, 0.78)); light = mat("light", (0.20, 0.72, 0.92)); orange = mat("orange", (0.94, 0.45, 0.10)); white = mat("white", (0.95, 0.94, 0.90)); dark = mat("dark", (0.08, 0.08, 0.10)); bark = mat("bark", (0.33, 0.25, 0.18))
+    tube([(-1.5, -0.1, -0.7), (-0.9, 0, 0.35), (-0.2, 0.05, 0.72), (0.5, 0, 0.86), (1.0, -0.1, 1.05)], [0.055, 0.045, 0.035, 0.022, 0.008], bark, 7, jitter=0.2); tube([(-0.55, 0.0, 0.55), (-0.45, 0.25, 0.85), (-0.5, 0.35, 1.1)], [0.02, 0.012, 0.004], bark, 5)
+    def bird():
+        z = 0.80; ball((0, 0, z + 0.16), (0.105, 0.125, 0.165), orange, 12, 8); ball((0, -0.045, z + 0.19), (0.115, 0.105, 0.165), blue, 12, 8); ball((0, 0.045, z + 0.37), (0.098, 0.115, 0.095), blue, 12, 8); tube([(0, -0.10, z + 0.26), (0, -0.145, z + 0.08), (0, -0.17, z - 0.06)], [0.05, 0.04, 0.02], light, 7)
+        tube([(0, 0.13, z + 0.365), (0, 0.24, z + 0.355), (0, 0.36, z + 0.35)], [0.032, 0.022, 0.004], dark, 7)
+        for s in (-1, 1): ball((s * 0.072, 0.085, z + 0.345), (0.035, 0.05, 0.035), orange, 8, 5); ball((s * 0.075, 0.095, z + 0.39), 0.018, dark, 7, 5); ball((s * 0.082, 0.015, z + 0.335), (0.02, 0.035, 0.03), white, 7, 5); tube([(s * 0.03, 0.03, z + 0.03), (s * 0.035, 0.05, z - 0.03)], [0.012] * 2, orange, 5)
+        ball((0, 0.115, z + 0.30), (0.05, 0.03, 0.03), white, 8, 5)
+    group("dier", (0, 0, 0), bird)
+
+def otter():
+    """Swims on its belly: head, back and a long tail."""
+    fur = mat("fur", (0.33, 0.22, 0.14)); pale = mat("pale", (0.72, 0.61, 0.47)); dark = mat("dark", (0.06, 0.05, 0.05)); whisk = mat("whisk", (0.90, 0.87, 0.80))
+    tube([(0, 0.42, 0.02), (0, 0.18, 0.05), (0, -0.18, 0.06), (0, -0.48, 0.02), (0, -0.80, -0.02), (0, -1.10, -0.03)], [0.10, 0.145, 0.155, 0.11, 0.055, 0.015], fur, 12)
+    tube([(0, 0.40, 0.04), (0, 0.55, 0.10), (0, 0.68, 0.13)], [0.10, 0.10, 0.105], fur, 11); ball((0, 0.72, 0.14), (0.115, 0.13, 0.10), fur, 12, 8); ball((0, 0.83, 0.115), (0.075, 0.07, 0.055), pale, 10, 7); ball((0, 0.895, 0.135), (0.028, 0.02, 0.02), dark, 7, 5)
+    for s in (-1, 1):
+        ball((s * 0.055, 0.815, 0.19), 0.018, dark, 7, 5); ball((s * 0.095, 0.68, 0.205), (0.025, 0.015, 0.025), fur, 7, 5); tube([(s * 0.10, 0.30, 0.0), (s * 0.20, 0.38, -0.05)], [0.04, 0.03], fur, 6)
+        for k in range(3): tube([(s * 0.05, 0.86, 0.12 - 0.012 * k), (s * 0.17, 0.90 - 0.02 * k, 0.13 - 0.03 * k)], [0.004, 0.002], whisk, 3)
+
+def ringslang():
+    """Grass snake with its yellow collar, drawing an S over the water."""
+    green = mat("green", (0.30, 0.36, 0.25)); dark = mat("dark", (0.07, 0.07, 0.07)); yellow = mat("yellow", (0.95, 0.82, 0.25))
+    P = [(0.14 * math.sin(k * 0.62) * min(1, k / 3), 0.55 - k * 0.115, 0.03 + (0.13 if k == 0 else 0.07 if k == 1 else 0)) for k in range(17)]; tube(P, [0.034, 0.036] + [0.042] * 9 + [0.036, 0.030, 0.023, 0.016, 0.010, 0.004], green, 8)
+    ball((0, 0.62, 0.17), (0.050, 0.085, 0.034), green, 10, 7); tube([(0, 0.545, 0.150), (0, 0.515, 0.140)], [0.044, 0.044], yellow, 9); tube([(0, 0.505, 0.136), (0, 0.480, 0.126)], [0.043, 0.043], dark, 9)
+    for s in (-1, 1): ball((s * 0.036, 0.655, 0.182), 0.011, dark, 6, 4); tube([(0, 0.70, 0.165), (s * 0.012, 0.77, 0.165)], [0.004, 0.002], mat("red", (0.75, 0.12, 0.10)), 3)
+
+def roerdomp():
+    """Bittern pretending to be reed: beak straight up."""
+    buff = mat("buff", (0.70, 0.54, 0.31)); brown = mat("brown", (0.36, 0.24, 0.13)); black = mat("dark", (0.09, 0.08, 0.07)); leg = mat("leg", (0.52, 0.58, 0.30)); beak = mat("beak", (0.72, 0.66, 0.36))
+    ball((0, -0.05, 0.52), (0.15, 0.20, 0.24), buff, 12, 9); tube([(0, 0.02, 0.62), (0, 0.06, 0.88), (0, 0.05, 1.12)], [0.12, 0.085, 0.060], buff, 10); ball((0, 0.05, 1.17), (0.058, 0.065, 0.075), buff, 10, 7); tube([(0, 0.05, 1.22), (0, 0.055, 1.42)], [0.028, 0.004], beak, 7); ball((0, 0.03, 1.215), (0.045, 0.045, 0.035), black, 9, 6)
+    for s in (-1, 1):
+        ball((s * 0.045, 0.085, 1.19), 0.012, black, 6, 4); ball((s * 0.12, -0.09, 0.52), (0.055, 0.19, 0.22), brown, 10, 7); tube([(s * 0.06, -0.04, 0.34), (s * 0.07, -0.05, 0.18), (s * 0.06, 0, 0)], [0.022, 0.016, 0.016], leg, 6); tube([(s * 0.06, 0.0, 0.01), (s * 0.08, 0.16, 0.01)], [0.014, 0.005], leg, 5)
+        for k in range(2): tube([(s * (0.018 + 0.030 * k), 0.135 - 0.02 * k, 0.62), (s * (0.018 + 0.022 * k), 0.140 - 0.01 * k, 0.88), (s * (0.014 + 0.018 * k), 0.108 - 0.01 * k, 1.10)], [0.012, 0.010, 0.006], brown, 4)
+    tube([(0, -0.20, 0.42), (0, -0.30, 0.28)], [0.07, 0.02], brown, 7)
+
+def ree():
+    """Roe deer, standing, looking up."""
+    coat = mat("coat", (0.58, 0.36, 0.20)); pale = mat("pale", (0.90, 0.86, 0.78)); dark = mat("dark", (0.08, 0.07, 0.07)); horn = mat("horn", (0.42, 0.33, 0.24))
+    tube([(0, -0.44, 0.76), (0, -0.20, 0.78), (0, 0.15, 0.75), (0, 0.36, 0.78)], [0.15, 0.175, 0.17, 0.13], coat, 12); tube([(0, 0.34, 0.82), (0, 0.48, 1.02), (0, 0.54, 1.20)], [0.115, 0.075, 0.062], coat, 10); ball((0, -0.56, 0.78), (0.09, 0.05, 0.11), pale, 9, 7)
+    ball((0, 0.58, 1.27), (0.066, 0.10, 0.072), coat, 11, 8); tube([(0, 0.64, 1.25), (0, 0.76, 1.20)], [0.052, 0.034], coat, 9); ball((0, 0.79, 1.195), (0.03, 0.025, 0.024), dark, 8, 6); ball((0, 0.75, 1.170), (0.03, 0.04, 0.016), pale, 8, 5)
+    for s in (-1, 1):
+        ball((s * 0.058, 0.62, 1.29), 0.016, dark, 7, 5); tube([(s * 0.05, 0.52, 1.32), (s * 0.12, 0.50, 1.42), (s * 0.15, 0.50, 1.50)], [0.022, 0.040, 0.006], coat, 7, (1, 0.5)); tube([(s * 0.03, 0.55, 1.33), (s * 0.045, 0.53, 1.46), (s * 0.05, 0.56, 1.56)], [0.013, 0.010, 0.004], horn, 5); tube([(s * 0.045, 0.53, 1.46), (s * 0.06, 0.60, 1.51)], [0.008, 0.003], horn, 4)
+        for y, k in ((0.30, 1), (-0.42, -1)): tube([(s * 0.085, y, 0.70), (s * 0.085, y - 0.03 * (k < 0), 0.42), (s * 0.08, y + 0.02 * k, 0.36), (s * 0.08, y, 0.05)], [0.062 if k > 0 else 0.085, 0.034, 0.026, 0.020], coat, 7); tube([(s * 0.08, y, 0.05), (s * 0.08, y + 0.02, 0)], [0.022, 0.026], dark, 6)
+
+def zeearend():
+    """White-tailed eagle: a flying door."""
+    brown = mat("brown", (0.30, 0.21, 0.14)); pale = mat("pale", (0.62, 0.51, 0.36)); white = mat("white", (0.95, 0.94, 0.90)); yellow = mat("yellow", (0.96, 0.76, 0.18)); dark = mat("dark", (0.12, 0.09, 0.07))
+    tube([(0, -0.40, 0), (0, -0.10, 0), (0, 0.25, 0.01), (0, 0.44, 0.03)], [0.09, 0.15, 0.14, 0.09], brown, 11); ball((0, 0.52, 0.04), (0.085, 0.11, 0.08), pale, 10, 7); tube([(0, 0.60, 0.04), (0, 0.70, 0.03), (0, 0.74, -0.02)], [0.040, 0.030, 0.006], yellow, 7)
+    v = [(math.sin(a) * r, -0.42 - math.cos(a) * r, 0) for a, r in ((-0.9, 0.05), (-0.62, 0.40), (-0.3, 0.46), (0, 0.48), (0.3, 0.46), (0.62, 0.40), (0.9, 0.05))]; obj("tail", v + [(a, b, c - 0.012) for a, b, c in v], [tuple(range(7)), tuple(range(13, 6, -1))], white, smooth=0)
+    for s in (-1, 1): ball((s * 0.055, 0.575, 0.07), 0.013, dark, 6, 4); tube([(s * 0.05, -0.18, -0.12), (s * 0.05, -0.34, -0.13)], [0.03, 0.02], yellow, 5)
+    group("wing_l", (-0.10, 0.10, 0.05), lambda: _wing(-1, (-0.08, 0.10, 0.05), 1.05, 0.52, brown, dark, 0.10, 0.05, 5)); group("wing_r", (0.10, 0.10, 0.05), lambda: _wing(1, (0.08, 0.10, 0.05), 1.05, 0.52, brown, dark, 0.10, 0.05, 5))
+
+def vuurvlinder():
+    """Large copper: only lives here in the Netherlands."""
+    fire = mat("fire", (1.0, 0.42, 0.05)); dark = mat("dark", (0.12, 0.08, 0.07)); grey = mat("grey", (0.62, 0.64, 0.66)); k = 3.0
+    tube([(0, -0.045 * k, 0), (0, 0, 0), (0, 0.035 * k, 0.004)], [0.006 * k, 0.009 * k, 0.007 * k], dark, 7)
+    for s in (-1, 1): tube([(0, 0.035 * k, 0), (s * 0.018 * k, 0.075 * k, 0.015 * k)], [0.0016 * k, 0.001 * k], dark, 3)
+    def wing(s):
+        for y0, pts in ((0.012, ((0, 0), (0.030, 0.045), (0.075, 0.052), (0.072, 0.012), (0.040, -0.010))), (-0.010, ((0, 0), (0.045, 0.002), (0.062, -0.030), (0.040, -0.058), (0.010, -0.045)))):
+            v = [(s * a * k, (y0 + b) * k, 0.002) for a, b in pts]; c = sum((Vector(q) for q in v), Vector()) / 5; w = [tuple(c + (Vector(q) - c) * 0.80 + Vector((0, 0, 0.004))) for q in v]
+            obj("rim", v + [(a, b, -0.002) for a, b, _ in v], [(0, 1, 2, 3, 4), (9, 8, 7, 6, 5)], dark, smooth=0); obj("w", w, [(0, 1, 2, 3, 4)], fire, smooth=0); obj("u", [(a, b, -0.006) for a, b, _ in w], [(4, 3, 2, 1, 0)], grey, smooth=0)
+    group("wing_l", (0, 0, 0), lambda: wing(-1)); group("wing_r", (0, 0, 0), lambda: wing(1))
+
+def ooievaar():
+    """Stork in the meadow, looking for frogs."""
+    white = mat("white", (0.95, 0.94, 0.90)); black = mat("dark", (0.08, 0.08, 0.09)); red = mat("red", (0.88, 0.22, 0.10))
+    ball((0, 0, 0.78), (0.15, 0.25, 0.16), white, 13, 9); tube([(0, 0.17, 0.84), (0, 0.29, 1.00), (0, 0.27, 1.18)], [0.09, 0.055, 0.045], white, 10); ball((0, 0.30, 1.23), (0.056, 0.075, 0.058), white, 10, 7); tube([(0, 0.36, 1.225), (0, 0.64, 1.12)], [0.026, 0.005], red, 7); ball((0, -0.24, 0.74), (0.10, 0.17, 0.08), black, 10, 7)
+    for s in (-1, 1): ball((s * 0.13, -0.06, 0.80), (0.04, 0.22, 0.12), white, 10, 7); ball((s * 0.125, -0.18, 0.75), (0.045, 0.19, 0.07), black, 9, 6); ball((s * 0.05, 0.33, 1.245), 0.012, black, 6, 4); tube([(s * 0.06, 0, 0.66), (s * 0.06, -0.02, 0.34), (s * 0.06, 0.02 + 0.10 * (s > 0), 0.0)], [0.020, 0.016, 0.013], red, 6); tube([(s * 0.06, 0.02 + 0.10 * (s > 0), 0.01), (s * 0.06, 0.15 + 0.10 * (s > 0), 0.01)], [0.012, 0.006], red, 5)
+
+FLEET = {"ijsvogel": ijsvogel, "otter": otter, "ringslang": ringslang, "roerdomp": roerdomp, "ree": ree, "zeearend": zeearend, "vuurvlinder": vuurvlinder, "ooievaar": ooievaar, "weidemolen": weidemolen, "speeltuin": speeltuin, "werk_bos": werk_bos, "werk_schuur": werk_schuur, "werk_zaak": werk_zaak, "koepont": koepont, "berta": berta, "kerktoren": kerktoren, "zeilboot": zeilboot, "boei_rood": lambda: boei((0.78, 0.10, 0.08)), "boei_groen": lambda: boei((0.08, 0.42, 0.18)), "sneeuwpop": sneeuwpop, "kerstboom": kerstboom, "spuiterij": spuiterij, "eend": eend, "snackbar": snackbar, "klomp": klomp, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
 
 # ---------------------------------------------------------------- pollard willow
 def tree(kind):
@@ -1297,7 +1379,7 @@ tris = sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == "MESH" for
 
 # ---------------------------------------------------------------- preview
 sc = bpy.context.scene; cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam
-view = {"stam": ((4, -17, 4), (0, 0, 1.6)), "stam_schuin": ((4, -17, 4), (0, 0, 2.0)), "koepont": ((-6.4, 6.6, 4.4), (0, 0.1, 0.7)), "berta": ((-4.6, 5.9, 3.3), (0, -0.2, 1.15)), "kerktoren": ((-19, 17, 7.5), (-3, -2, 5.6)), "moeras": ((-4.6, -5.6, 3.6), (0, -0.3, 0.9)), "zeilboot": ((-7.5, -8.5, 4.0), (0, 0, 2.6)), "boei_rood": ((-2.6, 4.4, 2.6), (0, 0, 1.0)), "boei_groen": ((-3.6, -4.4, 2.6), (0, 0, 0.9)), "punter": ((-4.2, -6.2, 3.4), (0, -0.1, 0.5)), "console": ((-4.4, -5.6, 3.6), (0, 0, 0.8)), "boat": ((-3.2, -5.2, 3.0), (0, -0.2, 0.5)), "hull": ((4, -4, -2.5), (0, 0, 0.2)), "log": ((3, -14, 5), (0, 0, 0.3)), "alder": ((9, -9, 4), (0, 0, 3.2)), "willow": ((6, -6, 3), (0, 0, 2.3)), "heli": ((-9, 9, 3.5), (0, -1, 0.3)), "politieski": ((-3, 3.6, 2.2), (0, 0, 0.5)), "sneeuwpop": ((2.0, 4.2, 2.0), (0, 0, 0.95)), "kerstboom": ((3.5, 7.5, 3.0), (0, 0, 1.7)), "spuiterij": ((-8, 10, 4.5), (0, 0, 2)), "tjasker": ((-7.5, 5, 3.5), (0, -0.6, 1.8)), "molen": ((-14, 15, 5), (0, 0, 4.4)), "toren": ((9, -11, 6), (0, 0, 4))}.get(WHAT, ((-5, 6, 3.6), (0, 0, 0.5)))
+view = {"stam": ((4, -17, 4), (0, 0, 1.6)), "stam_schuin": ((4, -17, 4), (0, 0, 2.0)), "koepont": ((-6.4, 6.6, 4.4), (0, 0.1, 0.7)), "berta": ((-4.6, 5.9, 3.3), (0, -0.2, 1.15)), "kerktoren": ((-19, 17, 7.5), (-3, -2, 5.6)), "moeras": ((-4.6, -5.6, 3.6), (0, -0.3, 0.9)), "zeilboot": ((-7.5, -8.5, 4.0), (0, 0, 2.6)), "boei_rood": ((-2.6, 4.4, 2.6), (0, 0, 1.0)), "boei_groen": ((-3.6, -4.4, 2.6), (0, 0, 0.9)), "punter": ((-4.2, -6.2, 3.4), (0, -0.1, 0.5)), "console": ((-4.4, -5.6, 3.6), (0, 0, 0.8)), "boat": ((-3.2, -5.2, 3.0), (0, -0.2, 0.5)), "hull": ((4, -4, -2.5), (0, 0, 0.2)), "log": ((3, -14, 5), (0, 0, 0.3)), "alder": ((9, -9, 4), (0, 0, 3.2)), "willow": ((6, -6, 3), (0, 0, 2.3)), "heli": ((-9, 9, 3.5), (0, -1, 0.3)), "politieski": ((-3, 3.6, 2.2), (0, 0, 0.5)), "sneeuwpop": ((2.0, 4.2, 2.0), (0, 0, 0.95)), "kerstboom": ((3.5, 7.5, 3.0), (0, 0, 1.7)), "spuiterij": ((-8, 10, 4.5), (0, 0, 2)), "tjasker": ((-7.5, 5, 3.5), (0, -0.6, 1.8)), "molen": ((-14, 15, 5), (0, 0, 4.4)), "toren": ((9, -11, 6), (0, 0, 4)), **{k: ((1.7, 2.1, 1.5), (0, 0, z)) for k, z in (("ijsvogel", 0.9), ("otter", 0), ("ringslang", 0), ("roerdomp", 0.7), ("ree", 0.8), ("ooievaar", 0.7))}, "zeearend": ((1.7, 2.4, 1.6), (0, 0, 0)), "vuurvlinder": ((0.35, 0.5, 0.7), (0, 0, 0))}.get(WHAT, ((-5, 6, 3.6), (0, 0, 0.5)))
 cam.location = view[0]; cam.rotation_euler = (Vector(view[1]) - Vector(view[0])).to_track_quat("-Z", "Y").to_euler()
 sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 4; sun.rotation_euler = (0.8, -0.2, 0.9 if WHAT != "hull" else 3); sc.collection.objects.link(sun)
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True

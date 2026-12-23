@@ -32,12 +32,16 @@ const MEDALS := [
 	["plons", 25, "Zwemdiploma A", "Klap of plons 25 keer"],
 	["klok", 1, "Klokkenluider", "Laat de klok van Beulake luiden, in het verhaal"],
 	["hap", 10, "Vaste klant", "Haal 10 keer bitterballen bij De Natte Hap"],
+	["soort", 6, "Vogelaar", "Spot 6 soorten dieren voor je natuurkaart"],
+	["soort", 12, "Boswachter", "Spot alle 12 soorten dieren"],
+	["fles", 15, "Statiegeld", "Gooi 15 keer je flesje weg in een sprong"],
 	["touw", 10, "Touwtjespringer", "Spring 10 keer over het touw van de politie"],
 	["wouter", 10, "Badmuts voor Wouter", "Gooi Wouter 10 keer van je boot"],
 	["bezorgd", 25, "Zwarte markt", "Bezorg 25 keer paling in Smokkel"],
 	["km", 100, "Honderd kilometer", "Vaar bij elkaar 100 kilometer"],
 ]
 const DAILY := [
+	["soort_dag", 5, "Spot 5 bijzondere dieren, geen eenden"],
 	["stam", 6, "Spring 6 keer over een boomstam"], ["langs", 8, "Scheer 8 keer rakelings langs een boot"], ["bocht", 12, "Maak 12 strakke bochten"], ["los", 2, "Schud de politie 2 keer af"],
 	["km", 6, "Vaar 6 kilometer"], ["blok", 2, "Vaar 2 keer door een blokkade"], ["over", 1, "Spring over een varende boot"], ["hengel", 2, "Verstoor 2 hengelaars"], ["paling", 1, "Laat een politieboot uitglijden"],
 ]

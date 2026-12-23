@@ -5,6 +5,7 @@ extends Control
 const Look = preload("res://scripts/look.gd")
 const Story = preload("res://scripts/story.gd")
 const Map = preload("res://scripts/map.gd")
+const Nature = preload("res://scripts/nature.gd")
 
 signal go(page: String)            # another page
 signal choose(mode: String, kind: String)
@@ -675,12 +676,18 @@ func prizes(p) -> void:
 		for i in p.spots.size():
 			var gap: float = (e.size.x - 40) / 10.0
 			Look.icon(e, p.thing(), Vector2(20 + gap * (i % 10 + 0.5), 82 + 40 * (i / 10)), 0.80, Color(0.93, 0.66, 0.08) if p.here.has(i) else Color(Look.INK, 0.20)))
-	var chart := Look.button("Kaart", Look.TEAL, 20)
-	_press(chart, go.emit.bind("kaart"))
-	e.add_child(chart)
-	chart.position = Vector2(box.x - 118, 8)
-	chart.size = Vector2(104, 42)
 	two.add_child(e)
+	for q in [["Natuurkaart", "%d van de %d dieren gespot" % [Nature.KINDS.keys().filter(func(k): return p.counts.get("dier_" + k, 0.0) >= 1.0).size(), Nature.KINDS.size()], "natuur", Color(0.20, 0.42, 0.20)], ["Kaart", "Waar je bent en waar nog iets drijft", "kaart", Look.TEAL]]:
+		var b := Look.button("", q[3])
+		b.custom_minimum_size = Vector2(box.x, 92)
+		var picture: Texture2D = load("res://figures/dier_ijsvogel.png")
+		b.draw.connect(func():
+			if q[2] == "natuur": b.draw_texture_rect(picture, Rect2(10, 2, 84, 84), false)
+			else: Look.icon(b, "vlag", Vector2(52, 44), 1.0, Look.CREAM)
+			b.draw_string(Look.big(), Vector2(106, 40), q[0], HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 120, 28, Look.CREAM)
+			b.draw_string(Look.body(), Vector2(106, 66), q[1], HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 120, 19, Look.CREAM))
+		_press(b, go.emit.bind(q[2]))
+		two.add_child(b)
 	var grid := GridContainer.new()
 	grid.columns = two.columns
 	grid.add_theme_constant_override("h_separation", 14)
@@ -702,6 +709,41 @@ func prizes(p) -> void:
 			if not yes:
 				_progress(c, Rect2(92, 68, c.size.x - 112, 8), p.counts.get(q[0], 0.0) / q[1], Look.ORANGE)
 				c.draw_string(Look.big(), Vector2(c.size.x - 130, 32), "%d / %d" % [int(p.counts.get(q[0], 0.0)), q[1]], HORIZONTAL_ALIGNMENT_RIGHT, 112, 19, Color(ink, 0.8)))
+		grid.add_child(c)
+
+
+## The nature card: twelve animals, a shadow for the ones you have not seen yet.
+func nature(p) -> void:
+	_open("natuur", 0.66)
+	_back("prijzen")
+	var had: int = Nature.KINDS.keys().filter(func(k): return p.counts.get("dier_" + k, 0.0) >= 1.0).size()
+	_title("Natuurkaart", "%d van de %d. Vaar rustig, dan blijven ze zitten" % [had, Nature.KINDS.size()])
+	var m := margins()
+	var top := m.y + 104
+	var wide := view.x - 2 * m.x
+	var v := _scroll(Rect2(m.x, top, wide, view.y - top - (40 if tall else 14)))
+	var grid := GridContainer.new()
+	grid.columns = 1 if tall else 3
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	v.add_child(grid)
+	var w := (wide - 12 * (grid.columns - 1)) / grid.columns
+	for k in Nature.KINDS:
+		var d: Dictionary = Nature.KINDS[k]
+		var n := int(p.counts.get("dier_" + k, 0.0))
+		var c := Control.new()
+		c.custom_minimum_size = Vector2(w, 142)
+		c.mouse_filter = MOUSE_FILTER_PASS
+		var picture: Texture2D = load("res://figures/dier_%s.png" % k)
+		c.draw.connect(func():
+			c.draw_style_box(Look.plate(Look.PAPER if n > 0 else Color(0.24, 0.29, 0.29), 18, 0), Rect2(Vector2.ZERO, c.size))
+			c.draw_style_box(Look.plate(Color(0.66, 0.80, 0.80) if n > 0 else Color(0.33, 0.39, 0.38), 14, 0), Rect2(9, 9, 124, 124))
+			c.draw_texture_rect(picture, Rect2(11, 11, 120, 120), false, Color.WHITE if n > 0 else Color(0.08, 0.11, 0.11, 0.9))
+			c.draw_string(Look.big(), Vector2(146, 34), d.name if n > 0 else "???", HORIZONTAL_ALIGNMENT_LEFT, w - 156, 22, Look.INK if n > 0 else Look.CREAM)
+			if n > 1: c.draw_string(Look.big(), Vector2(w - 70, 128), "%dx" % n, HORIZONTAL_ALIGNMENT_RIGHT, 58, 18, Look.WOOD))
+		var l := Look.wrap(Look.label(d.fact if n > 0 else d.where, 18, Look.INK if n > 0 else Look.CREAM, false), w - 158)
+		c.add_child(l)
+		l.position = Vector2(146, 44)
 		grid.add_child(c)
 
 

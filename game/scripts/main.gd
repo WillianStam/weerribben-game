@@ -267,7 +267,9 @@ func _ready() -> void:
 	m.choose_bench.connect(_choose_bench)
 	add_child(toss)
 	toss.setup()
-	toss.done.connect(_on_event)
+	toss.done.connect(func(what, points):
+		prizes.add("fles")
+		_on_event(what, points))
 	toss.splash.connect(func(at):
 		life.shout.call_out(["Plons!", "Statiegeld!", "Zonde!"].pick_random(), at + Vector3(0, 1.2, 0))
 		sound.one("plop", 1.5, 0.7))
@@ -641,6 +643,8 @@ func _page(page: String) -> void:
 			m.radio(radio.stations, radio.total, radio.now)
 		"prijzen":
 			m.prizes(prizes)
+		"natuur":
+			m.nature(prizes)
 		"kaart":
 			_chart(_page.bind("prijzen"))
 		"opties":
@@ -1201,6 +1205,7 @@ func _physics_process(dt: float) -> void:
 	world.bridges.step(dt, boat, world.people.folk)
 	life.step(dt, true)
 	toss.step(dt, pursuit.units)
+	if game != "race" and mode == "boat" and not duty.aboard: life.nature.step(dt, boat, life.birds.groups)
 	boat.step(dt)
 	pursuit.step(dt)
 	duty.step(dt)
