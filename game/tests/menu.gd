@@ -43,12 +43,17 @@ func _run() -> void:
 		check(rects[0] == rects[1] and rects[1] == rects[2], "%s wisselen van boot verschuift niets" % size)
 		# The longest conversation line has to fit above the edge of its paper.
 		var worst := -999.0
+		var bare := []
 		for j in main.story.JOBS:
 			for l in j.before + j.after:
+				m.me = "jij2" if j.part >= 3 else "jij"
 				m.talk([l], Callable())
+				# Everybody has a drawing with the right face.
+				if m._cast.size() != 1 or m._cast.values()[0].art == null: bare.append(l)
 				await process_frame
 				await process_frame
 				worst = maxf(worst, m._words.position.y + m._words.get_combined_minimum_size().y - m.panel.size.y)
+		check(bare.is_empty(), "%s iedereen getekend %s" % [size, bare])
 		check(worst < -8.0, "%s langste zin past, ruimte %.0f" % [size, -worst])
 		# Every chase and every track: the paper with its big button stays on the screen.
 		var low := 0.0

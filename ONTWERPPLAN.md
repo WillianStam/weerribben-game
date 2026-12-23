@@ -235,3 +235,10 @@ Dwars gaan kost snelheid. Een drift moet dus een krappe bocht opleveren.
 - **Lesjes** (`lesson.gd`): sturen en springen, stilliggen, een truc, flesje gooien, de ogen van Wouter, Siems spuiterij. Ze komen vanzelf voor de opdracht die ze nodig heeft, en de eerste keer bij vrij varen. Fout gaan kan niet: je krijgt nog een beurt. Terug te vinden achter de knop Les op de verhaalpagina.
 - **Deel 11, Het eten staat klaar** (vijf opdrachten op de Beulakerwijde): oma luidt sinds 1974 de klok van de toren omdat het eten klaar is. Opgelost: wie luidt de klok, wie blies terug op de hoorn, waarom Berta "dank je" zei, waarom opa's klok stilstaat en waarom de neef een koffer moest meenemen.
 - Tests: `scene.gd` (per plaats), `lesson.gd`; beelden: `scene_look.gd`, `lesson.gd -- look`, `oma_look.gd`.
+
+## Ronde 16: getekende personages
+- **Figuren** (`game/ui/figuren/<wie>_<0..2>.webp`): alle veertien personages in één 2D-stijl, met drie gezichten: rustig, lachend, boos of geschrokken. De neef heeft er twee: net aangespoeld (`jij`) en vanaf deel 4 met pet, baard en tuinbroek (`jij2`). De bladen zijn gemaakt met ChatGPT op een effen achtergrond; `figures/cut.py` knipt ze uit en maakt ook de kleine koppen.
+- **Gesprekken** (`menus.gd`, `talk`): twee grote figuren tegenover elkaar. Wie praat staat vooraan en licht op, de ander luistert; een nieuw gezicht geeft een veertje. Een zin in `story.gd` is `[wie, tekst, gezicht, plaatje van de luisteraar]`, de laatste twee zijn niet verplicht.
+- In de filmpjes staat de kop van de spreker bij de tekst, in de lijst met opdrachten de nieuwe koppen.
+- Tests: `menu.gd` (elke zin heeft een tekening en past); beelden: `talk_look.gd`.
+- Bekend: `pursuit.gd`, "er komen sterren bij", hangt van geluk af en mist ongeveer een op de vier keer.

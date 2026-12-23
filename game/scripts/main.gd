@@ -797,6 +797,7 @@ func play_job(i: int, talk := true) -> void:
 	var learn := func():
 		if need == "" or lesson.known.has(need) or story.done.has(i): start.call()
 		else: lesson.begin(need, play_job.bind(i, false))
+	hud.menus.me = "jij2" if j.part >= 3 else "jij"
 	var speak := func(): hud.menus.talk(j.before, learn, "%d. %s" % [i + 1, j.name])
 	# Every part of the story opens with a short film.
 	if talk and (i == 0 or Story.JOBS[i - 1].part != j.part) and Scene.FILMS.has(j.part):

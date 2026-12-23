@@ -34,6 +34,11 @@ var _line := 0
 var _letters := 0.0
 var _words: Label
 var _after := Callable()
+## Your own drawing: "jij" when you have just arrived, "jij2" once you belong here. main sets it.
+var me := "jij"
+var _stage: Control
+## Who stands left (-1) and right (1) in a conversation: {who, art, t: since a new face, came: since coming in, lit}.
+var _cast := {}
 var _pop := 0.0
 
 
@@ -453,7 +458,7 @@ func story(done: Dictionary, next: int, rank: String, stars: int) -> void:
 			var ink := Look.INK if may else Color(Look.CREAM, 0.6)
 			var box := Rect2(10, 9, 76, 76)
 			b.draw_rect(box.grow(3), Look.WOOD if may else Color(0.12, 0.15, 0.15))
-			b.draw_texture_rect(face, box, false, Color.WHITE if may else Color(0.16, 0.20, 0.20))
+			b.draw_texture_rect(face, box, false, Color.WHITE if may else Color(0.30, 0.36, 0.37))
 			b.draw_string(Look.big(), Vector2(104, 42), "%d  %s" % [i + 1, j.name], HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 250, 27, ink)
 			b.draw_string(Look.body(), Vector2(104, 70), j.goal if may else "Nog op slot", HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 120 - (134 if may else 60), 18, Color(ink, 0.85))
 			if may:
@@ -504,6 +509,13 @@ func film(say: Array, part, end: bool, tap_: Callable, skip_: Callable) -> void:
 			c.add_child(name_)
 			name_.position = Vector2(0, view.y - bar * 1.35 + 6)
 			name_.size = Vector2(view.x, 30)
+			# The drawn face of who is talking, on the edge of the bar.
+			var face: Texture2D = load("res://ui/%s.jpg" % (me if say[0] == "jij" else say[0]))
+			var big_ := 104.0
+			var at := Vector2(m.x, view.y - bar * 1.35 - big_ * (0.62 if tall else 0.30))
+			c.draw.connect(func():
+				c.draw_style_box(Look.plate(Look.WOOD, 18, 0), Rect2(at - Vector2(6, 6), Vector2(big_ + 12, big_ + 12)))
+				c.draw_texture_rect(face, Rect2(at, Vector2(big_, big_)), false))
 	if part is int and part >= 0 or end:
 		var big := Look.label("Einde" if end else Story.PARTS[part], 86 if not tall else 62, Look.CREAM, true, 18)
 		big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -523,14 +535,25 @@ func film(say: Array, part, end: bool, tap_: Callable, skip_: Callable) -> void:
 	skip.size = Vector2(160, 54)
 
 
-## A conversation. after: called when the last line has been read or everything is skipped.
+## A conversation: two drawn people opposite each other, the one who talks in front.
+## A line is [who, words, face (0 calm, 1 laughing, 2 angry or shocked), picture of the listener].
+## after: called when the last line has been read or everything is skipped.
 func talk(lines: Array, after: Callable, title := "") -> void:
-	_open("praat", 0.25)
+	_open("praat", 0.42)
 	_talk = lines
 	_line = -1
 	_after = after
+	_cast = {}
 	var m := margins()
-	if title != "": _put(Look.label(title, 40, Look.CREAM, true, 12), Rect2(m.x, m.y, 760, 50))
+	_stage = Control.new()
+	_stage.mouse_filter = MOUSE_FILTER_IGNORE
+	_stage.draw.connect(_draw_cast)
+	_put(_stage, Rect2(Vector2.ZERO, view))
+	if title != "":
+		var t := Look.label(title, 40, Look.CREAM, true, 12)
+		if tall: t = Look.wrap(t, view.x - 2 * m.x)
+		else: t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_put(t, Rect2(m.x, m.y + (76 if tall else 4), view.x - 2 * m.x, 50))
 	var tap := Button.new()
 	tap.flat = true
 	tap.focus_mode = FOCUS_NONE
@@ -541,6 +564,54 @@ func talk(lines: Array, after: Callable, title := "") -> void:
 	_press(skip, _end_talk)
 	_put(skip, Rect2(view.x - m.x - 160, m.y, 160, 60))
 	_next_line()
+
+
+## You stand on the left, the others on the right; whoever is new takes the place of the one who said nothing last.
+func _place(who: String, last: String) -> int:
+	for side in _cast:
+		if _cast[side].who == who: return side
+	if who == "jij":
+		if _cast.has(-1): _cast[1] = _cast[-1]
+		return -1
+	if _cast.has(1) and _cast[1].who == last: return -1
+	return 1
+
+
+func _art(who: String, face: int) -> Texture2D:
+	return load("res://ui/figuren/%s_%d.webp" % [me if who == "jij" else who, face])
+
+
+func _paper_at() -> Rect2:
+	var h := 250.0 if tall else 186.0
+	var w := minf(view.x - 2 * margins().x, 1260.0)
+	return Rect2((view.x - w) * 0.5, view.y - h - (60 if tall else 26), w, h)
+
+
+func _draw_cast() -> void:
+	var paper := _paper_at()
+	var foot := paper.position.y + 16.0
+	var high := 640.0 if tall else 470.0
+	var order := _cast.keys()
+	order.sort_custom(func(a, b): return _cast[a].lit < _cast[b].lit)
+	for side in order:
+		var a: Dictionary = _cast[side]
+		var tex: Texture2D = a.art
+		var talks: bool = a.who == _talk[_line][0] and _words.visible_ratio < 1.0
+		var k: float = high / 560.0 * lerpf(0.84, 1.0, a.lit)
+		# A new face: a short squash and stretch.
+		var jump := 0.07 * exp(-7.0 * a.t) * cos(19.0 * a.t)
+		var size := Vector2(tex.get_width() * k * (1.0 - jump), tex.get_height() * k * (1.0 + jump))
+		var come := 1.0 - pow(1.0 - clampf(a.came / 0.32, 0.0, 1.0), 3.0)
+		var x: float = view.x * (0.5 + side * (0.155 if tall else 0.255) * lerpf(1.25 if tall else 1.08, 1.0, a.lit))
+		# Never past the paper: there you would see where the drawing ends. Upright there is a floor for that.
+		if not tall: x = clampf(x, paper.position.x + size.x * 0.5 + 6.0, paper.end.x - size.x * 0.5 - 6.0)
+		x += side * (1.0 - come) * view.x * 0.5
+		var y: float = foot + (absf(sin(a.t * 8.5)) * 7.0 if talks else 0.0)
+		# The drawings look to the right; on the right they are turned round.
+		_stage.draw_set_transform(Vector2(x, y), 0.0, Vector2(-side, 1))
+		_stage.draw_texture_rect(tex, Rect2(-size.x * 0.5, -size.y, size.x, size.y), false, Color(0.45, 0.52, 0.60).lerp(Color.WHITE, a.lit))
+	_stage.draw_set_transform(Vector2.ZERO)
+	if tall: _stage.draw_rect(Rect2(0, foot, view.x, view.y - foot), Color(0.05, 0.11, 0.12))
 
 
 func _end_talk() -> void:
@@ -563,37 +634,36 @@ func _next_line() -> void:
 	if old:
 		_box.remove_child(old)
 		old.queue_free()
-	var m := margins()
-	var h := 250.0 if tall else 196.0
-	var who: String = _talk[_line][0]
-	var right: bool = who in ["rinus", "wouter", "siem", "barones", "schipper", "berta", "wim", "gijs", "oma"]
-	var r := Rect2(m.x, view.y - h - (60 if tall else 26), view.x - 2 * m.x, h)
+	var now: Array = _talk[_line]
+	var who: String = now[0]
+	var side := _place(who, _talk[_line - 1][0] if _line > 0 else "")
+	if not _cast.has(side) or _cast[side].who != who: _cast[side] = {"who": who, "came": 0.0, "lit": 1.0}
+	_cast[side].art = _art(who, now[2] if now.size() > 2 else 0)
+	_cast[side].t = 0.0
+	if now.size() > 3 and _cast.has(-side):
+		_cast[-side].art = load("res://ui/figuren/%s.webp" % now[3])
+		_cast[-side].t = 0.0
+	var r := _paper_at()
 	var hold := Control.new()
 	hold.name = "spreker"
 	hold.mouse_filter = MOUSE_FILTER_IGNORE
 	_put(hold, r)
 	panel = hold
-	var file := "res://ui/%s.jpg" % who
-	var img: Texture2D = load(file) if ResourceLoader.exists(file) else null
-	var face := 190.0 if tall else 210.0
+	var name := Look.label(Story.NAMES[who], 28, Look.CREAM)
+	var wide := Look.big().get_string_size(name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
+	var tag := Rect2(30.0 if side < 0 else r.size.x - wide - 78.0, -26.0, wide + 48.0, 52.0)
 	hold.draw.connect(func():
-		var s := Look.plate(Look.PAPER, 24, 0, 9, Look.WOOD)
-		hold.draw_style_box(s, Rect2(Vector2.ZERO, hold.size))
-		var at := Vector2(hold.size.x - face - 20 if right else 20.0, -face * 0.34 if not tall else -face * 0.62)
-		hold.draw_style_box(Look.plate(Look.WOOD, 26, 0), Rect2(at - Vector2(8, 8), Vector2(face + 16, face + 16)))
-		if img: hold.draw_texture_rect(img, Rect2(at, Vector2(face, face)), false)
-		else: hold.draw_rect(Rect2(at, Vector2(face, face)), Look.TEAL)
-		hold.draw_colored_polygon(PackedVector2Array([hold.size + Vector2(-46, -42), hold.size + Vector2(-22, -42), hold.size + Vector2(-34, -24)]), Color(Look.WOOD, 0.8)) if not right else hold.draw_colored_polygon(PackedVector2Array([Vector2(22, hold.size.y - 42), Vector2(46, hold.size.y - 42), Vector2(34, hold.size.y - 24)]), Color(Look.WOOD, 0.8)))
-	var x := 28.0 if right or tall else face + 54.0
-	var w := r.size.x - (56.0 if tall else face + 90.0)
-	var name := Look.label(Story.NAMES[who], 28, Look.WOOD)
+		hold.draw_style_box(Look.plate(Look.PAPER, 24, 0, 9, Look.WOOD), Rect2(Vector2.ZERO, hold.size))
+		hold.draw_style_box(Look.plate(Look.WOOD, 16, 0), tag)
+		if _words.visible_ratio >= 1.0:
+			var p := hold.size + Vector2(-40, -36 + 4.0 * sin(_letters * 0.12))
+			hold.draw_colored_polygon(PackedVector2Array([p + Vector2(-12, -9), p + Vector2(12, -9), p + Vector2(0, 9)]), Color(Look.WOOD, 0.8)))
 	hold.add_child(name)
-	name.position = Vector2(x if not tall or right else face + 44.0, 16)
-	if tall and right: name.position.x = 28
-	_words = Look.wrap(Look.label(_talk[_line][1], 26, Look.INK, false), w)
+	name.position = tag.position + Vector2(24, 7)
+	_words = Look.wrap(Look.label(now[1], 28, Look.INK, false), r.size.x - 84.0)
 	hold.add_child(_words)
-	_words.position = Vector2(x, 58 if not tall else 84)
-	_words.size = Vector2(w, 100)
+	_words.position = Vector2(36, 40)
+	_words.size = Vector2(r.size.x - 84.0, 100)
 	_words.visible_ratio = 0.0
 	_letters = 0.0
 
@@ -953,6 +1023,13 @@ func _process(dt: float) -> void:
 	if page == "praat" and is_instance_valid(_words):
 		_letters += dt * 48.0
 		_words.visible_ratio = clampf(_letters / maxf(_words.text.length(), 1.0), 0.0, 1.0)
+		for side in _cast:
+			var a: Dictionary = _cast[side]
+			a.t += dt
+			a.came += dt
+			a.lit = move_toward(a.lit, 1.0 if a.who == _talk[_line][0] else 0.0, dt * 6.0)
+		_stage.queue_redraw()
+		panel.queue_redraw()
 	elif page == "uitslag" and _box:
 		_pop += dt
 		if _pop < 2.0 and is_instance_valid(panel):
