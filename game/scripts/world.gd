@@ -202,6 +202,23 @@ void fragment() {
 "
 
 ## Painted clusters of leaves on the trees, see-through between the leaves.
+const TREES := 80.0      # up to here trees have leaves
+## Crowns and trunks far away. Each one hides exactly when the block with its detailed version appears.
+const FAR := "
+shader_type spatial;
+global uniform float snow;
+uniform vec3 paint : source_color;
+varying vec3 tone;
+void vertex() {
+	if (distance(CAMERA_POSITION_WORLD, vec3(INSTANCE_CUSTOM.x, 6.0, INSTANCE_CUSTOM.y)) < TREES) VERTEX = vec3(0.0);
+	tone = COLOR.rgb * COLOR.rgb;
+}
+void fragment() {
+	ALBEDO = mix(paint, vec3(0.18, 0.21, 0.27), snow * 0.75) * tone;
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+}
+"
 const LEAF := "
 shader_type spatial;
 render_mode cull_disabled;
@@ -402,24 +419,23 @@ const Winter = preload("res://scripts/winter.gd")
 ## Times of the day. bank: what the shore looks like in the water.
 const MOODS := {
 	"dag": {"low": Color(0.97, 0.80, 0.60), "middle": Color(0.55, 0.72, 0.84), "high": Color(0.20, 0.42, 0.68), "cloud": Color(1.0, 0.95, 0.88), "glow": Color(1.0, 0.72, 0.40), "bank": Color(0.10, 0.14, 0.05), "stars": 0.0, "lit": 0.0,
-		"sun": Vector3(-34, 118, 0), "light": Color(1.0, 0.86, 0.66), "power": 1.35, "ambient": Color(0.70, 0.76, 0.84), "fill": 0.72, "fog": Color(0.88, 0.80, 0.70), "thick": 0.0032, "lamp": 0.0},
+		"sun": Vector3(-36, -46, 0), "light": Color(1.0, 0.86, 0.66), "power": 1.35, "ambient": Color(0.70, 0.76, 0.84), "fill": 0.72, "fog": Color(0.88, 0.80, 0.70), "thick": 0.0032, "lamp": 0.0},
 	"avond": {"low": Color(1.0, 0.52, 0.24), "middle": Color(0.80, 0.52, 0.56), "high": Color(0.24, 0.26, 0.50), "cloud": Color(1.0, 0.66, 0.48), "glow": Color(1.0, 0.50, 0.20), "bank": Color(0.07, 0.06, 0.03), "stars": 0.12, "lit": 0.75,
-		"sun": Vector3(-13, 128, 0), "light": Color(1.0, 0.62, 0.34), "power": 1.45, "ambient": Color(0.66, 0.58, 0.72), "fill": 0.66, "fog": Color(0.92, 0.60, 0.44), "thick": 0.0042, "lamp": 0.0},
+		"sun": Vector3(-13, -72, 0), "light": Color(1.0, 0.62, 0.34), "power": 1.45, "ambient": Color(0.66, 0.58, 0.72), "fill": 0.66, "fog": Color(0.92, 0.60, 0.44), "thick": 0.0042, "lamp": 0.0},
 	"nacht": {"low": Color(0.13, 0.20, 0.32), "middle": Color(0.05, 0.10, 0.21), "high": Color(0.015, 0.035, 0.10), "cloud": Color(0.17, 0.22, 0.32), "glow": Color(0.62, 0.74, 0.95), "bank": Color(0.010, 0.018, 0.020), "stars": 1.0, "lit": 2.2,
 		"sun": Vector3(-38, 150, 0), "light": Color(0.52, 0.66, 0.95), "power": 0.62, "ambient": Color(0.34, 0.46, 0.72), "fill": 0.62, "fog": Color(0.10, 0.15, 0.25), "thick": 0.0050, "lamp": 7.0},
 	"mist": {"low": Color(0.90, 0.88, 0.82), "middle": Color(0.80, 0.83, 0.84), "high": Color(0.55, 0.66, 0.76), "cloud": Color(0.98, 0.96, 0.92), "glow": Color(1.0, 0.86, 0.62), "bank": Color(0.20, 0.23, 0.18), "stars": 0.0, "lit": 0.25,
-		"sun": Vector3(-16, 105, 0), "light": Color(1.0, 0.90, 0.74), "power": 0.95, "ambient": Color(0.80, 0.83, 0.86), "fill": 0.86, "fog": Color(0.86, 0.85, 0.80), "thick": 0.0125, "lamp": 0.0},
+		"sun": Vector3(-16, -50, 0), "light": Color(1.0, 0.90, 0.74), "power": 0.95, "ambient": Color(0.80, 0.83, 0.86), "fill": 0.86, "fog": Color(0.86, 0.85, 0.80), "thick": 0.0125, "lamp": 0.0},
 	"kerstnacht": {"low": Color(0.20, 0.24, 0.40), "middle": Color(0.07, 0.12, 0.27), "high": Color(0.02, 0.04, 0.13), "cloud": Color(0.22, 0.27, 0.40), "glow": Color(0.70, 0.80, 1.0), "bank": Color(0.07, 0.09, 0.14), "stars": 1.0, "lit": 2.4,
 		"sun": Vector3(-42, 150, 0), "light": Color(0.58, 0.70, 1.0), "power": 0.55, "ambient": Color(0.36, 0.46, 0.76), "fill": 0.50, "fog": Color(0.13, 0.18, 0.31), "thick": 0.0046, "lamp": 5.0},
 	"winter": {"low": Color(0.98, 0.80, 0.70), "middle": Color(0.72, 0.78, 0.90), "high": Color(0.36, 0.52, 0.76), "cloud": Color(0.98, 0.94, 0.95), "glow": Color(1.0, 0.76, 0.52), "bank": Color(0.40, 0.43, 0.47), "stars": 0.0, "lit": 1.1,
-		"sun": Vector3(-20, 122, 0), "light": Color(1.0, 0.84, 0.70), "power": 0.92, "ambient": Color(0.68, 0.76, 0.94), "fill": 0.66, "fog": Color(0.86, 0.84, 0.90), "thick": 0.0050, "lamp": 0.0},
+		"sun": Vector3(-21, -36, 0), "light": Color(1.0, 0.84, 0.70), "power": 0.92, "ambient": Color(0.68, 0.76, 0.94), "fill": 0.66, "fog": Color(0.86, 0.84, 0.90), "thick": 0.0050, "lamp": 0.0},
 }
 ## Snow on the land? Then this much.
 const SNOW := {"winter": 1.0, "kerstnacht": 1.0}
 var now := ""
 var winter: Node3D
 var smoke: MultiMeshInstance3D
-var _far_trees: Array = []
 var _env: Environment
 var _sun: DirectionalLight3D
 var _sky_mat: ShaderMaterial
@@ -644,13 +660,18 @@ static func _meshes(file: String) -> Array:
 	return out
 
 
-func _multi(mesh: Mesh, m: Material, xf: Array, mid: Vector3, from: float, to: float, shadow: bool) -> MultiMeshInstance3D:
+func _multi(mesh: Mesh, m: Material, xf: Array, mid: Vector3, from: float, to: float, shadow: bool, near := 0.0) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
+	mm.use_custom_data = near > 0.0
+	mm.use_colors = near > 0.0      # without these the colours of the mesh itself get lost
 	mm.instance_count = xf.size()
 	for i in xf.size():
 		mm.set_instance_transform(i, xf[i].translated(-mid))
+		# The middle of the block its detailed version is in.
+		if near > 0.0: mm.set_instance_color(i, Color.WHITE)
+		if near > 0.0: mm.set_instance_custom_data(i, Color((floorf(xf[i].origin.x / near) + 0.5) * near, (floorf(xf[i].origin.z / near) + 0.5) * near, 0.0))
 	var n := MultiMeshInstance3D.new()
 	n.multimesh = mm
 	n.position = mid
@@ -663,7 +684,7 @@ func _multi(mesh: Mesh, m: Material, xf: Array, mid: Vector3, from: float, to: f
 
 
 ## Spreads copies over square blocks, so the camera only draws what is near.
-func _scatter(meshes: Array, m: Material, xf: Array, block: float, from: float, to: float, shadow := false) -> void:
+func _scatter(meshes: Array, m: Material, xf: Array, block: float, from: float, to: float, shadow := false, near := 0.0) -> void:
 	var blocks := {}
 	for x in xf:
 		var key := Vector2i(floori(x.origin.x / block), floori(x.origin.z / block))
@@ -672,7 +693,9 @@ func _scatter(meshes: Array, m: Material, xf: Array, block: float, from: float, 
 		blocks[key].append(x)
 	for key in blocks:
 		for mesh in meshes:
-			_multi(mesh, m, blocks[key], Vector3((key.x + 0.5) * block, 0, (key.y + 0.5) * block), from, to, shadow)
+			var n := _multi(mesh, m, blocks[key], Vector3((key.x + 0.5) * block, 0, (key.y + 0.5) * block), from, to, shadow, near)
+			# The distance is measured to the middle of this box, so it has to be the same for the near and the far version.
+			if to == TREES: n.custom_aabb = AABB(Vector3(-block * 0.5 - 8.0, -3.0, -block * 0.5 - 8.0), Vector3(block + 16.0, 18.0, block + 16.0))
 
 
 ## One mesh out of many coloured boxes: [centre, size, colour, basis].
@@ -767,7 +790,6 @@ func mood(name: String) -> void:
 	night.set_dark({"nacht": 1.0, "avond": 0.6, "mist": 0.25, "winter": 0.45, "kerstnacht": 1.0}.get(name, 0.0), name == "nacht")
 	var white: float = SNOW.get(name, 0.0)
 	RenderingServer.global_shader_parameter_set("snow", white)
-	for q in _far_trees: q[0].albedo_color = q[1].lerp(Color(0.46, 0.49, 0.56), white * 0.75)
 	plants.winter(white)
 	winter.show_up(white > 0.0)
 	winter.dark(name == "kerstnacht")
@@ -871,21 +893,19 @@ func _trees() -> void:
 			for k in mesh.get_surface_count():
 				if not mesh.surface_get_material(k).albedo_texture:
 					mesh.surface_set_material(k, leaf)
-		_scatter(meshes, null, list, 56.0, 0.0, 80.0, true)
+		_scatter(meshes, null, list, 56.0, 0.0, TREES, true)
 		# Far away a rounded shape in the same colours is enough.
 		var crown := _crown(1.55, 1.3) if file == "willow" else _crown(2.5, 2.5)
-		var shade: StandardMaterial3D = material(Color(0.17, 0.24, 0.08) if file == "willow" else Color(0.10, 0.17, 0.055)).duplicate()
-		shade.vertex_color_use_as_albedo = true
-		shade.vertex_color_is_srgb = true
-		shade.roughness = 1.0
-		shade.metallic_specular = 0.0
-		_far_trees.append([shade, shade.albedo_color])
+		var shade := _shader(FAR.replace("TREES", "80.0"))
+		shade.set_shader_parameter("paint", Color(0.17, 0.24, 0.08) if file == "willow" else Color(0.10, 0.17, 0.055))
 		var up := list.map(func(t): return t * Transform3D(Basis(), Vector3(0, 3.4 if file == "willow" else 3.8, 0)))
-		_scatter([crown], shade, up, 168.0, 80.0, 650.0)
+		_scatter([crown], shade, up, 168.0, 0.0, 650.0, false, 56.0)
 		if file == "willow":
 			var stem := cyl(0.33, 2.4)
 			stem.radial_segments = 5
-			_scatter([stem], material(Color(0.33, 0.28, 0.21)), list.map(func(t): return t * Transform3D(Basis(), Vector3(0, 1.1, 0))), 112.0, 80.0, 350.0)
+			var bark := _shader(FAR.replace("TREES", "80.0"))
+			bark.set_shader_parameter("paint", Color(0.33, 0.28, 0.21))
+			_scatter([stem], bark, list.map(func(t): return t * Transform3D(Basis(), Vector3(0, 1.1, 0))), 112.0, 0.0, 350.0, false, 56.0)
 
 
 ## Crown of a tree far away: a lumpy shape, dark below and light on top.

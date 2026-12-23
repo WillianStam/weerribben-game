@@ -12,6 +12,7 @@ const ORANGE := Color(1.0, 0.55, 0.13)
 const MINI := "
 shader_type canvas_item;
 uniform sampler2D map : filter_linear, repeat_disable;
+global uniform float snow;
 uniform vec2 at;
 uniform float turn;
 uniform vec2 span;
@@ -20,6 +21,8 @@ void fragment() {
 	float r = length(q);
 	vec2 p = vec2(q.x * cos(turn) + q.y * sin(turn), -q.x * sin(turn) + q.y * cos(turn));
 	vec3 c = texture(map, at + p * span).rgb;
+	// Green land turns white in the winter; water, roads and houses keep their colour.
+	c = mix(c, vec3(0.88, 0.91, 0.95) * (0.80 + 0.35 * c.g), snow * smoothstep(0.02, 0.10, c.g - max(c.r, c.b)));
 	c = mix(c, vec3(1.0, 0.96, 0.87), smoothstep(0.462, 0.470, r));
 	COLOR = vec4(c, 0.94 * (1.0 - smoothstep(0.492, 0.5, r)));
 }
