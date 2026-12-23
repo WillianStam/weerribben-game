@@ -229,3 +229,9 @@ Dwars gaan kost snelheid. Een drift moet dus een krappe bocht opleveren.
 - Smaak: hoe het voelt op de telefoon
 - Keuzes die het verhaal of de sfeer veranderen
 - Alles wat geld kost of een account nodig heeft
+
+## Ronde 15: scènes, lesjes en het slot
+- **Scènes** (`scene.gd`): elk deel van het verhaal opent met een kort filmpje in het spel zelf (7 tot 20 seconden, tik voor het volgende beeld, of Overslaan). De opening legt uit waarom de neef komt: een kaart met "Kom varen. Neem een koffer mee. O." Na de laatste opdracht volgt het slot.
+- **Lesjes** (`lesson.gd`): sturen en springen, stilliggen, een truc, flesje gooien, de ogen van Wouter, Siems spuiterij. Ze komen vanzelf voor de opdracht die ze nodig heeft, en de eerste keer bij vrij varen. Fout gaan kan niet: je krijgt nog een beurt. Terug te vinden achter de knop Les op de verhaalpagina.
+- **Deel 11, Het eten staat klaar** (vijf opdrachten op de Beulakerwijde): oma luidt sinds 1974 de klok van de toren omdat het eten klaar is. Opgelost: wie luidt de klok, wie blies terug op de hoorn, waarom Berta "dank je" zei, waarom opa's klok stilstaat en waarom de neef een koffer moest meenemen.
+- Tests: `scene.gd` (per plaats), `lesson.gd`; beelden: `scene_look.gd`, `lesson.gd -- look`, `oma_look.gd`.

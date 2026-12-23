@@ -1,0 +1,259 @@
+extends Node3D
+## Short films, played by the game itself: the opening, the start of every part of the story, and the end.
+## A place in a film is [metres along the lap, metres to the right of it, height], seen from the point "at" of the lap.
+## With a fourth number it is metres east and south of the church tower instead.
+## cam and see go from the first to the second place while the shot lasts; see may also be the name of somebody.
+## put: who is where at the start of the shot: [along, side, speed, extra]. Everybody stays until the film is over.
+
+const Map = preload("res://scripts/map.gd")
+const Boat = preload("res://scripts/boat.gd")
+const Chase = preload("res://scripts/chase.gd")
+const Rival = preload("res://scripts/rival.gd")
+const World = preload("res://scripts/world.gd")
+## Boat, clothes, colours.
+const CAST := {
+	"neef": ["fluister", "man", {0: Color(0.80, 0.57, 0.43), 1: Color(0.95, 0.52, 0.12), 2: Color(0.25, 0.30, 0.42), 4: Color(0.36, 0.21, 0.11)}],
+	"jij": ["boat", "skipper", {}],
+	"geert": ["boat", "skipper", {0: Color(0.72, 0.46, 0.34), 1: Color(0.20, 0.34, 0.24), 4: Color(0.72, 0.70, 0.66), 5: Color(0.16, 0.24, 0.42), 6: Color(0.80, 0.78, 0.70)}],
+	"truus": ["punter", "woman", {0: Color(0.86, 0.62, 0.50), 1: Color(0.78, 0.22, 0.20), 2: Color(0.92, 0.90, 0.84), 4: Color(0.78, 0.42, 0.14)}],
+	"rinus": ["console", "tourist", {0: Color(0.88, 0.52, 0.32), 1: Color(0.92, 0.35, 0.62), 2: Color(0.95, 0.94, 0.90), 4: Color(0.92, 0.76, 0.32), 5: Color(0.95, 0.93, 0.86), 6: Color(0.75, 0.20, 0.42)}],
+	"wouter": ["politie", "officer", {0: Color(0.80, 0.56, 0.44), 1: Color(0.08, 0.13, 0.26), 2: Color(0.07, 0.09, 0.15), 3: Color(0.06, 0.06, 0.07), 4: Color(0.42, 0.24, 0.12), 8: Color(0.90, 0.74, 0.20)}],
+	"agent": ["politie", "officer", {0: Color(0.52, 0.34, 0.24), 1: Color(0.08, 0.13, 0.26), 2: Color(0.07, 0.09, 0.15), 3: Color(0.06, 0.06, 0.07), 8: Color(0.90, 0.74, 0.20)}],
+	"loes": ["politieski", "woman", {0: Color(0.74, 0.54, 0.44), 1: Color(0.14, 0.20, 0.36), 2: Color(0.20, 0.22, 0.28), 4: Color(0.30, 0.30, 0.33)}],
+	"siem": ["visser", "fisher", {0: Color(0.68, 0.45, 0.33), 1: Color(0.42, 0.44, 0.40), 2: Color(0.22, 0.30, 0.20), 4: Color(0.62, 0.60, 0.57), 5: Color(0.80, 0.68, 0.42)}],
+	"barones": ["zeilboot", "woman", {0: Color(0.90, 0.72, 0.62), 1: Color(0.42, 0.16, 0.42), 2: Color(0.88, 0.86, 0.80), 4: Color(0.88, 0.86, 0.82)}],
+	"schipper": ["punter", "man", {}],
+	"berta": ["berta", "koe", {}],
+	"gijs": ["fluister", "tourist", {0: Color(0.82, 0.58, 0.44), 1: Color(0.12, 0.48, 0.40), 2: Color(0.90, 0.88, 0.80), 4: Color(0.72, 0.36, 0.12), 5: Color(0.12, 0.48, 0.40), 6: Color(0.92, 0.80, 0.30)}],
+	"oma": ["boat", "woman", {0: Color(0.86, 0.66, 0.56), 1: Color(0.36, 0.30, 0.62), 2: Color(0.36, 0.30, 0.62), 4: Color(0.94, 0.94, 0.95)}],
+}
+## By number of the part; "slot" comes after the last job.
+const FILMS := {
+	0: {"at": 118, "mood": "dag", "shots": [
+		{"sec": 3.6, "cam": [[-46, 2, 15], [-22, 1, 8]], "see": [[30, 0, 2], [40, 0, 1]], "say": ["", "Belt-Schutsloot. Meer water dan straat, meer boten dan mensen."], "put": {"neef": [16, 0, 2.2]}},
+		{"sec": 4.4, "cam": [[34, 1.6, 1.9], [35.5, 1.4, 1.8]], "see": "neef", "fov": 40, "say": ["jij", "\"Kom varen. Neem een koffer mee. O.\" Meer stond er niet op die kaart."], "put": {"neef": [25, -0.6, 1.4]}},
+		{"sec": 3.0, "cam": [[43, -2.2, 1.3], [42, -2.2, 1.2]], "see": "geert", "fov": 58, "say": ["geert", "NEEF! OPZIJ!"], "sound": ["whoosh", 0.8], "put": {"neef": [31, -2.4, 0.4], "geert": [2, 1.7, 19.0, "hop"]}},
+		{"sec": 4.2, "cam": [[39.5, -0.4, 2.0], [38.6, -0.2, 1.9]], "see": [[31, -0.2, 1.1], [31, 0.4, 1.1]], "fov": 48, "say": ["geert", "Zo vaar je hier niet. Hier: pet, overall. De baard komt vanzelf."], "put": {"neef": [31, -1.9, 0.0], "geert": [32, 1.7, 0.0]}},
+		{"sec": 3.6, "cam": [[47, 2.4, 1.5], [55, 2.6, 1.9]], "see": "jij", "fov": 50, "title": true, "sound": ["go", 1.0], "put": {"neef": [-90, 0, 0.0], "geert": [-94, 0, 0.0], "jij": [36, -0.4, 6.0, "juich"]}}]},
+	1: {"at": 346, "mood": "dag", "shots": [
+		{"sec": 3.6, "cam": [[30, 3.0, 1.6], [31, 3.0, 1.5]], "see": "rinus", "fov": 46, "say": ["rinus", "Glijbanen! Een parkeerdek! En hier de frietmuur!"], "put": {"rinus": [6, -0.6, 7.0, "juich"]}},
+		{"sec": 3.4, "cam": [[-8, -1.4, 2.6], [-5, -1.4, 2.4]], "see": [[24, 0, 0.8], [30, 0, 0.8]], "say": ["jij", "Oom, wie is dat?"], "put": {"jij": [2, -1.8, 0.0], "geert": [3, 1.6, 0.0], "rinus": [20, 0, 8.0]}},
+		{"sec": 3.6, "cam": [[12, 0.6, 1.8], [10.6, 0.5, 1.7]], "see": "geert", "fov": 42, "say": ["geert", "Dat, neef, is ellende met een zonnebril."], "title": true, "put": {"rinus": [-90, 0, 0.0]}}]},
+	2: {"at": 112, "mood": "dag", "shots": [
+		{"sec": 3.6, "cam": [[13, 1.6, 1.8], [11.5, 1.4, 1.8]], "see": "wouter", "fov": 42, "say": ["wouter", "Mijn bordje. Mijn mooie zes. Weg."], "put": {"wouter": [2, -0.8, 0.0]}},
+		{"sec": 3.8, "cam": [[66, -0.4, 2.0], [72, -0.4, 1.8]], "see": "jij", "fov": 44, "say": ["wouter", "PAK DIE NEEF!"], "sound": ["whoosh", 0.7], "title": true, "put": {"jij": [26, 1.2, 13.0], "wouter": [17, -1.6, 13.5, "zwaai"], "agent": [8, 1.8, 13.5, "zwaai"]}}]},
+	3: {"at": 118, "mood": "kerstnacht", "dark": 1, "shots": [
+		{"sec": 3.8, "cam": [[-20, 0, 7], [-12, 0, 5]], "see": [[30, 0, 1.5], [36, 0, 1.5]], "say": ["truus", "Vierduizend lampjes! Let op, daar gaat de stekker!"], "put": {"truus": [6, 1.0, 0.0], "geert": [8, -1.6, 0.0]}},
+		{"sec": 4.0, "cam": [[-12, 0, 5], [-9, 0, 4.4]], "see": [[36, 0, 1.5], [34, 0, 1.5]], "say": ["geert", "...Truus?"], "sound": ["thud", 0.5], "off": true, "title": true}]},
+	4: {"at": 100, "mood": "dag", "shots": [
+		{"sec": 3.8, "cam": [[13, 1.6, 1.9], [12, 1.5, 1.8]], "see": "wouter", "fov": 42, "say": ["wouter", "Hatsjoe! Drie uur achter die ijsvogel aan gezwommen."], "put": {"wouter": [2, -0.6, 0.0]}},
+		{"sec": 4.0, "cam": [[40, 1.8, 1.6], [44, 1.8, 1.6]], "see": "jij", "fov": 52, "say": ["wouter", "Voorzichtig met de lak! En niet aan dat knopje zitten!"], "sound": ["go", 1.0], "title": true, "put": {"wouter": [-90, 0, 0.0], "jij": [14, -0.8, 13.0, "juich"]}}]},
+	5: {"at": 474, "mood": "dag", "shots": [
+		{"sec": 3.8, "cam": [[36, 9, 2.6], [40, 9, 2.6]], "see": "barones", "fov": 50, "say": ["barones", "Geen zuchtje wind. Heerlijk zeilweer."], "put": {"barones": [0, -4, 13.0]}},
+		{"sec": 3.6, "cam": [[-9, 3, 2.6], [-6, 3, 2.4]], "see": "barones", "fov": 44, "say": ["jij", "Waarom komt er rook uit haar mast?"], "title": true, "put": {"jij": [2, 0, 0.0], "truus": [3, 5.2, 0.0], "barones": [18, -4, 12.0]}}]},
+	6: {"at": 440, "tower": true, "mood": "nacht", "shots": [
+		{"sec": 4.0, "cam": [[24, -14, 1.6, 0], [17, -10, 1.8, 0]], "see": "toren", "fov": 46, "ring": true, "say": ["", "Wij hebben geen kerk. En toch luidt er een klok."]},
+		{"sec": 4.0, "cam": [[22, 5, 1.5], [22, 4, 1.5]], "see": "schipper", "fov": 46, "say": ["schipper", "Oeoeoeoe..."], "title": true, "put": {"schipper": [0, -3, 4.0]}}]},
+	7: {"at": 236, "mood": "dag", "shots": [
+		{"sec": 3.8, "cam": [[33, 2.2, 1.7], [35, 2.2, 1.7]], "see": "berta", "fov": 48, "say": ["berta", "Boe."], "sound": ["boe", 1.0], "put": {"berta": [4, -0.6, 9.0]}},
+		{"sec": 3.6, "cam": [[-7, 0.2, 2.6], [-4, 0.2, 2.4]], "see": "berta", "fov": 46, "say": ["jij", "Zag jij ook net een koe varen?"], "title": true, "put": {"jij": [2, -1.6, 0.0], "geert": [3, 1.6, 0.0], "berta": [16, 0, 10.0]}}]},
+	8: {"at": 426, "mood": "storm", "shots": [
+		{"sec": 3.8, "cam": [[-9, 3, 3.2], [8, 3, 3.0]], "see": "jij", "say": ["wim", "Er staat een licht briesje. Code paars."], "sound": ["donder", 1.0], "put": {"jij": [2, -1, 9.0]}},
+		{"sec": 3.6, "cam": [[32, 3, 1.6], [35, 3, 1.6]], "see": "jij", "fov": 54, "say": ["jij", "LICHT BRIESJE?!"], "title": true, "put": {"jij": [10, -0.8, 12.0, "hop"]}}]},
+	9: {"at": 92, "mood": "dag", "shots": [
+		{"sec": 4.0, "cam": [[-24, 0, 9], [-12, 0, 5]], "see": [[34, 0, 1.5], [40, 0, 1.5]], "say": ["gijs", "Links een brug! Rechts een brug! En voor u: een brug!"], "put": {"gijs": [8, 0.6, 2.4]}},
+		{"sec": 3.8, "cam": [[25, -1.2, 1.7], [26, -1.2, 1.7]], "see": "jij", "fov": 48, "say": ["jij", "Gewoon doen alsof je toerist bent. Dwars liggen en zwaaien."], "title": true, "put": {"gijs": [-90, 0, 0.0], "jij": [10, 0.6, 4.0, "juich"]}}]},
+	10: {"at": 470, "mood": "avond", "shots": [
+		{"sec": 4.2, "cam": [[40, 34, 6, 0], [27, 23, 4.5, 0]], "see": "toren", "fov": 46, "ring": true, "say": ["", "De Beulakerwijde. Hier lag het dorp. Tot het water kwam."]},
+		{"sec": 3.8, "cam": [[19, 1.0, 1.9], [17.6, 0.9, 1.8]], "see": [[8, 0.4, 1.0], [8, 0.4, 1.0]], "fov": 46, "say": ["geert", "Omdraaien, neef. Hier varen wij niet."], "put": {"jij": [8, 2.4, 0.0], "geert": [7, -1.8, 0.0]}},
+		{"sec": 4.0, "cam": [[12, -11, 2.2, 0], [9, -8, 2.6, 0]], "see": "toren", "fov": 52, "ring": true, "say": ["jij", "Er brandt licht in die toren."], "title": true}]},
+	"slot": {"at": 488, "mood": "avond", "lamps": true, "shots": [
+		{"sec": 3.6, "cam": [[29, -4.2, 1.7], [28.2, -4.4, 1.6]], "see": "oma", "fov": 42, "ring": true, "say": ["oma", "ETEN!"],
+			"put": {"oma": [24, -6, 0.0, "juich"], "geert": [6, 2, 2.5], "truus": [17, 9, 1.0], "wouter": [-6, -7, 2.5, "zwaai"], "rinus": [-2, 12, 2.5, "juich"], "siem": [46, 2, 0.4], "berta": [38, 7, 0.6], "loes": [-10, 1, 2.5], "gijs": [6, 7, 1.5], "barones": [48, 16, 0.6]}},
+		{"sec": 4.4, "cam": [[70, 13, 5.5], [60, 10, 4.2]], "see": [[24, -2, 1.5], [28, -3, 1.5]], "fov": 56, "ring": true, "say": ["", "Voor het eerst sinds 1974 kwam iedereen op tijd."]},
+		{"sec": 4.0, "cam": [[37, 0.6, 1.9], [36, 0.5, 1.8]], "see": [[26, 0.2, 1.1], [26, 0.2, 1.1]], "fov": 44, "say": ["geert", "En, neef? Morgen weer naar huis?"], "put": {"jij": [26, 2.4, 0.0], "geert": [25, -1.8, 0.0], "berta": [12, -8, 0.0], "gijs": [10, 8, 0.0], "truus": [14, 12, 0.0], "wouter": [4, -4, 0.0], "loes": [2, 3, 0.0], "rinus": [6, 16, 0.0, "juich"]}},
+		{"sec": 3.6, "cam": [[34, 2.9, 1.7], [33, 2.8, 1.7]], "see": "jij", "fov": 38, "say": ["jij", "Mijn koffer ligt nog in de sloot, oom."]},
+		{"sec": 6.0, "cam": [[66, 4, 5], [84, 6, 15]], "see": [[30, -4, 3], [30, -4, 7]], "fov": 50, "ring": true, "mood": "nacht", "end": true, "put": {"oma": [20, -5, 0.0]}}]},
+}
+
+signal over
+
+var main: Node
+var on := false
+var film: Dictionary = {}
+var shot := -1
+var t := 0.0
+var _part = 0
+var _actors := {}
+var _lamps: Array = []
+var _then := Callable()
+var _fov := 50.0
+var _from: Array = []
+var _was := {}
+
+
+func setup(new_main: Node) -> void:
+	main = new_main
+
+
+## which: a part of the story, or "slot". then: called when it is over or skipped.
+func begin(which, then: Callable) -> void:
+	stop()
+	_part = which
+	film = FILMS[which]
+	_then = then
+	on = true
+	_was = {"tower": main.life.beulake.shown}
+	main.boat_node.visible = false
+	main.boat.place(_flat([0, 0, 0]), _flat([8, 0, 0]) - _flat([0, 0, 0]), 0.0)
+	main.world.mood(film.mood)
+	if film.has("dark"): main.world.lights(1.0)
+	main.world.arrive(main.boat.pos)
+	if film.has("tower"): main.life.beulake.show_up(true)
+	for n in [main.life.traffic, main.life.police, main.life.fisher]: n.visible = false
+	if _part is String or _part == 10: main.life.beulake.lamp(true)
+	if film.has("lamps"):
+		for i in 7:
+			for side in [-1.0, 1.0]:
+				var p := _flat([-14 + i * 11, side * 7.0 + 1.5, 0])
+				_lamps.append(main.story._lantern(p))
+				_lamps[-1].set_meta("at", p)
+	shot = -1
+	_next()
+
+
+func stop() -> void:
+	if not on: return
+	on = false
+	for a in _actors.values(): a.queue_free()
+	_actors.clear()
+	for l in _lamps: l.queue_free()
+	_lamps.clear()
+	main.boat_node.visible = true
+	for n in [main.life.traffic, main.life.police, main.life.fisher]: n.visible = true
+	main.life.beulake.show_up(_was.tower)
+	main.life.beulake.lamp(main.life.beulake.lit())
+	if film.has("dark"): main.world.lights(1.0)
+
+
+func skip() -> void:
+	if not on: return
+	stop()
+	main.hud.menus.close()
+	over.emit()
+	var f := _then
+	_then = Callable()
+	if f.is_valid(): f.call()
+
+
+func next() -> void:
+	# A tap goes on to the next picture, but not by accident straight after the last one.
+	if on and t > 0.5: _next()
+
+
+func _next() -> void:
+	shot += 1
+	t = 0.0
+	if shot >= film.shots.size():
+		skip()
+		return
+	var s: Dictionary = film.shots[shot]
+	for id in s.get("put", {}): _put(id, s.put[id])
+	if s.has("sound"): main.sound.one(s.sound[0], s.sound[1], 0.8)
+	if s.has("ring"): main.life.beulake.ring()
+	if s.has("mood"): main.world.mood(s.mood)
+	if s.has("off"): main.world.lights(0.0)
+	main.hud.menus.film(s.get("say", []), _part if s.has("title") else -1, s.has("end"), next, skip)
+
+
+func _put(id: String, p: Array) -> void:
+	if not _actors.has(id):
+		var c: Array = CAST[id]
+		var a := Chase.new()
+		add_child(a)
+		a.build(c[0], c[1], c[2], id == "jij")
+		a._wake.material_override = main.world._shader(World.WAKE)
+		if id == "schipper": Rival.ghostly(a.body)
+		if id == "oma": Rival.tray(a)
+		if id == "neef":
+			# The famous suitcase.
+			var red := World.material(Color(0.80, 0.16, 0.14))
+			World.add(a.body, World.box(0.46, 0.66, 0.28), red, Vector3(0.12, 0.72, -0.75))
+			for x in [-0.12, 0.36]: World.add(a.body, World.box(0.03, 0.42, 0.03), World.material(Color(0.2, 0.2, 0.22)), Vector3(x * 0.8 + 0.02, 1.2, -0.75))
+			World.add(a.body, World.box(0.34, 0.03, 0.03), World.material(Color(0.2, 0.2, 0.22)), Vector3(0.12, 1.42, -0.75))
+		_actors[id] = a
+	var a: Node3D = _actors[id]
+	a.set_meta("s", float(p[0]))
+	a.set_meta("side", float(p[1]))
+	a.set_meta("extra", p[3] if p.size() > 3 else "")
+	a.speed = p[2]
+	_move(a, 0.0)
+
+
+func _move(a: Node3D, dt: float) -> void:
+	var s: float = a.get_meta("s") + a.speed * dt
+	a.set_meta("s", s)
+	var side: float = a.get_meta("side")
+	a.pos = _flat([s, side, 0])
+	var d := _flat([s + 2.0, side, 0]) - _flat([s - 2.0, side, 0])
+	if dt > 0.0: a._face(atan2(-d.x, -d.y), dt)
+	else: a.yaw = atan2(-d.x, -d.y)
+	a.busy = a.get_meta("extra") == "zwaai"
+
+
+## From metres along the lap and beside it to the map.
+func _flat(p: Array) -> Vector2:
+	var n := Map.route.size()
+	var x: float = fposmod(film.at + p[0] / 4.0, n)
+	var i := int(x)
+	var q := Map.route[i].lerp(Map.route[(i + 1) % n], x - i)
+	var d := (Map.route[(i + 3) % n] - Map.route[posmod(i - 2, n)]).normalized()
+	return q + Vector2(-d.y, d.x) * p[1]
+
+
+func _spot(p: Array) -> Vector3:
+	if p.size() == 4: return Vector3(main.life.beulake.AT.x + p[0], p[2], main.life.beulake.AT.y + p[1])
+	var q := _flat(p)
+	return Vector3(q.x, p[2], q.y)
+
+
+func _seen(what, k: float) -> Vector3:
+	if what is Array: return _spot(what[0]).lerp(_spot(what[1]), k)
+	if what == "toren": return main.life.beulake.node.position + Vector3(0, 4.6, 0)
+	return _actors[what].body.position + Vector3(0, 1.15, 0)
+
+
+## Every picture: move everybody, then point the camera.
+func update(dt: float, clock: float) -> void:
+	if not on: return
+	t += dt
+	var s: Dictionary = film.shots[shot]
+	if t >= s.sec + (0.4 if s.has("say") and s.say[1].length() > 60 else 0.0):
+		_next()
+		if not on: return
+		s = film.shots[shot]
+	var me: Vector3 = main.cam.position
+	for a in _actors.values():
+		_move(a, dt)
+		var extra: String = a.get_meta("extra")
+		a.act = {"cheer": true} if extra == "juich" else {}
+		a.update(dt, clock, me, 260.0)
+		if extra == "hop":
+			var u := fposmod(t, 1.7) / 1.1
+			if u < 1.0:
+				a.body.position.y += 5.2 * u * (1.0 - u)
+				a.body.rotate_object_local(Vector3.RIGHT, 0.30 * (1.0 - 2.0 * u))
+	for l in _lamps:
+		var p: Vector2 = l.get_meta("at")
+		l.position.y = Map.wave(p, clock)
+
+
+func shoot(cam: Camera3D, portrait: bool) -> void:
+	var s: Dictionary = film.shots[shot]
+	var k := smoothstep(0.0, 1.0, clampf(t / s.sec, 0.0, 1.0))
+	cam.h_offset = 0.0
+	cam.v_offset = 0.0
+	cam.fov = s.get("fov", 52) * (1.45 if portrait else 1.0)
+	cam.position = _spot(s.cam[0]).lerp(_spot(s.cam[1]), k)
+	cam.position.y = maxf(cam.position.y, Map.wave(Vector2(cam.position.x, cam.position.z), main.boat.time) + 0.6)
+	cam.look_at(_seen(s.see, k))

@@ -39,7 +39,11 @@ var _wake: MeshInstance3D
 var _turn := 0.0
 
 
-func build(new_model: String, outfit: String, colours: Dictionary) -> void:
+## Extra words for the pose of whoever steers, for the films.
+var act := {}
+
+
+func build(new_model: String, outfit: String, colours: Dictionary, plaid := false) -> void:
 	model = new_model
 	body = Node3D.new()
 	add_child(body)
@@ -49,7 +53,7 @@ func build(new_model: String, outfit: String, colours: Dictionary) -> void:
 	if outfit != "koe":
 		crew = Crew.new()
 		m.add_child(crew)
-		crew.helm(model, m, outfit, colours, false)
+		crew.helm(model, m, outfit, colours, plaid)
 	if model == "politie":
 		mate = Person.new()
 		m.add_child(mate)
@@ -236,7 +240,7 @@ func update(dt: float, t: float, me: Vector3, sight: float) -> void:
 	body.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, -0.28 * _turn * quick) * Basis(Vector3.RIGHT, 0.09 * quick)
 	var local := body.transform.affine_inverse() * me
 	var to := atan2(-local.x, -local.z)
-	if crew: crew.helm_pose(dt, {"steer": _turn, "speed": quick, "angry": (busy or holding > 0.0) and far < 45.0, "back": 0.0 if busy else clampf(to, -0.9, 0.9) * float(far < 50.0)})
+	if crew: crew.helm_pose(dt, {"steer": _turn, "speed": quick, "angry": (busy or holding > 0.0) and far < 45.0, "back": 0.0 if busy else clampf(to, -0.9, 0.9) * float(far < 50.0)}.merged(act, true))
 	if mate:
 		var stop_sign := (busy and far < 60.0) or holding > 0.0
 		var gun := not busy and holding <= 0.0 and far < 80.0 and _away <= 0.0

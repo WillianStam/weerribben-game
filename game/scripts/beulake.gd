@@ -12,6 +12,7 @@ signal rang
 
 var node: Node3D
 var _bell: Node3D
+var _light: Node3D
 var _halo: Array = []
 var swing := 0.0
 var _rest := 0.0
@@ -28,7 +29,45 @@ func setup() -> void:
 	for m in node.find_children("*", "MeshInstance3D", true, false): m.visibility_range_end = 420.0
 
 
+## Somebody is home. Only in the last part of the story, and after it.
+func lit() -> bool:
+	return Map.place == "beulaker" and get_parent().main.story.done.has(42)
+
+
+func lamp(yes: bool) -> void:
+	if not _light:
+		_light = Node3D.new()
+		node.add_child(_light)
+		var warm := World.material(Color(1.0, 0.70, 0.30), 2.4)
+		World.add(_light, World.box(0.5, 0.7, 0.5), warm, Vector3(0, 4.3, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var halo := MeshInstance3D.new()
+		var flat := QuadMesh.new()
+		flat.size = Vector2(6, 6)
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		m.disable_fog = true
+		var g := Gradient.new()
+		g.set_color(0, Color(1.0, 0.62, 0.24, 0.8))
+		g.set_color(1, Color(1.0, 0.62, 0.24, 0.0))
+		var tex := GradientTexture2D.new()
+		tex.gradient = g
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.5)
+		tex.fill_to = Vector2(1.0, 0.5)
+		m.albedo_texture = tex
+		halo.mesh = flat
+		halo.material_override = m
+		halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_light.add_child(halo)
+		halo.position.y = 4.3
+	_light.visible = yes
+
+
 func show_up(yes: bool) -> void:
+	if yes: lamp(lit())
 	shown = yes
 	node.visible = yes
 

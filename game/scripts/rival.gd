@@ -14,7 +14,36 @@ var name_ := ""
 
 
 ## Turns boat and skipper into something you can see through.
-func haunt() -> void:
+func haunt() -> void: ghostly(body)
+
+
+## Grandmother's tea tray: takes the place of the boat, the motor and whoever steers it stay.
+static func tray(r) -> void:
+	var m: Node3D = r.body.get_child(0)
+	var motor: Node = m.find_child("motor*", true, false)
+	for g in m.find_children("*", "MeshInstance3D", true, false):
+		if r.crew.is_ancestor_of(g) or motor and (motor == g or motor.is_ancestor_of(g)): continue
+		g.visible = false
+	var tin := World.material(Color(0.80, 0.16, 0.16), 0.15)
+	var edge := World.material(Color(0.93, 0.76, 0.34), 0.2)
+	var plate := World.add(m, World.cyl(1.0, 0.10), tin, Vector3(0, 0.16, -0.1))
+	plate.scale = Vector3(0.92, 1, 1.75)
+	var hoop := TorusMesh.new()
+	hoop.inner_radius = 0.93
+	hoop.outer_radius = 1.05
+	hoop.rings = 36
+	hoop.ring_segments = 8
+	World.add(m, hoop, edge, Vector3(0, 0.23, -0.1)).scale = Vector3(0.92, 1.4, 1.75)
+	for z in [-1.92, 1.72]: World.add(m, World.box(0.62, 0.07, 0.10), edge, Vector3(0, 0.34, z))
+	# The tea stands on it.
+	var china := World.material(Color(0.94, 0.93, 0.88))
+	World.add(m, World.cyl(0.17, 0.26, 0.13), china, Vector3(0.1, 0.36, -1.15))
+	World.add(m, World.cyl(0.04, 0.10, 0.02), china, Vector3(0.1, 0.54, -1.15))
+	World.add(m, World.cyl(0.03, 0.24, 0.02), china, Vector3(-0.13, 0.42, -1.15), Vector3(0, 0, 0.9))
+	for x in [-0.30, 0.42]: World.add(m, World.cyl(0.06, 0.10, 0.09), china, Vector3(x, 0.27, -0.95))
+
+
+static func ghostly(body: Node3D) -> void:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.55, 1.0, 0.82, 0.55)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS

@@ -322,8 +322,9 @@ func _draw_thumbs() -> void:
 
 
 ## True for a touch that belongs to a button and not to the helm.
+var extra: Array = []      # more buttons, of a lesson
 func on_button(p: Vector2) -> bool:
-	return [pause_button, sound_button, radio_button, use_button].any(func(b): return b.visible and b.get_global_rect().grow(6).has_point(p))
+	return ([pause_button, sound_button, radio_button, use_button] + extra).any(func(b): return b.is_visible_in_tree() and b.get_global_rect().grow(6).has_point(p))
 
 
 func show_radio(seconds: float) -> void:

@@ -73,6 +73,10 @@ var tow_crew: Node3D
 var life: Node3D
 var radio: Node
 var pursuit: Node3D
+const Scene = preload("res://scripts/scene.gd")
+var scene: Node3D
+const Lesson = preload("res://scripts/lesson.gd")
+var lesson: Node
 var duty: Node3D
 var story: Node3D
 var prizes: Node3D
@@ -259,6 +263,16 @@ func _ready() -> void:
 	add_child(story)
 	story.setup(self)
 	story.finished.connect(_job_done)
+	scene = Scene.new()
+	add_child(scene)
+	scene.setup(self)
+	lesson = Lesson.new()
+	add_child(lesson)
+	lesson.setup(self)
+	lesson.learnt.connect(func(_id): _keep("story", "lessen", lesson.known))
+	hud.menus.lesson.connect(func(which):
+		if _sail_to("belt", "_study", [which]): return
+		_study(which))
 	hud.paused.connect(func(_on): _pause())
 	hud.use.connect(func(): pursuit.use())
 	hud.sound.connect(func(): _set_sound(not sound.on, true))
@@ -325,6 +339,7 @@ func _ready() -> void:
 		jacht_skill = cfg.get_value("jacht", "skill", {})
 		jacht_medals = cfg.get_value("jacht", "medals", {"dorp": cfg.get_value("jacht", "stars", 0)})
 		story.done = cfg.get_value("story", "done", {})
+		lesson.known = cfg.get_value("story", "lessen", {})
 		# Whoever played before the boats had to be earned keeps them all. The rowing boat was quicker then: its records grow along.
 		all_boats = cfg.get_value("last", "all_boats", not cfg.has_section_key("last", "round12"))
 		if not cfg.has_section_key("last", "round12"):
@@ -718,6 +733,7 @@ func _page(page: String) -> void:
 			m.nature(prizes)
 		"kaart":
 			_chart(_page.bind("prijzen"))
+		"lessen": m.lessons(Lesson.LIST, lesson.known)
 		"opties":
 			m.options(options)
 
@@ -730,13 +746,26 @@ func _begin(what: String) -> void:
 	match what:
 		"race", "run": play(true)
 		"jacht": play_chase()
-		_: play(false)
+		_:
+			# The first time out: how to sail, and what the police thinks of it.
+			var todo := ["varen", "ogen"].filter(func(k): return not lesson.known.has(k) and (k != "varen" or story.done.is_empty()))
+			if mode != "boat" or waters != "belt" or Map.place != "belt" or todo.is_empty(): play(false)
+			elif todo.size() == 1: lesson.begin(todo[0], play.bind(false))
+			else: lesson.begin(todo[0], func(): lesson.begin(todo[1], play.bind(false)))
+
+
+## A lesson from the list; afterwards back to the list.
+func _study(which: String) -> void:
+	lesson.begin(which, func():
+		_main_menu()
+		_page("lessen"))
 
 
 ## A job of the story: first the conversation, then three, two, one.
 func play_job(i: int, talk := true) -> void:
 	var j: Dictionary = Story.JOBS[i]
 	if _sail_to(j.get("place", "belt"), "play_job", [i, talk]): return
+	lesson.stop()
 	pursuit.stop()
 	duty.stop()
 	duty.aboard = j.has("cop")
@@ -763,7 +792,20 @@ func play_job(i: int, talk := true) -> void:
 		if Story.LEARN.has(j.name) and not story.done.has(i):
 			await get_tree().create_timer(3.4, false).timeout
 			if game == "story" and story.now == i and story.running: hud.say("Nieuw", Story.LEARN[j.name])
-	if talk: hud.menus.talk(j.before, start, "%d. %s" % [i + 1, j.name])
+	# Something new in this job? Ten seconds to try it first.
+	var need: String = Lesson.BEFORE.get(j.name, "")
+	var learn := func():
+		if need == "" or lesson.known.has(need) or story.done.has(i): start.call()
+		else: lesson.begin(need, play_job.bind(i, false))
+	var speak := func(): hud.menus.talk(j.before, learn, "%d. %s" % [i + 1, j.name])
+	# Every part of the story opens with a short film.
+	if talk and (i == 0 or Story.JOBS[i - 1].part != j.part) and Scene.FILMS.has(j.part):
+		scene.begin(j.part, func():
+			world.mood(j.get("mood", "dag"))
+			if world.winter.visible: world.winter.show_up(true)
+			to_start()
+			speak.call())
+	elif talk: speak.call()
 	else: start.call()
 
 
@@ -780,6 +822,7 @@ func _chase_open(level: String) -> bool:
 
 
 func play_chase() -> void:
+	lesson.stop()
 	if _sail_to(Pursuit.LEVELS[pursuit.level].get("place", "belt"), "play_chase", []): return
 	duty.stop()
 	var cop: bool = Pursuit.LEVELS[pursuit.level].has("cop")
@@ -860,6 +903,7 @@ func to_start() -> void:
 
 
 func play(race: bool) -> void:
+	lesson.stop()
 	if _sail_to("belt" if mode == "board" else _place_of(lap) if race else waters, "play", [race]): return
 	game = ("race" if mode == "boat" else "run") if race else "vrij"
 	pursuit.stop()
@@ -880,6 +924,8 @@ func play(race: bool) -> void:
 
 
 func _main_menu() -> void:
+	scene.stop()
+	lesson.stop()
 	resting = false
 	shot = {}
 	started = false
@@ -903,6 +949,9 @@ func _elsewhere() -> void:
 
 
 func _again() -> void:
+	if lesson.on:
+		lesson.again()
+		return
 	pursuit.stop()
 	match game:
 		"story": play_job(story.now, false)
@@ -1008,7 +1057,11 @@ func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 		for p in PAINTS:
 			if had < p.need and story.total() >= p.need: gifts.append("Nieuwe verf: %s" % p.name)
 		menu_open = true
-		hud.menus.talk(j.after, show, "Gelukt!")
+		var last := func(): scene.begin("slot", func():
+			world.mood("nacht")
+			to_start()
+			show.call())
+		hud.menus.talk(j.after, last if i == Story.JOBS.size() - 1 else show, "Gelukt!")
 	else: show.call()
 
 
@@ -1309,6 +1362,8 @@ func _physics_process(dt: float) -> void:
 		_bring_back(dt)
 		return
 	_read_controls()
+	lesson.step(dt)
+	if not started: return
 	world.bridges.step(dt, boat, world.people.folk)
 	life.step(dt, true)
 	toss.step(dt, pursuit.units)
@@ -1453,7 +1508,12 @@ func _process(dt: float) -> void:
 	var fwd := Boat.dir(boat.vel_yaw)
 	var here := Vector3(boat.pos.x, boat.y, boat.pos.y)
 	var portrait: bool = hud.tall
-	if not shot.is_empty() and not started:
+	if scene.on:
+		scene.update(dt, boat.time)
+	if scene.on:
+		scene.shoot(cam, portrait)
+		arrow.visible = false
+	elif not shot.is_empty() and not started:
 		var mid := here + Vector3(0, 0.9, 0)
 		cam.fov = 48.0
 		cam.h_offset = 0.0
@@ -1579,6 +1639,7 @@ func _process(dt: float) -> void:
 		"dots": life.dots(), "alarm": life.alarm(), "count": str(ceili(countdown)) if countdown > 0.0 else "", "target": _spot() if _spot() != null else Map.marks()[next_gate].p,
 		"progress": 0.0 if not racing else float(posmod(next_gate - 1 - TRACKS[track].from, Map.marks().size())) / _legs(),
 	})
+	lesson.update(dt)
 
 
 func calm_eyes() -> bool:
@@ -1605,6 +1666,7 @@ func _pin(spot: Vector2) -> Dictionary:
 
 ## Where you should go, when there is such a place.
 func _spot():
+	if lesson.on: return lesson.target()
 	if duty.on: return duty.target()
 	if pursuit.on and not pursuit.drop.is_empty(): return pursuit.drop.goal
 	return story.target() if game == "story" else null
@@ -1745,6 +1807,7 @@ func _toss() -> void:
 
 func _on_event(kind: String, points: int) -> void:
 	toss.note(kind, boat.is_trick(kind))
+	if boat.is_trick(kind): lesson.note()
 	combo += 1
 	pending += points
 	combo_left = COMBO_TIME

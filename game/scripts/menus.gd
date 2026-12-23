@@ -17,6 +17,7 @@ signal choose_place(which: String)
 signal choose_level(level: String)
 signal begin(what: String)         # race, vrij, jacht, run
 signal play_job(index: int)
+signal lesson(id: String)
 signal station(index: int)
 signal setting(key: String, value: float)
 signal clicked
@@ -377,11 +378,39 @@ func _scroll(r: Rect2) -> VBoxContainer:
 	return v
 
 
+## The lessons: a big button each, with a tick for the ones you have done.
+func lessons(list: Dictionary, known: Dictionary) -> void:
+	_open("lessen", 0.66)
+	_back("verhaal")
+	_title("Lesjes", "Tien seconden per kunstje. Fout gaan mag")
+	var m := margins()
+	var cols := 1 if tall else 2
+	var w := (view.x - 2 * m.x - (cols - 1) * 16.0) / cols
+	var i := 0
+	for id in list:
+		var l: Dictionary = list[id]
+		var b := Look.button("", Look.PAPER)
+		b.draw.connect(func():
+			b.draw_string(Look.big(), Vector2(28, 52), l.name, HORIZONTAL_ALIGNMENT_LEFT, w - 120, 32, Look.WOOD)
+			b.draw_string(Look.body(), Vector2(28, 86), l.steps[0][0], HORIZONTAL_ALIGNMENT_LEFT, w - 120, 21, Look.INK)
+			if known.has(id):
+				var c := Vector2(w - 54, 58)
+				b.draw_circle(c, 26, Color(0.16, 0.60, 0.52))
+				b.draw_polyline(PackedVector2Array([c + Vector2(-12, 0), c + Vector2(-3, 10), c + Vector2(13, -10)]), Look.CREAM, 6.0, true)
+			else: Look.icon(b, "boot", Vector2(w - 54, 58), 1.2, Look.WOOD))
+		_press(b, lesson.emit.bind(id))
+		_put(b, Rect2(m.x + (i % cols) * (w + 16), m.y + 128 + (i / cols) * 138, w, 122))
+		i += 1
+
+
 func story(done: Dictionary, next: int, rank: String, stars: int) -> void:
 	_open("verhaal", 0.66)
 	_back("home")
 	_title("Van toerist naar local", "%s, %d van %d sterren" % [rank, stars, Story.JOBS.size() * 3])
 	var m := margins()
+	var learn := Look.button("Les", Look.WOOD, 26)
+	_press(learn, go.emit.bind("lessen"))
+	_put(learn, Rect2(view.x - m.x - 92, m.y, 92, 76))
 	var top := m.y + 104
 	var v := _scroll(Rect2(m.x, top, view.x - 2 * m.x, view.y - top - (40 if tall else 14)))
 	var part := -1
@@ -437,6 +466,63 @@ func story(done: Dictionary, next: int, rank: String, stars: int) -> void:
 	if page == "verhaal" and is_instance_valid(panel) and panel is ScrollContainer and is_instance_valid(here): panel.scroll_vertical = int(maxf(0.0, here.global_position.y - v.global_position.y - 130.0))
 
 
+## The frame around a film: bars, what is said, and for a new part its name. tap: next picture.
+func film(say: Array, part, end: bool, tap_: Callable, skip_: Callable) -> void:
+	if page != "film":
+		_open("film", 0.0)
+		var tap := Button.new()
+		tap.name = "tik"
+		tap.flat = true
+		tap.focus_mode = FOCUS_NONE
+		for s in ["normal", "hover", "pressed"]: tap.add_theme_stylebox_override(s, StyleBoxEmpty.new())
+		tap.pressed.connect(tap_)
+		_put(tap, Rect2(Vector2.ZERO, view))
+	var old := _box.get_node_or_null("beeld")
+	if old:
+		_box.remove_child(old)
+		old.queue_free()
+	var c := Control.new()
+	c.name = "beeld"
+	c.mouse_filter = MOUSE_FILTER_IGNORE
+	_put(c, Rect2(Vector2.ZERO, view))
+	panel = c
+	var bar := view.y * (0.13 if tall else 0.12)
+	c.draw.connect(func():
+		c.draw_rect(Rect2(0, 0, view.x, bar), Color(0.02, 0.04, 0.05))
+		c.draw_rect(Rect2(0, view.y - bar * 1.35, view.x, bar * 1.35), Color(0.02, 0.04, 0.05)))
+	var m := margins()
+	if say.size() == 2:
+		var words := Look.wrap(Look.label(say[1], 29, Look.CREAM, false, 8), view.x - 2 * m.x)
+		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		c.add_child(words)
+		words.position = Vector2(m.x, view.y - bar * 1.35 + (26 if say[0] != "" else 0))
+		words.size = Vector2(view.x - 2 * m.x, bar * 1.35 - (30 if say[0] != "" else 0))
+		if say[0] != "":
+			var name_ := Look.label(Story.NAMES[say[0]], 22, Look.GOLD, true, 7)
+			name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			c.add_child(name_)
+			name_.position = Vector2(0, view.y - bar * 1.35 + 6)
+			name_.size = Vector2(view.x, 30)
+	if part is int and part >= 0 or end:
+		var big := Look.label("Einde" if end else Story.PARTS[part], 86 if not tall else 62, Look.CREAM, true, 18)
+		big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		c.add_child(big)
+		big.position = Vector2(0, view.y * (0.15 if end else 0.20))
+		big.size = Vector2(view.x, 100)
+		var small := Look.label("Al ligt er morgen gewoon weer een boomstam in de vaart." if end else "Deel %d" % (part + 1), 26 if end else 32, Look.GOLD, true, 9)
+		small.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if tall: small = Look.wrap(small, view.x - 2 * m.x)
+		c.add_child(small)
+		small.position = Vector2(m.x, big.position.y + (96 if end else -36))
+		small.size = Vector2(view.x - 2 * m.x, 40)
+	var skip := Look.button("Overslaan", Look.INK, 22)
+	_press(skip, skip_)
+	c.add_child(skip)
+	skip.position = Vector2(view.x - m.x - 160, 12 if not tall else bar - 70)
+	skip.size = Vector2(160, 54)
+
+
 ## A conversation. after: called when the last line has been read or everything is skipped.
 func talk(lines: Array, after: Callable, title := "") -> void:
 	_open("praat", 0.25)
@@ -480,7 +566,7 @@ func _next_line() -> void:
 	var m := margins()
 	var h := 250.0 if tall else 196.0
 	var who: String = _talk[_line][0]
-	var right: bool = who in ["rinus", "wouter", "siem", "barones", "schipper", "berta", "wim", "gijs"]
+	var right: bool = who in ["rinus", "wouter", "siem", "barones", "schipper", "berta", "wim", "gijs", "oma"]
 	var r := Rect2(m.x, view.y - h - (60 if tall else 26), view.x - 2 * m.x, h)
 	var hold := Control.new()
 	hold.name = "spreker"

@@ -6,9 +6,9 @@ const Boat = preload("res://scripts/boat.gd")
 const World = preload("res://scripts/world.gd")
 const Person = preload("res://scripts/person.gd")
 const Rival = preload("res://scripts/rival.gd")
-const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "loes": "Loes van de Gemeente", "barones": "Barones van Beulake", "schipper": "De bleke schipper", "harm": "Boer Harm", "berta": "Berta", "wim": "Weerman Wim", "gijs": "Gids Gijs", "jij": "Jij"}
-const PARTS := ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter", "De Grote Regatta", "De klok van Beulake", "De koe van Harm", "Code paars", "De geitenhoorn"]
-const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"], [118, "Hoornblazer van Giethoorn"]]
+const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "loes": "Loes van de Gemeente", "barones": "Barones van Beulake", "schipper": "De bleke schipper", "harm": "Boer Harm", "berta": "Berta", "wim": "Weerman Wim", "gijs": "Gids Gijs", "oma": "Oma", "jij": "Jij"}
+const PARTS := ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter", "De Grote Regatta", "De klok van Beulake", "De koe van Harm", "Code paars", "De geitenhoorn", "Het eten staat klaar"]
+const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"], [118, "Hoornblazer van Giethoorn"], [133, "Kleinkind van Beulake"]]
 
 ## at: where on the lap you start. way: 1 along, -1 against. Everything with three numbers is for one, two and three stars.
 const JOBS := [
@@ -141,6 +141,22 @@ const JOBS := [
 	{"part": 9, "place": "giethoorn", "name": "Om de hoorn", "goal": "Versla Gids Gijs en Berta. Wie wint, mag blazen", "type": "race", "mode": "boat", "kind": "boat", "at": 236, "metres": 1240, "rivals": [["gijs", 24.4, 2.4], ["berta", 23.0, -2.4]], "stars": [0, 2, 5], "unit": "voorsprong",
 		"before": [["gijs", "Dames en heren, links ziet u een verliezer! Rechts ziet u niets, want daar vaar ik al!"], ["jij", "Een fluisterboot? Die gaat toch zes?"], ["gijs", "Deze fluistert heel hard."], ["berta", "Boe."], ["harm", "Ze zegt dat ze meedoet voor de sport."]],
 		"after": [["gijs", "Verloren. Links tranen. Rechts ook."], ["jij", "Hoe kwamen jullie eigenlijk aan dat ding?"], ["gijs", "Rommelmarkt. Twee euro vijftig. Van een man die naar zonnebrand rook."], ["truus", "RINUS!"], ["truus", "Hier Gijs, een stroopwafel. En nu stil. Neef, blaas."], ["jij", "TOEEEEEET!"], ["geert", "Mooi. Dat hoorden ze tot in Beulake."], ["jij", "Hoor je dat ook? Er blaast iemand terug. Van onder het water."], ["truus", "Dat is de echo."], ["jij", "Die speelde een ander liedje."], ["truus", "..."], ["geert", "Morgen. We kijken er morgen naar."]]},
+	{"part": 10, "place": "beulaker", "name": "Omdraaien, neef", "goal": "Volg de klok door de mist naar de toren", "type": "trip", "mode": "boat", "kind": "boat", "at": 340, "spots": [370, 404, 440, 478], "toll": true, "limit": 75.0, "mood": "mist", "stars": [75, 34, 28], "unit": "tijd",
+		"before": [["jij", "Oom, de klok. Hij luidt weer. Altijd om zes uur."], ["geert", "Ik hoor niets."], ["truus", "Je houdt je oren dicht, Geert."], ["geert", "Wij varen niet naar Beulake. Al sinds 1974 niet. Omdraaien, neef."], ["jij", "1974? Net als uw klok?"], ["geert", "...Toeval."], ["truus", "Ga maar kijken, jongen. Vaar op het geluid af. Ik hou hem wel vast."]],
+		"after": [["jij", "Er brandt licht in de toren. Het ruikt er naar draadjesvlees."], ["truus", "Naar draadjesvlees. Onder water."], ["jij", "En er hing een theedoek aan de wijzer. Gestreken."], ["geert", "Gestreken, zeg je?"], ["truus", "Je wordt wit, Geert."], ["geert", "Dat is de mist."]]},
+	{"part": 10, "place": "beulaker", "name": "Flessenpost", "goal": "Vis de zes flessen uit de Beulakerwijde", "type": "trip", "mode": "boat", "kind": "boat", "at": 236, "spots": [262, 292, 322, 352, 384, 416], "props": "fles", "limit": 80.0, "stars": [80, 42, 34], "unit": "tijd",
+		"hits": ["1974: Het eten staat klaar. O.", "1981: Het wordt koud. O.", "1995: Ik heb het opgewarmd. O.", "2007: Is die baard nog niet klaar? O.", "2019: Dan geef ik het aan de koe. O.", "Vorige zomer: Dan schrijf ik je neef wel. O."],
+		"before": [["siem", "ER ZIT GLAS IN MIJN FUIK. MET BRIEFJES ERIN."], ["jij", "Van wie?"], ["siem", "VAN O. DAT STAAT ERONDER. IK KREEG ER IN 1981 OOK AL EEN."], ["jij", "En dat zegt u nu pas?"], ["siem", "NIEMAND VROEG HET."], ["jij", "O... Mijn kaart was ook van O. 'Kom varen. Neem een koffer mee.'"]],
+		"after": [["jij", "Het eten staat klaar. Het wordt koud. Oom, wie is O?"], ["geert", "Je oma ging in 1974 even buiten koken. Ze zei: ik luid de klok wel als het klaar is."], ["jij", "En toen?"], ["geert", "Ik zei: ik kom zo. Ik was nog een motortje aan het afstellen."], ["truus", "Vijftig jaar, Geert?"], ["geert", "Het was een lastig motortje."]]},
+	{"part": 10, "place": "beulaker", "name": "Niet met lege handen", "goal": "Breng de bitterballen heel naar de toren", "type": "cargo", "mode": "boat", "kind": "boat", "at": 236, "spots": [276, 316, 356, 396, 436, 478], "load": 6, "limit": 90.0, "mood": "storm", "stars": [1, 4, 6], "unit": "ballen",
+		"before": [["truus", "Je komt niet met lege handen bij je oma. Zes bitterballen. Vers."], ["wim", "Er staat een zuchtje wind op de Wijde. Met een onderzuchtje."], ["jij", "Hoe hoog zijn de golven, Wim?"], ["wim", "Ik zou je huisdieren vast inlichten."], ["geert", "Zeg maar dat ik eraan kom. Zo."]],
+		"after": [["oma", "Eindelijk! Laat je eens bekijken. Mager. Heb je de koffer bij je?"], ["jij", "Die ligt in de sloot. Bent u... woont u hier?"], ["oma", "De keuken is droog. Meestal. En de buren zijn stil."], ["jij", "Blies u ook terug op die hoorn?"], ["oma", "Op de gieter. Berta brengt zondags melk. Keurig meisje. Zegt altijd dank je."], ["jij", "ZIE JE WEL!"]]},
+	{"part": 10, "place": "beulaker", "name": "Artikel 1776", "goal": "Hou de politie 60 seconden weg bij oma", "type": "chase", "mode": "boat", "kind": "boat", "at": 486, "limit": 60.0, "force": [2, 4], "mood": "avond", "stars": [0, 2000, 5000], "unit": "punten",
+		"before": [["loes", "Hier woont iemand. In een monument. Onder water. Zonder brievenbus."], ["rinus", "Ik zeg: hotel. Onderwaterhotel. Mevrouw mag blijven, als bezienswaardigheid."], ["oma", "Wie is die roze meneer?"], ["wouter", "In naam der wet en van artikel 1776: deze toren wordt ontruimd!"], ["jij", "Oma, blijf koken. Ik hou ze wel bezig."]],
+		"after": [["wouter", "Stop maar. Stop. Ik ruik draadjesvlees."], ["oma", "Wouter? Kleine Wouter van de sluis? Heb je je handen gewassen?"], ["wouter", "...Nee, mevrouw."], ["loes", "Artikel 1776, lid twee. Wie luidt voor het eten, mag blijven. Het staat er echt."], ["oma", "Iedereen is welkom. Maar Geert haal ik zelf wel op."]]},
+	{"part": 10, "place": "beulaker", "name": "Te laat voor het eten", "goal": "Wees eerder bij de toren dan oma en Rinus", "type": "race", "mode": "boat", "kind": "boat", "at": 230, "metres": 1000, "rivals": [["oma", 24.4, 2.4], ["rinus", 23.0, -2.4]], "mood": "avond", "stars": [0, 1.5, 4], "unit": "voorsprong",
+		"before": [["oma", "Zo. De laatste aan tafel doet de afwas."], ["jij", "Oma, is dat een theeblad? Met een motor?"], ["oma", "Van Geert zijn werkbank. Hij was er nog mee bezig, dus ik heb hem afgemaakt."], ["geert", "Mam."], ["oma", "Vijftig jaar, Geert. Vijftig! Gas!"]],
+		"after": [["jij", "Eerste! Ik hoef niet af te wassen!"], ["oma", "Je stuurt als je moeder en je springt als ik. Goed zo."], ["geert", "Mam. Sorry. Ik kwam zo."], ["oma", "Hier. Het sleuteltje van opa's klok. Dat had ik nog in mijn schort. Ik dacht: tijd heeft hij blijkbaar genoeg."], ["geert", "Hij loopt weer."], ["jij", "En die kaart? Waarom moest ik een koffer meenemen?"], ["oma", "Voor mij, jongen. Ik wil naar huis. Maar eerst eten we."]]},
 ]
 const COLUMN := "
 shader_type spatial;
@@ -165,6 +181,7 @@ const LEARN := {
 	"Zwaailicht in de nacht": "Stil tegen de kant of in het riet vaart de politie zo voorbij",
 	"De Gouden Fuik": "Alles bij elkaar: schansen, korte bochten en doorvaren",
 }
+const OMA := {0: Color(0.86, 0.66, 0.56), 1: Color(0.36, 0.30, 0.62), 2: Color(0.36, 0.30, 0.62), 4: Color(0.94, 0.94, 0.95)}
 ## How much better Ome Geert has made the engine by then.
 const TUNES := [1.0, 1.04, 1.08, 1.11]
 var _lost := 0          # bitterballen overboard
@@ -285,7 +302,7 @@ func prepare(i: int) -> void:
 	_tail = 0.0
 	for s in job.get("spots", []): _spots.append(Vector2(s[0], s[1]) if s is Array else Map.route[s])
 	if job.has("props"):
-		for p in _spots: _props.append(_horn(p) if job.props is String and job.props == "hoorn" else _parasol(p) if job.props is String and job.props == "parasol" else _camper(p) if job.props is String else _lantern(p))
+		for p in _spots: _props.append(_horn(p) if job.props is String and job.props == "hoorn" else _parasol(p) if job.props is String and job.props == "parasol" else _bottle(p) if job.props is String and job.props == "fles" else _camper(p) if job.props is String else _lantern(p))
 	if job.type == "deliver":
 		for k in job.spots.size(): _folk.append(_customer(job.spots[k], k))
 	if job.type == "race":
@@ -298,6 +315,9 @@ func prepare(i: int) -> void:
 			elif d[0] == "schipper":
 				r.build("punter", "man", {})
 				r.haunt()
+			elif d[0] == "oma":
+				r.build("boat", "woman", OMA)
+				Rival.tray(r)
 			elif d[0] == "rinus": r.build("console", "man", {0: Color(0.86, 0.56, 0.38), 1: Color(0.92, 0.90, 0.86), 2: Color(0.75, 0.20, 0.42), 4: Color(0.86, 0.70, 0.32), 3: Color(0.95, 0.94, 0.92)})
 			else: r.build("visser", "fisher", {1: Color(0.42, 0.44, 0.40), 2: Color(0.22, 0.30, 0.20), 4: Color(0.62, 0.60, 0.57), 5: Color(0.80, 0.68, 0.42)})
 			r._wake.material_override = main.world._shader(World.WAKE)
@@ -357,6 +377,33 @@ func _horn(p: Vector2) -> Node3D:
 		World.add(n, World.cyl(wide, 0.135, lerpf(0.27, 0.035, pow(minf((i + 1) / 15.0, 1.0), 0.8))), gold if i % 4 else World.material(Color(0.70, 0.46, 0.10)), Vector3(0, 0.88 + 0.72 * sin(a), 0.62 * cos(a) + 0.05), Vector3(-a, 0, 0))
 	for x in [-0.85, 0.85]: World.add(n, World.cyl(0.05, 1.3), World.material(Color(0.30, 0.20, 0.12)), Vector3(x, 0.75, 0.85))
 	World.add(n, World.box(0.22, 0.26, 0.22), World.material(Color(1.0, 0.80, 0.42), 2.2), Vector3(0.85, 1.48, 0.85))
+	return n
+
+
+## A bottle with a letter in it, on a cork ring with a flag so that you can find it.
+func _bottle(p: Vector2) -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	n.position = Vector3(p.x, 0, p.y)
+	var tip := Node3D.new()
+	n.add_child(tip)
+	tip.rotation = Vector3(0.35, 0, 0.2)
+	tip.scale = Vector3.ONE * 1.5
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.20, 0.62, 0.36, 0.55)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.roughness = 0.15
+	World.add(tip, World.cyl(0.13, 0.62), World.material(Color(0.95, 0.90, 0.76)), Vector3(0, 0.52, 0))
+	World.add(tip, World.cyl(0.24, 0.80, 0.22), glass, Vector3(0, 0.50, 0))
+	World.add(tip, World.cyl(0.22, 0.26, 0.09), glass, Vector3(0, 1.03, 0))
+	World.add(tip, World.cyl(0.09, 0.34), glass, Vector3(0, 1.32, 0))
+	World.add(tip, World.cyl(0.10, 0.16), World.material(Color(0.66, 0.46, 0.26)), Vector3(0, 1.55, 0))
+	var hoop := TorusMesh.new()
+	hoop.inner_radius = 0.42
+	hoop.outer_radius = 0.72
+	hoop.rings = 18
+	hoop.ring_segments = 8
+	World.add(n, hoop, World.material(Color(0.90, 0.36, 0.16)), Vector3(0, 0.10, 0))
 	return n
 
 
@@ -475,6 +522,7 @@ func step(dt: float) -> void:
 					return
 				if job.has("lights"): main.world.lights(float(count) / _spots.size())
 				if job.type == "cargo": main.hud.say("%d van %d" % [count, _spots.size()], "Nog %d bitterballen aan boord" % left())
+				elif job.has("hits"): main.hud.say(job.hits[count - 1].get_slice(": ", 0), job.hits[count - 1].get_slice(": ", 1))
 				elif job.has("hit"): main.hud.say(job.hit, "%d van %d" % [count, _spots.size()])
 				elif job.type != "deliver": main.hud.say("%d van %d" % [count, _spots.size()])
 		"race":

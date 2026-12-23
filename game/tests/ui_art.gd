@@ -19,6 +19,7 @@ const FACES := {
 	"harm": ["skipper", {0: Color(0.84, 0.50, 0.40), 1: Color(0.24, 0.36, 0.60), 4: Color(0.66, 0.42, 0.20), 5: Color(0.24, 0.42, 0.22), 6: Color(0.90, 0.76, 0.24)}, Color(0.62, 0.74, 0.42), Vector3(0.06, 0.28, -0.08)],
 	"wim": ["man", {0: Color(0.86, 0.64, 0.52), 1: Color(0.96, 0.78, 0.12), 2: Color(0.20, 0.24, 0.34), 4: Color(0.80, 0.79, 0.76)}, Color(0.46, 0.42, 0.62), Vector3(-0.05, -0.22, 0.12)],
 	"gijs": ["tourist", {0: Color(0.82, 0.58, 0.44), 1: Color(0.12, 0.48, 0.40), 2: Color(0.90, 0.88, 0.80), 4: Color(0.72, 0.36, 0.12), 5: Color(0.12, 0.48, 0.40), 6: Color(0.92, 0.80, 0.30)}, Color(0.94, 0.62, 0.42), Vector3(-0.10, -0.25, -0.12)],
+	"oma": ["woman", {0: Color(0.86, 0.66, 0.56), 1: Color(0.36, 0.30, 0.62), 2: Color(0.36, 0.30, 0.62), 4: Color(0.94, 0.94, 0.95)}, Color(0.96, 0.80, 0.52), Vector3(0.06, 0.24, 0.10)],
 	"berta": ["koe", {}, Color(0.56, 0.78, 0.90), Vector3.ZERO],
 	"jij": ["man", {0: Color(0.80, 0.57, 0.43), 1: Color(0.95, 0.52, 0.12), 2: Color(0.25, 0.30, 0.42), 4: Color(0.36, 0.21, 0.11)}, Color(0.60, 0.80, 0.78), Vector3(0.0, 0.22, 0.0)],
 }
@@ -123,7 +124,8 @@ func _look(from: Vector3, to: Vector3, fov := 55.0) -> void:
 func _run() -> void:
 	var only := OS.get_cmdline_user_args()
 	if only.is_empty() or "faces" in only:
-		for n in FACES: await _face(n)
+		for n in FACES:
+			if OS.get_environment("FACE") in ["", n]: await _face(n)
 	if only.is_empty() or "cards" in only:
 		main = load("res://main.tscn").instantiate()
 		root.add_child(main)
