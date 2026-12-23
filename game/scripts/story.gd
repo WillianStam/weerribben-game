@@ -24,7 +24,7 @@ const JOBS := [
 	{"part": 0, "name": "De fuik van Siem", "goal": "Tik drie fuikpalen aan en schud Siem af", "type": "poles", "mode": "boat", "kind": "boat", "at": 238, "need": 3, "limit": 100.0, "stars": [100, 52, 38], "unit": "tijd",
 		"before": [["truus", "Siem Fuik heeft mijn mooiste theedoek als net gebruikt. Dat vraagt om een antwoord."], ["jij", "Een goed gesprek?"], ["truus", "Nee. Tik drie van zijn palen aan en maak dat je wegkomt."], ["siem", "IK HOOR ALLES! GELUID DRAAGT VER OVER WATER!"]],
 		"after": [["siem", "Jij... jij vaart als mijn vrouw. En dat is een compliment."], ["siem", "Kom een keer paling eten. Neem je eigen theedoek mee."]]},
-	{"part": 1, "name": "Truus wil een show", "goal": "Haal punten met sprongen en tricks", "type": "score", "mode": "boat", "kind": "boat", "at": 430, "limit": 60.0, "stars": [900, 1800, 3000], "unit": "punten",
+	{"part": 1, "name": "Truus wil een show", "goal": "Haal punten met sprongen en tricks", "type": "score", "mode": "boat", "kind": "boat", "at": 430, "limit": 60.0, "stars": [700, 1800, 3000], "unit": "punten",
 		"before": [["truus", "Het terras zit vol en de band is ziek. Jij bent het voorprogramma."], ["jij", "Ik kan niet zingen."], ["truus", "Springen dan. Van de schansen, en in de lucht vegen voor een trick. Een minuut, en maak het een beetje gevaarlijk."]],
 		"after": [["truus", "Tafel vier viel van zijn stoel. Tafel zes heeft bijbesteld."], ["rinus", "Leuk, leuk. Amateurs. Ik ben Rinus. Rinus Reuring. Onthoud die naam, hij staat overal op."]]},
 	{"part": 1, "name": "Rinus Reuring", "goal": "Wees eerder bij de finish dan Rinus", "type": "race", "mode": "boat", "kind": "boat", "at": 346, "metres": 1060, "rivals": [["rinus", 23.6, 2.3]], "stars": [0, 1.5, 4], "unit": "voorsprong",
@@ -198,7 +198,24 @@ func target():
 	if job.type == "race":
 		var n := Map.route.size()
 		return Map.route[(job.at + int(job.metres / 4.0)) % n]
+	if job.type == "score" and job.mode == "boat": return _ramp()
 	return _spots[count] if count < _spots.size() else null
+
+
+## The first ramp ahead along the lap, so you know where the points are.
+func _ramp():
+	var n := Map.route.size()
+	var me := Map.nearest_route(main.boat.pos, main.route_at)
+	var best = null
+	var least := n
+	for r in Map.ramps:
+		if r.has("park"): continue
+		if not r.has("at"): r.at = Map.nearest_route(r.p)
+		var ahead := posmod(r.at - me, n)
+		if ahead >= 2 and ahead < least and Map.route[r.at].distance_to(r.p) < 6.0:
+			least = ahead
+			best = r.p
+	return best
 
 
 func step(dt: float) -> void:

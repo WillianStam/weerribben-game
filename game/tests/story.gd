@@ -41,11 +41,14 @@ func job(i: int) -> Dictionary:
 			if k % 150 == 100: boat.jump()
 			if boat.airborne and k % 20 == 0: main._trick(["left", "right", "up"][k / 20 % 3])
 		else:
-			p.drive(boat, DT, "hop" if j.type == "score" and k % 600 < 420 else "clean")
+			p.drive(boat, DT, "hop" if j.type == "score" and k % 600 < 420 and not _near_ramp(boat) else "clean")
 			var g: Dictionary = main.pursuit._gate
 			if not g.is_empty() and not g.has("passed") and boat.pos.distance_to(g.p) < 45.0: _aim(g.open + g.d * 3.0)
 			if j.type == "sneak":
 				boat.brake = boat.speed > 12.0
+			if j.type == "score" and k % 600 < 420:
+				var r = main.story.target()
+				if r != null and boat.pos.distance_to(r) < 26.0 and boat.pos.distance_to(r) > 3.0: _aim(r)
 			if j.type == "poles" and main.story.count < j.need: _seek(main.life.poles)
 		if end.is_empty() and k % 15 == 0: main._process(DT * 15)
 		main.life.step(DT, true)
@@ -63,6 +66,12 @@ func job(i: int) -> Dictionary:
 		if not end.is_empty(): break
 	boat.crashed.disconnect(fall)
 	return {"job": j.name, "good": end[0] if end else false, "stars": end[1] if end else 0, "value": end[2] if end else 0.0, "why": end[3] if end else "nooit klaar", "sec": steps * DT, "falls": falls[0], "count": main.story.count}
+
+
+## No blind hop just before a ramp: that flies over it.
+func _near_ramp(boat) -> bool:
+	var r = main.story.target()
+	return r != null and not boat.airborne and boat.pos.distance_to(r) < 18.0 and boat.pos.distance_to(r) > 4.5
 
 
 func _aim(at: Vector2) -> void:

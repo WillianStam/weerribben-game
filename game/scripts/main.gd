@@ -64,11 +64,14 @@ var game := "vrij"
 var paint := 0
 ## Time of day for sailing around freely.
 var mood := "dag"
-var jacht_best := 0.0
-var jacht_stars := 0
+## Per level of the chase: longest time and stars.
+var jacht_times := {}
+var jacht_medals := {}
 ## Options: loudness of everything, of the radio, how strongly the thumbs steer, how much the camera moves.
 var options := {"geluid": 1.0, "muziek": 0.7, "sturen": 1.0, "schudden": 1.0}
 var cheer := 0.0
+## Colourless versions of the painted textures, made once.
+var _greys := {}
 var menu_turn := 0.6
 var menu_open := false
 var world: Node3D
@@ -157,6 +160,12 @@ func _ready() -> void:
 		hud._message = 2.3
 		sound.one("finish", 1.35, 0.6)
 		radio.earn(points))
+	pursuit.sprayed.connect(func():
+		hud.say("Nieuwe kleur!", "Ze zoeken nu een andere boot. Twee sterren minder")
+		sound.one("whoosh", 0.7)
+		sound.one("bank", 1.2, 0.7)
+		prizes.add("spuit")
+		_spray_paint())
 	hud = Hud.new()
 	add_child(hud)
 	hud.build()
@@ -174,6 +183,9 @@ func _ready() -> void:
 	m.choose.connect(_choose)
 	m.choose_board.connect(_choose_board)
 	m.choose_paint.connect(_choose_paint)
+	m.choose_level.connect(func(k):
+		pursuit.level = k
+		_page("jacht"))
 	m.choose_mood.connect(func(k):
 		mood = k
 		_page("vrij"))
@@ -194,8 +206,9 @@ func _ready() -> void:
 		kind = cfg.get_value("last", "kind", kind)
 		plank = cfg.get_value("last", "board", plank)
 		paint = clampi(cfg.get_value("last", "paint", 0), 0, PAINTS.size() - 1)
-		jacht_best = cfg.get_value("jacht", "time", 0.0)
-		jacht_stars = cfg.get_value("jacht", "stars", 0)
+		# Before there were levels there was one record, in the village.
+		jacht_times = cfg.get_value("jacht", "times", {"dorp": cfg.get_value("jacht", "time", 0.0)})
+		jacht_medals = cfg.get_value("jacht", "medals", {"dorp": cfg.get_value("jacht", "stars", 0)})
 		story.done = cfg.get_value("story", "done", {})
 		for k in options: options[k] = cfg.get_value("options", k, options[k])
 		_set_sound(cfg.get_value("last", "sound", true), false)
@@ -294,6 +307,13 @@ func _model(holder: Node3D, file: String, height: float) -> Node3D:
 	return m
 
 
+## The paint shop: any other colour, until the next time you choose a boat.
+func _spray_paint() -> void:
+	var c: Color = [Color(0.86, 0.32, 0.55), Color(0.20, 0.62, 0.28), Color(0.95, 0.52, 0.08), Color(0.45, 0.26, 0.68), Color(0.12, 0.52, 0.80), Color(0.90, 0.82, 0.20)].pick_random()
+	for m in body.get_children():
+		if m.has_meta("model"): _coat(m, COAT[kind], c)
+
+
 ## Paints a boat: keeps the brush strokes and chips of the texture, only the colour changes.
 func _coat(m: Node3D, part: String, c: Color) -> void:
 	for g in m.find_children("*", "MeshInstance3D", true, false):
@@ -302,6 +322,10 @@ func _coat(m: Node3D, part: String, c: Color) -> void:
 			if not old or old.resource_name != part: continue
 			var fresh: StandardMaterial3D = old.duplicate()
 			fresh.albedo_color = c
+			if _greys.has(old):
+				fresh.albedo_texture = _greys[old]
+				g.set_surface_override_material(i, fresh)
+				continue
 			if fresh.albedo_texture:
 				var img: Image = fresh.albedo_texture.get_image()
 				if img and img.is_compressed(): img.decompress()
@@ -316,6 +340,7 @@ func _coat(m: Node3D, part: String, c: Color) -> void:
 					grey.generate_mipmaps()
 					fresh.albedo_texture = ImageTexture.create_from_image(grey)
 				else: fresh.albedo_texture = null
+			_greys[old] = fresh.albedo_texture
 			g.set_surface_override_material(i, fresh)
 
 
@@ -373,19 +398,21 @@ func _page(page: String) -> void:
 	var type: Dictionary = Boat.TYPES[kind]
 	var boats: Array = Boat.TYPES.keys().map(func(k): return [k, Boat.TYPES[k].name])
 	var bars := [["Snelheid", type.bars[0]], ["Sturen", type.bars[1]], ["Drift", type.bars[2]]]
-	world.mood(mood if page == "vrij" else "dag")
+	world.mood(mood if page == "vrij" else Pursuit.LEVELS[pursuit.level].mood if page == "jacht" else "dag")
 	prizes.save()
 	prizes.new_day()
 	match page:
 		"home":
 			var i: int = story.next_job()
-			m.home({"job": i, "job_name": Story.JOBS[i].name, "part": Story.PARTS[Story.JOBS[i].part], "stars": story.total(), "rank": story.rank(), "chase": "Record " + Hud.clock(jacht_best) if jacht_best > 0.0 else "Hoe lang hou jij het vol?"})
+			m.home({"job": i, "job_name": Story.JOBS[i].name, "part": Story.PARTS[Story.JOBS[i].part], "stars": story.total(), "rank": story.rank(), "chase": "%d van de 12 sterren" % _chase_stars() if _chase_stars() > 0 else "Hoe lang hou jij het vol?"})
 		"race":
 			m.ready_page("race", {"title": "Tijdrace", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Vaar het hele rondje, van poort naar poort. Je snelste race vaart als geest met je mee.", "record": "Record " + _best_text() if best > 0.0 else "", "start": "Start", "begin": "race"})
 		"vrij":
 			m.ready_page("vrij", {"title": "Vrij varen", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Geen klok. Wel politie, een boze visser en vrienden op een vlot die een puntgolf maken.", "moods": [["dag", "Dag"], ["avond", "Avond"], ["nacht", "Nacht"], ["mist", "Mist"]], "mood": mood, "record": "", "start": "Varen", "begin": "vrij"})
 		"jacht":
-			m.ready_page("jacht", {"title": "Achtervolging", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Blijf uit handen van de waterpolitie. Er komen steeds meer sterren bij. Pak kratten: paling is glad, een jerrycan geeft vaart, friet leidt af. Riet en boomstammen helpen je ontsnappen.", "record": "Record " + Hud.clock(jacht_best) if jacht_best > 0.0 else "", "medals": jacht_stars, "start": "Wegwezen!", "begin": "jacht"})
+			var lv: Dictionary = Pursuit.LEVELS[pursuit.level]
+			var had: float = jacht_times.get(pursuit.level, 0.0)
+			m.ready_page("jacht", {"levels": Pursuit.LEVELS.keys().map(func(k): return [k, Pursuit.LEVELS[k].name, not _chase_open(k)]), "level": pursuit.level, "title": "Achtervolging", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": lv.goal, "record": "Record " + Hud.clock(had) if had > 0.0 else "Drie sterren: %d s volhouden" % lv.times[2], "medals": jacht_medals.get(pursuit.level, 0), "start": "Wegwezen!", "begin": "jacht"})
 		"plank":
 			m.ready_page("plank", {"title": "Achter de boot", "mode": "board", "boats": boats, "kind": kind, "boards": Rider.BOARDS.keys().map(func(k): return [k, Rider.BOARDS[k].name]), "board": plank, "info": Rider.BOARDS[plank].info + " Je maat vaart de " + type.name.to_lower() + ".", "bars": [["Snelheid", type.bars[0]], ["Hekgolf", (type.wake - 0.25) / 0.35]], "goal": "Zwaai over de hekgolf, spring en veeg in de lucht voor tricks. Je hebt 90 seconden.", "record": "Record " + _best_text() if best > 0.0 else "", "start": "Trickrun", "begin": "run"})
 		"schuur":
@@ -439,12 +466,29 @@ func play_job(i: int, talk := true) -> void:
 	else: start.call()
 
 
+func _chase_stars() -> int:
+	return jacht_medals.values().reduce(func(a, b): return a + b, 0)
+
+
+## The next level opens with two stars in the one before.
+func _chase_open(level: String) -> bool:
+	var all: Array = Pursuit.LEVELS.keys()
+	var i := all.find(level)
+	return i <= 0 or jacht_medals.get(all[i - 1], 0) >= 2
+
+
 func play_chase() -> void:
 	game = "jacht"
 	story.clear()
-	world.mood("dag")
+	world.mood(Pursuit.LEVELS[pursuit.level].mood)
 	racing = false
 	to_start()
+	if COAT.has(kind):
+		# Work out the paint now, so the paint shop does not make the picture stutter.
+		var spare := _model(body, kind, 0.0)
+		_coat(spare, COAT[kind], Color.WHITE)
+		body.remove_child(spare)
+		spare.free()
 	_off()
 	countdown = 3.0
 	sound.one("beep")
@@ -467,7 +511,7 @@ func to_start() -> void:
 		var spot := str(JavaScriptBridge.eval("location.hash"))
 		if spot.begins_with("#plek="):
 			route_at = posmod(int(spot.trim_prefix("#plek=")), Map.route.size() - 5)
-	if game == "jacht" and mode == "boat": route_at = 110
+	if game == "jacht" and mode == "boat": route_at = Pursuit.LEVELS[pursuit.level].at
 	if game == "story" and mode == "boat": route_at = story.job.at
 	var a: Vector2 = Map.route[route_at]
 	boat.place(a, Map.route[(route_at + 3) % Map.route.size()] - a)
@@ -602,20 +646,27 @@ func _caught(_yes: bool) -> void:
 		return
 	var t: float = pursuit.time
 	var stars := 0
-	for k in [45.0, 90.0, 150.0]:
+	var lv: String = pursuit.level
+	var limits: Array = Pursuit.LEVELS[lv].times
+	for k in limits:
 		if t >= k: stars += 1
 	var points: int = int(pursuit.points) + score
 	radio.earn(int(pursuit.points))
-	var better := t > jacht_best
+	var better: bool = t > jacht_times.get(lv, 0.0)
 	started = false
 	if better:
-		jacht_best = t
-		_keep("jacht", "time", t)
-	if stars > jacht_stars:
-		jacht_stars = stars
-		_keep("jacht", "stars", stars)
+		jacht_times[lv] = t
+		_keep("jacht", "times", jacht_times)
+	var opened := ""
+	if stars > jacht_medals.get(lv, 0):
+		var closed: Array = Pursuit.LEVELS.keys().filter(func(k): return not _chase_open(k))
+		jacht_medals[lv] = stars
+		_keep("jacht", "medals", jacht_medals)
+		for k in closed:
+			if _chase_open(k): opened = Pursuit.LEVELS[k].name
+		prizes.most("jacht", _chase_stars())
 	hud.menu_open(true)
-	hud.menus.result({"title": "Nieuw record!" if better else "Gepakt!", "stars": stars, "value": Hud.clock(t), "rows": ["%d punten, %d blokkades, %d keer paling" % [points, pursuit.blocks_passed, pursuit.spins], "\"Papieren graag. En een servetje, u ruikt naar vis.\""], "radio": _to_radio(), "buttons": [["Nog een keer", true, play_chase], ["Menu", false, _main_menu]]})
+	hud.menus.result({"title": "Nieuw record!" if better else "Gepakt!", "stars": stars, "value": Hud.clock(t), "rows": ["%d punten, %d blokkades, %d keer paling" % [points, pursuit.blocks_passed, pursuit.spins], "Nieuw niveau: %s!" % opened if opened != "" else "Nog %d s tot de volgende ster" % ceili(limits[stars] - t) if stars < 3 else "\"Papieren graag. En een servetje, u ruikt naar vis.\""], "radio": _to_radio(), "buttons": [["Nog een keer", true, play_chase], ["Menu", false, _main_menu]]})
 
 
 func _notification(what: int) -> void:
@@ -643,7 +694,7 @@ func _physics_process(dt: float) -> void:
 		if countdown <= 0.0:
 			sound.one("go")
 			life.clock = 0.0
-			if game == "jacht": pursuit.start()
+			if game == "jacht": pursuit.start(Pursuit.LEVELS[pursuit.level].from)
 			if game == "story": story.go()
 			boat.speed = boat.type.cruise * 0.6
 			hud.say("Varen!" if mode == "boat" else "Gaan!")

@@ -29,4 +29,4 @@ func drive(b: Boat, dt: float, style := "clean") -> void:
 			b.jump()
 	if style == "hop" and Map.near(b.pos, "bridge").is_empty():
 		b.jump()
-		b.do_trick("left")
+		if b.tricks_in_air < 2: b.do_trick("left")

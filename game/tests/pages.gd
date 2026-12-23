@@ -15,8 +15,8 @@ func _run() -> void:
 	root.add_child(main)
 	main.story.done = {0: 3, 1: 2, 2: 1, 3: 3}
 	main.radio.total = 27000
-	main.jacht_best = 96.4
-	main.jacht_stars = 2
+	main.jacht_times = {"dorp": 96.4}
+	main.jacht_medals = {"dorp": 2}
 	main.prizes.ducks = {0: true, 3: true, 7: true, 11: true, 12: true, 15: true}
 	main.prizes.counts = {"eend": 6.0, "stam": 14.0, "bocht": 61.0, "km": 38.2, "langs": 30.0, "combo": 5.0}
 	main.prizes.day_count = 3.0

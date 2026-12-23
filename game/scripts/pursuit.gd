@@ -11,6 +11,14 @@ const Crew = preload("res://scripts/crew.gd")
 const STEP := 28.0
 ## Patrol boats and jet skis for each number of stars.
 const FORCE := [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [3, 2]]
+## Where and when; each has its own record. need: stars in the one before.
+const LEVELS := {
+	"dorp": {"name": "Dorp", "at": 110, "mood": "dag", "from": 1, "times": [45.0, 90.0, 150.0], "goal": "Blijf uit handen van de waterpolitie. Kratten, riet en boomstammen helpen. Vaar ongezien door Siems spuiterij en je raakt twee sterren kwijt."},
+	"nacht": {"name": "Nacht", "at": 356, "mood": "nacht", "from": 2, "times": [45.0, 90.0, 150.0], "goal": "Nachtdienst. Je begint met twee sterren en je ziet minder. Zij ook: in het donker ben je ze sneller kwijt."},
+	"mist": {"name": "Mist", "at": 618, "mood": "mist", "from": 3, "times": [35.0, 70.0, 120.0], "goal": "Dichte mist en drie sterren. De blokkades zie je pas op het laatst. Gelukkig geldt dat ook voor jou."},
+	"wraak": {"name": "Wraak", "at": 8, "mood": "avond", "from": 5, "times": [25.0, 50.0, 90.0], "goal": "Wouter is er klaar mee. Alles wat vaart en vliegt komt achter je aan, vanaf de eerste seconde."},
+}
+const Shed = preload("res://scripts/shed.gd")
 const COATS := {1: Color(0.08, 0.13, 0.26), 2: Color(0.07, 0.09, 0.15), 3: Color(0.06, 0.06, 0.07), 4: Color(0.30, 0.20, 0.12), 8: Color(0.85, 0.70, 0.20)}
 const GOODS := {"paling": "Emmer paling", "tank": "Jerrycan", "friet": "Bak friet"}
 const BEAM := "
@@ -42,6 +50,7 @@ void fragment() {
 signal over(caught: bool)
 signal raised(stars: int)
 signal shaken
+signal sprayed
 
 var main: Node
 var on := false
@@ -77,6 +86,8 @@ var _pool_light: MeshInstance3D
 var _bump := 0.0
 var _star_t := 0.0
 var _world: Node3D
+var level := "dorp"
+var sheds: Node3D
 
 
 func setup(new_main: Node, world: Node3D) -> void:
@@ -102,6 +113,11 @@ func setup(new_main: Node, world: Node3D) -> void:
 	_pool_light = World.add(self, flat, world._shader(POOL), Vector3.ZERO)
 	for m in [_beam, _pool_light]: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_show_heli(false)
+	sheds = Shed.new()
+	add_child(sheds)
+	sheds.setup()
+	sheds.watched.connect(func(): main.hud.say("Ze kijken!", "Schud ze eerst af, dan pas verven"))
+	sheds.painted.connect(_paint)
 
 
 func _show_heli(yes: bool) -> void:
@@ -129,12 +145,15 @@ func start(from := 1, top := 5) -> void:
 	_next_goods = 5.0
 	_next_block = 14.0
 	heli.away = 0.0
+	sheds.reset()
+	sheds.visible = true
 	_nav.tick(main.boat.pos, true)
 	_reinforce(true)
 
 
 func stop() -> void:
 	on = false
+	if sheds: sheds.visible = false
 	for u in units: _drop(u)
 	units.clear()
 	for g in goods: g.node.queue_free()
@@ -302,6 +321,26 @@ func step(dt: float) -> void:
 		over.emit(true)
 
 
+## Another colour: they are looking for a boat that is no longer there.
+func _paint() -> void:
+	stars = maxi(1, stars - 2)
+	_star_t = 0.0
+	points += 300
+	_lose_them(8.0)
+	sprayed.emit()
+
+
+func _lose_them(rest: float) -> void:
+	lost = 0.0
+	grip = 0.0
+	calm = rest
+	for u in units.duplicate():
+		_drop(u)
+		units.erase(u)
+	_gate = {}
+	heli.away = 18.0
+
+
 func _up() -> void:
 	_star_t = 0.0
 	if stars < most:
@@ -341,7 +380,7 @@ func _units(dt: float, boat) -> void:
 			if u.ski and boat.speed > 18.0: u.hit(0.8)
 	# Slow and close is what gets you caught.
 	var slow := 1.0 - smoothstep(9.0, 19.0, boat.speed)
-	if near > 0.0 and boat.immune <= 0.0: grip += dt * minf(near, 2.0) * (0.035 + 0.34 * slow)
+	if near > 0.0 and boat.immune <= 0.0: grip += dt * minf(near, 2.0) * (0.035 + 0.34 * slow) * lerpf(0.2, 1.0, smoothstep(3.0, 14.0, time))   # time to get going
 	else: grip -= dt * 0.22
 	grip = clampf(grip, 0.0, 1.0)
 	# Far behind and out of the way: bring them round again somewhere ahead.
@@ -352,17 +391,11 @@ func _units(dt: float, boat) -> void:
 	if calm <= 0.0 and time > 4.0:
 		if not seen and not heli.lit and closest > 38.0 or boat.in_reeds and closest > 14.0 and not heli.lit: lost += dt
 		else: lost = maxf(0.0, lost - 2.0 * dt)
-		if lost > 4.0:
-			lost = 0.0
-			grip = 0.0
-			calm = 7.0
-			for u in units.duplicate():
-				_drop(u)
-				units.erase(u)
-			_gate = {}
-			heli.away = 18.0
+		if lost > (4.0 if main.world.now in ["dag", "avond"] else 2.8):
+			_lose_them(7.0)
 			points += 500 * stars
 			shaken.emit()
+	sheds.step(dt, boat, calm <= 0.0 and (closest < 20.0 and seen or heli.lit))
 	_next_block -= dt
 	if stars >= 3 and calm <= 0.0 and _next_block <= 0.0 and _gate.is_empty():
 		_next_block = 4.0
@@ -452,6 +485,7 @@ func around(me: Vector2) -> Array:
 
 
 func update(dt: float, t: float, me: Vector3) -> void:
+	if on: sheds.update(t, Vector2(me.x, me.z))
 	for u in units:
 		u.update(dt, t, me, 200.0)
 		if u.block:

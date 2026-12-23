@@ -385,6 +385,8 @@ func dots() -> Array:
 		var blink: bool = police.busy and fmod(clock, 0.4) < 0.2
 		if police.pos.distance_to(main.boat.pos) < 160.0: out.append([police.pos, Color(0.95, 0.20, 0.18) if blink else Color(0.25, 0.50, 1.0), 6.0 if police.busy else 5.0])
 	out.append_array(main.pursuit.dots(clock))
+	if main.pursuit.on:
+		for p in main.pursuit.sheds.open(main.boat.pos): out.append([p, Color(0.95, 0.45, 0.80), 5.5])
 	out.append_array(main.story.dots())
 	for p in main.prizes.near(main.boat.pos, 150.0): out.append([p, Color(1.0, 0.85, 0.15), 4.5])
 	if fisher.busy: out.append([fisher.pos, Color(0.45, 0.80, 0.35), 6.0])

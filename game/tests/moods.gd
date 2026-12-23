@@ -67,6 +67,22 @@ func _run() -> void:
 				main._process(DT)
 				await process_frame
 			await _shot("blokkade")
+	if only.is_empty() or "spuiterij" in only:
+		for q in [["dorp", 1], ["nacht", 2], ["wraak", 3]]:
+			main.pursuit.level = q[0]
+			main.play_chase()
+			main.countdown = 0.0
+			main.pursuit.start(4, 5)
+			var s: Dictionary = main.pursuit.sheds.spots[q[1]]
+			main.set_physics_process(false)
+			main.boat.place(s.pos - s.d * 15.0, s.d, 12.0)
+			main.world.arrive(main.boat.pos)
+			main.cam.position = Vector3(main.boat.pos.x - s.d.x * 7, 3, main.boat.pos.y - s.d.y * 7)
+			main.hud.hint = 0.0
+			for i in 20:
+				main._process(DT)
+				await process_frame
+			await _shot("spuit_" + q[0])
 	if only.is_empty() or "verhaal" in only:
 		main.play_job(10, false)
 		main.countdown = 0.0

@@ -20,6 +20,8 @@ const MEDALS := [
 	["blok", 8, "Door de zeef", "Vaar 8 keer door een blokkade"],
 	["paling", 5, "Gladde aal", "Laat 5 politieboten uitglijden over paling"],
 	["heli", 1, "Onder de radar", "Raak de helikopter kwijt"],
+	["spuit", 5, "Kameleon", "Vaar 5 keer ongezien door Siems spuiterij"],
+	["jacht", 9, "Wouters nachtmerrie", "Haal 9 sterren bij de achtervolgingen"],
 	["golf", 1, "Golfslagbad", "Haal de puntgolf bij het vlot"],
 	["hengel", 6, "Stoorzender", "Jaag 6 keer de vissen weg bij een hengelaar"],
 	["plons", 25, "Zwemdiploma A", "Klap of plons 25 keer"],

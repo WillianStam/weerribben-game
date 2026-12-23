@@ -11,6 +11,7 @@ signal choose(mode: String, kind: String)
 signal choose_board(board: String)
 signal choose_paint(index: int)
 signal choose_mood(mood: String)
+signal choose_level(level: String)
 signal begin(what: String)         # race, vrij, jacht, run
 signal play_job(index: int)
 signal station(index: int)
@@ -213,7 +214,11 @@ func _segments(into: Container, items: Array, on: String, size: int, action: Cal
 		var b := Look.button(d[1], Look.ORANGE if d[0] == on else Look.TEAL, size)
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.custom_minimum_size.y = 62
-		_press(b, action.bind(d[0]))
+		if d.size() > 2 and d[2]:
+			b.text = ""
+			b.disabled = true
+			b.draw.connect(func(): Look.icon(b, "slot", b.size * 0.5 - Vector2(0, 4), 1.0, Color(Look.CREAM, 0.7)))
+		else: _press(b, action.bind(d[0]))
 		row.add_child(b)
 
 
@@ -234,13 +239,14 @@ func ready_page(what: String, d: Dictionary) -> void:
 	_open(what, 0.0)
 	_back("home")
 	_title(d.title)
-	var r := _side(560.0 if tall else 0.0)
+	var r := _side((640.0 if d.has("levels") else 560.0) if tall else 0.0)
 	var v := _paper(r)
 	var wide := r.size.x - 48
 	if d.has("boards"): _segments(v, d.boards, d.board, 19, func(k): choose_board.emit(k))
 	_segments(v, d.boats, d.kind, 21, func(k): choose.emit(d.mode, k))
 	v.add_child(Look.wrap(Look.label(d.info, 20, Look.INK, false), wide))
 	_bars(v, d.bars, wide)
+	if d.has("levels"): _segments(v, d.levels, d.level, 21, func(k): choose_level.emit(k))
 	if d.has("moods"): _segments(v, d.moods, d.mood, 21, func(k): choose_mood.emit(k))
 	var line := ColorRect.new()
 	line.color = Color(Look.WOOD, 0.35)
