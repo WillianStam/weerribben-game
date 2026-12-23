@@ -1325,7 +1325,7 @@ func _physics_process(dt: float) -> void:
 		_watch(dt)
 		_shortcut(dt)
 		route_at = Map.nearest_route(boat.pos, route_at)
-		if game in ["vrij", "race"] and not pursuit.on: _race(dt)
+		if game == "race": _race(dt)
 	elif racing:
 		_run(dt)
 	if combo > 0 and not boat.airborne:

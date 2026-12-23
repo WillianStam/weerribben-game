@@ -53,6 +53,7 @@ func _run() -> void:
 			last = m
 			if main.pursuit.on and not was: n.kort += 1
 			was = main.pursuit.on
+			if main.racing: bad += 1      # no clock in free sailing
 			if main.pursuit.on: longest = maxf(longest, main.pursuit.time)
 			if not main.started or main.menu_open:
 				bad += 1
