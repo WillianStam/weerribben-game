@@ -49,11 +49,15 @@ func job(i: int) -> Dictionary:
 			if j.type == "score" and k % 600 < 420:
 				var r = main.story.target()
 				if r != null and boat.pos.distance_to(r) < 26.0 and boat.pos.distance_to(r) > 3.0: _aim(r)
+			if main.duty.it and boat.pos.distance_to(main.duty.it.pos) < 16.0: _aim(main.duty.it.pos)
+			for s in main.duty._soap:
+				if boat.pos.distance_to(s.pos) < 7.0: boat.jump()
 			if j.type == "poles" and main.story.count < j.need: _seek(main.life.poles)
 		if end.is_empty() and k % 15 == 0: main._process(DT * 15)
 		main.life.step(DT, true)
 		boat.step(DT)
 		main.pursuit.step(DT)
+		main.duty.step(DT)
 		main.story.step(DT)
 		main.route_at = Map.nearest_route(boat.pos, main.route_at)
 		if main.combo > 0 and not boat.airborne:

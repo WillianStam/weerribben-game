@@ -18,6 +18,7 @@ const LEVELS := {
 	"mist": {"name": "Mist", "at": 618, "mood": "mist", "from": 3, "times": [45.0, 90.0, 140.0], "goal": "Dichte mist en drie sterren. De blokkades zie je pas op het laatst. Gelukkig geldt dat ook voor jou."},
 	"wraak": {"name": "Wraak", "at": 8, "mood": "avond", "from": 5, "times": [30.0, 60.0, 110.0], "goal": "Wouter is er klaar mee. Alles wat vaart en vliegt komt achter je aan, vanaf de eerste seconde."},
 	"sneeuw": {"name": "Sneeuw", "free": true, "at": 160, "mood": "winter", "from": 2, "times": [45.0, 90.0, 150.0], "goal": "Kerstdienst. Wouter had vrij en is er toch. Vaar sneeuwpoppen om: elke pop leidt ze even af."},
+	"dienst": {"name": "Politie", "free": true, "cop": true, "at": 100, "mood": "dag", "from": 0, "times": [2, 4, 7], "goal": "Nu ben jij de politie. Blijf vlak achter een vluchter of ram hem tot hij stopt. Elke aanhouding geeft extra tijd."},
 }
 const Shed = preload("res://scripts/shed.gd")
 const COATS := {1: Color(0.08, 0.13, 0.26), 2: Color(0.07, 0.09, 0.15), 3: Color(0.06, 0.06, 0.07), 4: Color(0.30, 0.20, 0.12), 8: Color(0.85, 0.70, 0.20)}

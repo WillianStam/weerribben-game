@@ -1,5 +1,5 @@
 extends Node3D
-## From tourist to local in twelve jobs, and five more in the snow. What happens in each job stands in JOBS; the rest of this file plays them.
+## From tourist to local in twelve jobs, five more in the snow, and four with the cap of the police. What happens in each job stands in JOBS; the rest of this file plays them.
 
 const Map = preload("res://scripts/map.gd")
 const Boat = preload("res://scripts/boat.gd")
@@ -7,8 +7,8 @@ const World = preload("res://scripts/world.gd")
 const Person = preload("res://scripts/person.gd")
 const Rival = preload("res://scripts/rival.gd")
 const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "loes": "Loes van de Gemeente", "jij": "Jij"}
-const PARTS := ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen"]
-const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"]]
+const PARTS := ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter"]
+const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"]]
 
 ## at: where on the lap you start. way: 1 along, -1 against. Everything with three numbers is for one, two and three stars.
 const JOBS := [
@@ -63,6 +63,18 @@ const JOBS := [
 	{"part": 3, "name": "Het licht aan", "goal": "Sluit in het hele dorp de lampjes aan", "type": "trip", "mode": "boat", "kind": "boat", "at": 96, "spots": [112, 140, 168, 198, 228, 258, 288, 310], "limit": 110.0, "mood": "kerstnacht", "lights": true, "stars": [110, 50, 39], "unit": "tijd", "hit": "Licht aan!",
 		"before": [["truus", "Kerstavond. Vijf accu's, acht kastjes, een neef. Vaar het dorp door en steek overal de stekker erin."], ["jij", "En als het weer knalt?"], ["truus", "Dan hebben we vuurwerk. Dat is volgende week pas, maar goed."], ["geert", "Het is aardedonker, neef. Vaar op de ringen. En op je gevoel. Nee, op de ringen."]],
 		"after": [["truus", "Kijk nou. Kijk nou toch."], ["loes", "Dit is ver boven de toegestane hoeveelheid lampjes. Prachtig is het."], ["wouter", "Ik zie iedereen veel te hard varen en ik doe niks. Vrolijk kerstfeest."], ["rinus", "Ik heb voor iedereen een bon voor een gratis waterfiets. Uit het water halen moet je zelf doen."], ["siem", "IK HEB EEN NIEUWE SNEEUWPOP GEMAAKT. HIJ HEEFT EEN ROLKOFFER."], ["geert", "Zie je, neef? Hier hoef je niks te zijn. Alleen op tijd voor het eten."], ["jij", "Wat eten we?"], ["geert", "Paling."]]},
+	{"part": 4, "name": "De pet van Wouter", "goal": "Hou twee overtreders aan. Blijf dichtbij of ram ze", "type": "arrest", "mode": "boat", "kind": "console", "cop": true, "at": 100, "who": ["toerist", "tukker"], "need": 2, "limit": 100.0, "stars": [100, 62, 42], "unit": "tijd",
+		"before": [["wouter", "Hatsjoe. Ik ben drie uur achter die ijsvogel aan gezwommen. Nu heb ik longontsteking en een boete van mezelf."], ["jij", "Beterschap, brigadier."], ["wouter", "Iemand moet mijn dienst draaien. Iemand die weet hoe boeven varen."], ["jij", "Waarom kijkt u naar mij?"], ["wouter", "Hier. Mijn pet. Niet wassen."]],
+		"after": [["wouter", "Twee aanhoudingen! Dat haal ik in een heel jaar niet."], ["truus", "Politie! O. Jij bent het. Mijn badeendjes zijn weg. Alle tweehonderd!"]]},
+	{"part": 4, "name": "Kwaak en wederkwaak", "goal": "Volg het spoor van eendjes door de mist", "type": "trip", "mode": "boat", "kind": "console", "cop": true, "at": 8, "spots": [26, 48, 72, 98, 126, 158], "limit": 80.0, "mood": "mist", "stars": [80, 46, 34], "unit": "tijd", "hit": "Kwaak!",
+		"before": [["truus", "Ze waren voor de eendenrace. Allemaal een nummer, allemaal een gezichtje. En nu dit. In de mist."], ["jij", "Er drijft er daar eentje."], ["truus", "Nummer 14! Dat is Kees! Er zit er vast nog een verderop. Volg het spoor!"]],
+		"after": [["jij", "Zes eendjes. En allemaal een stempel op hun buik. Formulier 12b."], ["geert", "Ambtelijk. Heel ambtelijk. Dat moet haast wel Gladde Gerrit zijn."], ["jij", "Waarom?"], ["geert", "Het is altijd Gladde Gerrit."]]},
+	{"part": 4, "name": "Nachtdienst", "goal": "Hou de drie verdachten aan", "type": "arrest", "mode": "boat", "kind": "console", "cop": true, "at": 356, "who": ["gerrit", "bakker", "rinus"], "need": 3, "limit": 160.0, "mood": "nacht", "stars": [160, 105, 75], "unit": "tijd",
+		"before": [["wouter", "Drie verdachten. Gerrit, want glad. Bram, want oliebollen. En Rinus, want Rinus."], ["jij", "Heeft u ook bewijs?"], ["wouter", "Bewijs komt altijd na de aanhouding. Pas op, ze gooien met zeep."]],
+		"after": [["rinus", "Eendjes? Ik? Ik doe alleen nog in zwanen. Opblaasbaar. Vijftien euro per kwartier."], ["siem", "Ik zag haar varen. Vannacht. Op een politiescooter. Met een bakfiets vol gekwaak."], ["jij", "Haar?"], ["siem", "MET EEN STEMPEL!"]]},
+	{"part": 4, "name": "De Eendenkoningin", "goal": "Hou Loes aan. Spring over de zeep", "type": "arrest", "mode": "boat", "kind": "console", "cop": true, "at": 8, "who": ["loes"], "need": 1, "limit": 120.0, "mood": "avond", "stars": [120, 58, 36], "unit": "tijd",
+		"before": [["loes", "Tweehonderd vaartuigen zonder registratie! Zonder lichten! Zonder schipper! Iemand moest ingrijpen!"], ["jij", "Het zijn badeendjes, Loes."], ["loes", "Dat zei u ook van die sneeuwpoppen!"], ["wouter", "Zij heeft mijn scooter! Pak haar! Voorzichtig met de scooter!"]],
+		"after": [["loes", "Ik... ik heb ze allemaal een naam gegeven. In drievoud."], ["truus", "Weet je wat? Jij mag de eendenrace organiseren. Met formulieren en al."], ["loes", "Met... startnummers? En een reglement?"], ["truus", "Zoveel reglement als je wilt, meid."], ["wouter", "Mijn pet graag terug. Of eigenlijk. Hij staat jou beter."]]},
 ]
 const COLUMN := "
 shader_type spatial;
@@ -211,6 +223,7 @@ func _customer(i: int, k: int) -> Dictionary:
 
 func go() -> void:
 	running = true
+	if job.type == "arrest": main.duty.start(job.who, true, 12)
 	if job.has("force"): main.pursuit.start(job.force[0], job.force[1])
 
 
@@ -221,6 +234,7 @@ func target():
 		return Map.route[(job.at + int(job.metres / 4.0)) % n]
 	if job.type == "score" and job.mode == "boat": return _ramp()
 	if job.type == "snow": return _snowman()
+	if job.type == "arrest": return main.duty.target()
 	return _spots[count] if count < _spots.size() else null
 
 
@@ -309,7 +323,7 @@ func step(dt: float) -> void:
 			if count >= job.need and not main.life.fisher.busy:
 				_win()
 				return
-		"pass", "snow":
+		"pass", "snow", "arrest":
 			if count >= job.need:
 				_win()
 				return
@@ -329,6 +343,7 @@ func note(what: String) -> void:
 	elif what == "pop" and job.type == "snow":
 		count += 1
 		main.hud.say("Sneeuwpop %d van %d" % [count, job.need])
+	elif what == "arrest" and job.type == "arrest": count += 1
 	elif what == "gepakt": _lose("Gepakt!")
 
 
@@ -365,6 +380,7 @@ func line() -> String:
 		"trip", "deliver": return "%d / %d" % [count, _spots.size()]
 		"poles": return "Palen %d / %d" % [mini(count, job.need), job.need] if count < job.need else "Schud Siem af"
 		"snow": return "Poppen %d / %d" % [count, job.need]
+		"arrest": return "Aangehouden %d / %d" % [count, job.need]
 		"pass": return "Folders %d / %d" % [count, job.need]
 		"race": return "Plek %d van %d" % [_place, rivals.size() + 1]
 		"score": return "Doel %d" % (job.stars[0] if main.score < job.stars[0] else job.stars[1] if main.score < job.stars[1] else job.stars[2])

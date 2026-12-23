@@ -52,24 +52,7 @@ func build(new_model: String, outfit: String, colours: Dictionary) -> void:
 		mate = Person.new()
 		m.add_child(mate)
 		mate.wear("officer", colours.merged({0: Color(0.55, 0.36, 0.26)}))
-		for i in 2:
-			var glow := World.material(Color(0.05, 0.18, 0.75))
-			glow.emission_enabled = true
-			glow.emission = Color(0.10, 0.35, 1.0)
-			glow.emission_energy_multiplier = 0.0
-			lamps.append(glow)
-			World.add(m, World.box(0.34, 0.14, 0.18), glow, Vector3(-0.26 if i == 0 else 0.26, 2.43, 1.92))
-		for side in [-1.0, 1.0]:
-			var word := Label3D.new()
-			word.text = "POLITIE"
-			word.font_size = 64
-			word.outline_size = 0
-			word.pixel_size = 0.0042
-			word.modulate = Color(0.04, 0.10, 0.36)
-			word.double_sided = false
-			word.position = Vector3(side * 0.415, 0.80, -0.30)
-			word.rotation.y = side * PI * 0.5
-			m.add_child(word)
+		lamps = badge(m)
 	elif model == "politieski":
 		var glow := World.material(Color(0.05, 0.18, 0.75))
 		glow.emission_enabled = true
@@ -84,6 +67,30 @@ func build(new_model: String, outfit: String, colours: Dictionary) -> void:
 	_wake.mesh = flat
 	_wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_wake)
+
+
+## Blue lights and the word on both sides; gives back the lights.
+static func badge(m: Node3D) -> Array[StandardMaterial3D]:
+	var out: Array[StandardMaterial3D] = []
+	for i in 2:
+		var glow := World.material(Color(0.05, 0.18, 0.75))
+		glow.emission_enabled = true
+		glow.emission = Color(0.10, 0.35, 1.0)
+		glow.emission_energy_multiplier = 0.0
+		out.append(glow)
+		World.add(m, World.box(0.34, 0.14, 0.18), glow, Vector3(-0.26 if i == 0 else 0.26, 2.43, 1.92))
+	for side in [-1.0, 1.0]:
+		var word := Label3D.new()
+		word.text = "POLITIE"
+		word.font_size = 64
+		word.outline_size = 0
+		word.pixel_size = 0.0042
+		word.modulate = Color(0.04, 0.10, 0.36)
+		word.double_sided = false
+		word.position = Vector3(side * 0.415, 0.80, -0.30)
+		word.rotation.y = side * PI * 0.5
+		m.add_child(word)
+	return out
 
 
 func rest(at: Vector2, way: float) -> void:

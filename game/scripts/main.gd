@@ -13,6 +13,7 @@ const Crew = preload("res://scripts/crew.gd")
 const Life = preload("res://scripts/life.gd")
 const Radio = preload("res://scripts/radio.gd")
 const Pursuit = preload("res://scripts/pursuit.gd")
+const Duty = preload("res://scripts/duty.gd")
 const Story = preload("res://scripts/story.gd")
 const Prizes = preload("res://scripts/prizes.gd")
 ## Which events count for the medals: beginning of the words -> what is counted.
@@ -57,6 +58,7 @@ var tow_crew: Node3D
 var life: Node3D
 var radio: Node
 var pursuit: Node3D
+var duty: Node3D
 var story: Node3D
 var prizes: Node3D
 ## What is being played: vrij, race, run, jacht or story.
@@ -143,6 +145,12 @@ func _ready() -> void:
 	cam = Camera3D.new()
 	cam.far = 900.0
 	add_child(cam)
+	duty = Duty.new()
+	add_child(duty)
+	duty.setup(self)
+	duty.over.connect(_off_duty)
+	duty.arrested.connect(func(_n):
+		if game == "story": story.note("arrest"))
 	pursuit = Pursuit.new()
 	add_child(pursuit)
 	pursuit.setup(self, world)
@@ -273,7 +281,8 @@ func _next_station() -> void:
 ## Builds the chosen player and puts the right models in place.
 func _set_player() -> void:
 	boat = Rider.new() if mode == "board" else Boat.new()
-	boat.type = Boat.TYPES[kind]
+	if mode == "board": duty.aboard = false
+	boat.type = Duty.CRAFT if duty.aboard else Boat.TYPES[kind]
 	if mode == "board":
 		boat.board = Rider.BOARDS[plank]
 	else:
@@ -296,10 +305,12 @@ func _set_player() -> void:
 		m.add_child(tow_crew)
 		tow_crew.helm(kind, m)
 	else:
-		var m := _model(body, kind, 0.1)
+		var m := _model(body, "politie" if duty.aboard else kind, 0.1)
 		m.add_child(crew)
-		crew.helm(kind, m)
-		_bow_duck()
+		if duty.aboard: duty.dress(m, crew)
+		else:
+			crew.helm(kind, m)
+			_bow_duck()
 	tow_node.visible = mode == "board"
 	rope.visible = mode == "board"
 	hud.s_line = "LEKKER BEZIG" if mode == "board" else "LEKKERE LIJN"
@@ -404,8 +415,10 @@ func _page(page: String) -> void:
 	started = false
 	hud.menu_open(true)
 	var want := "board" if page == "plank" else "boat"
-	if page in ["race", "vrij", "jacht", "plank", "schuur", "home"] and mode != want:
+	var cop: bool = page == "jacht" and Pursuit.LEVELS[pursuit.level].has("cop")
+	if page in ["race", "vrij", "jacht", "plank", "schuur", "home"] and (mode != want or duty.aboard != cop):
 		mode = want
+		duty.aboard = cop
 		_set_player()
 		to_start()
 	var type: Dictionary = Boat.TYPES[kind]
@@ -425,6 +438,9 @@ func _page(page: String) -> void:
 		"jacht":
 			var lv: Dictionary = Pursuit.LEVELS[pursuit.level]
 			var had: float = jacht_times.get(pursuit.level, 0.0)
+			if cop:
+				m.ready_page("jacht", {"levels": Pursuit.LEVELS.keys().map(func(k): return [k, Pursuit.LEVELS[k].name, not _chase_open(k)]), "level": pursuit.level, "title": "Achtervolging", "mode": "boat", "boats": [], "kind": kind, "info": "De politieboot. Zwaar, snel en van de belastingbetaler.", "bars": [["Snelheid", 1.0], ["Sturen", 0.8], ["Gezag", 0.2]], "goal": lv.goal, "record": "Record %d aangehouden" % int(had) if had > 0.0 else "Drie sterren: %d aanhoudingen" % lv.times[2], "medals": jacht_medals.get(pursuit.level, 0), "start": "In dienst!", "begin": "jacht"})
+				return
 			m.ready_page("jacht", {"levels": Pursuit.LEVELS.keys().map(func(k): return [k, Pursuit.LEVELS[k].name, not _chase_open(k)]), "level": pursuit.level, "title": "Achtervolging", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": lv.goal, "record": "Record " + Hud.clock(had) if had > 0.0 else "Drie sterren: %d s volhouden" % lv.times[2], "medals": jacht_medals.get(pursuit.level, 0), "start": "Wegwezen!", "begin": "jacht"})
 		"plank":
 			m.ready_page("plank", {"title": "Achter de boot", "mode": "board", "boats": boats, "kind": kind, "boards": Rider.BOARDS.keys().map(func(k): return [k, Rider.BOARDS[k].name]), "board": plank, "info": Rider.BOARDS[plank].info + " Je maat vaart de " + type.name.to_lower() + ".", "bars": [["Snelheid", type.bars[0]], ["Hekgolf", (type.wake - 0.25) / 0.35]], "goal": "Zwaai over de hekgolf, spring en veeg in de lucht voor tricks. Je hebt 90 seconden.", "record": "Record " + _best_text() if best > 0.0 else "", "start": "Trickrun", "begin": "run"})
@@ -457,6 +473,8 @@ func _begin(what: String) -> void:
 func play_job(i: int, talk := true) -> void:
 	var j: Dictionary = Story.JOBS[i]
 	pursuit.stop()
+	duty.stop()
+	duty.aboard = j.has("cop")
 	mode = j.mode
 	kind = j.kind
 	if j.has("plank"): plank = j.plank
@@ -494,12 +512,17 @@ func _chase_open(level: String) -> bool:
 
 
 func play_chase() -> void:
+	duty.stop()
+	var cop: bool = Pursuit.LEVELS[pursuit.level].has("cop")
+	if duty.aboard != cop:
+		duty.aboard = cop
+		_set_player()
 	game = "jacht"
 	story.clear()
 	world.mood(Pursuit.LEVELS[pursuit.level].mood)
 	racing = false
 	to_start()
-	if COAT.has(kind):
+	if COAT.has(kind) and not cop:
 		# Work out the paint now, so the paint shop does not make the picture stutter.
 		var spare := _model(body, kind, 0.0)
 		_coat(spare, COAT[kind], Color.WHITE)
@@ -554,6 +577,10 @@ func to_start() -> void:
 func play(race: bool) -> void:
 	game = ("race" if mode == "boat" else "run") if race else "vrij"
 	pursuit.stop()
+	duty.stop()
+	if duty.aboard:
+		duty.aboard = false
+		_set_player()
 	story.clear()
 	world.mood(mood if game == "vrij" else "dag")
 	racing = false
@@ -571,6 +598,7 @@ func _main_menu() -> void:
 	countdown = 0.0
 	menu_open = true
 	pursuit.stop()
+	duty.stop()
 	story.clear()
 	game = "vrij"
 	world.mood("dag")
@@ -603,6 +631,7 @@ func _paused() -> void:
 	hud.menu_open(true)
 	var rows := [HELP[mode]]
 	if game == "story": rows = [story.job.goal]
+	elif game == "jacht" and duty.aboard: rows = ["Blijf vlak achter de vluchter of ram hem. Spring over de zeep."]
 	elif game == "jacht": rows = ["Blijf uit handen van de politie. Riet, boomstammen en paling helpen."]
 	hud.menus.result({"title": "Pauze", "rows": rows, "buttons": [["Verder", true, _resume], ["Kaart", false, _chart.bind(_paused)], ["Opnieuw", false, _again], ["Stoppen", false, _main_menu]]})
 
@@ -625,6 +654,7 @@ func _to_radio() -> Array:
 func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 	_bank()
 	pursuit.stop()
+	duty.stop()
 	racing = false
 	started = false
 	hud.menu_open(true)
@@ -650,6 +680,29 @@ func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 		menu_open = true
 		hud.menus.talk(j.after, show, "Gelukt!")
 	else: show.call()
+
+
+## Your shift with the police is over.
+func _off_duty() -> void:
+	_bank()
+	started = false
+	sound.one("finish", 0.8)
+	var n: int = duty.count
+	var limits: Array = Pursuit.LEVELS.dienst.times
+	var stars := 0
+	for k in limits:
+		if n >= k: stars += 1
+	radio.earn(duty.points)
+	var better: bool = n > jacht_times.get("dienst", 0.0)
+	if better:
+		jacht_times.dienst = float(n)
+		_keep("jacht", "times", jacht_times)
+	if stars > jacht_medals.get("dienst", 0):
+		jacht_medals.dienst = stars
+		_keep("jacht", "medals", jacht_medals)
+		prizes.most("jacht", _chase_stars())
+	hud.menu_open(true)
+	hud.menus.result({"title": "Nieuw record!" if better else "Dienst erop!", "stars": stars, "value": "%d aangehouden" % n, "rows": ["%d punten" % (duty.points + score), "Nog %d tot de volgende ster" % (limits[stars] - n) if stars < 3 else "\"Brigadier Wouter wil zijn pet terug.\""], "radio": _to_radio(), "buttons": [["Nog een keer", true, play_chase], ["Menu", false, _main_menu]]})
 
 
 ## The police has you: end of the chase.
@@ -710,7 +763,8 @@ func _physics_process(dt: float) -> void:
 		if countdown <= 0.0:
 			sound.one("go")
 			life.clock = 0.0
-			if game == "jacht": pursuit.start(Pursuit.LEVELS[pursuit.level].from)
+			if game == "jacht" and duty.aboard: duty.start()
+			elif game == "jacht": pursuit.start(Pursuit.LEVELS[pursuit.level].from)
 			if game == "story": story.go()
 			boat.speed = boat.type.cruise * 0.6
 			hud.say("Varen!" if mode == "boat" else "Gaan!")
@@ -722,6 +776,7 @@ func _physics_process(dt: float) -> void:
 	life.step(dt, true)
 	boat.step(dt)
 	pursuit.step(dt)
+	duty.step(dt)
 	if game == "story": story.step(dt)
 	if not started: return
 	prizes.step(dt, boat)
@@ -820,6 +875,7 @@ func _process(dt: float) -> void:
 	prizes.update(boat.time, boat.pos, not board)
 	var eye := Vector3(boat.pos.x, boat.y + 1.0, boat.pos.y)
 	pursuit.update(dt, boat.time, eye)
+	duty.update(dt, boat.time, eye)
 	if game == "story": story.update(dt, boat.time, eye)
 	ring.set_meta("age", minf(ring.get_meta("age", 1.0) + dt / 0.8, 1.0))
 	ring.visible = ring.get_meta("age") < 1.0
@@ -855,6 +911,10 @@ func _process(dt: float) -> void:
 		var back := (6.4 if portrait else 5.4) if board else lerpf(9.4 if portrait else 7.8, 7.6 if portrait else 6.1, fast)
 		back += 0.11 * maxf(pull_away, 0.0) + (0.7 if boat.boost > 0.0 else 0.0)
 		var height := 2.3 if board else lerpf(3.5, 2.35, fast)
+		# The police boat has a roof: look over it.
+		if duty.aboard:
+			back += 1.9
+			height += 2.5
 		var want := Vector3(boat.pos.x - fwd.x * back, maxf(boat.y, 0.0) * 0.7 + height, boat.pos.y - fwd.y * back)
 		# Stay with the boat at speed; only the turning lags a little.
 		cam.position += Vector3(fwd.x, 0, fwd.y) * (boat.speed * dt if moving else 0.0) * 0.8
@@ -873,33 +933,42 @@ func _process(dt: float) -> void:
 		cam.h_offset = 0.28 * hit * sin(now * 0.91 + 2.0)
 		cam.v_offset = (0.35 * dip - 0.035 * chop) * options.schudden + 0.28 * hit * sin(now + 4.0)
 		var target := _aim()
-		var spot = story.target() if game == "story" else null
+		var spot = _spot()
 		if spot != null:
 			# Along the water when the goal is on the lap, straight at it when it is near.
 			target = spot
 			if boat.pos.distance_to(spot) > 45.0:
 				var goal_at := Map.nearest_route(spot)
 				var left := posmod(goal_at - route_at, Map.route.size())
-				if left < Map.route.size() / 2 or story.job.type == "race": target = Map.route[(route_at + mini(left, 11)) % Map.route.size()]
+				if left < Map.route.size() / 2 or game == "story" and story.job.type == "race": target = Map.route[(route_at + mini(left, 11)) % Map.route.size()]
 		arrow.visible = started and not board and (racing or spot != null)
 		if arrow.visible:
 			arrow.position = boat_node.position + Vector3(0, 3.0, 0)
 			var to: Vector2 = target - boat.pos
 			arrow.rotation = Vector3(0.6, atan2(-to.x, -to.y), 0)
+			if duty.on and to.length() < 70.0:
+				arrow.position = Vector3(target.x, 3.6 + 0.25 * sin(boat.time * 5.0), target.y)
+				arrow.rotation = Vector3(-PI * 0.5, 0, 0)
 
 	var clock := ""
-	if game == "jacht": clock = Hud.clock(pursuit.time)
+	if game == "jacht": clock = Hud.clock(duty.left if duty.aboard else pursuit.time)
 	elif game == "story" and story.now >= 0: clock = Hud.clock(story.clock())
 	elif racing:
 		clock = Hud.clock(maxf(RUN_TIME - race_time, 0.0) if board else race_time)
 	hud.update(dt, {
-		"boat": boat, "speed": boat.tow_speed if board else boat.speed, "score": score + int(pursuit.points), "pending": pending, "combo": combo, "clock": clock,
-		"record": "Record " + _best_text() if racing and best > 0.0 else "", "show_next": (racing or arrow.visible) and not board, "goal": story.line() if game == "story" else "", "heat": [pursuit.stars, pursuit.grip] if pursuit.on else [], "item": pursuit.item if pursuit.on else "", "touches": controls.touches.values(),
+		"boat": boat, "speed": boat.tow_speed if board else boat.speed, "score": score + int(pursuit.points) + (duty.points if duty.on else 0), "pending": pending, "combo": combo, "clock": clock,
+		"record": "Record " + _best_text() if racing and best > 0.0 else "", "show_next": (racing or arrow.visible) and not board, "goal": story.line() if game == "story" else "Aangehouden %d" % duty.count if duty.on else "", "heat": [pursuit.stars, pursuit.grip] if pursuit.on else [-1, duty.grip] if duty.on else [], "item": pursuit.item if pursuit.on else "", "touches": controls.touches.values(),
 		"rush": clampf(smoothstep(0.55, 1.0, fast) * 0.75 + (0.45 if boat.boost > 0.0 else 0.0), 0.0, 1.0) if started else 0.0,
 		"split": split if racing else NAN, "ghost": Vector2(ghost.position.x, ghost.position.z) if ghost.visible else null,
-		"dots": life.dots(), "alarm": life.alarm(), "count": str(ceili(countdown)) if countdown > 0.0 else "", "target": story.target() if game == "story" and story.target() != null else Map.gates[next_gate].p,
+		"dots": life.dots(), "alarm": life.alarm(), "count": str(ceili(countdown)) if countdown > 0.0 else "", "target": _spot() if _spot() != null else Map.gates[next_gate].p,
 		"progress": 0.0 if not racing else float((next_gate - 1 + Map.gates.size()) % Map.gates.size()) / Map.gates.size(),
 	})
+
+
+## Where you should go, when there is such a place.
+func _spot():
+	if duty.on: return duty.target()
+	return story.target() if game == "story" else null
 
 
 ## The boat in front, and the rope from its tow point to the rider's hands.

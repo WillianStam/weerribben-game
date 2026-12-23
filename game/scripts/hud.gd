@@ -389,7 +389,7 @@ func _draw_alarm() -> void:
 ## Five stars, and a bar that fills when they have nearly got you.
 func _draw_heat() -> void:
 	if _heat.is_empty(): return
-	for i in 5:
+	for i in 5 if _heat[0] >= 0 else 0:
 		var full: bool = i < _heat[0]
 		var beat: float = 1.0 + 0.12 * sin(Time.get_ticks_msec() * 0.012 + i) * float(full and _heat[1] > 0.4)
 		Look.star(heat, Vector2(40 + i * 60, 28), 21.0 * beat, full)

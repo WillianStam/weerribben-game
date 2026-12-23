@@ -247,8 +247,9 @@ func ready_page(what: String, d: Dictionary) -> void:
 	var v := _paper(r)
 	var wide := r.size.x - 48
 	if d.has("boards"): _segments(v, d.boards, d.board, 19, func(k): choose_board.emit(k))
-	_segments(v, d.boats, d.kind, 21, func(k): choose.emit(d.mode, k))
-	v.add_child(Look.wrap(Look.label(d.info, 20, Look.INK, false), wide))
+	if not d.boats.is_empty(): _segments(v, d.boats, d.kind, 21, func(k): choose.emit(d.mode, k))
+	# Two rows of levels need the room of the text.
+	if not d.has("levels") or d.boats.is_empty(): v.add_child(Look.wrap(Look.label(d.info, 20, Look.INK, false), wide))
 	_bars(v, d.bars, wide)
 	if d.has("levels"): _segments(v, d.levels, d.level, 21, func(k): choose_level.emit(k))
 	if d.has("moods"): _segments(v, d.moods, d.mood, 21, func(k): choose_mood.emit(k))

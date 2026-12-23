@@ -88,6 +88,7 @@ func _run() -> void:
 	check(main._chase_open(order[0]) and not main._chase_open(order[1]), "alleen het eerste niveau is open")
 	main.jacht_medals = {order[0]: 2}
 	check(main._chase_open(order[1]) and not main._chase_open(order[2]), "twee sterren openen het volgende")
+	order = order.filter(func(k): return not main.Pursuit.LEVELS[k].has("cop"))
 	for k in order:
 		main.pursuit.level = k
 		# Luck plays a part: the best of three.

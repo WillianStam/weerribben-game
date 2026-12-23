@@ -380,7 +380,7 @@ func update(dt: float) -> void:
 	var loud := 0.0
 	if main.started and (police.busy or police.holding > 0.0):
 		loud = 0.10 + 0.45 * clampf(1.0 - police.pos.distance_to(boat.pos) / 80.0, 0.0, 1.0)
-	main.sound.extra = {"siren": maxf(loud, main.pursuit.siren())}
+	main.sound.extra = {"siren": maxf(loud, maxf(main.pursuit.siren(), main.duty.siren()))}
 	if main.pursuit.on: police.visible = false
 
 
@@ -396,6 +396,7 @@ func dots() -> Array:
 	if main.pursuit.on:
 		for p in main.pursuit.sheds.open(main.boat.pos): out.append([p, Color(0.95, 0.45, 0.80), 5.5])
 	out.append_array(main.story.dots())
+	out.append_array(main.duty.dots())
 	for p in main.prizes.near(main.boat.pos, 150.0): out.append([p, Color(1.0, 0.85, 0.15), 4.5])
 	if fisher.busy: out.append([fisher.pos, Color(0.45, 0.80, 0.35), 6.0])
 	if main.game == "vrij" and not main.racing: out.append([Party.MID, Color(1.0, 0.62, 0.20), 5.0])
