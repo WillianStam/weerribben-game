@@ -6,6 +6,9 @@ const HASH := 32.0
 const RAMP := {"l": 6.0, "w": 3.0, "h": 1.8}
 const LOG_TOP := 0.7
 const DECK_LOW := 0.9
+## Fallen trees over the water. Free height at places from -1 (left bank) to 1 (right bank), for the arch and the broken one.
+const TRUNK := [[[-1.0, 2.0], [-0.7, 2.42], [0.7, 2.42], [1.0, 2.0]], [[-1.0, 3.8], [-0.4, 3.4], [0.0, 2.75], [0.24, 2.1], [0.55, 1.0], [0.85, 0.0], [1.3, -0.6]]]
+const HEAD := 1.80        # how far whoever steers sticks out above the boat, ducking
 const FIT_UNDER := 2.0   # a bridge with a lower deck stops the boat
 const GATE_STEP := 60
 
@@ -34,10 +37,15 @@ static var village: Dictionary = {}  # everything mapdata/village.py made: see t
 static var trees: Array = []     # x, z, height
 static var ramps: Array = []    # p, d
 static var logs: Array = []     # x, z, yaw of travel, half length
+static var trunks: Array = []   # x, z, yaw of travel, half the water, kind
 static var route := PackedVector2Array()
 static var circuit := PackedVector2Array()  # lap for the boat that pulls the plank
 static var gates: Array = []    # p, d, half, i
 static var _near := {}
+## Drawbridges that are open now.
+static var raised := {}
+## Drawbridges whose bell is ringing: everybody off.
+static var ringing := {}
 
 
 static func home() -> bool:
@@ -71,12 +79,15 @@ static func go(to: String) -> void:
 	bridges = []
 	ramps = []
 	logs = []
+	trunks = []
 	trees = []
 	gates = []
 	route = PackedVector2Array()
 	circuit = PackedVector2Array()
 	village = {}
 	_near = {}
+	raised = {}
+	ringing = {}
 	swell = 1.0
 
 
@@ -101,6 +112,7 @@ static func setup() -> void:
 	houses = j.houses
 	bridges = j.bridges
 	logs = j.logs
+	trunks = j.get("trunks", [])
 	for r in j.ramps:
 		ramps.append({"p": Vector2(r[0], r[1]), "d": Vector2(r[2], r[3]).normalized()})
 	for p in j.route:
@@ -109,6 +121,8 @@ static func setup() -> void:
 		ramps.append({"p": Vector2(r[0], r[1]), "d": Vector2(r[2], r[3]).normalized(), "park": true})
 	for p in j.circuit:
 		circuit.append(Vector2(p[0], p[1]))
+	for r in j.get("cuts", []):
+		ramps.append({"p": Vector2(r[0], r[1]), "d": Vector2(r[2], r[3]).normalized(), "cut": true})
 	for h in houses:
 		_put("house", Vector2(h[0], h[1]), h, 12.0 + h[4] * 0.5)
 	for b in bridges:
@@ -122,6 +136,8 @@ static func setup() -> void:
 		_put("ramp", r.p, r, 8.0)
 	for l in logs:
 		_put("log", Vector2(l[0], l[1]), l, 12.0)
+	for l in trunks:
+		_put("trunk", Vector2(l[0], l[1]), l, 12.0)
 	var i := 10
 	while i < route.size() - GATE_STEP / 2:
 		var d := (route[(i + 2) % route.size()] - route[i - 2]).normalized()
@@ -134,13 +150,22 @@ static func _put(kind: String, at: Vector2, what, reach: float) -> void:
 		for z in range(floori((at.y - reach) / HASH), floori((at.y + reach) / HASH) + 1):
 			var key := Vector2i(x, z)
 			if not _near.has(key):
-				_near[key] = {"house": [], "bridge": [], "ramp": [], "log": [], "block": []}
+				_near[key] = {"house": [], "bridge": [], "ramp": [], "log": [], "trunk": [], "block": []}
 			_near[key][kind].append(what)
 
 
 static func near(p: Vector2, kind: String) -> Array:
 	var c = _near.get(Vector2i(floori(p.x / HASH), floori(p.y / HASH)))
 	return c[kind] if c else []
+
+
+## A ramp that comes and goes: in front of a blockade.
+static func lay_ramp(r: Dictionary) -> void:
+	_put("ramp", r.p, r, 8.0)
+
+
+static func take_ramp(r: Dictionary) -> void:
+	for key in _near: _near[key].ramp.erase(r)
 
 
 ## Bilinear lookup. Channels: 0 water distance, 1 road distance, 2 forest, 3 reeds.
@@ -218,8 +243,43 @@ static func bridge_at(p: Vector2) -> Array:
 		var rel := p - Vector2(b[0], b[1])
 		var d := Vector2(sin(b[2]), cos(b[2]))
 		if absf(rel.dot(d)) < b[3] * 0.5 and absf(rel.cross(d)) < b[4] * 0.5 + 0.4:
+			if not raised.is_empty() and raised.has(Vector2i(int(b[0]), int(b[1]))): return []
 			return b
 	return []
+
+
+## Free height under a fallen tree, side: metres to the right of its middle.
+static func headroom(l: Array, side: float) -> float:
+	var u := side / float(l[3])
+	var line: Array = TRUNK[int(l[4])]
+	if u <= line[0][0]: return line[0][1]
+	for k in range(1, line.size()):
+		if u < line[k][0]: return lerpf(line[k - 1][1], line[k][1], (u - line[k - 1][0]) / (line[k][0] - line[k - 1][0]))
+	return line[-1][1]
+
+
+## The tree that was passed between two places: [tree, metres to the right of its middle], or empty.
+static func passed(before: Vector2, now: Vector2) -> Array:
+	for l in near(now, "trunk"):
+		var at := Vector2(l[0], l[1])
+		var d := Vector2(-sin(l[2]), -cos(l[2]))
+		if ((before - at).dot(d) < 0.0) == ((now - at).dot(d) < 0.0): continue
+		var side := d.cross(now - at)
+		if absf(side) < l[3] + 1.5: return [l, side]
+	return []
+
+
+## 0..1: how much there is right above, just ahead of or behind this place: a tree or a bridge.
+static func roof(p: Vector2, way: Vector2) -> float:
+	var most := 0.0
+	for l in near(p, "trunk"):
+		var rel := Vector2(l[0], l[1]) - p
+		if absf(rel.cross(way)) < l[3] + 2.0: most = maxf(most, 1.0 - smoothstep(3.0, 11.0, absf(rel.dot(way) - 1.0)))
+	for b in near(p, "bridge"):
+		if b[5] < FIT_UNDER or b[5] > 4.0 or not raised.is_empty() and raised.has(Vector2i(int(b[0]), int(b[1]))): continue
+		var rel := Vector2(b[0], b[1]) - p
+		if absf(rel.cross(way)) < b[3] * 0.5: most = maxf(most, 1.0 - smoothstep(b[4] * 0.5 + 2.0, b[4] * 0.5 + 10.0, absf(rel.dot(way) - 1.0)))
+	return most
 
 
 static func nearest_route(p: Vector2, guess := -1) -> int:

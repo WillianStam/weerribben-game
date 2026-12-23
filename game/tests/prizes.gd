@@ -43,7 +43,7 @@ func _run() -> void:
 	for i in p.DUCKS.size():
 		main.boat.place(p.DUCKS[i] + Vector2(6, 0), Vector2(-1, 0))
 		for k in 90: main._physics_process(1.0 / 60.0)
-	check(p.ducks.size() == 20, "alle eendjes opgepakt: %d" % p.ducks.size())
+	check(p.ducks.size() == 20, "alle eendjes opgepakt: %d %s" % [p.ducks.size(), range(20).filter(func(i): return not p.ducks.has(i))])
 	for k in 900: p.step(1.0 / 60.0, main.boat)
 	check(won.count("Medaille: Badmeester") == 1 and won.count("Medaille: Eendenkoning") == 1, "eendenmedailles precies een keer: %s" % [won])
 	check(main.radio.total - before >= 20 * p.DUCK_POINTS + 2 * p.MEDAL_POINTS, "punten voor de radio: %d" % (main.radio.total - before))

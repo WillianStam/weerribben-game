@@ -75,6 +75,9 @@ var _turn_edge := 0.0
 var _turn_slip := 0.0
 var _yaw_rate := 0.0
 var _bridge_done := []
+var _over: Array = []
+## Boats with a name for shaking off the police get better at it: 0 to 3. See pursuit.gd.
+var skill := 0
 
 
 static func dir(angle: float) -> Vector2:
@@ -198,6 +201,7 @@ func step(dt: float) -> void:
 		if trick_t >= 1.0:
 			_finish_trick()
 	_check_logs(before)
+	_check_trunks(before)
 	_check_bridges()
 
 
@@ -297,6 +301,16 @@ func _check_logs(before: Vector2) -> void:
 				event.emit("Over de boomstam", 100)
 
 
+## Fallen trees hang just high enough. Jump and you bang your head.
+func _check_trunks(before: Vector2) -> void:
+	var at := Map.passed(before, pos)
+	if at.is_empty() or immune > 0.0: return
+	var free := Map.headroom(at[0], at[1])
+	if y > free + 0.55: event.emit("Over de stam heen", 250)
+	elif y + Map.HEAD > free: crash("Hoofd stoten!" if free > 1.6 else "Boomstam!")
+	elif speed > 13.0: event.emit("Onder de stam door", 60)
+
+
 func _check_bridges() -> void:
 	var b := Map.bridge_at(pos)
 	if b.is_empty():
@@ -317,6 +331,11 @@ func _houses() -> void:
 		var b := rel.dot(v)
 		var ha: float = h[4] * 0.5 + 0.9
 		var hb: float = h[3] * 0.5 + 0.9
+		if h[5] is float and h[5] < 2.3 and h.size() <= 7 and y >= h[5] and airborne and absf(a) < ha and absf(b) < hb and _over != h:
+			# Right over a jetty, a moored boat or a blockade.
+			_over = h
+			if h.size() == 7 and h[6] >= 990: event.emit("Over de blokkade!", 500)
+			elif h.size() == 6: event.emit("Over een bootje" if h[3] > 1.75 and h[3] < 2.0 else "Over de steiger", 120)
 		if absf(a) < ha and absf(b) < hb and y < (h[5] if h[5] is float else 4.5):
 			var out := u * signf(a) if ha - absf(a) < hb - absf(b) else v * signf(b)
 			if ha - absf(a) < hb - absf(b):
@@ -326,6 +345,13 @@ func _houses() -> void:
 			pos = Vector2(h[0], h[1]) + u * a + v * b
 			if h.size() > 6:
 				touched.emit(int(h[6]), dir(vel_yaw).dot(out) <= -0.6)
+			if h.size() < 7 and dir(vel_yaw).dot(out) < 0.0:
+				# The bow turns off along what you hit, towards the deeper water: nobody stays stuck against a jetty.
+				var side := Vector2(-out.y, out.x)
+				var bias := 0.6 * dir(vel_yaw).dot(side) + 0.10 * (Map.water_distance(pos - side * 4.0) - Map.water_distance(pos + side * 4.0))
+				var way := (side * (1.0 if bias >= 0.0 else -1.0) + out * 0.35).normalized()
+				vel_yaw = lerp_angle(vel_yaw, atan2(-way.x, -way.y), 0.14)
+				yaw = lerp_angle(yaw, vel_yaw, 0.14)
 			# Brushing past a moored boat or a jetty only costs some speed.
 			if h[5] is float and dir(vel_yaw).dot(out) > -0.6:
 				speed *= 0.97
@@ -333,9 +359,10 @@ func _houses() -> void:
 			crash("Bonk!")
 
 
+## Only a safety net: main.gd turns you round before you get here.
 func _keep_inside(dt: float) -> void:
-	var lo: Vector2 = Map.origin + Vector2(40, 40)
-	var hi: Vector2 = Map.origin + Map.size - Vector2(40, 40)
+	var lo: Vector2 = Map.origin + Vector2(18, 18)
+	var hi: Vector2 = Map.origin + Map.size - Vector2(18, 18)
 	if pos.x < lo.x or pos.y < lo.y or pos.x > hi.x or pos.y > hi.y:
 		pos = pos.clamp(lo, hi)
 		var home := (lo + hi) * 0.5 - pos

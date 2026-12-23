@@ -1,6 +1,7 @@
 extends Node3D
 ## The drowned village in the lake: a crooked church tower and one roof still stand above the water. Sail close past it
-## and the bell rings. (The village of Beulake really did drown, in 1775 and 1776, one lake further on. This tower is made up.)
+## and the bell rings. (The village of Beulake really did drown, in 1775 and 1776, one lake further on, in the Beulakerwijde. This
+## tower is made up, so it only shows itself in the part of the story that is about it.)
 
 const Map = preload("res://scripts/map.gd")
 const World = preload("res://scripts/world.gd")
@@ -14,6 +15,7 @@ var _bell: Node3D
 var _halo: Array = []
 var swing := 0.0
 var _rest := 0.0
+var shown := false
 
 
 func setup() -> void:
@@ -26,18 +28,23 @@ func setup() -> void:
 	for m in node.find_children("*", "MeshInstance3D", true, false): m.visibility_range_end = 420.0
 
 
+func show_up(yes: bool) -> void:
+	shown = yes
+	node.visible = yes
+
+
 func _roof() -> Vector2: return AT + ROOF.rotated(-0.5)
 
 
 func blocks(me: Vector2) -> Array:
-	if me.distance_squared_to(AT) > 1600.0: return []
+	if not shown or me.distance_squared_to(AT) > 1600.0: return []
 	var r := _roof()
 	return [[AT.x, AT.y, 0.5, 4.6, 4.6, 14.0, 970], [r.x, r.y, 0.5, 3.2, 7.4, 2.4, 971]]
 
 
 func step(dt: float, boat) -> void:
 	_rest = maxf(0.0, _rest - dt)
-	if _rest <= 0.0 and boat.speed > 9.0 and boat.pos.distance_squared_to(AT) < NEAR * NEAR: ring()
+	if shown and _rest <= 0.0 and boat.speed > 9.0 and boat.pos.distance_squared_to(AT) < NEAR * NEAR: ring()
 
 
 func ring() -> void:

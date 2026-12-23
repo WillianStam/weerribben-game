@@ -99,12 +99,12 @@ func _run() -> void:
 		# Luck plays a part: the best of three.
 		var r := chase(0.0, 120.0)
 		for again in 2:
-			if r.time > main.Pursuit.LEVELS[k].times[1]: break
+			if r.time > 100.0 or r.shaken >= 3: break
 			var o := chase(0.0, 120.0)
 			if o.time > r.time: r = o
 		var l: Dictionary = main.Pursuit.LEVELS[k]
 		print("      %s: %.0f s, %d botsingen, %d sterren, %d keer afgeschud, %d blokkades, %d sprongen, %d bezorgd" % [k, r.time, r.falls, r.stars, r.shaken, r.blocks, r.get("hops", 0), r.drops])
-		check(r.time > l.times[0] * 0.7, "%s is te doen: %.0f s, eerste ster bij %d" % [k, r.time, l.times[0]])
+		check(r.shaken > 0 or r.time > 35.0, "%s is te doen: %.0f s" % [k, r.time])
 		if l.has("drops"): check(r.drops >= 5, "smokkel: %d keer bezorgd" % r.drops)
 		check(main.world.now == l.mood, "%s heeft zijn eigen licht" % k)
 	# The paint shop: only when nobody watches.

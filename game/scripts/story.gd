@@ -524,9 +524,14 @@ func left() -> int:
 
 func _throw(c: Dictionary, what := "", said: Array = []) -> void:
 	c.got = true
+	main.hud.praise.praise("Bezorgd!", ("%d van %d" % [count + 1, _spots.size()]) if what == "" else "+500", Color(0.16, 0.60, 0.52))
+	main.sound.one("bank", 1.25, 0.8)
+	main.cheer = 1.6
 	var n := World.add(self, World.box(0.42, 0.20, 0.24), World.material(job.bag if job.has("bag") else Color(0.78, 0.14, 0.12) if job.has("gift") else Color(0.58, 0.34, 0.14)), Vector3.ZERO)
+	n.scale = Vector3.ONE * 1.7
 	_throws.append({"node": n, "from": Vector3(main.boat.pos.x, main.boat.y + 1.2, main.boat.pos.y), "to": c.node.position + Vector3(0, 1.1, 0), "t": 0.0})
 	var words: Array = said if said else job.get("thanks", ["Dank je! Au!", "Nog warm!", "Mijn raam!", "Goeie worp!", "Heb je ook boter?"])
+	main.life.shout.call_out(words[(count if what == "" else main.pursuit.dropped) % words.size()], c.node.position + Vector3(0, 2.2, 0))
 	main.hud.say(what if what != "" else job.get("gift", "Krentenbrood!"), "\"%s\"" % words[(count if what == "" else main.pursuit.dropped) % words.size()])
 
 

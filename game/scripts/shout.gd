@@ -1,0 +1,50 @@
+extends Node3D
+## Balloons over people's heads: what they shout at you when you race past.
+
+const TEXT := {
+	"kant": ["Rustig aan!", "Zes is zes!", "Mijn sloffen!", "Hé! Gek!", "Ik ken je oom!", "Kijk uit, joh!", "Mijn koffie!", "Asociaal!", "Ik bel Wouter!", "Doe normaal!"],
+	"boot": ["Hé!", "Idioot!", "Mijn lak!", "Golven!", "Ben jij gek?", "Mijn wijn!", "Kan het wat zachter?", "Ik heb voorrang!"],
+	"visser": ["Mijn vis!", "Weg zijn ze!", "Drie uur!", "Mijn dobber!"],
+}
+var _pool: Array = []   # [label, seconds left, place, follows]
+var _turn := 0
+
+
+func _ready() -> void:
+	for i in 5:
+		var l := Label3D.new()
+		l.font = preload("res://scripts/look.gd").big()
+		l.font_size = 64
+		l.outline_size = 22
+		l.pixel_size = 0.0085
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.modulate = Color(1.0, 0.93, 0.80)
+		l.outline_modulate = Color(0.55, 0.08, 0.05)
+		l.visible = false
+		add_child(l)
+		_pool.append([l, 0.0, Vector3.ZERO, null])
+
+
+## who: "kant", "boot" or "visser", or the text itself. follows: something with a place on the water that moves, or null.
+func call_out(who: String, at: Vector3, follows = null) -> void:
+	var p: Array = _pool[_turn % _pool.size()]
+	# One balloon per head.
+	for q in _pool:
+		if q[1] > 0.0 and q[2].distance_to(at) < 5.0: p = q
+	_turn += 1
+	p[0].text = TEXT[who][(_turn * 7 + randi() % 3) % TEXT[who].size()] if TEXT.has(who) else who
+	p[1] = 1.7
+	p[2] = at
+	p[3] = follows
+
+
+func update(dt: float) -> void:
+	for p in _pool:
+		p[1] -= dt
+		p[0].visible = p[1] > 0.0
+		if p[1] <= 0.0: continue
+		if p[3] != null: p[2] = Vector3(p[3].pos.x, p[2].y, p[3].pos.y)
+		var age: float = 1.7 - p[1]
+		p[0].position = p[2] + Vector3(0.05 * sin(age * 40.0) * maxf(0.0, 0.5 - age), 0.5 * minf(age * 5.0, 1.0), 0)
+		p[0].scale = Vector3.ONE * minf(1.0, age * 7.0)
+		p[0].modulate.a = clampf(p[1] * 3.0, 0.0, 1.0)

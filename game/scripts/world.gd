@@ -447,6 +447,7 @@ void fragment() {
 "
 
 const People = preload("res://scripts/people.gd")
+const Bridges = preload("res://scripts/bridges.gd")
 const Night = preload("res://scripts/night.gd")
 const Smoke = preload("res://scripts/smoke.gd")
 const Winter = preload("res://scripts/winter.gd")
@@ -493,6 +494,7 @@ var _wake := ArrayMesh.new()
 var _rings: Array = []
 var _cover: ImageTexture
 var plants: Plants
+var bridges: Node3D
 var _buoys: Node3D
 var _posts: Array = []
 var people: People
@@ -511,6 +513,7 @@ func build() -> void:
 	_trees()
 	_village()
 	_obstacles()
+	_trunks()
 	_gates()
 	_build_flecks()
 	storm = Storm.new()
@@ -572,7 +575,8 @@ func update(boat, trail: Array[Vector4], gate: int) -> void:
 	plants.update(boat.time, track)
 	for m in _leaf_mats:
 		m.set_shader_parameter("t", boat.time)
-	people.update(boat.pos, boat.time, get_process_delta_time())
+	people.update(boat.pos, boat.time, get_process_delta_time(), boat.speed)
+	bridges.update(boat.time)
 	_draw_wake(boat, trail)
 	night.update(boat.time, boat.pos)
 	winter.update(boat, get_process_delta_time())
@@ -1039,6 +1043,9 @@ func _village() -> void:
 	people = People.new()
 	add_child(people)
 	people.setup(j, loose)
+	bridges = Bridges.new()
+	add_child(bridges)
+	bridges.setup(j.get("draws", []), loose, m)
 	# Only needed while building.
 	for k in ["bank", "edges", "nodes", "meshes", "blocks", "trees", "green"]:
 		j.erase(k)
@@ -1065,7 +1072,15 @@ static func _until(n: Node, far: float) -> void:
 
 func _obstacles() -> void:
 	var drum := material(Color(0.12, 0.33, 0.58))
-	for r in Map.ramps:
+	for i in Map.ramps.size():
+		var r: Dictionary = Map.ramps[i]
+		if r.has("cut"):
+			_until(ramp(r, 1), 240.0)
+			_sign(r)
+			continue
+		if not r.has("park") and i % 3 > 0:
+			_until(ramp(r, i % 3), 240.0)
+			continue
 		var n := Node3D.new()
 		n.position = Vector3(r.p.x, 0, r.p.y)
 		n.rotation.y = atan2(-r.d.x, -r.d.y)
@@ -1089,6 +1104,70 @@ func _obstacles() -> void:
 		n.scale.x = l[3] * 2.0 / 16.5
 		add_child(n)
 		_until(n, 240.0)
+
+
+## Other things to jump from. kind: 1 planks on oil drums, 2 a jetty that has sunk at one end, 3 the pontoon of the police.
+func ramp(r: Dictionary, kind: int) -> Node3D:
+	var n := Node3D.new()
+	n.position = Vector3(r.p.x, 0, r.p.y)
+	n.rotation.y = atan2(-r.d.x, -r.d.y)
+	add_child(n)
+	var tilt := Node3D.new()
+	tilt.position.y = Map.RAMP.h * 0.5 - 0.10
+	tilt.rotation.x = atan2(Map.RAMP.h, Map.RAMP.l)
+	n.add_child(tilt)
+	var wood := [material(Color(0.52, 0.38, 0.22)), material(Color(0.60, 0.46, 0.28)), material(Color(0.44, 0.32, 0.19))]
+	var long: float = Vector2(Map.RAMP.h, Map.RAMP.l).length()
+	if kind == 3:
+		var stripe := [material(Color(0.90, 0.14, 0.10), 0.2), material(Color(0.95, 0.94, 0.90), 0.2)]
+		for k in 8: add(tilt, box(Map.RAMP.w, 0.10, long / 8.0), stripe[k % 2], Vector3(0, 0, long * (0.5 - (k + 0.5) / 8.0)))
+		for x in [-1.1, 1.1]: add(n, box(0.7, 0.8, 4.6), material(Color(0.12, 0.22, 0.52)), Vector3(x, 0.10, -0.6))
+	else:
+		var many := 15 if kind == 1 else 19
+		for k in many:
+			var plank := add(tilt, box(Map.RAMP.w * (1.0 + 0.10 * sin(k * 5.1)), 0.07, long / many * 0.86), wood[(k * 7) % 3], Vector3(0.06 * sin(k * 3.7), 0.02 * sin(k * 2.3), long * (0.5 - (k + 0.5) / many)))
+			plank.rotation.y = 0.05 * sin(k * 4.3)
+		for x in [-1.1, 1.1]: add(tilt, box(0.14, 0.18, long), wood[2], Vector3(x, -0.11, 0))
+		if kind == 1:
+			for z in [-2.3, -0.9]:
+				for x in [-0.8, 0.8]: add(n, cyl(0.36, 1.05), material([Color(0.12, 0.33, 0.58), Color(0.70, 0.30, 0.10)][int(x > 0.0)]), Vector3(x, 0.30 if z < -2.0 else 0.02, z), Vector3(0, 0, PI * 0.5))
+		else:
+			for z in [-2.8, -1.0, 0.8]:
+				for x in [-1.25, 1.25]: add(n, cyl(0.12, 3.6), wood[2], Vector3(x, 0.55 - 0.18 * z * 0.5, z), Vector3(0.05 * x, 0, 0.06 * z))
+	return n
+
+
+## An arrow board by a short cut.
+func _sign(r: Dictionary) -> void:
+	var side := Vector2(-r.d.y, r.d.x)
+	var p: Vector2 = r.p + side * 2.5 + r.d * 1.5
+	var n := Node3D.new()
+	n.position = Vector3(p.x, 0, p.y)
+	n.rotation.y = atan2(-r.d.x, -r.d.y)
+	add_child(n)
+	add(n, cyl(0.07, 3.6), material(Color(0.36, 0.27, 0.19)), Vector3(0, 1.0, 0))
+	add(n, box(1.9, 0.62, 0.06), material(Color(1.0, 0.72, 0.12), 0.25), Vector3(0, 2.7, 0.05), Vector3(0, 0, 0.05))
+	var word := Label3D.new()
+	word.text = "BINNENDOOR"
+	word.font_size = 56
+	word.outline_size = 0
+	word.pixel_size = 0.0050
+	word.modulate = Color(0.12, 0.09, 0.05)
+	word.position = Vector3(0, 2.7, 0.10)
+	word.rotation.z = 0.05
+	n.add_child(word)
+	_until(n, 200.0)
+
+
+func _trunks() -> void:
+	var models := [load("res://models/stam.glb"), load("res://models/stam_schuin.glb")]
+	for l in Map.trunks:
+		var n: Node3D = models[int(l[4])].instantiate()
+		n.position = Vector3(l[0], 0, l[1])
+		n.rotation.y = l[2]
+		n.scale.x = l[3] / 5.0
+		add_child(n)
+		_until(n, 190.0)
 
 
 func _gates() -> void:

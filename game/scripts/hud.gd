@@ -4,6 +4,7 @@ extends CanvasLayer
 const Map = preload("res://scripts/map.gd")
 const Controls = preload("res://scripts/controls.gd")
 const Look = preload("res://scripts/look.gd")
+const Praise = preload("res://scripts/praise.gd")
 const Menus = preload("res://scripts/menus.gd")
 const INK := Color(0.09, 0.13, 0.13)
 const CREAM := Color(1.0, 0.96, 0.87)
@@ -30,7 +31,9 @@ void fragment() {
 
 const RUSH := "
 shader_type canvas_item;
+SCREEN
 uniform float power = 0.0;
+uniform float blur = 0.0;
 uniform float t = 0.0;
 uniform float ratio = 1.8;
 float hash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
@@ -44,8 +47,21 @@ void fragment() {
 	float across = smoothstep(0.5, 0.05, abs(fract(a) - 0.5));
 	float along = 1.0 - smoothstep(0.02, 0.22, abs(r - 0.35 - 1.25 * run));
 	float edge = smoothstep(0.42, 0.95, r);
-	COLOR = vec4(1.0, 0.98, 0.94, across * along * edge * step(0.45, hash(id + 7.0)) * power * 0.55);
+	float line = across * along * edge * step(0.45, hash(id + 7.0)) * power * 0.55;
+	COLOR = vec4(1.0, 0.98, 0.94, line);
+SMEAR
 }
+"
+## The edges of the picture are drawn out towards you, and get a little darker.
+const SCREEN := "uniform sampler2D screen : hint_screen_texture, repeat_disable, filter_linear;"
+const SMEAR := "
+	float soft = smoothstep(0.34, 1.0, r) * blur;
+	vec2 step_ = (UV - vec2(0.5, 0.42)) * -0.030 * soft;
+	vec2 p = SCREEN_UV + step_ * hash(dot(floor(FRAGCOORD.xy), vec2(0.71, 1.37)));
+	vec3 c = vec3(0.0);
+	for (int i = 0; i < 6; i++) c += textureLod(screen, p + step_ * float(i), 0.0).rgb;
+	c = c / 6.0 * (1.0 - 0.22 * soft);
+	COLOR = vec4(mix(c, vec3(1.0, 0.98, 0.94), line), max(smoothstep(0.0, 0.08, soft), line));
 "
 
 signal paused(on: bool)
@@ -68,14 +84,22 @@ var _station := -1
 ## Seconds that the radio line stays up when nothing plays.
 var _radio_show := 0.0
 var menus: Menus
+var praise: Praise
+## The chase: how far the next star is, how often you shook them off and how often you must (0: no such goal).
+var _chase: Array = [0.0, 0, 0]
 var use_button: Button
 var _item := ""
 ## The police game: stars on, stars at most, how nearly caught, or empty.
 var _heat: Array = []
 var heat: Control
+## See pursuit.hiding(), and where they are looking: [place, metres].
+var _hiding: Array = [0, 0.0]
+var _zone: Array = []
 var goal: Label
 var labels := {}
 var rush: ColorRect
+var _plain: ShaderMaterial
+var _smear: ShaderMaterial
 var thumbs: Control
 ## Seconds left of the picture that explains the thumbs.
 var hint := 0.0
@@ -115,8 +139,12 @@ func build() -> void:
 	rush.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var lines := ShaderMaterial.new()
 	lines.shader = Shader.new()
-	lines.shader.code = RUSH
+	lines.shader.code = RUSH.replace("SCREEN\n", "").replace("SMEAR\n", "")
 	rush.material = lines
+	_plain = lines
+	_smear = ShaderMaterial.new()
+	_smear.shader = Shader.new()
+	_smear.shader.code = RUSH.replace("SCREEN\n", SCREEN + "\n").replace("SMEAR\n", SMEAR)
 	play_ui.add_child(rush)
 	thumbs = Control.new()
 	thumbs.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -179,6 +207,8 @@ func build() -> void:
 	radio_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	play_ui.add_child(radio_name)
 	play_ui.add_child(radio_words)
+	praise = Praise.new()
+	play_ui.add_child(praise)
 	menus = Menus.new()
 	root.add_child(menus)
 
@@ -217,11 +247,13 @@ func menu_open(yes: bool) -> void:
 func say(text: String, sub := "") -> void:
 	labels.message.text = text
 	labels.sub.text = sub
-	_message = 1.7
+	# Longer sentences stay longer.
+	_message = 1.7 + 0.02 * maxf(0.0, sub.length() - 14.0)
 
 
 func layout(s: Vector2, is_tall: bool) -> void:
 	tall = is_tall
+	praise.tall = is_tall
 	# Room for the notch: beside the screen in landscape, above it in portrait.
 	var mx := 28.0 if tall else 76.0
 	var my := 84.0 if tall else 22.0
@@ -251,7 +283,7 @@ func layout(s: Vector2, is_tall: bool) -> void:
 	_place(labels.split, s.x - mx - d - 316, my + 80, 300)
 	heat.size = Vector2(320, 74)
 	heat.position = Vector2(s.x * 0.5 - 160, my + (196.0 if tall else -4.0))
-	_place(goal, s.x * 0.5 - 300, my + (270.0 if tall else 70.0), 600)
+	_place(goal, s.x * 0.5 - 300, my + (290.0 if tall else 90.0), 600)
 	use_button.size = Vector2(112, 112)
 	use_button.position = Vector2(s.x * 0.5 - 56, dial.position.y - 128) if tall else Vector2(dial.position.x + dial.size.x + 18, s.y - my - 112)
 	menus.tall = tall
@@ -315,16 +347,23 @@ func set_sound(is_on: bool) -> void:
 
 ## s: everything the dials need this frame.
 func update(dt: float, s: Dictionary) -> void:
-	_message -= dt
+	praise.pin = s.pin
+	praise.danger = s.danger
+	praise.tick(dt)
+	# Whatever was said waits until the banner is gone.
+	if not praise.busy(): _message -= dt
 	hint = maxf(0.0, hint - dt)
 	_touches = s.touches
 	thumbs.queue_redraw()
-	rush.visible = s.rush > 0.03
+	rush.visible = s.rush > 0.03 or s.blur > 0.03
+	# Reading back the picture costs something: only when it shows.
+	rush.material = _smear if s.blur > 0.03 else _plain
+	rush.material.set_shader_parameter("blur", s.blur)
 	rush.material.set_shader_parameter("power", s.rush)
 	rush.material.set_shader_parameter("t", s.boat.time)
 	rush.material.set_shader_parameter("ratio", rush.size.x / maxf(rush.size.y, 1.0))
-	labels.message.visible = _message > 0.0
-	labels.sub.visible = _message > 0.0
+	labels.message.visible = _message > 0.0 and not praise.busy()
+	labels.sub.visible = labels.message.visible
 	labels.score.text = str(s.score)
 	labels.combo.text = "%d x %d" % [s.pending, s.combo] if s.combo > 0 else ""
 	labels.time.text = s.clock
@@ -336,6 +375,9 @@ func update(dt: float, s: Dictionary) -> void:
 	_alarm = s.alarm
 	siren.visible = not _alarm.is_empty()
 	_heat = s.heat
+	_hiding = s.hiding
+	_zone = s.zone
+	_chase = s.chase
 	heat.visible = not _heat.is_empty()
 	heat.queue_redraw()
 	goal.text = s.goal
@@ -394,6 +436,12 @@ func _draw_heat() -> void:
 	if _heat.is_empty(): return
 	for i in 5 if _heat[0] >= 0 else 0:
 		var full: bool = i < _heat[0]
+		# The stars blink while they are looking for you, and are dim on quiet water.
+		if _hiding[0] == 1 and full: full = fmod(Time.get_ticks_msec() * 0.001, 0.7) < 0.42
+		# The next one fills up while they see you.
+		if i == _heat[0] and _hiding[0] == 0 and _chase[0] > 0.02:
+			heat.draw_arc(Vector2(40 + i * 60, 28), 27.0, -PI * 0.5, -PI * 0.5 + TAU * _chase[0], 28, INK, 9.0, true)
+			heat.draw_arc(Vector2(40 + i * 60, 28), 27.0, -PI * 0.5, -PI * 0.5 + TAU * _chase[0], 28, Color(1.0, 0.35, 0.20), 5.0, true)
 		var beat: float = 1.0 + 0.12 * sin(Time.get_ticks_msec() * 0.012 + i) * float(full and _heat[1] > 0.4)
 		Look.star(heat, Vector2(40 + i * 60, 28), 21.0 * beat, full)
 	if _heat.size() > 3:
@@ -405,10 +453,24 @@ func _draw_heat() -> void:
 		heat.draw_style_box(_style(Color(0.95, 0.20, 0.14).lerp(Color(1.0, 0.75, 0.2), red), 4, 0), Rect2(10, 91, maxf(300.0 * _heat[3], 8.0), 8))
 		heat.draw_string_outline(_font, Vector2(10, 80), "SLINGER HEM ERAF", HORIZONTAL_ALIGNMENT_CENTER, 300, 22, 8, INK)
 		heat.draw_string(_font, Vector2(10, 80), "SLINGER HEM ERAF", HORIZONTAL_ALIGNMENT_CENTER, 300, 22, CREAM)
+	elif _hiding[0] > 0:
+		var box := Rect2(20, 57, 280, 28)
+		var c := Color(0.35, 0.62, 1.0) if _hiding[0] == 1 else Color(0.40, 0.78, 0.45)
+		heat.draw_style_box(_style(Color(INK, 0.80), 12, 0), box.grow(3))
+		heat.draw_style_box(_style(Color(c, 0.85), 12, 0), Rect2(box.position, Vector2(maxf(box.size.x * clampf(_hiding[1], 0.0, 1.0), 24), 28)))
+		var words := "BLIJF UIT BEELD" if _hiding[0] == 1 else "RUSTIG WATER"
+		heat.draw_string_outline(_font, Vector2(20, 79), words, HORIZONTAL_ALIGNMENT_CENTER, 280, 21, 7, INK)
+		heat.draw_string(_font, Vector2(20, 79), words, HORIZONTAL_ALIGNMENT_CENTER, 280, 21, CREAM)
 	elif _heat[1] > 0.01:
-		var bar := Rect2(30, 58, 260, 14)
-		heat.draw_style_box(_style(Color(INK, 0.75), 7, 0), bar.grow(3))
-		heat.draw_style_box(_style(Color(1.0, 0.75, 0.2).lerp(Color(0.95, 0.15, 0.12), _heat[1]), 7, 0), Rect2(bar.position, Vector2(maxf(bar.size.x * _heat[1], 14), 14)))
+		# Full is caught. Sail away from them and it runs empty.
+		var box := Rect2(20, 57, 280, 28)
+		var shake := Vector2(sin(Time.get_ticks_msec() * 0.06) * 4.0 * smoothstep(0.6, 1.0, _heat[1]), 0)
+		box.position += shake
+		heat.draw_style_box(_style(Color(INK, 0.80), 12, 0), box.grow(3))
+		heat.draw_style_box(_style(Color(1.0, 0.68, 0.15).lerp(Color(0.95, 0.12, 0.10), _heat[1]), 12, 0), Rect2(box.position, Vector2(maxf(box.size.x * _heat[1], 24), 28)))
+		var words := "BIJNA GEPAKT!" if _heat[1] > 0.55 else ("TE DICHTBIJ" if _heat[0] >= 0 else "BLIJF ERNAAST")
+		heat.draw_string_outline(_font, box.position + Vector2(0, 22), words, HORIZONTAL_ALIGNMENT_CENTER, 280, 21, 7, INK)
+		heat.draw_string(_font, box.position + Vector2(0, 22), words, HORIZONTAL_ALIGNMENT_CENTER, 280, 21, CREAM)
 
 
 func _draw_marks() -> void:
@@ -418,6 +480,12 @@ func _draw_marks() -> void:
 		mini_mark.draw_circle(c + d.limit_length(c.x * 0.86), 8.0, INK)
 		mini_mark.draw_circle(c + d.limit_length(c.x * 0.86), 6.0, ORANGE)
 		mini_mark.draw_arc(c, c.x * 0.965, -PI / 2, -PI / 2 + TAU * _progress, 48, ORANGE, 6.0, true)
+	if not _zone.is_empty():
+		var z: Vector2 = ((_zone[0] as Vector2) - _boat).rotated(_yaw) * mini_mark.size.x / 330.0
+		var wide: float = minf(_zone[1] * mini_mark.size.x / 330.0, c.x * 0.92 - z.length())
+		if wide > 4.0:
+			mini_mark.draw_circle(c + z, wide, Color(0.30, 0.55, 1.0, 0.28))
+			mini_mark.draw_arc(c + z, wide, 0, TAU, 32, Color(0.30, 0.55, 1.0, 0.8), 2.0, true)
 	for d in _dots:
 		var q: Vector2 = ((d[0] as Vector2) - _boat).rotated(_yaw) * mini_mark.size.x / 330.0
 		if q.length() < c.x * 0.93 or d[2] > 5.0:

@@ -942,6 +942,52 @@ def log():
         x = -8.4 + k * 0.55; d = Vector((-0.4, random.uniform(-0.7, 0.7), 1)); c = Vector((x, 0, 0.4))
         tube([c, c + d * 0.6, c + d * (1.1 + random.random() * 0.6) + Vector((0, d.y * 0.3, 0))], [0.09, 0.055, 0.015], bark, 6)
 
+def _over(P, R, bark, moss, seed):
+    """A trunk through the points P, with moss on top and ivy hanging off it."""
+    tube(P, R, bark, 11, jitter=0.10, uv=0.7)
+    up = [(p[0], p[1], p[2] + r * 0.50) for p, r in zip(P, R)]; 
+    for a, b in ((1, 4), (4, 6), (6, len(P) - 1)):          # in patches
+        q = up[a:b + 1]; tube([Vector(q[0]).lerp(Vector(q[1]), 0.25)] + q[1:-1] + [Vector(q[-1]).lerp(Vector(q[-2]), 0.3)], [R[a] * 0.45] + [r * 0.70 for r in R[a + 1:b]] + [R[b] * 0.40], moss, 8, jitter=0.25)
+
+def _ivy(P, spots, leaf):
+    """Strands with small leaves, under the trunk. spots: (place along P, length)."""
+    v, f = [], []
+    for k, (u, L) in enumerate(spots):
+        i = min(int(u), len(P) - 2); c = Vector(P[i]).lerp(Vector(P[i + 1]), u - i); n = max(3, int(L / 0.09)); tube([c, c + Vector((0, 0.30 * math.cos(k * 2.1), -0.1 - L))], [0.012, 0.006], leaf, 4)
+        for m in range(n):
+            q = c + Vector((0.05 * math.sin(m * 1.7 + k), 0.30 * math.cos(k * 2.1) + 0.06 * math.sin(m * 2.3 + k), -0.15 - L * m / n)); a = m * 2.4 + k; s = 0.17 * (1 - 0.4 * m / n)
+            x = Vector((math.cos(a), math.sin(a), -0.3)) * s; w = Vector((-math.sin(a), math.cos(a), 0.25)) * s * 0.8; b = len(v); v += [q, q + x + w, q + x * 2.1, q + x - w]; f.append((b, b + 1, b + 2, b + 3))
+    obj("ivy", v, f, leaf, smooth=0)
+
+def _roots(c, bark, soil, r=1.15):
+    """The plate of roots and mud that came up with the tree. Faces -x."""
+    ball(c, (0.34, r, r), soil, 14, 9)
+    for k in range(11):
+        a = k * 0.571 + 0.2; d = Vector((-0.25, math.cos(a), math.sin(a))); q = Vector(c)
+        tube([q + d * 0.3, q + d * r * 0.95 + Vector((-0.15, 0, 0)), q + d * r * 1.45 + Vector((-0.45, 0.1 * math.sin(k * 3), -0.12))], [0.17, 0.09, 0.02], bark, 6)
+
+def stam():
+    """Fallen over a ditch and caught on the far bank: an arch of 10 m, free height 2.4 m."""
+    bark = mat("bark", tex=tex_bark(), rough=1.0); moss = mat("moss", (0.21, 0.25, 0.09), 1.0); soil = mat("soil", (0.13, 0.09, 0.06), 1.0); leaf = mat("ivy", (0.10, 0.22, 0.06), 0.8)
+    P = [(-7.0, 0, 1.05), (-6.0, 0.05, 1.70), (-4.8, 0.10, 2.42), (-3.2, 0.05, 2.80), (-1.2, -0.05, 2.92), (1.0, -0.10, 2.90), (3.0, -0.02, 2.76), (4.6, 0.08, 2.46), (6.0, 0.12, 1.75), (7.4, 0.05, 0.85), (8.4, 0, 0.35)]
+    R = [0.50, 0.46, 0.42, 0.39, 0.37, 0.35, 0.32, 0.28, 0.23, 0.17, 0.09]; _over(P, R, bark, moss, 1); _roots((-7.2, 0, 1.0), bark, soil)
+    for x, z, d, L, r in ((4.4, 2.5, (0.5, 0.8, 0.5), 1.9, 0.13), (5.0, 2.2, (0.6, -0.9, 0.2), 2.2, 0.13), (5.8, 1.8, (0.7, 0.7, -0.1), 1.9, 0.10), (3.4, 2.8, (0.3, -0.3, 1.0), 1.5, 0.10), (6.6, 1.3, (0.8, -0.6, 0.4), 1.6, 0.09), (-2.4, 2.95, (0.4, 0.3, 1.0), 0.8, 0.09)):
+        c = Vector((x, 0, z)); d = Vector(d).normalized(); tube([c, c + d * L * 0.5 + Vector((0, 0, 0.08)), c + d * L], [r, r * 0.6, 0.015], bark, 6)
+        for s in (-1, 1): q = c + d * L * 0.55; tube([q, q + (d + Vector((0.2, s * 0.6, 0.3 * s))).normalized() * L * 0.45], [r * 0.45, 0.01], bark, 4)
+    _ivy(P, [(1.6, 1.2), (2.2, 1.0), (2.6, 0.75), (3.1, 0.45), (3.7, 0.35), (4.6, 0.30), (5.5, 0.40), (6.3, 0.60), (6.8, 0.95), (7.3, 1.1)], leaf)
+
+def stam_schuin():
+    """Snapped off at the height of a man and more; the top lies in the water on the +x side, so there is room on the other."""
+    bark = mat("bark", tex=tex_bark(), rough=1.0); moss = mat("moss", (0.21, 0.25, 0.09), 1.0); wood = mat("split", (0.62, 0.45, 0.25), 0.9); leaf = mat("ivy", (0.10, 0.22, 0.06), 0.8)
+    tube([(-6.7, 0, -0.3), (-6.65, 0, 0.3), (-6.55, 0.05, 1.6), (-6.45, 0, 3.0), (-6.3, 0, 4.1)], [0.75, 0.56, 0.47, 0.45, 0.42], bark, 12, jitter=0.12, uv=0.7)
+    for k in range(9): a = k * 0.7; r = 0.27; c = Vector((-6.3 + r * math.cos(a), r * math.sin(a), 3.95)); tube([c, c + Vector((0.04 * math.cos(a), 0.04 * math.sin(a), 0.45 + 0.35 * math.sin(k * 2.3)))], [0.11, 0.012], wood, 5)
+    P = [(-6.2, 0, 4.25), (-4.6, 0.05, 4.25), (-2.6, 0.02, 3.90), (-0.6, -0.05, 3.30), (1.2, -0.05, 2.45), (2.8, 0, 1.35), (4.0, 0.05, 0.30), (5.2, 0.05, -0.5)]
+    R = [0.40, 0.38, 0.36, 0.33, 0.29, 0.24, 0.18, 0.10]; _over(P, R, bark, moss, 2)
+    for x, z, d, L, r in ((1.0, 2.6, (0.7, 0.8, 0.5), 2.4, 0.13), (1.6, 2.2, (0.6, -0.9, 0.3), 2.6, 0.13), (2.4, 1.7, (0.8, 0.5, 0.9), 2.0, 0.11), (3.0, 1.2, (0.7, -0.7, 0.6), 1.9, 0.10), (3.5, 0.8, (0.6, 0.9, 0.3), 1.8, 0.09), (-3.0, 4.1, (0.3, 0.2, 1.0), 0.9, 0.09)):
+        c = Vector((x, 0, z)); d = Vector(d).normalized(); tube([c, c + d * L * 0.5 + Vector((0, 0, 0.08)), c + d * L], [r, r * 0.6, 0.015], bark, 6)
+        for s in (-1, 1): q = c + d * L * 0.55; tube([q, q + (d + Vector((0.2, s * 0.6, 0.3 * s))).normalized() * L * 0.45], [r * 0.45, 0.01], bark, 4)
+    _ivy(P, [(0.4, 1.7), (0.8, 1.3), (1.3, 0.9), (1.9, 0.7), (2.6, 0.5), (3.3, 0.4)], leaf)
+
 def moeras():
     """Air boat: a flat tin hull with a car engine and an aeroplane propeller in a cage. Not from here, but it feels at home."""
     paint = mat("swamp", (0.34, 0.40, 0.20), 0.5); tin = mat("tin", (0.50, 0.52, 0.50), 0.5, 0.3); inn = mat("inntin", (0.34, 0.37, 0.33), 0.8); steel = mat("steel", (0.40, 0.42, 0.44), 0.4, 0.5); dark = mat("motor", (0.10, 0.11, 0.13), 0.35)
@@ -1002,7 +1048,7 @@ def moeras():
     for s in (-1, 1): tube([(s * 0.70, 2.05, 0.66), (s * 0.70, 2.16, 0.67)], [0.09, 0.11], steel, 11); ball((s * 0.70, 2.17, 0.67), (0.09, 0.02, 0.09), mat("lamp", (1.0, 0.92, 0.62), 0.3), 10, 6)
     coil((0, 1.75, 0.22), mat("rope", (0.80, 0.70, 0.50)), 0.2, 4)
 
-MODELS = {"moeras": moeras, "punter": punter, "console": console, "boat": boat, "log": log, "hull": hull, "willow": lambda: tree("willow"), "alder": lambda: tree("alder"), **FLEET}
+MODELS = {"stam": stam, "stam_schuin": stam_schuin, "moeras": moeras, "punter": punter, "console": console, "boat": boat, "log": log, "hull": hull, "willow": lambda: tree("willow"), "alder": lambda: tree("alder"), **FLEET}
 FLAT = WHAT in FLEET; MODELS[WHAT]()
 def flatten(o):
     """Colours of the materials go into the corners; one material is left, so one draw call."""
@@ -1033,7 +1079,7 @@ tris = sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == "MESH" for
 
 # ---------------------------------------------------------------- preview
 sc = bpy.context.scene; cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam
-view = {"koepont": ((-6.4, 6.6, 4.4), (0, 0.1, 0.7)), "berta": ((-4.6, 5.9, 3.3), (0, -0.2, 1.15)), "kerktoren": ((-19, 17, 7.5), (-3, -2, 5.6)), "moeras": ((-4.6, -5.6, 3.6), (0, -0.3, 0.9)), "zeilboot": ((-7.5, -8.5, 4.0), (0, 0, 2.6)), "boei_rood": ((-2.6, 4.4, 2.6), (0, 0, 1.0)), "boei_groen": ((-3.6, -4.4, 2.6), (0, 0, 0.9)), "punter": ((-4.2, -6.2, 3.4), (0, -0.1, 0.5)), "console": ((-4.4, -5.6, 3.6), (0, 0, 0.8)), "boat": ((-3.2, -5.2, 3.0), (0, -0.2, 0.5)), "hull": ((4, -4, -2.5), (0, 0, 0.2)), "log": ((3, -14, 5), (0, 0, 0.3)), "alder": ((9, -9, 4), (0, 0, 3.2)), "willow": ((6, -6, 3), (0, 0, 2.3)), "heli": ((-9, 9, 3.5), (0, -1, 0.3)), "politieski": ((-3, 3.6, 2.2), (0, 0, 0.5)), "sneeuwpop": ((2.0, 4.2, 2.0), (0, 0, 0.95)), "kerstboom": ((3.5, 7.5, 3.0), (0, 0, 1.7)), "spuiterij": ((-8, 10, 4.5), (0, 0, 2)), "tjasker": ((-7.5, 5, 3.5), (0, -0.6, 1.8)), "molen": ((-14, 15, 5), (0, 0, 4.4)), "toren": ((9, -11, 6), (0, 0, 4))}.get(WHAT, ((-5, 6, 3.6), (0, 0, 0.5)))
+view = {"stam": ((4, -17, 4), (0, 0, 1.6)), "stam_schuin": ((4, -17, 4), (0, 0, 2.0)), "koepont": ((-6.4, 6.6, 4.4), (0, 0.1, 0.7)), "berta": ((-4.6, 5.9, 3.3), (0, -0.2, 1.15)), "kerktoren": ((-19, 17, 7.5), (-3, -2, 5.6)), "moeras": ((-4.6, -5.6, 3.6), (0, -0.3, 0.9)), "zeilboot": ((-7.5, -8.5, 4.0), (0, 0, 2.6)), "boei_rood": ((-2.6, 4.4, 2.6), (0, 0, 1.0)), "boei_groen": ((-3.6, -4.4, 2.6), (0, 0, 0.9)), "punter": ((-4.2, -6.2, 3.4), (0, -0.1, 0.5)), "console": ((-4.4, -5.6, 3.6), (0, 0, 0.8)), "boat": ((-3.2, -5.2, 3.0), (0, -0.2, 0.5)), "hull": ((4, -4, -2.5), (0, 0, 0.2)), "log": ((3, -14, 5), (0, 0, 0.3)), "alder": ((9, -9, 4), (0, 0, 3.2)), "willow": ((6, -6, 3), (0, 0, 2.3)), "heli": ((-9, 9, 3.5), (0, -1, 0.3)), "politieski": ((-3, 3.6, 2.2), (0, 0, 0.5)), "sneeuwpop": ((2.0, 4.2, 2.0), (0, 0, 0.95)), "kerstboom": ((3.5, 7.5, 3.0), (0, 0, 1.7)), "spuiterij": ((-8, 10, 4.5), (0, 0, 2)), "tjasker": ((-7.5, 5, 3.5), (0, -0.6, 1.8)), "molen": ((-14, 15, 5), (0, 0, 4.4)), "toren": ((9, -11, 6), (0, 0, 4))}.get(WHAT, ((-5, 6, 3.6), (0, 0, 0.5)))
 cam.location = view[0]; cam.rotation_euler = (Vector(view[1]) - Vector(view[0])).to_track_quat("-Z", "Y").to_euler()
 sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 4; sun.rotation_euler = (0.8, -0.2, 0.9 if WHAT != "hull" else 3); sc.collection.objects.link(sun)
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True

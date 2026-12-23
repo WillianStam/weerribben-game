@@ -237,6 +237,13 @@ func helm_pose(dt: float, s: Dictionary, at_once := false) -> void:
 				p.hr = seat + Vector3(0.02, 0.76, -0.22)   # a sip
 				p.look = Vector3(0.45, -0.30, 0)
 			p.pr = Vector3(-1, 0, 0)
+	# Head down under a tree or a low bridge.
+	var duck: float = s.get("duck", 0.0)
+	if duck > 0.01:
+		p.hip = (p.hip as Vector3) - Vector3(0, (0.34 if kind in ["console", "punter", "politie"] else 0.10) * duck, 0)
+		p.turn = (p.turn as Vector3) + Vector3(-0.30 * duck, 0, 0)
+		p.bend = (p.bend as Vector3) + Vector3(-0.45 * duck, 0, 0)
+		p.look = (p.look as Vector3) + Vector3(0.40 * duck, 0, 0)
 	if at_once:
 		who.snap(p)
 	else:

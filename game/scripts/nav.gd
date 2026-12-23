@@ -128,6 +128,28 @@ func toward(p: Vector2, ahead := 3) -> Vector2:
 	return place(c)
 
 
+## The way over the water from the place everything is measured from to a cell.
+func trail(c: int) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var d := far(c)
+	while d >= 0:
+		out.append(place(c))
+		if d == 0: break
+		var links := _bytes[c * 4]
+		var next := -1
+		for i in 8:
+			if links >> i & 1:
+				var way: Vector2i = WAYS[i]
+				var e := far(c + way.y * nx + way.x)
+				if e >= 0 and e < d:
+					d = e
+					next = c + way.y * nx + way.x
+		if next < 0: break
+		c = next
+	out.reverse()
+	return out
+
+
 ## A cell between two numbers of steps away. ahead: only on that side of the player.
 func pick(rng: RandomNumberGenerator, from: int, to: int, me := Vector2.ZERO, ahead := Vector2.ZERO, wide := 0.0) -> int:
 	if order.is_empty(): return -1

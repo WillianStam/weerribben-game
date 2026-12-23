@@ -164,11 +164,17 @@ def hump(b, a):
     """The footbridges of Giethoorn are high in the middle, so that a loaded punt fits under them."""
     if NAME != "giethoorn" or b[6] not in ("path", "foot"): return 0.
     return min(.075 * b[3], .55) * max(0., 1 - (2 * a / b[3]) ** 2)
+DRAWS = []
 def bridge(b):
     kind, L, w, D = b[6], b[3], b[4], b[5]; m = chunk(BIG, b[0], b[1]); q = local(b); ax = [q(0, 0, 1) - q(0, 0, 0), V(0, 1, 0), q(1, 0, 0) - q(0, 0, 0)]; h = L / 2; low = kind == "road" and D < 1.6; re = REACH[kind] if not low else 3.0; wide = kind in ("road", "draw")
     top, tk = ((.27, .265, .26), STONE) if wide else ((.33, .27, .21) if kind == "foot" else (.50, .46, .40), PLANKS)
     arched = hump(b, 0) > 0; N = max(6, round(L / .8)); cuts = [(-h + L * k / N, -h + L * (k + 1) / N) for k in range(N)] if arched else []; Y = lambda a: D + hump(b, min(max(a, -h), h))
-    if not arched: m.box(q(0, D - .06, 0), (w, .12, L), top, tk, ax)
+    still = m; leaf = None
+    if kind == "draw":                                                       # the leaf goes up: its own mesh, from the posts to the other abutment
+        sd_ = b[7]; leaf = Mesh(); hinge, free = sd_ * 5.9, -sd_ * 5.0
+        leaf.box(q((hinge + free) / 2, D - .06, 0), (w, .12, 10.9), top, tk, ax)
+        for a0, a1 in ((sd_ * h, hinge), (free, -sd_ * h)): m.box(q((a0 + a1) / 2, D - .06, 0), (w, .12, abs(a1 - a0)), top, tk, ax)
+    elif not arched: m.box(q(0, D - .06, 0), (w, .12, L), top, tk, ax)
     for a, e in cuts:
         n = unit(np.cross(q(e, Y(e), w / 2) - q(a, Y(a), w / 2), q(a, Y(a), -w / 2) - q(a, Y(a), w / 2))); n = n if n[1] > 0 else -n
         m.quad([q(a, Y(a), -w / 2), q(a, Y(a), w / 2), q(e, Y(e), w / 2), q(e, Y(e), -w / 2)], n, top, tk); m.quad([q(a, Y(a) - .12, -w / 2), q(a, Y(a) - .12, w / 2), q(e, Y(e) - .12, w / 2), q(e, Y(e) - .12, -w / 2)], -n, DARK, tk)
@@ -197,17 +203,25 @@ def bridge(b):
         [piles(a) for a in (-h + .5, -h + 2.2, h - 2.2, h - .5)]
     elif kind == "pier": [piles(a) for a in np.linspace(-h + .5, h - .5, 6)]
     else:
-        for t in (-1, 1): m.bar(q(-h, D - .16, t * w / 2), q(h, D - .16, t * w / 2), .22, WHITE if kind == "road" else (.10, .10, .10), PLAIN, .42)
+        for t in (-1, 1) if leaf else ():
+            for a0, a1, m in ((sd_ * h, hinge, still), (hinge, free, leaf), (free, -sd_ * h, still)): m.bar(q(a0, D - .16, t * w / 2), q(a1, D - .16, t * w / 2), .22, (.10, .10, .10), PLAIN, .42)
+        m = still
+        for t in (-1, 1) if not leaf else (): m.bar(q(-h, D - .16, t * w / 2), q(h, D - .16, t * w / 2), .22, WHITE if kind == "road" else (.10, .10, .10), PLAIN, .42)
         for s in (-1, 1):                                                    # brick abutments with a pale coping
             if low: break
             a = s * (h - .4) if kind == "road" else s * min(h - .5, 5.4); m.box(q(a, D / 2 - .75, 0), (w + .5, D + 1.0, .9), (.40, .30, .26), BRICK, ax); m.box(q(a, D - .20, 0), (w + .62, .12, 1.0), (.62, .60, .56), STONE, ax)
             for t in (-1, 1): m.bar(q(a - s * .62, -1.2, t * (w / 2 + .1)), q(a - s * .62, 1.5, t * (w / 2 + .1)), .26, DARK)
-        rail(-h, h, 1.0 if kind == "draw" else .85, (.98, .52) if kind == "draw" else (.83, .42), th=.08 if kind == "draw" else .09); [slope_rail(s, .9) for s in (-1, 1)] if not low else None
+        if leaf:
+            for a0, a1, m in ((sd_ * h, hinge, still), (hinge, free, leaf), (free, -sd_ * h, still)): rail(a0, a1, 1.0, (.98, .52), th=.08)
+            m = still
+        else: rail(-h, h, .85, (.83, .42), th=.09)
+        if not low: [slope_rail(s, .9) for s in (-1, 1)]
     if kind == "draw":                                                       # drawbridge: dark posts, green balance beams, rods down to the leaf
-        s = b[7]; ap, tip, y = s * 5.9, -s * .7, D + 5.2; green, post = (.52, .64, .58), (.09, .11, .10); half = w / 2 + .16
+        beam, rods = Mesh(), Mesh(); s = b[7]; ap, tip, y = s * 5.9, -s * .7, D + 5.2; green, post = (.52, .64, .58), (.09, .11, .10); half = w / 2 + .16
         for t in (-1, 1):
-            z = t * half; m.bar(q(ap, -.2, z), q(ap, y, z), .34, post); m.bar(q(ap + s * 1.5, D - .1, z), q(ap, y - 1.7, z), .20, post); m.bar(q(ap + s * 4.2, y - .28, z), q(tip, y + .22, z), .24, green, PLAIN, .42); m.bar(q(tip, y + .15, z), q(tip, D, z), .06, green)
-        m.bar(q(ap, y - .25, -half), q(ap, y - .25, half), .34, post, PLAIN, .40); m.box(q(ap + s * 3.7, y - .25, 0), (w + .6, .46, .9), green, PLAIN, ax); m.bar(q(tip, y + .22, -half), q(tip, y + .22, half), .16, green)
+            z = t * half; m.bar(q(ap, -.2, z), q(ap, y, z), .34, post); m.bar(q(ap + s * 1.5, D - .1, z), q(ap, y - 1.7, z), .20, post); beam.bar(q(ap + s * 4.2, y - .28, z), q(tip, y + .22, z), .24, green, PLAIN, .42); rods.bar(q(tip, y + .15, z), q(tip, D, z), .06, green)
+        m.bar(q(ap, y - .25, -half), q(ap, y - .25, half), .34, post, PLAIN, .40); beam.box(q(ap + s * 3.7, y - .25, 0), (w + .6, .46, .9), green, PLAIN, ax); beam.bar(q(tip, y + .22, -half), q(tip, y + .22, half), .16, green)
+        low_, up_ = q(ap, D, 0), q(ap, y, 0); DRAWS.append(dict(at=[b[0], b[1]], leaf=[round(float(c), 3) for c in low_], beam=[round(float(c), 3) for c in up_], axis=[round(float(c), 4) for c in ax[0]], side=s, arm=6.6, parts=(leaf, beam, rods)))
 [bridge(b) for b in MAP["bridges"]]
 
 # ---------------------------------------------------------------- jetties, benches, bollards, lamps
@@ -451,8 +465,10 @@ blob, head = b"", []
 for name, group in (("big", BIG), ("small", SMALL)):
     for (i, j), m in sorted(group.items()):
         if m.v: mid = ((i + .5) * CH, 0, (j + .5) * CH); head.append([name, mid[0], mid[2], len(m.v)]); blob += b"".join(a.tobytes() for a in m.arrays(mid))
+for i, d in enumerate(DRAWS):                                              # the moving parts of the drawbridges, each around its own hinge
+    for name, m, o in zip(("leaf", "beam", "rods"), d.pop("parts"), (d["leaf"], d["beam"], d["leaf"])): head.append([name + str(i), 0, 0, len(m.v)]); blob += b"".join(a.tobytes() for a in m.arrays(np.array(o)))
 for name, m in MODELS.items(): head.append([name, 0, 0, len(m.v)]); blob += b"".join(a.tobytes() for a in m.arrays())
 pack = zlib.compress(blob, 9); open(os.path.join(OUT, "village.bin"), "wb").write(pack)
-json.dump(dict(size=len(blob), meshes=head, bank=BANK, moored=MOOR, blocks=BLOCK, trees=TREES, green=GREEN, lamps=LAMPS, smoke=SMOKE, wreaths=WREATHS, nodes=NODES, edges=EDGES), open(os.path.join(OUT, "village.json"), "w"), separators=(",", ":"))
+json.dump(dict(size=len(blob), meshes=head, bank=BANK, moored=MOOR, blocks=BLOCK, trees=TREES, green=GREEN, lamps=LAMPS, smoke=SMOKE, wreaths=WREATHS, draws=DRAWS, nodes=NODES, edges=EDGES), open(os.path.join(OUT, "village.json"), "w"), separators=(",", ":"))
 n = lambda k: sum(h[3] for h in head if h[0] == k) // 3
 print({k: n(k) for k in dict.fromkeys(h[0] for h in head)}, "ruw %.1f MB, klein %.2f MB, json %.2f MB" % (len(blob) / 1e6, len(pack) / 1e6, os.path.getsize(os.path.join(OUT, "village.json")) / 1e6))

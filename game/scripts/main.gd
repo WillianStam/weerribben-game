@@ -79,6 +79,23 @@ var mood := "winter" if World.december() else "dag"
 ## Per level of the chase: longest time and stars.
 var jacht_times := {}
 var jacht_medals := {}
+## Quickest escape per level, and how often each boat shook them off.
+var jacht_free := {}
+var jacht_skill := {}
+## Every boat has its own way of getting rid of the police; it gets better the more you do it.
+const TRICK_OF := {"boat": "Een drift gooit ze van slag", "punter": "Laag en stil: sneller uit beeld", "console": "Je golf na een sprong spoelt ze weg", "moeras": "Riet en gras verbergen je"}
+## On the way back to good water, see _lift_out().
+var astray := {}
+var lift := 0.0
+## 0 whole, 1 sinking.
+var damage := 0.0
+var _wet := Vector2.ZERO
+var _dry := 0.0
+var _still := 0.0
+var _spot_was := Vector2.ZERO
+var _cut := {}
+var _cut_rest := 0.0
+var beam: MeshInstance3D
 ## Options: loudness of everything, of the radio, how strongly the thumbs steer, how much the camera moves.
 var options := {"geluid": 1.0, "muziek": 0.7, "sturen": 1.0, "schudden": 1.0, "beeld": 0.0}
 var cheer := 0.0
@@ -96,6 +113,13 @@ var fluff: CPUParticles3D
 var trail: Array[Vector4] = []
 var cam: Camera3D
 var arrow: Node3D
+var pin := {}
+## A column of light on the place where you have to go.
+const BEAM := "
+shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+void fragment() { float up = 1.0 - clamp(UV.y * 2.0, 0.0, 1.0); ALBEDO = vec3(1.0, 0.62, 0.16); ALPHA = 0.55 * pow(1.0 - clamp(up, 0.0, 1.0), 1.4) * (0.35 + 0.65 * abs(NORMAL.z)); }
+"
 var ring: MeshInstance3D
 var sound: Node
 var ghost: Node3D
@@ -112,6 +136,12 @@ var bow: Array[CPUParticles3D] = []
 ## Beat of the hull on the chop, and how hard the boat is pulling away.
 var beat := 0.0
 var pull_away := 0.0
+## For the camera: a push at the start of a boost or a near miss, how low the roof above is, and how close the bank.
+var punch := 0.0
+var roof := 0.0
+var graze := 0.0
+var crowd := 0.0
+var _boosting := false
 var last_speed := 0.0
 var started := false
 
@@ -177,11 +207,17 @@ func _ready() -> void:
 		sound.one("donder", r[0], r[1]))
 	pursuit.over.connect(_caught)
 	pursuit.raised.connect(func(n):
-		hud.say("%d sterren" % n if n > 1 else "Eén ster", ["", "", "Er komt een boot bij", "Waterscooters en blokkades", "Daar is de helikopter", "Alles wat ze hebben"][n])
+		hud.say("%d sterren" % n if n > 1 else "Eén ster", ["", "", "Ze zien je te lang: boot erbij", "Waterscooters en blokkades", "Daar is de helikopter", "Alles wat ze hebben"][n])
 		sound.one("beep", 1.3))
-	pursuit.shaken.connect(func():
-		_on_event("Afgeschud!", 400)
-		hud.say("Afgeschud!", "+%d, maar ze komen terug" % (500 * pursuit.stars)))
+	pursuit.shaken.connect(_shook)
+	pursuit.silly.connect(func(at, what): life.shout.call_out(what, Vector3(at.x, 3.6, at.y)))
+	world.bridges.opening.connect(func(rung):
+		if not started: return
+		sound.one("klok", 1.9, 0.7)
+		hud.say("De brug gaat open!", "Achter je gaat hij weer dicht" if pursuit.on else "\"Doorvaren maar!\"" if rung else "Speciaal voor jou"))
+	world.bridges.through.connect(func():
+		if started: _on_event("Door de open brug!", 150))
+	world.bridges.down.connect(func(): if started: sound.one("thud", 0.6, 0.6))
 	prizes = Prizes.new()
 	add_child(prizes)
 	prizes.setup()
@@ -255,6 +291,8 @@ func _ready() -> void:
 		paint = clampi(cfg.get_value("last", "paint", 0), 0, PAINTS.size() - 1)
 		# Before there were levels there was one record, in the village.
 		jacht_times = cfg.get_value("jacht", "times", {"dorp": cfg.get_value("jacht", "time", 0.0)})
+		jacht_free = cfg.get_value("jacht", "free", {})
+		jacht_skill = cfg.get_value("jacht", "skill", {})
 		jacht_medals = cfg.get_value("jacht", "medals", {"dorp": cfg.get_value("jacht", "stars", 0)})
 		story.done = cfg.get_value("story", "done", {})
 		for k in options: options[k] = cfg.get_value("options", k, options[k])
@@ -542,7 +580,7 @@ func _page(page: String) -> void:
 	match page:
 		"home":
 			var i: int = story.next_job()
-			m.home({"job": i, "job_name": Story.JOBS[i].name, "part": Story.PARTS[Story.JOBS[i].part], "stars": story.total(), "rank": story.rank(), "chase": "%d van de %d sterren" % [_chase_stars(), Pursuit.LEVELS.size() * 3] if _chase_stars() > 0 else "Hoe lang hou jij het vol?"})
+			m.home({"job": i, "job_name": Story.JOBS[i].name, "part": Story.PARTS[Story.JOBS[i].part], "stars": story.total(), "rank": story.rank(), "chase": "%d van de %d sterren" % [_chase_stars(), Pursuit.LEVELS.size() * 3] if _chase_stars() > 0 else "Kun jij ze afschudden?"})
 		"race":
 			m.ready_page("race", {"title": "Tijdrace", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "levels": TRACKS.keys().map(func(k): return [k, TRACKS[k].name]), "level": lap, "medals": _race_stars(best), "goal": TRACKS[lap].say + (" Je snelste race vaart als geest met je mee.\n\nTwee sterren onder %s, drie onder %s." % [Hud.clock(_race_goal(2)), Hud.clock(_race_goal(3))]), "record": "Record " + _best_text() if best > 0.0 else "", "start": "Start", "begin": "race"})
 		"vrij":
@@ -553,7 +591,7 @@ func _page(page: String) -> void:
 			if cop:
 				m.ready_page("jacht", {"levels": Pursuit.LEVELS.keys().map(func(k): return [k, Pursuit.LEVELS[k].name, not _chase_open(k)]), "level": pursuit.level, "title": "Achtervolging", "mode": "boat", "boats": [], "kind": kind, "info": "De politieboot. Zwaar, snel en van de belastingbetaler.", "bars": [["Snelheid", 1.0], ["Sturen", 0.8], ["Gezag", 0.2]], "goal": lv.goal, "record": "Record %d aangehouden" % int(had) if had > 0.0 else "Drie sterren: %d aanhoudingen" % lv.times[2], "medals": jacht_medals.get(pursuit.level, 0), "start": "In dienst!", "begin": "jacht"})
 				return
-			m.ready_page("jacht", {"levels": Pursuit.LEVELS.keys().map(func(k): return [k, Pursuit.LEVELS[k].name, not _chase_open(k)]), "level": pursuit.level, "title": "Achtervolging", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": lv.goal, "record": ("Record %d bezorgd" % int(had) if lv.has("drops") else "Record " + Hud.clock(had)) if had > 0.0 else "Drie sterren: %d %s" % [lv.times[2], "keer bezorgen" if lv.has("drops") else "s volhouden"], "medals": jacht_medals.get(pursuit.level, 0), "start": "Wegwezen!", "begin": "jacht"})
+			m.ready_page("jacht", {"levels": Pursuit.LEVELS.keys().map(func(k): return [k, Pursuit.LEVELS[k].name, not _chase_open(k)]), "level": pursuit.level, "title": "Achtervolging", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": lv.goal + " Truc van deze boot (%s): %s." % [["nieuw", "geoefend", "goed", "meester"][_skill()], TRICK_OF[kind].to_lower()], "record": ("Record %d bezorgd" % int(had) if had > 0.0 else "Drie sterren: %d keer bezorgen" % lv.times[2]) if lv.has("drops") else "Ontsnapt in " + Hud.clock(jacht_free[pursuit.level]) if jacht_free.has(pursuit.level) else "Een ster per keer afschudden", "medals": jacht_medals.get(pursuit.level, 0), "start": "Wegwezen!", "begin": "jacht"})
 		"plank":
 			m.ready_page("plank", {"title": "Achter de boot", "mode": "board", "boats": boats, "kind": kind, "boards": Rider.BOARDS.keys().map(func(k): return [k, Rider.BOARDS[k].name]), "board": plank, "info": Rider.BOARDS[plank].info + " Je maat vaart de " + type.name.to_lower() + ".", "bars": [["Snelheid", type.bars[0]], ["Hekgolf", (type.wake - 0.25) / 0.35]], "goal": "Zwaai over de hekgolf, spring en veeg in de lucht voor tricks. Je hebt 90 seconden.", "record": "Record " + _best_text() if best > 0.0 else "", "start": "Trickrun", "begin": "run"})
 		"schuur":
@@ -571,7 +609,7 @@ func _page(page: String) -> void:
 
 
 func _chart(back: Callable) -> void:
-	hud.menus.chart(prizes, boat.pos, boat.yaw, life.landmarks.marks + [[Life.Snack.at, "friet"]] + ([[Life.Party.MID, "vlag"], [Life.Beulake.AT, "toren"]] if Map.home() else []), back)
+	hud.menus.chart(prizes, boat.pos, boat.yaw, life.landmarks.marks + [[Life.Snack.at, "friet"]] + ([[Life.Party.MID, "vlag"]] if Map.home() else []) + ([[Life.Beulake.AT, "toren"]] if life.beulake.shown else []), back)
 
 
 func _begin(what: String) -> void:
@@ -675,6 +713,15 @@ func to_start() -> void:
 	pending = 0
 	combo = 0
 	trail.clear()
+	if hud: hud.praise.clear()
+	astray = {}
+	_wet = a
+	_dry = 0.0
+	_cut = {}
+	lift = 0.0
+	damage = 0.0
+	if mode == "boat": boat.skill = _skill()
+	world.bridges.reset()
 	controls.clear()
 	split = NAN
 	shake = 0.0
@@ -867,26 +914,58 @@ func _off_duty() -> void:
 
 ## The police has you: end of the chase.
 func _caught(_yes: bool) -> void:
-	_bank()
 	shake = 0.8
 	sound.one("finish", 0.55, 0.8)
 	if game == "story":
+		_bank()
 		story.note("gepakt")
 		return
+	_chase_over(false)
+
+
+## Shaken off once more; the third time you have escaped.
+func _shook() -> void:
+	jacht_skill[kind] = jacht_skill.get(kind, 0) + 1
+	_keep("jacht", "skill", jacht_skill)
+	var had: int = boat.skill
+	if mode == "boat": boat.skill = _skill()
+	_on_event("Afgeschud!", 400)
+	cheer = 2.4
+	punch = 1.0
+	var goal : bool = game == "jacht" and not Pursuit.LEVELS[pursuit.level].has("drops")
+	hud.praise.praise("Afgeschud!", "%d van de %d" % [pursuit.shakes, Pursuit.NEED] if goal else "+%d" % pursuit.prize, Color(0.16, 0.60, 0.52), 80)
+	hud.say("Je truc wordt beter!" if boat.skill > had else "Even rustig varen", TRICK_OF[kind] if boat.skill > had else "Straks komen ze terug")
+	if goal and pursuit.shakes >= Pursuit.NEED:
+		pursuit.on = false
+		sound.one("finish", 1.0)
+		_chase_over(true)
+
+
+func _skill() -> int:
+	var n: int = jacht_skill.get(kind, 0)
+	return 3 if n >= 25 else 2 if n >= 10 else 1 if n >= 3 else 0
+
+
+func _chase_over(won: bool) -> void:
+	_bank()
+	started = false
 	var lv: String = pursuit.level
 	var drops: bool = Pursuit.LEVELS[lv].has("drops")
 	var t: float = pursuit.dropped if drops else pursuit.time
-	var stars := 0
-	var limits: Array = Pursuit.LEVELS[lv].times
-	for k in limits:
-		if t >= k: stars += 1
-	var points: int = int(pursuit.points) + score
+	var stars: int = mini(pursuit.shakes, 3)
+	if drops: stars = Pursuit.LEVELS[lv].times.filter(func(k): return t >= k).size()
 	radio.earn(int(pursuit.points))
-	var better: bool = t > jacht_times.get(lv, 0.0)
-	started = false
-	if better:
-		jacht_times[lv] = t
-		_keep("jacht", "times", jacht_times)
+	var better := false
+	if drops:
+		better = t > jacht_times.get(lv, 0.0)
+		if better:
+			jacht_times[lv] = t
+			_keep("jacht", "times", jacht_times)
+	elif won:
+		better = not jacht_free.has(lv) or t < jacht_free[lv]
+		if better:
+			jacht_free[lv] = t
+			_keep("jacht", "free", jacht_free)
 	var opened := ""
 	if stars > jacht_medals.get(lv, 0):
 		var closed: Array = Pursuit.LEVELS.keys().filter(func(k): return not _chase_open(k))
@@ -895,8 +974,149 @@ func _caught(_yes: bool) -> void:
 		for k in closed:
 			if _chase_open(k): opened = Pursuit.LEVELS[k].name
 		prizes.most("jacht", _chase_stars())
+	var rows := ["%d punten, %d blokkades, %d keer Wouter overboord" % [int(pursuit.points) + score, pursuit.blocks_passed, pursuit.wouter.thrown]]
+	if opened != "": rows.append("Nieuw niveau: %s!" % opened)
+	elif won: rows.append("Nieuw record!" if better else "Je record is %s" % Hud.clock(jacht_free[lv]))
+	elif drops and stars < 3: rows.append("Nog %d tot de volgende ster" % ceili(Pursuit.LEVELS[lv].times[stars] - t))
+	elif drops: rows.append("\"Papieren graag. En een servetje, u ruikt naar vis.\"")
+	elif pursuit.open > 0.5: rows.append("Ze haalden je in op open water. Zoek een slootje op!")
+	else: rows.append("Ze lagen te lang naast je. Blijf varen en sla af!")
 	hud.menu_open(true)
-	hud.menus.result({"title": "Nieuw record!" if better else "Gepakt!", "stars": stars, "value": "%d bezorgd" % int(t) if drops else Hud.clock(t), "rows": ["%d punten, %d blokkades, %d keer Wouter overboord" % [points, pursuit.blocks_passed, pursuit.wouter.thrown], "Nieuw niveau: %s!" % opened if opened != "" else ("Nog %d tot de volgende ster" if drops else "Nog %d s tot de volgende ster") % ceili(limits[stars] - t) if stars < 3 else "\"Papieren graag. En een servetje, u ruikt naar vis.\""], "radio": _to_radio(), "buttons": [["Nog een keer", true, play_chase], ["Menu", false, _main_menu]]})
+	hud.menus.result({"title": "Ontsnapt!" if won else "Nieuw record!" if better else "Gepakt!", "stars": stars, "value": "%d bezorgd" % int(t) if drops else Hud.clock(t) if won else "%d van %d afgeschud" % [pursuit.shakes, Pursuit.NEED], "rows": rows, "radio": _to_radio(), "buttons": [["Nog een keer", true, play_chase], ["Menu", false, _main_menu]]})
+
+
+# --- Lost, stranded or sunk: back to good water --------------------------------
+
+## Metres to the edge of the map.
+func _to_edge(p: Vector2) -> float:
+	var a := p - Map.origin
+	var b := Map.origin + Map.size - p
+	return minf(minf(a.x, a.y), minf(b.x, b.y))
+
+
+func _watch(dt: float) -> void:
+	if not boat.on_land and not boat.airborne and boat.bank < -1.8: _wet = boat.pos
+	if boat.on_land: _dry += dt
+	elif not boat.airborne: _dry = 0.0
+	# Going nowhere for four seconds: help out.
+	damage = maxf(0.0, damage - dt / 45.0)
+	_still += dt
+	if boat.pos.distance_to(_spot_was) > 3.5:
+		_spot_was = boat.pos
+		_still = 0.0
+	if _still > 4.0 and not boat.brake and life.police.holding <= 0.0:
+		_still = 0.0
+		_lift_out("vast")
+	elif _to_edge(boat.pos) < 40.0 and (Map.origin + Map.size * 0.5 - boat.pos).dot(Boat.dir(boat.vel_yaw)) < 0.0: _lift_out("rand")
+	elif _dry > (9.0 if boat.type.has("land") else 3.2): _lift_out("land")
+
+
+## A hard blow against another boat: the first ones make a leak, then you go down. A leak heals while you sail.
+func leak() -> void:
+	if not astray.is_empty() or mode != "boat": return
+	damage += 0.45
+	shake = maxf(shake, 0.9)
+	_blow_water(0.7)
+	if damage > 1.0:
+		damage = 0.0
+		_lift_out("zink")
+	else: hud.say("Lek!", "Je maakt water. Nog zo\'n klap en je zinkt" if damage > 0.6 else "Een deuk erin. Pas op met andere boten")
+
+
+## why: "rand" the edge of the map, "land" too long on the grass, "zink" sunk.
+func _lift_out(why: String) -> void:
+	if not astray.is_empty() or mode != "boat" or not started: return
+	var to := _wet
+	if why == "rand":
+		var inward : Vector2 = (Map.origin + Map.size * 0.5 - boat.pos).normalized()
+		var c := -1
+		for step in 6:
+			if c < 0: c = Pursuit.Nav.afloat(boat.pos + inward * (70.0 + 30.0 * step), 8)
+		to = Pursuit.Nav.place(c) if c >= 0 else Map.route[Map.nearest_route(boat.pos)]
+	if why == "vast" or to == Vector2.ZERO or to.distance_to(boat.pos) > 400.0 and why != "rand": to = Map.route[Map.nearest_route(boat.pos)]
+	# Look along the water, as much as possible the way you were going; from the edge back into the map.
+	var way := Boat.dir(boat.vel_yaw)
+	if why == "rand": way = (Map.origin + Map.size * 0.5 - to).normalized()
+	elif racing:
+		var r := Map.nearest_route(to)
+		way = (Map.route[(r + 4) % Map.route.size()] - to).normalized()
+	var best := way
+	var most := -INF
+	for i in 24:
+		var d := Vector2.from_angle(i * TAU / 24.0)
+		var free := 0.0
+		while free < 40.0 and Map.water_distance(to + d * (free + 4.0)) < -1.4: free += 4.0
+		var v := free + 16.0 * d.dot(way)
+		if v > most:
+			most = v
+			best = d
+	astray = {"t": 0.0, "why": why, "from": boat.pos, "to": to, "way": best, "y": boat.y}
+	_dry = 0.0
+	boat.boost = 0.0
+	boat.brake = false
+	_bank()
+	hud.say({"rand": "Hier houdt de kaart op", "land": "Dit is een weiland", "zink": "Gezonken!", "vast": "Vastgelopen"}[why], {"rand": "Terug naar het water dat je kent", "vast": "Een duwtje van de buurman", "land": "Een boot hoort in het water", "zink": ["Rustig aan met andere boten", "Dat was een zeilles", "Je telefoon ligt op de bodem"].pick_random()}[why])
+	sound.one("whoosh" if why != "zink" else "splash", 0.6, 0.9)
+	if why == "zink":
+		shake = 1.0
+		_blow_water(1.0)
+
+
+## First the camera goes up (or the boat goes down), then the boat glides back, and you sail on.
+func _bring_back(dt: float) -> void:
+	var a: Dictionary = astray
+	a.t += dt
+	boat.time += dt
+	var one: float = 1.3 if a.why == "zink" else 0.8
+	if a.t < one:
+		if a.why == "zink": boat.y = a.y - 2.6 * smoothstep(0.1, 1.0, a.t / one)
+		else: boat.pos += Boat.dir(boat.vel_yaw) * 4.0 * dt
+		a.from = boat.pos
+		boat.speed = move_toward(boat.speed, 0.0, 26.0 * dt)
+		return
+	var f := smoothstep(0.0, 1.0, (a.t - one) / 0.9)
+	var was: Vector2 = boat.pos
+	boat.pos = a.from.lerp(a.to, f)
+	cam.position += Vector3(boat.pos.x - was.x, 0, boat.pos.y - was.y)
+	boat.yaw = lerp_angle(boat.yaw, atan2(-a.way.x, -a.way.y), 1.0 - exp(-7.0 * dt))
+	boat.vel_yaw = boat.yaw
+	boat.y = 5.0 * sin(PI * f)
+	if f < 1.0: return
+	astray = {}
+	boat.place(a.to, a.way, 9.0)
+	boat.immune = 1.2
+	route_at = Map.nearest_route(boat.pos)
+	trail.clear()
+	pursuit.grip = minf(pursuit.grip, 0.4)
+	_blow_water(0.6)
+
+
+# --- Short cuts ----------------------------------------------------------------
+
+## Off the lap through a ditch and back on it further along: that is worth something.
+func _shortcut(dt: float) -> void:
+	_cut_rest = maxf(0.0, _cut_rest - dt)
+	if boat.airborne and _cut_rest <= 0.0:
+		for r in Map.near(boat.pos, "ramp"):
+			if r.has("cut") and (boat.pos - r.p).dot(r.d) > 2.0:
+				_cut_rest = 6.0
+				boat.boost = maxf(boat.boost, 2.2)
+				_on_event("Binnendoor!", 300)
+	var n := Map.route.size()
+	var i := Map.nearest_route(boat.pos)
+	var gap: float = boat.pos.distance_to(Map.route[i])
+	if gap < 7.0:
+		if _cut.has("off"):
+			var won := posmod(i - int(_cut.at), n) * Map.route[0].distance_to(Map.route[1])
+			if won < n * 2.0 and won > _cut.far + 45.0 and _cut.far < 260.0:
+				_cut_rest = 6.0
+				boat.boost = maxf(boat.boost, 2.2)
+				_on_event("Afgesneden!", 300)
+				hud.praise.praise("Afgesneden!", "%d meter korter" % int(won - _cut.far))
+		_cut = {"at": i, "far": 0.0}
+	elif not _cut.is_empty():
+		_cut.far += boat.speed * dt
+		if gap > 14.0: _cut.off = true
 
 
 func _notification(what: int) -> void:
@@ -933,7 +1153,13 @@ func _physics_process(dt: float) -> void:
 				boat.tow_speed = 9.0
 				racing = game == "run"
 		return
+	if not astray.is_empty():
+		life.step(dt, false)
+		pursuit.hold(dt)
+		_bring_back(dt)
+		return
 	_read_controls()
+	world.bridges.step(dt, boat, world.people.folk)
 	life.step(dt, true)
 	boat.step(dt)
 	pursuit.step(dt)
@@ -942,6 +1168,8 @@ func _physics_process(dt: float) -> void:
 	if not started: return
 	prizes.step(dt, boat)
 	if mode == "boat":
+		_watch(dt)
+		_shortcut(dt)
 		route_at = Map.nearest_route(boat.pos, route_at)
 		if game in ["vrij", "race"]: _race(dt)
 	elif racing:
@@ -1014,7 +1242,8 @@ func _process(dt: float) -> void:
 	var pull := -170.0 * dip - 13.0 * dip_speed
 	dip_speed += pull * minf(dt, 0.03)
 	dip += dip_speed * minf(dt, 0.03)
-	body.position.y = dip + 0.055 * chop
+	body.position.y = dip + 0.055 * chop - 0.30 * damage
+	body.rotation.z += 0.16 * damage * (0.7 + 0.3 * sin(boat.time * 2.3))
 	body.visible = boat.immune <= 0.0 or fmod(boat.immune, 0.2) > 0.08
 	fluff.emitting = started and boat.in_reeds and boat.speed > 3.0
 	# Sliding or edging throws a sheet of water to the outside.
@@ -1036,6 +1265,12 @@ func _process(dt: float) -> void:
 	prizes.update(boat.time, boat.pos, not board)
 	var eye := Vector3(boat.pos.x, boat.y + 1.0, boat.pos.y)
 	pursuit.update(dt, boat.time, eye)
+	for u in pursuit.units:
+		# The camera would be in the middle of this one.
+		if u.has_meta("inside"): u.remove_meta("inside")
+		if u.visible and cam.position.y < 3.4 and Vector2(cam.position.x, cam.position.z).distance_to(u.pos) < 2.6 and not menu_open:
+			u.set_meta("inside", true)
+			u.visible = false
 	duty.update(dt, boat.time, eye)
 	if game == "story": story.update(dt, boat.time, eye)
 	ring.set_meta("age", minf(ring.get_meta("age", 1.0) + dt / 0.8, 1.0))
@@ -1078,24 +1313,57 @@ func _process(dt: float) -> void:
 		cam.h_offset = 0.0
 		cam.v_offset = 0.0
 		# At speed the camera drops towards the water and the view gets wider; pulling away leaves it behind.
-		var back := (6.4 if portrait else 5.4) if board else lerpf(9.4 if portrait else 7.8, 7.6 if portrait else 6.1, fast)
-		back += 0.11 * maxf(pull_away, 0.0) + (0.7 if boat.boost > 0.0 else 0.0)
-		var height := 2.3 if board else lerpf(3.5, 2.35, fast)
+		# It does so early on: at a normal pace the water already races past just under the lens.
+		var rush: float = fast if board else smoothstep(6.0, 23.0, pace) if started and countdown <= 0.0 else 0.0
+		var alive: float = options.schudden
+		if boat.boost > 0.0 and not _boosting: punch = 1.0
+		_boosting = boat.boost > 0.0
+		punch = maxf(0.0, punch - 1.6 * dt)
+		roof = lerpf(roof, 0.0 if board or boat.y > 1.4 else Map.roof(boat.pos, fwd), 1.0 - exp(-9.0 * dt))
+		graze = lerpf(graze, 0.0 if board or boat.airborne else smoothstep(-4.5, -1.6, boat.bank) * rush, 1.0 - exp(-4.0 * dt))
+		var back := (6.4 if portrait else 5.4) if board else lerpf(9.6 if portrait else 8.0, 6.7 if portrait else 5.3, rush)
+		back += 0.16 * maxf(pull_away, 0.0) + (0.8 if boat.boost > 0.0 else 0.0)
+		var height := 2.3 if board else lerpf(3.6, 1.95, rush) - 0.25 * graze
+		if not board and boat.type.name == "Consoleboot": height += 0.35
 		# The police boat has a roof: look over it.
 		if duty.aboard:
 			back += 1.9
 			height += 2.5
+		# Near the edge of the map, or on the way back to the water, the camera goes up.
+		var up := 0.0
+		if not board:
+			if not astray.is_empty(): up = 0.25 if astray.why == "zink" else 1.0
+			elif _to_edge(boat.pos) < 85.0: up = 0.45 * smoothstep(85.0, 42.0, _to_edge(boat.pos))
+		lift = lerpf(lift, up, 1.0 - exp(-3.5 * dt))
+		back += 24.0 * lift
+		# In tall reed it looks over the plumes.
+		if boat.in_reeds and not board: height += 0.9
+		height += 25.0 * lift
+		# Somebody right behind you: look over them, never from inside their boat.
+		var eye_at: Vector2 = boat.pos - fwd * back
+		var full := 0.0
+		for u in pursuit.units + [life.police, life.fisher]:
+			if u.visible or u.has_meta("inside"): full = maxf(full, 1.0 - smoothstep(3.5, 7.5, u.pos.distance_to(eye_at)))
+		crowd = lerpf(crowd, full, 1.0 - exp(-5.0 * dt))
+		height += 2.7 * crowd
+		back += 0.7 * crowd
+		# Under a tree or a bridge the camera ducks along.
+		height = lerpf(height, 1.35, roof * 0.95)
 		var want := Vector3(boat.pos.x - fwd.x * back, maxf(boat.y, 0.0) * 0.7 + height, boat.pos.y - fwd.y * back)
+		# In a turn it swings out, so that you see the side of the boat and the bank sweep by.
+		if not board: want += Vector3(-fwd.y, 0, fwd.x) * (-0.75 * steer - 0.9 * clampf(slip, -0.8, 0.8)) * rush * alive * (1.0 - roof)
 		# Stay with the boat at speed; only the turning lags a little.
 		cam.position += Vector3(fwd.x, 0, fwd.y) * (boat.speed * dt if moving else 0.0) * 0.8
 		cam.position = cam.position.lerp(want, 1.0 - exp(-8.0 * dt))
-		cam.look_at(Vector3(boat.pos.x + fwd.x * 6.0, boat.y * 0.7 + 1.15, boat.pos.y + fwd.y * 6.0))
-		var fov: float = (70.0 if portrait else 57.0) + (19.0 if portrait else 24.0) * fast + (9.0 if boat.boost > 0.0 else 0.0)
-		cam.fov = lerpf(cam.fov, fov, 1.0 - exp(-3.5 * dt))
+		var gaze := fwd if board else Boat.dir(lerp_angle(boat.vel_yaw, boat.yaw, 0.35))
+		var ahead := 6.0 if board else lerpf(6.0, 9.0, rush)
+		cam.look_at(Vector3(boat.pos.x + gaze.x * ahead, boat.y * 0.7 + 1.15, boat.pos.y + gaze.y * ahead))
+		var fov: float = (70.0 if portrait else 57.0) + (19.0 if portrait else 24.0) * rush + (8.0 * smoothstep(21.0, 31.0, pace) + 3.0 * graze + 5.0 * roof if not board else 0.0) + (9.0 if boat.boost > 0.0 else 0.0)
+		cam.fov = minf(lerpf(cam.fov, fov, 1.0 - exp(-3.5 * dt)) + 22.0 * punch * punch * dt * alive, 104.0)
 		# Lean into the turn, shake after a blow, and a fine tremble at top speed.
-		roll = lerpf(roll, 0.0 if boat.airborne else (-0.05 * boat.edge) if board else (-0.075 * steer - 0.07 * slip), 1.0 - exp(-5.0 * dt))
+		roll = lerpf(roll, 0.0 if boat.airborne else (-0.05 * boat.edge) if board else (-0.075 * steer - 0.07 * slip) * (1.0 + 0.55 * alive), 1.0 - exp(-5.0 * dt))
 		shake = maxf(0.0, shake - 1.7 * dt)
-		var hit: float = (shake * shake + floating * fast * fast * (0.10 if boat.boost > 0.0 else 0.055)) * options.schudden
+		var hit: float = (shake * shake + floating * (fast * fast * (0.10 if boat.boost > 0.0 else 0.055) + 0.05 * graze + 0.08 * punch)) * options.schudden
 		var now: float = boat.time * 31.0
 		cam.rotate_object_local(Vector3.BACK, roll + 0.055 * hit * sin(now * 1.13))
 		cam.rotate_object_local(Vector3.RIGHT, 0.045 * hit * sin(now * 1.37 + 1.0))
@@ -1112,10 +1380,16 @@ func _process(dt: float) -> void:
 				var left := posmod(goal_at - route_at, Map.route.size())
 				if left < Map.route.size() / 2 or game == "story" and story.job.type == "race": target = Map.route[(route_at + mini(left, 11)) % Map.route.size()]
 		arrow.visible = started and not board and (racing or spot != null)
+		beam.visible = arrow.visible and spot != null
+		# Goal in sight right behind the arrow: the pin says enough.
+		if beam.visible: beam.position = Vector3(spot.x, 8.0, spot.y)
+		pin = _pin(spot) if beam.visible else {}
+		if not pin.is_empty() and pin.seen and (pin.far < 80 or absf(pin.at.x - hud.play_ui.size.x * 0.5) < 130.0): arrow.visible = false
 		if arrow.visible:
 			arrow.position = boat_node.position + Vector3(0, 3.0, 0)
 			var to: Vector2 = target - boat.pos
 			arrow.rotation = Vector3(0.6, atan2(-to.x, -to.y), 0)
+			arrow.scale = Vector3.ONE * (1.0 + 0.06 * sin(boat.time * 6.0))
 			if duty.on and to.length() < 70.0:
 				arrow.position = Vector3(target.x, 3.6 + 0.25 * sin(boat.time * 5.0), target.y)
 				arrow.rotation = Vector3(-PI * 0.5, 0, 0)
@@ -1127,12 +1401,35 @@ func _process(dt: float) -> void:
 		clock = Hud.clock(maxf(RUN_TIME - race_time, 0.0) if board else race_time)
 	hud.update(dt, {
 		"boat": boat, "speed": boat.tow_speed if board else boat.speed, "score": score + int(pursuit.points) + (duty.points if duty.on else 0), "pending": pending, "combo": combo, "clock": clock,
-		"record": "Record " + _best_text() if racing and best > 0.0 else "", "show_next": (racing or arrow.visible) and not board, "goal": story.line() if game == "story" else "Aangehouden %d" % duty.count if duty.on else "Bezorgd %d" % pursuit.dropped if not pursuit.drop.is_empty() else "", "heat": [pursuit.stars, pursuit.grip, pursuit.wouter.swing, pursuit.wouter.left / 9.0] if pursuit.on and pursuit.wouter.aboard() else [pursuit.stars, pursuit.grip] if pursuit.on else [-1, duty.grip] if duty.on else [], "item": pursuit.item if pursuit.on else "", "touches": controls.touches.values(),
-		"rush": clampf(smoothstep(0.55, 1.0, fast) * 0.75 + (0.45 if boat.boost > 0.0 else 0.0), 0.0, 1.0) if started else 0.0,
+		"record": "Record " + _best_text() if racing and best > 0.0 else "", "show_next": (racing or arrow.visible or beam.visible) and not board, "goal": story.line() if game == "story" else "Aangehouden %d" % duty.count if duty.on else "Bezorgd %d" % pursuit.dropped if not pursuit.drop.is_empty() else "Afgeschud %d van %d" % [pursuit.shakes, Pursuit.NEED] if game == "jacht" and pursuit.on else "", "heat": [pursuit.stars, pursuit.grip, pursuit.wouter.swing, pursuit.wouter.left / 9.0] if pursuit.on and pursuit.wouter.aboard() else [pursuit.stars, pursuit.grip] if pursuit.on else [-1, duty.grip] if duty.on else [], "pin": pin if started and not menu_open else {}, "danger": smoothstep(0.30, 1.0, pursuit.grip) if pursuit.on and calm_eyes() else 0.0, "chase": [pursuit.rising(), pursuit.shakes, Pursuit.NEED], "hiding": pursuit.hiding(), "zone": [pursuit.known, 16.0 + minf(pursuit.unseen, 9.0) * 5.0] if pursuit.on and pursuit.hiding()[0] == 1 else [], "item": pursuit.item if pursuit.on else "", "touches": controls.touches.values(),
+		"blur": 0.0 if board or step_ >= 2 or menu_open else clampf(smoothstep(0.35, 1.0, fast) * 0.7 + 0.35 * punch + 0.25 * graze + 0.3 * roof * fast, 0.0, 1.0) * minf(options.schudden, 1.0),
+		"rush": clampf(smoothstep(0.40, 1.0, fast) * 0.75 + 0.3 * punch + (0.45 if boat.boost > 0.0 else 0.0), 0.0, 1.0) if started else 0.0,
 		"split": split if racing else NAN, "ghost": Vector2(ghost.position.x, ghost.position.z) if ghost.visible else null,
 		"dots": life.dots(), "alarm": life.alarm(), "count": str(ceili(countdown)) if countdown > 0.0 else "", "target": _spot() if _spot() != null else Map.gates[next_gate].p,
 		"progress": 0.0 if not racing else float(posmod(next_gate - 1 - TRACKS[track].from, Map.gates.size())) / _legs(),
 	})
+
+
+func calm_eyes() -> bool:
+	return pursuit.calm <= 0.0 and started and countdown <= 0.0
+
+
+## The pin over the goal: on the screen, or at the edge of it.
+func _pin(spot: Vector2) -> Dictionary:
+	var size: Vector2 = hud.play_ui.size
+	var at := Vector3(spot.x, 2.6, spot.y)
+	var behind := cam.is_position_behind(at)
+	var q := cam.unproject_position(at)
+	var mid := size * 0.5
+	if behind: q = mid + (mid - q)
+	var room := Rect2(Vector2.ZERO, size).grow_individual(-70, -170, -70, -190)
+	var seen := not behind and Rect2(Vector2.ZERO, size).grow_individual(-40, -100, -40, -100).has_point(q)
+	var way := (q - mid).normalized()
+	if behind and way.y < 0.3: way = Vector2(signf(way.x) if way.x != 0.0 else 1.0, 0.3).normalized()
+	if not seen:
+		var k := minf(room.size.x * 0.5 / maxf(absf(way.x), 0.001), room.size.y * 0.5 / maxf(absf(way.y), 0.001))
+		q = room.get_center() + way * k
+	return {"at": q, "seen": seen, "way": way, "far": int(boat.pos.distance_to(spot))}
 
 
 ## Where you should go, when there is such a place.
@@ -1172,7 +1469,7 @@ func _place_tow() -> void:
 ## Tells the people on board what the boat is doing.
 func _move_crew(dt: float, fast: float, floating: float) -> void:
 	cheer = maxf(0.0, cheer - dt)
-	var s := {"steer": boat.steer, "slip": boat.slip, "speed": fast, "air": boat.airborne, "dip": dip, "boost": boat.boost > 0.0 and not boat.airborne, "brake": boat.brake, "trick": boat.trick, "fall": boat.immune > 0.9, "cheer": cheer > 0.0}
+	var s := {"steer": boat.steer, "slip": boat.slip, "speed": fast, "air": boat.airborne, "dip": dip, "boost": boat.boost > 0.0 and not boat.airborne, "brake": boat.brake, "trick": boat.trick, "fall": boat.immune > 0.9, "cheer": cheer > 0.0, "duck": roof if mode != "board" and not boat.airborne else 0.0}
 	if mode != "board":
 		if menu_open:
 			s = {"steer": 0.35 * sin(boat.time * 0.6)}
@@ -1268,7 +1565,19 @@ func _on_event(kind: String, points: int) -> void:
 	prizes.most("combo", combo)
 	if points >= 200:
 		cheer = 1.6
-	hud.say(kind, "+%d" % points)
+	# Something good deserves more than a line of text.
+	if points >= 250:
+		hud.labels.message.text = kind
+		hud._message = 0.0
+		hud.praise.praise(kind, "+%d" % points, Color(1.0, 0.55, 0.13), 30 + mini(points / 20, 50))
+	else: hud.say(kind, "+%d" % points)
+	# Whatever you can do and they cannot, throws them off.
+	if points >= 200 and Boat.TRICKS.values().any(func(k): return k[0] == kind): pursuit.stunt(1.0)
+	elif kind.begins_with("Over "): pursuit.stunt(0.6)
+	elif kind == "Mooie drift" and self.kind == "boat": pursuit.stunt(0.4 + 0.2 * boat.skill)
+	if kind.begins_with("Onder de stam") or kind.begins_with("Rakelings"):
+		punch = maxf(punch, 0.7)
+		sound.one("whoosh", randf_range(0.8, 1.0), 0.9)
 	# Every next one in a row sounds a step higher.
 	sound.one("point", pow(2.0, mini(combo - 1, 8) / 6.0), 0.7)
 
@@ -1470,8 +1779,26 @@ func _build_boat() -> void:
 
 	arrow = Node3D.new()
 	add_child(arrow)
-	var tip := World.cyl(0.4, 1.3, 0.0)
-	World.add(arrow, tip, World.material(Color(1.0, 0.60, 0.10), 1.0), Vector3.ZERO, Vector3(-PI * 0.5, 0, 0))
+	# A flat arrow with a dark edge, drawn over everything: trees and bridges do not hide it.
+	for k in 2:
+		var e := 0.17 if k == 0 else 0.0
+		var pts := [Vector3(0, 0, -1.15 - e * 1.6), Vector3(0.85 + e * 1.7, 0, 0.10 + e), Vector3(0.36 + e, 0, 0.10 + e), Vector3(0.36 + e, 0, 1.0 + e), Vector3(-0.36 - e, 0, 1.0 + e), Vector3(-0.36 - e, 0, 0.10 + e), Vector3(-0.85 - e * 1.7, 0, 0.10 + e)]
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for t in [[0, 1, 6], [2, 3, 4], [2, 4, 5]]:
+			for q in t: st.add_vertex(pts[q])
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.no_depth_test = true
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.render_priority = 20 + k
+		m.disable_fog = true
+		m.albedo_color = [Color(0.07, 0.10, 0.10), Color(1.0, 0.56, 0.10)][k]
+		World.add(arrow, st.commit(), m, Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	beam = World.add(self, World.cyl(1.5, 16.0, 1.5), world._shader(BEAM), Vector3.ZERO)
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	beam.visible = false
 
 
 func _layout() -> void:

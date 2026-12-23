@@ -12,6 +12,7 @@ func _run() -> void:
 	root.add_child(main)
 	main.set_process(false)
 	main.play(false)
+	main.life.beulake.show_up(true)
 	main.world.mood("dag")
 	await _go(462, 50)
 	await _shot("beu1")

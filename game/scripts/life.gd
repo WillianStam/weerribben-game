@@ -18,9 +18,13 @@ var snack: Node3D
 var beulake: Node3D
 const Landmarks = preload("res://scripts/landmarks.gd")
 var landmarks: Node3D
+const Shout = preload("res://scripts/shout.gd")
+var shout: Node3D
 const Regatta = preload("res://scripts/regatta.gd")
 var regatta: Node3D
 const SAILORS := ["Ruimte! RUIMTE!", "Stuurboord heeft voorrang!", "Dat was de derde dit uur!", "Mijn wind! Hij pikt mijn wind!", "Protest! Ik dien protest in!"]
+const RUDE := 100     # points for sailing over a canoe
+const SINK := 18.0    # head on into another boat faster than this, and you spring a leak
 const LIMIT := 12.5   # above this (45 km/h) they come after you; the sign says 6 km/h
 const FINE := 250
 const SHOUTS := ["Hé, kan het wat zachter?", "Nou moe!", "Kijk toch uit!", "Mijn koffie!", "Zes is het hier, zes!", "Toeristen..."]
@@ -86,8 +90,13 @@ func setup(world: Node3D) -> void:
 	landmarks = Landmarks.new()
 	add_child(landmarks)
 	landmarks.setup()
-	landmarks.chased.connect(func():
+	shout = Shout.new()
+	add_child(shout)
+	world.people.cross.connect(func(at):
+		if main.started: shout.call_out("kant", at))
+	landmarks.chased.connect(func(at):
 		if not main.started: return
+		shout.call_out("visser", at)
 		main.prizes.add("hengel")
 		if main.hud._message <= 0.0: main.hud.say(["\"Daar gaat mijn snoek!\"", "\"Drie uur zit ik hier!\"", "\"Ik had bijna beet!\""].pick_random()))
 	main.world.winter.toppled.connect(func(left):
@@ -140,7 +149,7 @@ func setup(world: Node3D) -> void:
 	_build_poles()
 	_build_signs()
 	for n in get_children():
-		if n not in [traffic, birds, party, police, fisher, regatta]:
+		if n not in [traffic, birds, party, police, fisher, regatta, shout]:
 			World._until(n, 130.0)
 			if n is GeometryInstance3D: n.visibility_range_end = 130.0
 	var puff := World.puff(5.0, Color(1, 1, 1, 0.95))
@@ -221,6 +230,7 @@ func _build_signs() -> void:
 
 ## Start, or a jump to another place.
 func arrive() -> void:
+	beulake.show_up(Map.home() and main.game == "story" and int(main.story.job.get("part", 0)) == 6)
 	_crumbs.clear()
 	_calm = 6.0
 	_post = -1
@@ -271,6 +281,23 @@ func step(dt: float, playing: bool) -> void:
 		if b.get("slip", false):
 			if b.pos.distance_to(boat.pos) < k.half.y + 3.5: continue
 			b.slip = false
+		if b.kind in ["kano", "sup"]:
+			# So light that you simply push them aside: it costs you points, no speed.
+			var aside := Chase.overlap(Chase.hull(boat), [b.pos, b.yaw, k.half.x, k.half.y - k.half.x]) if boat.y < k.tall else Vector2.ZERO
+			if playing and aside != Vector2.ZERO:
+				b.push = (b.push + aside).limit_length(5.0)
+				b.pos += aside
+				b.rock = 1.0
+				if b.last > 1.5:
+					main.score = maxi(0, main.score - RUDE)
+					main.hud.say("%s aangevaren: -%d" % [k.name.capitalize(), RUDE], "Ze zijn licht, maar niet blij")
+					main.sound.one("splash", 1.4, 0.7)
+					shout.call_out("boot", Vector3(b.pos.x, k.tall + 1.6, b.pos.y), b)
+					if main.game == "story": main.story.note("bots")
+				b.last = 0.0
+				b.mood = 5.0
+			if playing: _pass(b, k, boat)
+			continue
 		around.append([b.pos.x, b.pos.y, b.yaw, k.half.x * 2.0 - 0.3, k.half.y * 2.0 - 0.6, k.tall, b.id])
 		if playing: _pass(b, k, boat)
 	if boat.pos.distance_to(Party.MID) < 60.0: around.append_array(party.blocks())
@@ -298,6 +325,9 @@ func step(dt: float, playing: bool) -> void:
 				if absf((boat.pos - Vector2(l[0], l[1])).dot(Boat.dir(l[2]))) < 1.6: open = false
 			var over := Map.bridge_at(boat.pos)
 			if not over.is_empty() and boat.y > over[5] - 0.6: open = false
+			# Over a jetty or a moored boat: they cannot do that either.
+			for h in Map.near(boat.pos, "block"):
+				if Vector2(h[0], h[1]).distance_to(boat.pos) < h[4] * 0.5 + 0.6 and absf((boat.pos - Vector2(h[0], h[1])).dot(Vector2(cos(h[2]), -sin(h[2])))) < h[3] * 0.5 + 0.5: open = false
 		_crumbs.append([boat.pos, open])
 		if _crumbs.size() > 160: _crumbs.pop_front()
 		police.crumb(boat.pos, open)
@@ -322,12 +352,14 @@ func _pass(b: Dictionary, k: Dictionary, boat) -> void:
 	if beside < k.half.x + 0.4 and boat.y > k.tall:
 		b.last = 0.0
 		b.mood = 4.0
+		shout.call_out("boot", Vector3(b.pos.x, k.tall + 1.6, b.pos.y), b)
 		main._on_event("Over de %s!" % k.name, 300)
 		if b.kind == "koepont": main.sound.one("boe", 1.1, 0.8)
 		if main.game == "story": main.story.note("langs")
 	elif beside < k.half.x + 2.0 and beside > k.half.x + 0.8 and boat.speed > 15.0 and boat.y < 1.0:
 		b.last = 0.0
 		b.mood = 2.5
+		shout.call_out("boot", Vector3(b.pos.x, k.tall + 1.6, b.pos.y), b)
 		main._on_event("Rakelings langs de %s" % k.name, 50)
 		if b.kind == "koepont": main.sound.one("boe", randf_range(0.9, 1.15), 0.7)
 		if main.game == "story": main.story.note("langs")
@@ -339,6 +371,7 @@ func touched(id: int, hard: bool) -> void:
 		main.sound.one("thud", 1.2, 0.5)
 		main.hud.say("Bots!", "\"%s\"" % SAILORS[_shout % SAILORS.size()])
 		_shout += 1
+		if hard and main.boat.speed > SINK: main.leak()
 	if id < 0 or id >= traffic.boats.size(): return
 	var b: Dictionary = traffic.boats[id]
 	var away: Vector2 = b.pos - main.boat.pos
@@ -349,6 +382,8 @@ func touched(id: int, hard: bool) -> void:
 	if main.game == "story" and b.last > 1.5: main.story.note("bots")
 	b.rub = b.get("rub", 0) + 1 if b.last < 1.5 else 0
 	if hard or b.rub > 40: b.slip = true
+	# Flat out into the side of somebody else: that does not stay afloat.
+	if hard and main.boat.speed > SINK: main.leak()
 	b.last = 0.0
 	b.mood = 5.0
 	b.rock = 1.0
@@ -433,6 +468,7 @@ func update(dt: float) -> void:
 	party.update(dt, boat.time, me)
 	regatta.update(dt, boat.time, me)
 	beulake.update(dt, boat.time)
+	shout.update(dt)
 	snack.update(dt, boat.time, boat)
 	police.update(dt, boat.time, me, 190.0)
 	fisher.update(dt, boat.time, me, 150.0)

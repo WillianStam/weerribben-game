@@ -129,6 +129,27 @@ Verzonnen en niet uit de kaart: de plek van molens, tjaskers, uitkijktoren, viss
 
 **Klaar als:** een nieuwe speler zonder uitleg weet wat het volgende doel is.
 
+### Ronde 7: afschudden (staat online, wacht op jouw test)
+
+- **Doel:** schud de politie drie keer af. Elke keer is een ster. Smalle slootjes, boomstammen, schijnbewegingen en stunts helpen; op open water halen ze je sneller in. Na het afschudden is het even rustig water.
+- **Politie:** zoekt je, heeft bedenktijd, botst tegen steigers, huizen en dichte bruggen, en vaart in het dorp rustiger. De camera tilt op als ze vlak achter je zitten.
+- **Boomstammen** hangen over het water (`mapdata/trunks.py`): bukken gaat vanzelf, springen kost je hoofd.
+- **Bruggen:** twee ophaalbruggen in Belt-Schutsloot gaan soms open, of als je tegen de bel vaart (`game/scripts/bridges.gd`).
+- **Afsnijden** geeft boost. In Giethoorn liggen schansen over smalle stroken land (`mapdata/cuts.py`).
+- **Kaartrand en land:** de camera zoomt uit en zet je terug op goed water. Drie harde klappen kort na elkaar en je zinkt.
+- **Leven:** boze wandelaars, vissers op wisselende plekken, lichte bootjes die je opzij duwt voor 100 minpunten.
+- **Snelheidsgevoel** komt uit de camera en de randen van het beeld, niet uit een hogere snelheid.
+- Tests: `ronde.gd`, `escape.gd`, `dodger.gd`; beelden met `ronde_look.gd` en `stam_look.gd`.
+
+### Hierna, in deze volgorde
+
+1. **Schuur die meegroeit:** met een plank sleutel je in het bos, de roeiboot ligt op zijn kop bij een botenschuur, de consoleboot staat bij een botenzaak. Hoe verder je bent, hoe beter de plek.
+2. **Dorp waarheidsgetrouwer.**
+3. **Biertje weggooien** tijdens een sprong over een brug, met bonuspunten als je er ook een truc bij doet.
+4. **Natuurkaart:** dieren spotten en verzamelen, zoals zwanen, eenden, ijsvogels en otters.
+5. **Nieuwe muziek via Suno.**
+6. **Beulakerwijde** als eigen vaargebied, met de toren. Tot die tijd staat de toren alleen in verhaaldeel zeven.
+
 ## Hoe de boten verschillen
 
 | Boot | Sturen | Drift | Achter de boot |

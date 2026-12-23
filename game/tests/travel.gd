@@ -103,7 +103,7 @@ func _run() -> void:
 		if not seen.has(nav.afloat(q, 1)): check(false, "klomp op %s bereikbaar" % q)
 		main.boat.place(q + Vector2(6, 0), Vector2(-1, 0))
 		for k in 90: main._physics_process(DT)
-	check(main.prizes.clogs.size() == 20 and main.prizes.ducks.size() < 20, "alle klompen opgepakt: %d" % main.prizes.clogs.size())
+	check(main.prizes.clogs.size() == 20 and main.prizes.ducks.size() < 20, "alle klompen opgepakt: %d, mist %s" % [main.prizes.clogs.size(), range(20).filter(func(i): return not main.prizes.clogs.has(i))])
 	check(main.body.get_children().filter(func(n): return n.has_meta("model")).size() == 2, "klomp op de boeg")
 	main._page("prijzen")
 	main._page("kaart")

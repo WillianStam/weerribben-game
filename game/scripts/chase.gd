@@ -95,6 +95,29 @@ static func badge(m: Node3D) -> Array[StandardMaterial3D]:
 	return out
 
 
+## Two boats are two rows of three circles. Gives the push that takes the second one out of the first, or zero.
+## a, b: [place, yaw, radius, distance of the outer circles from the middle].
+static func overlap(a: Array, b: Array) -> Vector2:
+	if a[0].distance_to(b[0]) > a[2] + b[2] + a[3] + b[3]: return Vector2.ZERO
+	var deep := 0.0
+	var out := Vector2.ZERO
+	for i in [-1, 0, 1]:
+		var p: Vector2 = a[0] + Boat.dir(a[1]) * a[3] * i
+		for k in [-1, 0, 1]:
+			var d: Vector2 = b[0] + Boat.dir(b[1]) * b[3] * k - p
+			var long := d.length()
+			var into: float = a[2] + b[2] - long
+			if into > deep:
+				deep = into
+				out = (d / long if long > 0.01 else Boat.dir(a[1] + PI * 0.5)) * into
+	return out
+
+
+## The shape of the boat you sail.
+static func hull(boat) -> Array:
+	return [boat.pos, boat.yaw, 0.85, 1.9 if boat.type.name == "Punter" else 1.5]
+
+
 func rest(at: Vector2, way: float) -> void:
 	home = at
 	home_yaw = way
@@ -174,6 +197,11 @@ func step(dt: float, boat) -> void:
 		if _path.size() > 2:
 			var ahead: Vector2 = _path[mini(4, _path.size() - 1)][0] - pos
 			if ahead.length() > 0.5: _face(atan2(-ahead.x, -ahead.y), dt)
+		if boat.y < 1.2:
+			var push := overlap(hull(boat), [pos, yaw, 1.1, 1.8])
+			if push != Vector2.ZERO:
+				pos += push
+				speed = minf(speed, boat.speed)
 		_hidden = _hidden + dt if boat.in_reeds and gap > 9.0 else maxf(0.0, _hidden - dt)
 		_grip = _grip + dt if gap < 7.5 else maxf(0.0, _grip - 0.6 * dt)
 		if _grip > 1.1:

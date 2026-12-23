@@ -5,9 +5,9 @@ const Map = preload("res://scripts/map.gd")
 const World = preload("res://scripts/world.gd")
 const SAVE := "user://best.cfg"
 ## Chosen by tests/find_spots.gd: you can sail to every one of them.
-const DUCKS := [Vector2(34, 14), Vector2(1194, -578), Vector2(-880, 746), Vector2(-878, -486), Vector2(-10, 878), Vector2(546, -418), Vector2(-632, 110), Vector2(330, 462), Vector2(-358, -318), Vector2(-256, 442), Vector2(-454, 874), Vector2(930, -274), Vector2(-682, 456), Vector2(300, -180), Vector2(178, 242), Vector2(680, -194), Vector2(-182, -126), Vector2(102, -170), Vector2(-142, 54), Vector2(506, -214)]
+const DUCKS := [Vector2(34, 14), Vector2(1054, -570), Vector2(-880, 746), Vector2(-870, -290), Vector2(-10, 878), Vector2(546, -418), Vector2(-632, 106), Vector2(330, 462), Vector2(-358, -318), Vector2(-256, 442), Vector2(-454, 874), Vector2(930, -274), Vector2(-682, 456), Vector2(300, -180), Vector2(178, 242), Vector2(680, -194), Vector2(-182, -126), Vector2(102, -170), Vector2(-142, 54), Vector2(506, -214)]
 ## The wooden shoes of Giethoorn.
-const CLOGS := [Vector2(18, 30), Vector2(1256, 876), Vector2(-842, -576), Vector2(-446, 878), Vector2(866, -312), Vector2(350, 738), Vector2(-744, 182), Vector2(872, 386), Vector2(-250, -504), Vector2(-106, 538), Vector2(498, 84), Vector2(1370, 414), Vector2(1142, 34), Vector2(302, -450), Vector2(-582, -222), Vector2(-398, 310), Vector2(534, 454), Vector2(202, 458), Vector2(36, -578), Vector2(466, -206)]
+const CLOGS := [Vector2(18, 30), Vector2(1256, 876), Vector2(-500, -520), Vector2(-446, 878), Vector2(866, -312), Vector2(350, 738), Vector2(-558, 50), Vector2(872, 386), Vector2(-250, -504), Vector2(-106, 538), Vector2(498, 84), Vector2(1370, 414), Vector2(1142, 34), Vector2(302, -450), Vector2(-582, -222), Vector2(-398, 310), Vector2(534, 454), Vector2(202, 458), Vector2(36, -578), Vector2(466, -206)]
 ## what is counted, how many, name, what it takes
 const MEDALS := [
 	["eend", 5, "Badmeester", "Vind 5 badeendjes"],
@@ -30,7 +30,7 @@ const MEDALS := [
 	["golf", 1, "Golfslagbad", "Haal de puntgolf bij het vlot"],
 	["hengel", 6, "Stoorzender", "Jaag 6 keer de vissen weg bij een hengelaar"],
 	["plons", 25, "Zwemdiploma A", "Klap of plons 25 keer"],
-	["klok", 1, "Klokkenluider", "Laat de klok van Beulake luiden, op de Wijde"],
+	["klok", 1, "Klokkenluider", "Laat de klok van Beulake luiden, in het verhaal"],
 	["hap", 10, "Vaste klant", "Haal 10 keer bitterballen bij De Natte Hap"],
 	["touw", 10, "Touwtjespringer", "Spring 10 keer over het touw van de politie"],
 	["wouter", 10, "Badmuts voor Wouter", "Gooi Wouter 10 keer van je boot"],

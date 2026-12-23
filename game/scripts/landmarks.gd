@@ -5,9 +5,10 @@ const Map = preload("res://scripts/map.gd")
 const World = preload("res://scripts/world.gd")
 const Person = preload("res://scripts/person.gd")
 ## Which model, around which point of the lap, how far from the water at least and at most.
-const PLACES := [["molen", 62, 11.0, 26.0], ["tjasker", 86, 4.0, 14.0], ["tjasker", 312, 4.0, 14.0], ["toren", 352, 5.0, 16.0], ["tjasker", 640, 4.0, 14.0], ["tjasker", 700, 4.0, 14.0], ["molen", 742, 11.0, 26.0], ["tjasker", 800, 4.0, 14.0]]
-const ANGLERS := [30, 52, 148, 176, 262, 292, 668, 726, 764, 812]
-signal chased
+## The mills and tjaskers stand around Dwarsgracht and Giethoorn, not at Belt-Schutsloot.
+const PLACES := {"belt": [["toren", 352, 5.0, 16.0]], "giethoorn": [["molen", 62, 11.0, 26.0], ["tjasker", 86, 4.0, 14.0], ["tjasker", 312, 4.0, 14.0], ["toren", 352, 5.0, 16.0], ["tjasker", 640, 4.0, 14.0], ["tjasker", 700, 4.0, 14.0], ["molen", 742, 11.0, 26.0], ["tjasker", 800, 4.0, 14.0]]}
+const ANGLERS := 20       # somewhere else along the lap every time
+signal chased(at: Vector3)
 ## For the map: place and picture.
 var marks: Array = []
 var mills: Array = []
@@ -16,7 +17,7 @@ var _wind := 0.0
 
 
 func setup() -> void:
-	for d in PLACES:
+	for d in PLACES[Map.place]:
 		var p := _spot(d[1], d[2], d[3], 4.0 if d[0] == "molen" else 2.2)
 		if p == Vector2.INF: continue
 		var n: Node3D = load("res://models/%s.glb" % d[0]).instantiate()
@@ -30,9 +31,11 @@ func setup() -> void:
 		for m in n.find_children("*", "MeshInstance3D", true, false): m.visibility_range_end = 420.0
 		var s := n.find_child("sails*", true, false)
 		if s: mills.append([s, 0.55 if d[0] == "molen" else 1.5, s.basis, Vector3(0, 0, -1) if d[0] == "molen" else Vector3(0, sin(0.654), -cos(0.654))])
-	for i in ANGLERS.size():
-		var p := _spot(ANGLERS[i], 0.9, 1.7, 0.6)
-		if p == Vector2.INF: continue
+	var n := Map.route.size()
+	var from := randi() % n
+	for i in ANGLERS:
+		var p := _spot((from + int((i + randf_range(-0.35, 0.35)) * n / ANGLERS)) % n, 0.9, 1.7, 0.6)
+		if p == Vector2.INF or anglers.any(func(a): return a.p.distance_to(p) < 9.0): continue
 		var who := Person.new()
 		add_child(who)
 		who.wear(["fisher", "man", "tourist"][i % 3], {1: [Color(0.30, 0.36, 0.26), Color(0.62, 0.22, 0.16), Color(0.20, 0.34, 0.50)][i % 3], 2: Color(0.28, 0.27, 0.24), 4: [Color(0.62, 0.60, 0.57), Color(0.34, 0.20, 0.11), Color(0.60, 0.42, 0.20)][i % 3], 5: Color(0.70, 0.62, 0.42)})
@@ -88,7 +91,7 @@ func update(me: Vector2, speed: float, t: float, dt: float) -> void:
 		if gap > 90.0: continue
 		# Racing past chases the fish away: they get up and shake a fist.
 		if gap < 11.0 and speed > 13.0:
-			if a.cross <= 0.0: chased.emit()
+			if a.cross <= 0.0: chased.emit(a.node.position + Vector3(0, 2.1, 0))
 			a.cross = 4.0
 		a.cross = maxf(0.0, a.cross - dt)
 		var bob := 0.03 * sin(t * 2.1 + a.p.x)

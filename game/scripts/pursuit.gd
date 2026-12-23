@@ -1,6 +1,6 @@
 extends Node3D
-## The police chase as a game of its own. Five stars: every half minute, and every time you shake them off, it gets
-## worse. Patrol boats, jet skis, boats across the water and a helicopter with a searchlight. Crates on the water help.
+## The police chase as a game of its own. Shake them off three times and you have escaped. Five stars: the longer they
+## have you in sight, the more there come; shaking them off takes one away. Patrol boats, jet skis, boats across the water and a helicopter with a searchlight. Crates on the water help.
 
 const Map = preload("res://scripts/map.gd")
 const Boat = preload("res://scripts/boat.gd")
@@ -10,17 +10,19 @@ const World = preload("res://scripts/world.gd")
 const Crew = preload("res://scripts/crew.gd")
 const Boarder = preload("res://scripts/boarder.gd")
 const STEP := 28.0
+const NEED := 3          # times shaking them off before you have escaped
+const REST := 18.0       # seconds of quiet water after shaking them off
 ## Patrol boats and jet skis for each number of stars.
 const FORCE := [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [3, 2]]
 ## Where and when; each has its own record. need: stars in the one before.
 const LEVELS := {
-	"dorp": {"name": "Dorp", "at": 110, "mood": "dag", "from": 1, "times": [45.0, 90.0, 150.0], "goal": "Blijf uit handen van de waterpolitie. Kratten, riet en boomstammen helpen. Vaar ongezien door Siems spuiterij en je raakt twee sterren kwijt."},
-	"nacht": {"name": "Nacht", "at": 356, "mood": "nacht", "from": 2, "times": [45.0, 90.0, 150.0], "goal": "Nachtdienst. Je begint met twee sterren en je ziet minder. Zij ook: in het donker ben je ze sneller kwijt."},
-	"mist": {"name": "Mist", "at": 618, "mood": "mist", "from": 3, "times": [45.0, 90.0, 140.0], "goal": "Dichte mist en drie sterren. De blokkades zie je pas op het laatst. Gelukkig geldt dat ook voor jou."},
-	"wraak": {"name": "Wraak", "at": 8, "mood": "avond", "from": 5, "times": [30.0, 60.0, 110.0], "goal": "Wouter is er klaar mee. Alles wat vaart en vliegt komt achter je aan, vanaf de eerste seconde."},
-	"sneeuw": {"name": "Sneeuw", "free": true, "at": 160, "mood": "winter", "from": 2, "times": [45.0, 90.0, 150.0], "goal": "Kerstdienst. Wouter had vrij en is er toch. Vaar sneeuwpoppen om: elke pop leidt ze even af."},
-	"onweer": {"name": "Onweer", "free": true, "at": 330, "mood": "storm", "from": 2, "times": [45.0, 90.0, 150.0], "goal": "Windkracht acht op de Wijde. De golven zijn schansen en de helikopter blijft aan de grond. De bliksem kiest geen partij: soms raakt hij een politieboot."},
-	"giethoorn": {"name": "Giethoorn", "free": true, "place": "giethoorn", "at": 90, "mood": "dag", "from": 2, "times": [45.0, 90.0, 150.0], "goal": "Zes bruggen, smalle grachten en overal fluisterboten. Ook de politie zit klem tussen de toeristen. Zwaai terug: dat hoort hier."},
+	"dorp": {"name": "Dorp", "at": 110, "mood": "dag", "from": 1, "goal": "Schud de politie drie keer af. In smalle slootjes en onder stammen raken ze je kwijt, op open water halen ze je in."},
+	"nacht": {"name": "Nacht", "at": 356, "mood": "nacht", "from": 2, "goal": "Nachtdienst. Je begint met twee sterren en je ziet minder. Zij ook: in het donker ben je ze sneller kwijt."},
+	"mist": {"name": "Mist", "at": 618, "mood": "mist", "from": 3, "goal": "Dichte mist en drie sterren. De blokkades zie je pas op het laatst, maar zij zien jou ook slecht: een flinke voorsprong is genoeg."},
+	"wraak": {"name": "Wraak", "at": 8, "mood": "avond", "from": 5, "goal": "Wouter is er klaar mee. Alles wat vaart en vliegt komt achter je aan, vanaf de eerste seconde."},
+	"sneeuw": {"name": "Sneeuw", "free": true, "at": 160, "mood": "winter", "from": 2, "goal": "Kerstdienst. Wouter had vrij en is er toch. Vaar sneeuwpoppen om: elke pop leidt ze even af."},
+	"onweer": {"name": "Onweer", "free": true, "at": 330, "mood": "storm", "from": 2, "goal": "Windkracht acht op de Wijde. De golven zijn schansen en de helikopter blijft aan de grond. De bliksem kiest geen partij: soms raakt hij een politieboot."},
+	"giethoorn": {"name": "Giethoorn", "free": true, "place": "giethoorn", "at": 90, "mood": "dag", "from": 2, "goal": "Zes bruggen, smalle grachten en overal fluisterboten. Ook de politie zit klem tussen de toeristen. Zwaai terug: dat hoort hier."},
 	"smokkel": {"name": "Smokkel", "free": true, "drops": true, "at": 205, "mood": "avond", "from": 1, "times": [5, 10, 16], "goal": "Siem verkoopt paling zonder bon. Gooi bij elk adres een pakket op de kant, met de politie achter je aan. Elke klant houdt ze even op."},
 	"dienst": {"name": "Politie", "free": true, "cop": true, "at": 100, "mood": "dag", "from": 0, "times": [2, 4, 7], "goal": "Nu ben jij de politie. Blijf vlak achter een vluchter of ram hem tot hij stopt. Elke aanhouding geeft extra tijd."},
 }
@@ -57,6 +59,8 @@ signal over(caught: bool)
 signal raised(stars: int)
 signal shaken
 signal sprayed
+## They bumped into something, or a stunt made them lose the plot: where.
+signal silly(at: Vector2, what: String)
 
 var main: Node
 var on := false
@@ -70,9 +74,31 @@ var item := ""
 var goods: Array = []       # {kind, pos, node}
 var slicks: Array = []      # {pos, age, node}
 var units: Array = []
-## Seconds until fresh boats arrive after you shook everyone off.
+## Quiet water: seconds until they come looking again after you shook everyone off.
 var calm := 0.0
+var rest := REST
+## How far you are with shaking them off, in seconds, and how many it takes.
 var lost := 0.0
+## Seconds that nobody has seen you, and the last place they know.
+var unseen := 0.0
+var known := Vector2.ZERO
+var prize := 0
+var shakes := 0
+var _stunned := 0.0
+var _ditch := 0.0
+var _ditch_rest := 0.0
+## Which way you seem to be going, and seconds until they fall for a feint again.
+var _lean := 0.0
+var _wise := 0.0
+## How open the water around you is, 0 to 1.
+var open := 0.0
+## They have come close since they started looking. Before that somebody on the bank tells them where you are.
+var met := false
+var _hunt := 0.0
+var _told := 0.0
+var _flown := 0.0
+var _shove := 0.0
+var _air := false
 var used := 0
 var blocks_passed := 0
 var spins := 0
@@ -158,6 +184,19 @@ func start(from := 1, top := 5) -> void:
 	item = ""
 	calm = 0.0
 	lost = 0.0
+	unseen = 0.0
+	met = false
+	_hunt = 0.0
+	known = main.boat.pos
+	_told = 0.0
+	_flown = 0.0
+	_shove = 0.0
+	_stunned = 0.0
+	_ditch = 0.0
+	_ditch_rest = 0.0
+	_lean = 0.0
+	_wise = 0.0
+	shakes = 0
 	used = 0
 	spins = 0
 	blocks_passed = 0
@@ -187,7 +226,7 @@ func stop() -> void:
 	goods.clear()
 	for s in slicks: s.node.queue_free()
 	slicks.clear()
-	_gate = {}
+	_no_gate()
 	_no_rope()
 	for r in _rockets: r.node.queue_free()
 	_rockets.clear()
@@ -212,31 +251,83 @@ func _unit(ski: bool) -> Node3D:
 		if u.gone and u.ski == ski: return u
 	var u := Hunter.new()
 	u.ski = ski
+	u.bridges = _world.bridges
 	add_child(u)
 	u.build("politieski" if ski else "politie", "officer", COATS.merged({0: [Color(0.76, 0.53, 0.40), Color(0.52, 0.34, 0.24)][_pool.size() % 2]}, true))
 	u._wake.material_override = _world._shader(World.WAKE)
 	u.spun.connect(func(): spins += 1)
+	u.bonked.connect(func():
+		if u.pos.distance_to(main.boat.pos) > 75.0: return
+		points += 150
+		main._on_event("Zwaailicht eraf!" if not u.ski else "Bukken, agent!", 150)
+		main.sound.one("thud", 1.4, 0.6))
+	u.bashed.connect(func(what):
+		if u.pos.distance_to(main.boat.pos) > 75.0: return
+		_splash(u.pos)
+		silly.emit(u.pos, "Mijn boot!" if what != "brug" else "Doe open!")
+		main.sound.one("thud", 0.9, 0.8)
+		if what == "brug":
+			points += 300
+			main._on_event("De brug zit dicht, agent!", 300)
+		else:
+			points += 150
+			main._on_event("Politie tegen een %s!" % what, 150))
 	_pool.append(u)
 	return u
+
+
+## Water in the air where a police boat is thrown about.
+func _splash(at: Vector2) -> void:
+	var p := CPUParticles3D.new()
+	p.mesh = World.puff(0.42, Color(0.93, 0.97, 1.0, 0.9))
+	p.amount = 34
+	p.lifetime = 0.95
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.direction = Vector3.UP
+	p.spread = 48.0
+	p.initial_velocity_min = 4.0
+	p.initial_velocity_max = 10.0
+	p.gravity = Vector3(0, -13.0, 0)
+	p.position = Vector3(at.x, 0.3, at.y)
+	add_child(p)
+	get_tree().create_timer(1.6).timeout.connect(p.queue_free)
+
+
+## You did something they cannot do: whoever is close behind loses the plot. how: 1 for a trick, less for less.
+func stunt(how := 1.0) -> void:
+	if not on or _stunned > 0.0 or calm > 0.0: return
+	var hit := 0
+	for u in units:
+		if u.block or u.idle or u.dazed > 0.0 or u.pos.distance_to(main.boat.pos) > 30.0: continue
+		u.spin = 0.7 * how
+		u.dazed = 1.0 + 1.1 * how
+		_splash(u.pos)
+		if hit == 0: silly.emit(u.pos, ["Wat doet die nou?", "Dat mag niet!", "Hoe dan?", "Ik word misselijk!"].pick_random())
+		hit += 1
+	if hit == 0: return
+	_stunned = 4.0
+	grip = maxf(0.0, grip - 0.45 * how)
 
 
 ## Brings the number of boats up to what goes with the stars.
 func _reinforce(first := false) -> void:
 	var me: Vector2 = main.boat.pos
 	var front := Boat.dir(main.boat.vel_yaw)
+	var base := lerpf(20.0, main.boat.type.cruise, 0.7)
 	for sort in 2:
 		var have := units.filter(func(u): return u.ski == (sort == 1) and not u.block).size()
 		while have < FORCE[stars][sort]:
 			have += 1
 			# The first one starts right behind you; the others come from anywhere out of sight.
-			var c := _nav.pick(_rng, 9, 14, me, -front) if first and units.is_empty() else _nav.pick(_rng, 22, 36, me, front if _rng.randf() < 0.35 else Vector2.ZERO)
+			var c := _nav.pick(_rng, 9, 14, me, -front) if first and units.is_empty() else _nav.pick(_rng, 22, 36, me, front if _rng.randf() < 0.25 else Vector2.ZERO)
 			if c < 0: c = _nav.pick(_rng, 5, 40)
 			if c < 0: return
 			var u := _unit(sort == 1)
 			var at := Nav.place(c)
 			var to := _nav.toward(at) - at
 			u.flank = [-0.8, 0.8, 0.0, -0.4, 0.4][units.size() % 5]
-			u.quick = (22.6 if sort == 0 else 24.2) + 0.7 * stars
+			u.quick = base + (1.4 if sort == 0 else 2.6) + 0.5 * stars
 			u.appear(at, atan2(-to.x, -to.y), 14.0)
 			units.append(u)
 
@@ -266,11 +357,24 @@ func _barricade() -> void:
 			u.appear(p + side * (out - k * 6.0), atan2(-side.x, -side.y), 0.0)
 			u.block = true
 			u.flank = -0.6 if k == 0 else 0.6
-			u.quick = 22.6 + 0.7 * stars
+			u.quick = 22.0 + 0.55 * stars
 			units.append(u)
 		_gate = {"p": p, "d": dir * way, "open": p - side * (half - gap * 0.5), "age": 0.0}
-		main.hud.say("Blokkade!", "Zoek het gat")
+		# A pontoon in front of the outer boat: over it is allowed as well.
+		var jump := {"p": p + side * out - dir * way * 8.0, "d": dir * way}
+		if Map.water_distance(jump.p) < -1.6 and Map.water_distance(jump.p + jump.d * 14.0) < -1.2:
+			_gate.ramp = jump
+			_gate.node = _world.ramp(jump, 3)
+			Map.lay_ramp(jump)
+		main.hud.say("Blokkade!", "Zoek het gat, of neem de schans" if _gate.has("ramp") else "Zoek het gat")
 		return
+
+
+func _no_gate() -> void:
+	if _gate.has("ramp"):
+		Map.take_ramp(_gate.ramp)
+		_gate.node.queue_free()
+	_gate = {}
 
 
 ## Uses what you picked up.
@@ -423,7 +527,7 @@ func _ropes(dt: float, boat) -> void:
 	if main.game != "jacht": return
 	_next_rope -= dt
 	if _rope.is_empty():
-		if stars >= 2 and calm <= 0.0 and _next_rope <= 0.0 and _gate.is_empty():
+		if stars >= 2 and calm <= 0.0 and unseen < 1.0 and _next_rope <= 0.0 and _gate.is_empty():
 			_next_rope = 3.0
 			_stretch()
 		return
@@ -464,11 +568,15 @@ func _customer() -> void:
 	at %= n
 	drop = main.story._customer(at, dropped)
 	drop.goal = Map.route[at]
+	main.hud.say("Volgende klant" if dropped > 0 else "Paling aan boord!", "Vaar naar de lichtzuil en gooi een emmer op de kant")
 
 
 func _deliveries(boat) -> void:
 	if drop.is_empty(): return
 	var gap: float = boat.pos.distance_to(drop.goal)
+	if gap < 34.0 and not drop.has("told"):
+		drop.told = true
+		main.life.shout.call_out("Hier! Paling!", drop.node.position + Vector3(0, 2.2, 0))
 	if gap < 7.0:
 		main.story._throw(drop, "Paling!", ["Heb je een bonnetje? Nee? Mooi.", "Ruikt goed. Ruikt heel goed.", "Politie? Welke politie?", "Zeg maar dat ik niet thuis was.", "Hier, voor de moeite: niks."])
 		dropped += 1
@@ -477,6 +585,7 @@ func _deliveries(boat) -> void:
 		distract(1.6)
 		boat.boost = maxf(boat.boost, 1.0)
 		main._on_event("Paling bezorgd!", 100)
+		_splash(boat.pos)
 		_old.append(drop)
 		_customer()
 	else:
@@ -529,22 +638,28 @@ func _crate(kind: String) -> Node3D:
 func step(dt: float) -> void:
 	if not on: return
 	var boat = main.boat
-	_nav.tick(boat.pos)
+	# For a blink they still know which corner you took.
+	if unseen < 0.8 and calm <= 0.0: known = boat.pos
+	_nav.tick(known)
 	time += dt
+	_told = maxf(0.0, _told - dt)
 	_bump = maxf(0.0, _bump - dt)
 	if calm > 0.0:
 		calm -= dt
-		if calm <= 0.0:
-			_up()
-			_reinforce()
+		points += dt * 5.0
+		if calm <= 0.0: _back("Daar zijn ze weer", "Een nieuwe patrouille heeft je gezien")
 	else:
 		points += dt * 10.0 * stars
-		_star_t += dt
+		if unseen < 1.0: _star_t += dt
 		if _star_t > STEP and stars < most: _up()
 		_wait -= dt
-		if _wait <= 0.0:
-			_wait = 3.0
+		if _wait <= 0.0 and unseen < 1.0:
+			_wait = 3.5
 			_reinforce()
+	_stunned = maxf(0.0, _stunned - dt)
+	_wave(dt, boat)
+	_dive(dt, boat)
+	_feint(dt, boat)
 	_units(dt, boat)
 	_helicopter(dt, boat)
 	_crates(dt, boat)
@@ -573,6 +688,14 @@ func step(dt: float) -> void:
 		over.emit(true)
 
 
+## You are being put back in the water: they drift until you are there.
+func hold(dt: float) -> void:
+	if not on: return
+	for u in units:
+		u.speed = move_toward(u.speed, 3.0, 12.0 * dt)
+		if not u.block: u._slide(Boat.dir(u.yaw) * u.speed * dt)
+
+
 ## Lightning: now and then the radio of a patrol boat takes the blow.
 func struck() -> void:
 	if not on or _rng.randf() > 0.55: return
@@ -599,19 +722,108 @@ func _paint() -> void:
 	stars = maxi(1, stars - 2)
 	_star_t = 0.0
 	points += 300
-	_lose_them(8.0)
+	prize = 300
+	_lose_them(12.0, true)
 	sprayed.emit()
+	shakes += 1
+	shaken.emit()
 
 
-func _lose_them(rest: float) -> void:
+func _lose_them(seconds: float, at_once := false) -> void:
 	lost = 0.0
 	grip = 0.0
-	calm = rest
+	calm = seconds
+	rest = seconds
+	unseen = 9.0
 	for u in units.duplicate():
-		_drop(u)
-		units.erase(u)
-	_gate = {}
+		u.block = false
+		if at_once or u.pos.distance_to(main.boat.pos) > 70.0:
+			_drop(u)
+			units.erase(u)
+		else:
+			u.idle = true
+			u.busy = false
+	_no_gate()
+	_no_rope()
+	_next_rope = 9.0
+	_next_block = maxf(_next_block, 8.0)
 	heli.away = 18.0
+
+
+## The rest is over.
+func _back(text: String, sub: String) -> void:
+	calm = 0.0
+	unseen = 0.0
+	met = false
+	_hunt = 0.0
+	lost = 0.0
+	known = main.boat.pos
+	_nav.tick(known, true)
+	for u in units:
+		u.idle = false
+		u.busy = true
+	_reinforce()
+	_wait = 5.0
+	main.hud.say(text, sub)
+	main.sound.one("beep", 1.1, 0.8)
+
+
+## They sail to where they think you are going. Lean one way for a moment, then shoot off the other way.
+func _feint(dt: float, boat) -> void:
+	_wise = maxf(0.0, _wise - dt)
+	var had := _lean
+	_lean = lerpf(_lean, boat.steer, 1.0 - exp(-2.4 * dt))
+	if _wise > 0.0 or calm > 0.0 or boat.airborne or boat.on_land or absf(had) < 0.30 or absf(boat.steer) < 0.55 or signf(had) == signf(boat.steer): return
+	var hit := 0
+	for u in units:
+		if u.block or u.idle or not u.sees or u.dazed > 0.0 or u.pos.distance_to(boat.pos) > 26.0: continue
+		u.fool(boat, signf(had))
+		hit += 1
+	if hit == 0: return
+	_wise = 5.0
+	_lean = 0.0
+	grip = maxf(0.0, grip - 0.15)
+	points += 100
+	main._on_event("Schijnbeweging!", 100)
+
+
+## Out of the open and into a ditch with them behind you: that is how you do it.
+func _dive(dt: float, boat) -> void:
+	open = lerpf(open, smoothstep(8.0, 20.0, -Map.water_distance(boat.pos)), 1.0 - exp(-1.5 * dt))
+	_ditch_rest = maxf(0.0, _ditch_rest - dt)
+	var small: bool = not boat.on_land and boat.bank > -4.2 and boat.pos.distance_to(Map.route[Map.nearest_route(boat.pos)]) > 13.0
+	_ditch = _ditch + dt if small else maxf(0.0, _ditch - 2.0 * dt)
+	if _ditch < 0.7 or _ditch_rest > 0.0 or calm > 0.0 or not met: return
+	_ditch_rest = 14.0
+	boat.boost = maxf(boat.boost, 1.4)
+	lost += 0.8
+	points += 200
+	main._on_event("Het slootje in!", 200)
+
+
+## Coming down from a jump in the middle of them: your wave throws them aside.
+func _wave(dt: float, boat) -> void:
+	_shove = maxf(0.0, _shove - dt)
+	var down: bool = _air and not boat.airborne
+	_air = boat.airborne
+	if not down or _shove > 0.0 or boat.immune > 0.0: return
+	var hit := 0
+	# The heavy console boat makes the biggest wave.
+	var reach: float = 8.0 + (2.0 + 2.5 * boat.skill if main.kind == "console" else 0.0)
+	for u in units:
+		var gap: float = u.pos.distance_to(boat.pos)
+		if u.block or u.idle or gap > reach: continue
+		u._slide((u.pos - boat.pos).normalized() * maxf(1.0, 3.6 - 0.25 * gap))
+		_splash(u.pos)
+		u.speed *= 0.4
+		u.dazed = maxf(u.dazed, 1.4)
+		hit += 1
+	if hit == 0: return
+	_shove = 7.0 - (1.5 * boat.skill if main.kind == "console" else 0.0)
+	grip = maxf(0.0, grip - 0.35)
+	points += 100 * hit
+	main._on_event("Natte politie!", 100 * hit)
+	main._blow_water(1.0)
 
 
 func _up() -> void:
@@ -625,27 +837,50 @@ func _units(dt: float, boat) -> void:
 	var near := 0.0
 	var seen := false
 	var closest := INF
+	# Eyes reach less far in the dark and in the fog, and further when they already have you.
+	var eyes := 62.0 if main.world.now in ["dag", "avond", "winter"] else 44.0
+	if main.world.now == "mist": eyes = 26.0      # in fog you may lose them on open water too
+	if unseen > 1.0: eyes *= 0.72
+	# Two at a time; the others stay a little behind.
+	var line := units.filter(func(u): return not u.block and u.dazed <= 0.0)
+	line.sort_custom(func(a, b): return a.pos.distance_squared_to(boat.pos) < b.pos.distance_squared_to(boat.pos))
+	for i in line.size():
+		line[i].wait = i >= 2
+		line[i].ease = fmod(time, 24.0) > 16.0
 	for u in units:
-		u.hunt(dt, boat, _nav, units)
+		u.hunt(dt, boat, _nav, units, calm <= 0.0 and unseen < 1.0, eyes, _rng)
 		var gap: float = u.pos.distance_to(boat.pos)
 		if u.block:
 			if not _gate.is_empty() and _gate.has("passed") or gap > 170.0:
 				u.block = false
 			continue
 		closest = minf(closest, gap)
-		seen = seen or u.sees and not (boat.in_reeds and gap > 12.0)
-		if u.dazed > 0.0: continue
+		if u.idle:
+			# Right under his nose is not hiding.
+			seen = seen or u.sees and gap < 20.0 and calm < rest - 5.0
+			continue
+		if u.dazed > 0.0:
+			var off := Hunter.overlap(Hunter.hull(boat), u.shape()) if boat.y < 1.2 else Vector2.ZERO
+			if off != Vector2.ZERO: u._slide(off)
+			continue
+		seen = seen or u.sees
 		# Never on top of you: they are pushed aside, not you.
-		var least := 1.5 if u.ski else 2.1
-		if gap < least and boat.y < 1.0: u._slide((u.pos - boat.pos).normalized() * (least - gap))
+		# Where there is no room for them to go, you give way a little too.
+		var push := Hunter.overlap(Hunter.hull(boat), u.shape()) if boat.y < 1.2 else Vector2.ZERO
+		if push != Vector2.ZERO:
+			u._slide(push)
+			var rest_: Vector2 = Hunter.overlap(Hunter.hull(boat), u.shape())
+			if rest_ != Vector2.ZERO and Map.water_distance(boat.pos - rest_) < -0.8: boat.pos -= rest_
+			elif rest_ != Vector2.ZERO: u.pos -= Boat.dir(boat.vel_yaw) * rest_.length()
+			u.speed = minf(u.speed, maxf(boat.speed, 3.0))
 		if gap < 7.0 and boat.y < 1.6: near += 1.0 - 0.6 * smoothstep(3.0, 7.0, gap)
 		# A ram.
-		if gap < (1.9 if u.ski else 2.7) and boat.y < 1.0 and _bump <= 0.0:
+		if push != Vector2.ZERO and _bump <= 0.0:
 			_bump = 1.2
 			boat.speed *= 0.91
 			boat.flow = maxf(0.0, boat.flow - 0.25)
-			var push: Vector2 = (boat.pos - u.pos).normalized()
-			boat.vel_yaw = lerp_angle(boat.vel_yaw, atan2(-push.x, -push.y), 0.22)
+			var shove_: Vector2 = (boat.pos - u.pos).normalized()
+			boat.vel_yaw = lerp_angle(boat.vel_yaw, atan2(-shove_.x, -shove_.y), 0.22)
 			u.speed *= 0.7
 			main.shake = maxf(main.shake, 0.6)
 			main.sound.one("thud", 1.1, 0.8)
@@ -658,24 +893,44 @@ func _units(dt: float, boat) -> void:
 			u.dazed = 2.6
 	# Slow and close is what gets you caught.
 	var slow := 1.0 - smoothstep(9.0, 19.0, boat.speed)
-	if near > 0.0 and boat.immune <= 0.0: grip += dt * minf(near, 2.0) * (0.03 + 0.28 * slow) * lerpf(0.2, 1.0, smoothstep(3.0, 14.0, time))   # time to get going
+	if near > 0.0 and boat.immune <= 0.7: grip += dt * minf(near, 1.6) * (0.025 + 0.22 * slow) * (1.0 + 0.9 * open) * lerpf(0.2, 1.0, smoothstep(3.0, 14.0, time))   # time to get going
 	else: grip -= dt * 0.22
 	grip = clampf(grip, 0.0, 1.0)
 	# Far behind and out of the way: bring them round again somewhere ahead.
 	for u in units.duplicate():
-		if not u.block and (_nav.far(Nav.afloat(u.pos)) < 0 and u.pos.distance_to(boat.pos) > 40.0 or u.pos.distance_to(boat.pos) > 150.0):
+		if u.idle and u.pos.distance_to(boat.pos) > 75.0 or not u.block and not u.idle and (unseen < 1.0 or u.pos.distance_to(boat.pos) > 190.0) and (_nav.far(Nav.afloat(u.pos)) < 0 and u.pos.distance_to(boat.pos) > 40.0 or u.pos.distance_to(boat.pos) > 150.0):
 			_drop(u)
 			units.erase(u)
-	if calm <= 0.0 and time > 4.0:
-		if not seen and not heli.lit and closest > 38.0 or boat.in_reeds and closest > 14.0 and not heli.lit: lost += dt
-		else: lost = maxf(0.0, lost - 2.0 * dt)
-		if lost > (4.0 if main.world.now in ["dag", "avond"] else 2.8):
-			_lose_them(7.0)
-			points += 500 * stars
+	if calm > 0.0:
+		if seen: _back("Betrapt!", "Je voer er vlak langs")
+	elif not met:
+		_hunt += dt
+		unseen = 0.0
+		met = seen and closest < 34.0 or _hunt > 22.0
+	elif seen or heli.lit:
+		if unseen > 2.0 and lost > 1.5: main.hud.say("Daar is hij!", "Ze hebben je weer gezien")
+		unseen = 0.0
+		lost = maxf(0.0, lost - 2.5 * dt)
+	else:
+		unseen += dt
+		if time > 4.0 and unseen > 0.7: lost += dt * (0.6 if closest < 16.0 else 1.0) * lerpf(1.0, 0.45, open) * (1.25 if boat.bank > -4.2 else 1.0)
+		if unseen > 1.0 and _told <= 0.0 and time > 4.0:
+			_told = 20.0
+			main.hud.say("Uit het zicht!", "Blijf uit beeld tot de balk vol is")
+		if lost >= hide_time():
+			prize = 500 * stars
+			points += prize
+			# It cools down a little, but never below what goes with the time you have been at it.
+			stars = clampi(stars - 1, mini(1 + int(time / 60.0), most), most)
+			_star_t = 0.0
+			_lose_them(REST)
+			shakes += 1
 			shaken.emit()
+	if calm <= 0.0 and unseen > 1.0:
+		for u in units: u.idle = false
 	sheds.step(dt, boat, calm <= 0.0 and (closest < 20.0 and seen or heli.lit))
 	_next_block -= dt
-	if stars >= 3 and calm <= 0.0 and _next_block <= 0.0 and _gate.is_empty():
+	if stars >= 3 and calm <= 0.0 and unseen < 1.0 and _next_block <= 0.0 and _gate.is_empty():
 		_next_block = 4.0
 		_barricade()
 	if not _gate.is_empty():
@@ -687,8 +942,27 @@ func _units(dt: float, boat) -> void:
 			main._on_event("Door de blokkade!", 300)
 		if _gate.has("passed") or _gate.age > 25.0:
 			for u in units: u.block = false
-			_gate = {}
+			_no_gate()
 			_next_block = 24.0
+
+
+## Seconds out of sight before they give up.
+func hide_time() -> float:
+	var long := 5.0 if main.world.now in ["dag", "avond", "winter"] else 3.8
+	# Low and quiet: a punter is gone before you know it.
+	return long * (0.88 - 0.12 * main.boat.skill) if main.kind == "punter" else long
+
+
+## How far along the next star is.
+func rising() -> float:
+	return clampf(_star_t / STEP, 0.0, 1.0) if on and calm <= 0.0 and stars < most else 0.0
+
+
+## For the screen: 0 they see you, 1 they are searching, 2 quiet water; and how far along that is.
+func hiding() -> Array:
+	if not on: return [0, 0.0]
+	if calm > 0.0: return [2, calm / rest]
+	return [1, minf(lost / hide_time(), 1.0)] if unseen > 1.0 else [0, 0.0]
 
 
 func _helicopter(dt: float, boat) -> void:
@@ -700,17 +974,22 @@ func _helicopter(dt: float, boat) -> void:
 		heli.spot = heli.pos
 		heli.v = Vector2.ZERO
 		heli.blind = 0.0
-		main.hud.say("Helikopter!", "Het riet en de bomen verbergen je")
+		_flown = 0.0
+		main.hud.say("Helikopter!", "Riet, bomen en bruggen verbergen je")
 	if not heli.on: return
-	var hidden: bool = boat.in_reeds or Map.forest(boat.pos) > 0.45 or not Map.bridge_at(boat.pos).is_empty()
+	_flown += dt
+	if _flown > 24.0 and heli.away <= 0.0:
+		heli.away = 28.0
+		main.hud.say("Helikopter moet tanken", "Even geen licht van boven")
+	var hidden: bool = boat.in_reeds or Map.forest(boat.pos) > 0.45 or Map.roof(boat.pos, Boat.dir(boat.vel_yaw)) > 0.8
 	heli.blind = heli.blind + dt if hidden else maxf(0.0, heli.blind - 0.5 * dt)
 	var goal: Vector2 = boat.pos + Boat.dir(boat.vel_yaw) * 9.0
 	if heli.away > 0.0 or not want: goal = heli.pos + Vector2(80, 50)
-	elif heli.blind > 1.2: goal = heli.spot + Vector2(sin(time * 0.9), cos(time * 0.7)) * 14.0
+	elif heli.blind > 1.2 or unseen > 2.5: goal = (heli.spot if heli.blind > 1.2 else known) + Vector2(sin(time * 0.9), cos(time * 0.7)) * 14.0
 	var pull: Vector2 = ((goal - heli.pos) * 1.1).limit_length(31.0)
 	heli.v = heli.v.lerp(pull, 1.0 - exp(-1.4 * dt))
 	heli.pos += heli.v * dt
-	var aim: Vector2 = boat.pos if heli.blind <= 1.2 else goal
+	var aim: Vector2 = boat.pos if heli.blind <= 1.2 and unseen <= 2.5 else goal
 	heli.spot += ((aim - heli.spot) * 2.6).limit_length(36.0) * dt
 	heli.lit = heli.blind <= 1.2 and heli.spot.distance_to(boat.pos) < 7.0 and heli.away <= 0.0
 	if heli.away > 0.0 and heli.pos.distance_to(boat.pos) > 260.0: heli.on = false
@@ -722,7 +1001,7 @@ func _helicopter(dt: float, boat) -> void:
 
 func _crates(dt: float, boat) -> void:
 	_next_goods -= dt
-	if _next_goods <= 0.0:
+	if _next_goods <= 0.0 and unseen < 1.0:
 		_next_goods = 9.0
 		if goods.size() < 4:
 			var c := _nav.pick(_rng, 14, 28, boat.pos, Boat.dir(boat.vel_yaw), 1.5)
@@ -813,7 +1092,7 @@ func update(dt: float, t: float, me: Vector3) -> void:
 
 ## How loud the siren is.
 func siren() -> float:
-	if not on: return 0.0
+	if not on or calm > 0.0: return 0.0
 	var gap := INF
 	for u in units: gap = minf(gap, u.pos.distance_to(main.boat.pos))
 	return 0.08 + 0.42 * clampf(1.0 - gap / 80.0, 0.0, 1.0) if gap < INF else 0.0

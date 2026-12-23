@@ -11,11 +11,14 @@ varying vec3 paint;
 void vertex() {
 	int limb = int(UV.x + 0.5);
 	float ph = INSTANCE_CUSTOM.a;
-	bool wave = ph > 40.0;
+	bool angry = ph > 90.0;
+	bool wave = ph > 40.0 && !angry;
+	if (angry) ph -= 100.0;
 	if (wave) ph -= 50.0;
 	if (limb > 0 && limb < 5) {
 		float a = sin(ph) * 0.52 * ((limb == 1 || limb == 4) ? 1.0 : -1.0);
 		if (limb == 4 && wave) a = -2.75 + sin(t * 9.0) * 0.28;
+		if (angry && limb > 2) a = -2.6 + sin(t * 19.0 + float(limb) * 1.5) * 0.40;
 		if (limb < 3) VERTEX.y += 0.05 * max(0.0, sin(ph + (limb == 1 ? 1.6 : 4.7))) * step(VERTEX.y, 0.5);
 		float y = VERTEX.y - UV.y;
 		float z = VERTEX.z;
@@ -85,7 +88,7 @@ func setup(j: Dictionary, meshes: Dictionary) -> void:
 			mm.set_instance_color(i, Color.WHITE)
 			var bike: bool = kind[0] == "cyclist"
 			folk.append({"mm": mm, "i": i, "bike": bike, "edge": -1, "s": 0.0, "way": 1.0, "yaw": 0.0, "phase": _rng.randf() * TAU,
-				"speed": _rng.randf_range(3.6, 5.2) if bike else _rng.randf_range(1.0, 1.5), "coat": COATS[_rng.randi() % COATS.size()], "size": _rng.randf_range(0.93, 1.06), "at": Vector3(1e6, 0, 0)})
+				"speed": _rng.randf_range(3.6, 5.2) if bike else _rng.randf_range(1.0, 1.5), "coat": COATS[_rng.randi() % COATS.size()], "size": _rng.randf_range(0.93, 1.06), "at": Vector3(1e6, 0, 0), "angry": 0.0})
 
 
 func _spawn(f: Dictionary, around: Vector2, close: float) -> bool:
@@ -113,7 +116,13 @@ func arrive(around: Vector2) -> void:
 	update(around, 0.0, 0.0)
 
 
-func update(around: Vector2, t: float, dt: float) -> void:
+## Somebody on the bank shouts at you: where.
+signal cross(at: Vector3)
+var _quiet := 0.0
+
+
+func update(around: Vector2, t: float, dt: float, speed := 0.0) -> void:
+	_quiet = maxf(0.0, _quiet - dt)
 	_mat.set_shader_parameter("t", t)
 	for f in folk:
 		if f.edge < 0 or around.distance_to(Vector2(f.at.x, f.at.z)) > FAR:
@@ -123,7 +132,15 @@ func update(around: Vector2, t: float, dt: float) -> void:
 				continue
 		var e: Dictionary = edges[f.edge]
 		var last: int = e.p.size() - 1
-		f.s += f.way * f.speed * dt / e.step
+		f.angry = maxf(0.0, f.angry - dt)
+		var pace: float = f.speed
+		# Wait for an open bridge.
+		for key in Map.ringing:
+			var gap := Vector2(f.at.x - key.x, f.at.z - key.y).length()
+			if gap < 8.0 and not Map.raised.has(key): pace *= 5.0      # run!
+			elif gap < 11.5: pace = 0.0
+		if f.angry > 0.0 and not f.bike: pace = 0.0
+		f.s += f.way * pace * dt / e.step
 		if f.s <= 0.0 or f.s >= last:
 			var side := 0 if f.s <= 0.0 else 1
 			var ways: Array = nodes[e.ends[side]].filter(func(w): return w[0] != f.edge or w[1] != side)
@@ -145,11 +162,19 @@ func update(around: Vector2, t: float, dt: float) -> void:
 		f.yaw = yaw if f.yaw == INF else lerp_angle(f.yaw, yaw, minf(1.0, dt * 5.0))
 		var right := Vector3(cos(f.yaw), 0, -sin(f.yaw))
 		f.at = a.lerp(b, f.s - i) + right * (0.45 if f.bike else 0.3)
-		f.phase = fmod(f.phase + dt * f.speed * (1.5 if f.bike else 4.3), TAU)
-		var near: bool = not f.bike and around.distance_squared_to(Vector2(f.at.x, f.at.z)) < 330.0
+		f.phase = fmod(f.phase + dt * pace * (1.5 if f.bike else 4.3), TAU)
+		var apart := around.distance_squared_to(Vector2(f.at.x, f.at.z))
+		var near: bool = not f.bike and apart < 330.0
+		# Racing past close by: two fists in the air.
+		if apart < 72.0 and speed > 16.0 and f.angry <= 0.0:
+			f.angry = 3.5
+			if _quiet <= 0.0:
+				_quiet = 2.2
+				cross.emit(f.at + Vector3(0, 2.1 * f.size, 0))
+		if f.angry > 0.0 and not f.bike: f.yaw = lerp_angle(f.yaw, atan2(f.at.x - around.x, f.at.z - around.y), minf(1.0, dt * 9.0))
 		var tilt := Basis(Vector3.RIGHT, atan2(d.y, Vector2(d.x, d.z).length()) if f.bike else 0.0)
 		f.mm.set_instance_transform(f.i, Transform3D((Basis(Vector3.UP, f.yaw) * tilt).scaled(Vector3.ONE * f.size), f.at + Vector3(0, 0.05, 0)))
-		f.mm.set_instance_custom_data(f.i, Color(f.coat.r, f.coat.g, f.coat.b, f.phase + (50.0 if near else 0.0)))
+		f.mm.set_instance_custom_data(f.i, Color(f.coat.r, f.coat.g, f.coat.b, f.phase + (100.0 if f.angry > 0.0 and not f.bike else 50.0 if near else 0.0)))
 
 
 const Map = preload("res://scripts/map.gd")
