@@ -179,13 +179,13 @@ func step(dt: float) -> void:
 	var gap: float = it.pos.distance_to(boat.pos)
 	var way := Boat.dir(it.yaw)
 	it.run(dt, gap, ahead(), clampf(way.cross(boat.pos - it.pos) / 3.0, -1.0, 1.0))
-	if gap < 8.0 and boat.y < 1.8: grip += dt * lerpf(0.52, 0.26, smoothstep(3.0, 8.0, gap)) / it.tough
+	if gap < 8.0 and boat.y < 1.8: grip += dt * lerpf(0.56, 0.10, smoothstep(3.0, 8.0, gap)) / it.tough
 	else: grip -= dt * 0.06
 	if gap < 2.9 and boat.y < 1.2 and _bump <= 0.0 and boat.immune <= 0.0:
 		_bump = 1.0
 		it.shove()
 		boat.speed *= 0.93
-		grip += 0.20 / it.tough
+		grip += 0.26 / it.tough
 		main.shake = maxf(main.shake, 0.5)
 		main.sound.one("thud", 1.15, 0.8)
 	grip = clampf(grip, 0.0, 1.0)

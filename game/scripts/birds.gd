@@ -134,7 +134,9 @@ func update(boat, t: float, dt: float) -> void:
 	for g in _live:
 		var far: float = g.at.distance_to(boat.pos)
 		if g.calm:
-			if far < (17.0 if boat.speed > 9.0 else 6.0) and dt > 0.0 and boat.y < 4.0:
+			# Big birds need a longer run-up, or they end up in front of the lens.
+			var shy := 30.0 if g.birds[0].kind == "swan" else 17.0
+			if far < (shy if boat.speed > 9.0 else 6.0) and dt > 0.0 and boat.y < 4.0:
 				g.calm = false
 				g.t = 0.0
 				startled.emit(g.birds[0].kind)
@@ -144,6 +146,12 @@ func update(boat, t: float, dt: float) -> void:
 					if b.kind in ["coot", "chick"]:
 						var bank := Map.to_bank(here)
 						away = away * 0.35 + bank
+					else:
+						# Off to the side, never along with the boat: the camera comes right behind it.
+						var ahead := Vector2(-sin(boat.vel_yaw), -cos(boat.vel_yaw))
+						var side := ahead.orthogonal()
+						if side.dot(g.at - boat.pos) < 0.0: side = -side
+						away = side * 1.3 + ahead * (0.35 + 0.2 * sin(b.phase))
 					b.v = Vector3(away.x, 0, away.y).normalized() * (2.6 if b.kind in ["coot", "chick"] else 7.5 + sin(b.phase))
 		else:
 			g.t += dt

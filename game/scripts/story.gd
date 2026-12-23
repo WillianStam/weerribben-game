@@ -1,14 +1,14 @@
 extends Node3D
-## From tourist to local in twelve jobs, five more in the snow, four with the cap of the police, four around the regatta, four around a drowned village and four around a cow and five in a storm. What happens in each job stands in JOBS; the rest of this file plays them.
+## From tourist to local in twelve jobs, five more in the snow, four with the cap of the police, four around the regatta, four around a drowned village and four around a cow five in a storm and five in Giethoorn. What happens in each job stands in JOBS; the rest of this file plays them.
 
 const Map = preload("res://scripts/map.gd")
 const Boat = preload("res://scripts/boat.gd")
 const World = preload("res://scripts/world.gd")
 const Person = preload("res://scripts/person.gd")
 const Rival = preload("res://scripts/rival.gd")
-const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "loes": "Loes van de Gemeente", "barones": "Barones van Beulake", "schipper": "De bleke schipper", "harm": "Boer Harm", "berta": "Berta", "wim": "Weerman Wim", "jij": "Jij"}
-const PARTS := ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter", "De Grote Regatta", "De klok van Beulake", "De koe van Harm", "Code paars"]
-const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"]]
+const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "loes": "Loes van de Gemeente", "barones": "Barones van Beulake", "schipper": "De bleke schipper", "harm": "Boer Harm", "berta": "Berta", "wim": "Weerman Wim", "gijs": "Gids Gijs", "jij": "Jij"}
+const PARTS := ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter", "De Grote Regatta", "De klok van Beulake", "De koe van Harm", "Code paars", "De geitenhoorn"]
+const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"], [118, "Hoornblazer van Giethoorn"]]
 
 ## at: where on the lap you start. way: 1 along, -1 against. Everything with three numbers is for one, two and three stars.
 const JOBS := [
@@ -126,6 +126,21 @@ const JOBS := [
 	{"part": 8, "name": "Stormloop", "goal": "Wees eerder bij de sluis dan Rinus", "type": "race", "mode": "boat", "kind": "boat", "at": 590, "metres": 1010, "rivals": [["rinus", 24.6, 2.4], ["siem", 23.2, -2.4]], "mood": "storm", "stars": [0, 2, 5], "unit": "voorsprong",
 		"before": [["rinus", "Te laat! Over een kwartier is dit dorp een golfslagbad!"], ["jij", "Siem, wat doe jij hier?"], ["siem", "IK HOORDE GOLFSLAGBAD. IK HEB MIJN HANDDOEK BIJ ME."], ["geert", "Neef! Vaar! Voor het dorp! Voor de bitterballen!"]],
 		"after": [["jij", "De sluis zit dicht. Hij blijft dicht. Ik zit er bovenop."], ["rinus", "Prima. Prima! Waar is mijn hotel?"], ["wim", "Dat passeerde om kwart over negen Zwartsluis. Met ontbijt."], ["loes", "Zonder vergunning voor varend verblijf."], ["truus", "Het regent niet meer. Hoor je dat? Niets. Alleen de klok van Beulake."], ["geert", "Die luidt als het water zakt. Zeggen ze."], ["jij", "Wie trekt er dan aan dat touw?"], ["berta", "Boe."]]},
+	{"part": 9, "place": "giethoorn", "name": "Vreemd water", "goal": "Verken Giethoorn, onder alle bruggen door", "type": "trip", "mode": "boat", "kind": "boat", "at": 92, "spots": [118, 146, 172, 198, 226], "limit": 70.0, "stars": [70, 28, 22], "unit": "tijd", "hit": "Brug gehad",
+		"before": [["truus", "Neef. Kijk naar mijn muur. Wat zie je?"], ["jij", "Een spijker."], ["truus", "Precies. Daar hing de gouden geitenhoorn. Al sinds mijn overgrootmoeder. En waar hangt hij nu? In Giethoorn!"], ["geert", "Ze zeggen dat hij van hen is. Omdat ze zo heten. Dan is Zwolle zeker van de zwollen."], ["truus", "Ga kijken. Doe alsof je een toerist bent."], ["jij", "Hoe doe je dat?"], ["geert", "Dwars op het water liggen en zwaaien."]],
+		"after": [["gijs", "Welkom in Giethoorn! Ik ben Gijs, uw gids! Links een brug! Rechts een brug! Voor u... raad eens!"], ["jij", "Een brug?"], ["gijs", "U bent hier vaker geweest! En om vijf uur de gouden geitenhoorn. Eeuwenoud. Vorige week gevonden."]]},
+	{"part": 9, "place": "giethoorn", "name": "Stroopwafeldiplomatie", "goal": "Gooi bij vijf toeristen een stroopwafel op de kant", "type": "deliver", "mode": "boat", "kind": "punter", "at": 96, "spots": [114, 136, 158, 182, 206], "limit": 65.0, "stars": [65, 32, 24], "unit": "tijd", "gift": "Stroopwafel!", "bag": Color(0.80, 0.52, 0.20), "thanks": ["Sank joe!", "Is this cheese?", "Achter de molen!", "Hij hangt bij de brug!", "Welke brug? Ha!"],
+		"before": [["geert", "Je moet weten waar ze hem bewaren. Vraag het de toeristen, die zien alles. Door een schermpje, maar toch."], ["truus", "Neem stroopwafels mee. Niemand liegt met een stroopwafel in zijn mond."], ["jij", "Omdat ze eerlijk worden?"], ["truus", "Omdat ze vastplakken."]],
+		"after": [["jij", "Hij ligt op een vlot in het meer. Met een lampje erop. En een bewaker."], ["geert", "Een bewaker?"], ["jij", "Een gans."], ["truus", "Dan moet het in de mist. En stil."]]},
+	{"part": 9, "place": "giethoorn", "name": "Fluisterstand", "goal": "Pak de hoorn en sluip langs de politie", "type": "sneak", "mode": "boat", "kind": "punter", "at": 208, "spots": [300], "props": "hoorn", "limit": 70.0, "mood": "mist", "stars": [70, 36, 29], "unit": "tijd",
+		"before": [["wouter", "Ik ben uitgeleend aan Giethoorn. Er zou vannacht iets gestolen worden. Weet jij daar iets van?"], ["jij", "Nee."], ["wouter", "Mooi. Dan hoef ik dat niet op te schrijven."], ["truus", "Hij flitst bij de ingang van het meer. Gas los als je hem ziet. En de gans heet Gerrit."]],
+		"after": [["jij", "Ik heb hem! Hij is zwaar. En er staat iets op de onderkant."], ["truus", "Wat dan?"], ["jij", "'Eigendom van De Natte Bever.' En een prijsje. Twee vijftig."], ["gijs", "HOUD DE DIEF! LINKS EEN DIEF! RECHTS EEN DIEF!"]]},
+	{"part": 9, "place": "giethoorn", "name": "Houd de dief", "goal": "Hou de hoorn 60 seconden uit handen van de politie", "type": "chase", "mode": "boat", "kind": "boat", "at": 440, "limit": 60.0, "force": [2, 5], "mood": "avond", "stars": [0, 2500, 6000], "unit": "punten",
+		"before": [["wouter", "In naam der wet, en van de VVV! Leg die hoorn neer!"], ["jij", "Hij is van Truus! Het staat eronder!"], ["wouter", "Dat kan iedereen er wel onder schrijven!"], ["jij", "Met een prijsje erbij?"], ["wouter", "...Ik ga eerst rijden en dan nadenken."]],
+		"after": [["loes", "Stop! Allemaal! Er is een regel voor betwiste hoorns. Uit 1623."], ["wouter", "Echt waar?"], ["loes", "Een rondje om het meer. Wie wint, mag blazen. Artikel twee gaat over wat er gebeurt als er een koe meedoet."], ["berta", "Boe."]]},
+	{"part": 9, "place": "giethoorn", "name": "Om de hoorn", "goal": "Versla Gids Gijs en Berta. Wie wint, mag blazen", "type": "race", "mode": "boat", "kind": "boat", "at": 236, "metres": 1240, "rivals": [["gijs", 24.4, 2.4], ["berta", 23.0, -2.4]], "stars": [0, 2, 5], "unit": "voorsprong",
+		"before": [["gijs", "Dames en heren, links ziet u een verliezer! Rechts ziet u niets, want daar vaar ik al!"], ["jij", "Een fluisterboot? Die gaat toch zes?"], ["gijs", "Deze fluistert heel hard."], ["berta", "Boe."], ["harm", "Ze zegt dat ze meedoet voor de sport."]],
+		"after": [["gijs", "Verloren. Links tranen. Rechts ook."], ["truus", "Hier Gijs, een stroopwafel. En nu stil. Neef, blaas."], ["jij", "TOEEEEEET!"], ["geert", "Mooi. Dat hoorden ze tot in Beulake."], ["jij", "Hoor je dat ook? Er blaast iemand terug. Van onder het water."], ["truus", "Dat is de echo."], ["jij", "Die speelde een ander liedje."], ["truus", "..."], ["geert", "Morgen. We kijken er morgen naar."]]},
 ]
 const COLUMN := "
 shader_type spatial;
@@ -244,7 +259,7 @@ func prepare(i: int) -> void:
 	_tail = 0.0
 	for s in job.get("spots", []): _spots.append(Vector2(s[0], s[1]) if s is Array else Map.route[s])
 	if job.has("props"):
-		for p in _spots: _props.append(_parasol(p) if job.props is String and job.props == "parasol" else _camper(p) if job.props is String else _lantern(p))
+		for p in _spots: _props.append(_horn(p) if job.props is String and job.props == "hoorn" else _parasol(p) if job.props is String and job.props == "parasol" else _camper(p) if job.props is String else _lantern(p))
 	if job.type == "deliver":
 		for k in job.spots.size(): _folk.append(_customer(job.spots[k], k))
 	if job.type == "race":
@@ -253,6 +268,7 @@ func prepare(i: int) -> void:
 			add_child(r)
 			if d[0] == "barones": r.build("zeilboot", "man", main.duty.CAST.barones[4])
 			elif d[0] == "berta": r.build("berta", "koe", {})
+			elif d[0] == "gijs": r.build("fluister", "tourist", {0: Color(0.82, 0.58, 0.44), 1: Color(0.12, 0.48, 0.40), 2: Color(0.90, 0.88, 0.80), 4: Color(0.72, 0.36, 0.12), 5: Color(0.12, 0.48, 0.40), 6: Color(0.92, 0.80, 0.30)})
 			elif d[0] == "schipper":
 				r.build("punter", "man", {})
 				r.haunt()
@@ -297,6 +313,24 @@ func _lantern(p: Vector2) -> Node3D:
 	for x in [-0.3, 0.3]:
 		for z in [-0.3, 0.3]: World.add(n, World.box(0.06, 0.80, 0.06), World.material(Color(0.20, 0.12, 0.08)), Vector3(x, 0.50, z))
 	World.add(n, World.cyl(0.52, 0.28, 0.08), World.material(Color(0.55, 0.12, 0.10)), Vector3(0, 1.02, 0))
+	return n
+
+
+## The golden goat's horn, on a small raft with a lamp.
+func _horn(p: Vector2) -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	n.position = Vector3(p.x, 0, p.y)
+	var gold := World.material(Color(0.93, 0.62, 0.10), 0.12)
+	World.add(n, World.box(1.9, 0.16, 1.9), World.material(Color(0.42, 0.30, 0.18)), Vector3(0, 0.06, 0))
+	World.add(n, World.box(0.9, 0.55, 0.9), World.material(Color(0.62, 0.12, 0.14)), Vector3(0, 0.40, 0))
+	# A ram's horn: a long arc, wide at the bell and thin at the tip.
+	for i in 16:
+		var a := -0.15 + i * 0.175
+		var wide := lerpf(0.27, 0.035, pow(i / 15.0, 0.8))
+		World.add(n, World.cyl(wide, 0.135, lerpf(0.27, 0.035, pow(minf((i + 1) / 15.0, 1.0), 0.8))), gold if i % 4 else World.material(Color(0.70, 0.46, 0.10)), Vector3(0, 0.88 + 0.72 * sin(a), 0.62 * cos(a) + 0.05), Vector3(-a, 0, 0))
+	for x in [-0.85, 0.85]: World.add(n, World.cyl(0.05, 1.3), World.material(Color(0.30, 0.20, 0.12)), Vector3(x, 0.75, 0.85))
+	World.add(n, World.box(0.22, 0.26, 0.22), World.material(Color(1.0, 0.80, 0.42), 2.2), Vector3(0.85, 1.48, 0.85))
 	return n
 
 

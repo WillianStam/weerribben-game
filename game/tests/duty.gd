@@ -70,9 +70,11 @@ func _run() -> void:
 	check(best >= 4, "met opletten haal je twee sterren: %d aanhoudingen" % best)
 	check(not main.started and main.hud.menus.page == "uitslag", "na de dienst komt de uitslag")
 	check(main.jacht_medals.get("dienst", 0) > 0, "de sterren worden bewaard")
-	var lazy := shift(0.0)
-	print("      slordig: ", lazy)
-	check(lazy.count < 7, "zonder opletten geen drie sterren: %d" % lazy.count)
+	# One careless shift can be lucky (1 to 10 arrests): judge the middle one of five.
+	var lazy := []
+	for k in 5: lazy.append(shift(0.0).count)
+	lazy.sort()
+	check(lazy[2] < 7, "zonder opletten meestal geen drie sterren: %s" % [lazy])
 	# Afterwards your own boat is back, and the police leaves again.
 	check(main.duty.aboard, "je vaart de politieboot")
 	main._main_menu()

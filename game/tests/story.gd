@@ -102,6 +102,9 @@ func _seek(poles: Array) -> void:
 
 
 func _run() -> void:
+	# All jobs of one run lie in the same village.
+	var first := OS.get_environment("JOBS")
+	if first != "": Map.go(preload("res://scripts/story.gd").JOBS[int(first.split(",")[0])].get("place", "belt"))
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
@@ -109,6 +112,7 @@ func _run() -> void:
 	main.story.finished.connect(func(good, stars, value, why): end = [good, stars, value, why])
 	var pick := OS.get_environment("JOBS")
 	for i in main.story.JOBS.size():
+		if main.story.JOBS[i].get("place", "belt") != Map.place: continue
 		if pick != "" and not str(i) in pick.split(","): continue
 		var r := job(i)
 		check(r.good, "%d %s" % [i + 1, r])
