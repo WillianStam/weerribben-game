@@ -259,6 +259,72 @@ def zwemvest():
     return s.done("zwemvest", .26)
 
 # --- Between the songs ------------------------------------------------------------------------------------------------
+def barones():
+    """A shanty: stamping feet, an accordion, and a crew that answers every line."""
+    s = Song(118, 45, MINOR, 40, .10); ch = [0, 0, 6, 0, 0, 0, 4, 0, 2, 2, 6, 6, 0, 0, 4, 0]
+    def stomp(): t = T(.2); return np.sin(2 * np.pi * (70 * t + 60 * (1 - np.exp(-t * 30)) / 30)) * np.exp(-t * 16) + .25 * band(rs.normal(0, 1, len(t)), 200, 1800) * np.exp(-t * 30)
+    for b in range(40):
+        c = ch[(b - 4) % 16] if b >= 4 else 0; c = 0 if b == 39 else c; d = c - (7 if c > 2 else 0)
+        for k in (0, 2): s.put(b * 4 + k, stomp(), 1.0, .25); s.put(b * 4 + k, tuba(s.m(d + (4 if k else 0), 0), s.b * .8), .55)
+        for k in (1, 3): s.put(b * 4 + k, clap(), .55, .3); [s.put(b * 4 + k, accordion(s.m(d + i, 1), s.b * .35), .20, .15) for i in (0, 2, 4)]
+        if b >= 12: [s.put(b * 4 + k / 2, brush(), .24 if k % 2 else .12) for k in range(8)]
+        for i in (0, 2, 4): s.put(b * 4, accordion(s.m(d + i, 1), s.b * 3.6), .07, .2)
+    tune = "7 . 9 7 4 . 4 . | 7 . 9 11 9 . 7 . | 8 . 8 6 4 . 6 . | 7 . . . . . - -"
+    s.line(0, tune, accordion, .42, 1, .3); s.line(0, tune, fiddle, .22, 1, .4); s.cap(0, "(twintig laarzen op een houten dek)")
+    v = ("- 0 4 4 4 4 5 4 | 2 . . . - - - -", "- 6 . 6 6 7 8 6 | 7 . . . - - - -", "- 0 4 4 4 4 5 4 | 2 . . . - - - -", "- 6 . 6 6 4 6 6 | 7 . . . - - - -")
+    r = ("9 9 9 9 . 9 8 7 | 9 . . . - - - -", "- 8 8 8 8 8 7 6 | 8 . . . - - - -", "9 9 9 9 . 9 10 9 | 7 . . . - - - -", "- 6 6 6 6 8 7 6 | 7 . . . - - - -")
+    crew = [("geert", 0, .8), ("alex", 0, .7), ("truus", 2, .45)]
+    for q, m, ls in ((4, v, ("De barones die zeilt zo hard", "Hé ho, er staat geen wind!", "Ze wint het al sinds honderd jaar", "Hé ho, er staat geen wind!")), (12, r, ("Trek aan het touw, trek aan het touw", "Haar bootje bromt, maar zeg het niet gauw", "Trek aan het touw, trek aan het touw", "De mast die rookt, de lucht is blauw")),
+                     (20, v, ("Ze drinkt champagne aan het roer", "Hé ho, er staat geen wind!", "Een tractor ronkt daar op de vloer", "Hé ho, er staat geen wind!")), (28, r, ("Trek aan het touw, trek aan het touw", "Haar bootje bromt, maar zeg het niet gauw", "Trek aan het touw, trek aan het touw", "De mast die rookt, de lucht is blauw"))):
+        for k, w in enumerate(ls): s.sing(q + 2 * k, m[k], w, "bas", 1., 1, .45, also=crew if m is r or k % 2 else (), vib=.012, scoop=.8, glide=.05)
+        if m is r: s.line(q, " | ".join(["- - - - - - - - | - - - 7 9 7 8 9"] * 4), fiddle, .26, 1, .4)
+    s.line(36, tune, accordion, .42, 1, .3); s.line(36, tune, fiddle, .26, 1, .4); s.cap(36, "(iemand valt overboord, in de maat)")
+    return s.done("barones", .3)
+
+def blazen():
+    """Bluegrass at full throttle, with a propeller in the band."""
+    s = Song(176, 43, MAJOR, 48); ch = [0, 0, 3, 0, 0, 0, 4, 4, 0, 0, 3, 0, 0, 4, 0, 0]
+    roll = [0, 2, 4, 7, 4, 2, 7, 4]
+    for b in range(48):
+        c = ch[b % 16]; d = c - (7 if c > 2 else 0)
+        for k in (0, 2): s.put(b * 4 + k, bass(s.m(d + (4 if k else 0), 0) - (0 if d < 0 else 0), s.b * .8), .95); s.put(b * 4 + k, kick(.7), .45)
+        for k in (1, 3): [s.put(b * 4 + k + i * .012, guitar(s.m(d + n, 1), .11), .30, .1) for i, n in enumerate((0, 2, 4, 7))]; s.put(b * 4 + k, brush(), .55)
+        for k in range(8): s.put(b * 4 + k / 2, banjo(s.m(c + roll[(k + b % 2 * 3) % 8] - (7 if c > 2 else 0), 2), .28), .36, .08); s.put(b * 4 + k / 2, brush(), .10)
+    fly = "11 9 7 9 11 9 7 4 | 5 7 9 7 5 4 2 0 | 3 5 7 8 10 8 7 5 | 7 . 9 . 11 . . -"
+    s.line(0, fly, fiddle, .46, 1, .3); s.line(24, fly, fiddle, .46, 1, .3); s.line(28, "7 7 9 7 11 7 9 7 | 7 7 9 7 11 9 7 5 | 4 6 8 6 11 8 6 4 | 7 . 4 . 0 . . -", banjo, .62, 2, .2)
+    s.cap(0, "(iemand geeft gas, de banjo schrikt)"); s.cap(24, "(solo voor viool en propeller)")
+    # The propeller joins in on the solo.
+    t = T(s.b * 32); s.put(96, band(rs.normal(0, 1, len(t)), 160, 1300) * (.55 + .45 * np.sin(2 * np.pi * 8 / s.b / 2 * t)) * env(len(t), .6, .8), .26)
+    v = ("- 4 4 4 4 5 4 2 | 4 . . . - - - -", "- 5 5 5 5 7 5 3 | 4 . . . - - - -", "- 4 4 4 4 5 4 2 | 4 . . . - - - -", "- 6 6 6 6 5 6 6 | 4 . . . - - - -")
+    r = ("7 . 7 . 9 . 7 . | - 5 5 4 7 . . -", "- 8 8 8 8 7 5 5 | 7 . . . - - - -", "7 . 7 . 9 . 7 . | - 9 9 9 11 . . -", "- 8 8 8 9 8 6 6 | 7 . . . - - - -")
+    for q, m, ls in ((4, v, ("Mijn buurman had een vliegtuig staan", "dat wou toch nooit de lucht in gaan", "Ik schroefde hem op mijn oude schuit", "en nu waait het hele dorp vooruit")), (12, r, ("Blazen! Blazen! Dwars door het riet", "Een bocht naar links, dat lukt hem niet", "Blazen! Blazen! Over het gras", "Er zit een koe in mijn regenjas")),
+                     (32, v, ("Mijn pet die woont nu in Zwartsluis", "de was hangt bij de buren thuis", "Ik roep al uren: pas op, ik kom", "maar niemand hoort me, dus ik vaar om")), (40, r, ("Blazen! Blazen! Dwars door het riet", "Een bocht naar links, dat lukt hem niet", "Blazen! Blazen! Over het gras", "Er zit een koe in mijn regenjas"))):
+        for k, w in enumerate(ls): s.sing(q + 2 * k, m[k], w, "geert", 1., 1, .35, also=[("truus", 2, .5), ("bas", -7, .4)] if m is r else (), vib=.010, scoop=1., glide=.05)
+    return s.done("blazen", .2)
+
+def ooievaar():
+    """Eighties synth pop about waiting on a pole, with a beak for a drum computer."""
+    s = Song(108, 45, MINOR, 40); ch = [0, 5, 2, 6]
+    clack = lambda: band(rs.normal(0, 1, int(.035 * SR)), 900, 4200) * np.exp(-T(.035)[:int(.035 * SR)] * 120) * 1.3
+    for b in range(40):
+        c = ch[b % 4]; d = c - (7 if c > 2 else 0); full = b >= 4
+        for k in range(8): s.put(b * 4 + k / 2, synbass(s.m(d + (7 if k % 2 else 0), 0), s.b * .42), .62)
+        for i in (0, 2, 4): s.put(b * 4, pad(s.m(d + i, 1), s.b * 4), .62, .3)
+        if full:
+            for k in (0, 2): s.put(b * 4 + k, kick(1.2), .75)
+            for k in (1, 3): s.put(b * 4 + k, bigsnare(), .62, .5)
+            for k in range(8): s.put(b * 4 + k / 2, hat(70), .22 if k % 2 else .12)
+        if b % 2 or 12 <= b < 20 or 28 <= b < 36: [s.put(b * 4 + 2 + k / 6, clack(), .30 + .03 * k, .35) for k in range(10)]
+        for k, n in enumerate((0, 4, 7, 9, 7, 4, 7, 4)): s.put(b * 4 + k / 2, bell(s.m(d + n, 1), .5), .12, .4)
+    hook = "7 . 9 . 11 . 9 7 | 9 . . . 7 . . . | 9 . 11 . 12 . 11 9 | 8 . . . . . - -"
+    s.line(0, hook, lead, .34, 1, .5); s.line(20, hook, lead, .34, 1, .5); s.cap(0, "(snavel op een houten paal)"); s.cap(20, "(een solo op een been)")
+    v = ("- 4 4 4 4 4 5 4 | 2 . . . - - - -", "- 5 5 5 5 4 5 7 | 5 . . . - - - -", "- 4 4 4 4 4 5 4 | 2 . . . - - - -", "- 6 6 6 6 5 6 8 | 6 . . . - - - -")
+    r = ("9 9 9 9 11 . 9 . | 7 . . 9 . . . -", "- 9 9 9 9 8 7 5 | 7 . . . - - - -", "9 9 9 9 - 9 11 9 | 7 . . . - - - -", "- 8 8 8 8 8 9 8 | 7 . . . - - - -")
+    for q, m, ls in ((4, v, ("Ik sta hier in de avondzon", "en hoop dat jij naar huis toe kon", "Jij vloog naar Spanje, ik bleef staan", "ik had mijn warme sokken aan")), (12, r, ("Klepper, klepper, klepper voor mij", "Een halve kikker hoort erbij", "Klepper, klepper, de hele nacht", "Ik heb op een been op jou gewacht")),
+                     (24, v, ("Men vraagt mij steeds om een pakket", "ik breng geen baby's aan je bed", "Ik ben een vogel, geen koerier", "ik eet een muis en ik woon hier")), (32, r, ("Klepper, klepper, klepper voor mij", "Een halve kikker hoort erbij", "Klepper, klepper, de hele nacht", "Ik heb op een been op jou gewacht"))):
+        for k, w in enumerate(ls): s.sing(q + 2 * k, m[k], w, "alex", 1., 1, .55, also=[("truus", 2, .5)] if m is r else (), vib=.014, scoop=.6, glide=.07)
+    return s.done("ooievaar", .34)
+
 TALK = {
  "rietkraag": ("geert", ["Radio Rietkraag! Hard, nat, en zonder vergunning.", "Dit was de IJsvogel. Hij heeft een advocaat genomen."]),
  "modder": ("alex", ["Omroep Modderschroef. Wij zijn onderweg naar u toe. Dat kan nog wel even duren.", "U luistert naar Omroep Modderschroef, de zender die ook door eenden wordt ingehaald."]),
@@ -271,6 +337,9 @@ TALK = {
  "kerstbal": ("truus", ["Radio Kerstbal. Het hele jaar door kerst, want niemand weet hoe de installatie uit moet.", "Denk aan elkaar deze dagen. En aan het kattenluik."]),
  "koord": ("bas", ["Omroep Trekkoord. Als u ons niet hoort, geef dan nog een ruk.", "Met dank aan alle schouders uit de regio."]),
  "deur": ("alex", ["Radio Deurpost. Golfhoogte vandaag: nee.", "Dit was een plaat. En dat was een deur."]),
+ "barones": ("truus", ["Radio Beulake. Voor mensen met een boot en een achternaam.", "Windverwachting voor de Wijde: geen. De barones ligt aan kop."]),
+ "blazen": ("geert", ["Propeller FM! Wat zegt u? PROPELLER FM!", "Verloren voorwerpen: een pet, een parasol en een koe. Af te halen in Zwartsluis."]),
+ "ooievaar": ("alex", ["Radio Ooievaar. Wij staan voor u klaar. Op een been.", "Straks de files. Er staat een kikker stil bij Muggenbeet."]),
  "blauw": ("bas", ["Radio Blauw. De enige zender met zwaailicht.", "Een vermist persoon: mijn collega. Hij staat waarschijnlijk in het riet."]),
  "kwaak": ("alex", ["Kwaak FM! Harder, sneller, geler!", "Verzoekje van Kees, nummer veertien. Kees zegt: kwaak."]),
  "zwemvest": ("truus", ["Zwemvest FM. Veilig dansen doe je samen.", "Trek iets aan wat glimt. Dan vinden ze je terug."]),

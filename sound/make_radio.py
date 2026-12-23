@@ -232,6 +232,7 @@ def write(name, x):
 SONGS = [("ijsvogel", "rietkraag", "Radio Rietkraag", "IJsvogel op mijn motorkap", 2500), ("zeskilometer", "modder", "Omroep Modderschroef", "Zes kilometer per uur", 8000), ("kerst", "kerstbal", "Radio Kerstbal", "Kerst op de Wieden", 4500), ("truuskwijt", "knotwilg", "Radio Knotwilg", "O Truus, waar is mijn boot", 16000),
  ("surfdeur", "deur", "Radio Deurpost", "Surfen op een deur", 21000), ("geenhaast", "drijftil", "Radio Drijftil", "Geen haast", 26000), ("vollebak", "fuik", "Piratenzender De Buitenboord", "Volle bak door de fuik", 38000), ("trekkoord", "koord", "Omroep Trekkoord", "Trek nog eens aan dat koord", 45000), ("zwaailicht", "sirene", "Sirene FM", "Zwaailicht in de nacht", 52000),
  ("beschoeiing", "waterpas", "Radio Waterpas", "Beschoeiing", 68000), ("tranen", "tranen", "Tranentrekker FM", "Tranen in de fuik", 85000), ("plompenblad", "plomp", "Zwoele Plomp FM", "Plompenblad voor jou", 105000),
+ ("barones", "barones", "Radio Beulake", "Er staat geen wind", 20000), ("blazen", "blazen", "Propeller FM", "Blazen", 40000), ("ooievaar", "ooievaar", "Radio Ooievaar", "Klepper voor mij", 75000),
  ("petvanwouter", "blauw", "Radio Blauw", "De pet van Wouter", 12000), ("eendjes", "kwaak", "Kwaak FM", "Tweehonderd eendjes", 32000), ("zwemvest", "zwemvest", "Zwemvest FM", "Doe je zwemvest aan", 60000)]
 SONGS.sort(key=lambda q: q[4])
 def one(i):
