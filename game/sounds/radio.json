@@ -84,7 +84,7 @@
    "talk": [
     {
      "file": "rietkraag_0",
-     "seconds": 5.84,
+     "seconds": 5.87,
      "text": "Radio Rietkraag! Hard, nat, en zonder vergunning."
     },
     {
@@ -174,12 +174,12 @@
    "talk": [
     {
      "file": "kerstbal_0",
-     "seconds": 7.02,
+     "seconds": 7.05,
      "text": "Radio Kerstbal. Het hele jaar door kerst, want niemand weet hoe de installatie uit moet."
     },
     {
      "file": "kerstbal_1",
-     "seconds": 5.0,
+     "seconds": 5.02,
      "text": "Denk aan elkaar deze dagen. En aan het kattenluik."
     }
    ]
@@ -260,12 +260,12 @@
    "talk": [
     {
      "file": "modder_0",
-     "seconds": 5.0,
+     "seconds": 5.12,
      "text": "Omroep Modderschroef. Wij zijn onderweg naar u toe. Dat kan nog wel even duren."
     },
     {
      "file": "modder_1",
-     "seconds": 5.15,
+     "seconds": 5.11,
      "text": "U luistert naar Omroep Modderschroef, de zender die ook door eenden wordt ingehaald."
     }
    ]
@@ -358,12 +358,12 @@
    "talk": [
     {
      "file": "paars_0",
-     "seconds": 5.53,
+     "seconds": 5.5,
      "text": "Radio Code Paars. Blijf binnen. Of ga naar buiten, dat maakt niet meer uit."
     },
     {
      "file": "paars_1",
-     "seconds": 3.53,
+     "seconds": 3.51,
      "text": "Hier is Wim. De barometer staat op stuk."
     }
    ]
@@ -456,12 +456,12 @@
    "talk": [
     {
      "file": "blauw_0",
-     "seconds": 5.43,
+     "seconds": 5.44,
      "text": "Radio Blauw. De enige zender met zwaailicht."
     },
     {
      "file": "blauw_1",
-     "seconds": 6.66,
+     "seconds": 6.7,
      "text": "Een vermist persoon: mijn collega. Hij staat waarschijnlijk in het riet."
     }
    ]
@@ -550,12 +550,12 @@
    "talk": [
     {
      "file": "knotwilg_0",
-     "seconds": 5.46,
+     "seconds": 5.5,
      "text": "Radio Knotwilg. Voor mannen die iets kwijt zijn."
     },
     {
      "file": "knotwilg_1",
-     "seconds": 6.07,
+     "seconds": 6.15,
      "text": "Truus, als je luistert: de sleutel van de schuur ligt in jouw jas."
     }
    ]
@@ -644,12 +644,12 @@
    "talk": [
     {
      "file": "barones_0",
-     "seconds": 5.8,
+     "seconds": 5.74,
      "text": "Radio Beulake. Voor mensen met een boot en een achternaam."
     },
     {
      "file": "barones_1",
-     "seconds": 5.92,
+     "seconds": 5.87,
      "text": "Windverwachting voor de Wijde: geen. De barones ligt aan kop."
     }
    ]
@@ -738,13 +738,111 @@
    "talk": [
     {
      "file": "deur_0",
-     "seconds": 4.33,
+     "seconds": 4.28,
      "text": "Radio Deurpost. Golfhoogte vandaag: nee."
     },
     {
      "file": "deur_1",
-     "seconds": 3.4,
+     "seconds": 3.31,
      "text": "Dit was een plaat. En dat was een deur."
+    }
+   ]
+  },
+  {
+   "name": "rondvaart",
+   "station": "Radio Rondvaart",
+   "title": "Links een brug, rechts een brug",
+   "points": 24000,
+   "seconds": 86.557,
+   "bars": 44,
+   "words": [
+    [
+     0,
+     "(olievaten, een gids en een heel lage zon)"
+    ],
+    [
+     4,
+     "Welkom aan boord, mijn naam is Gijs, ik ben vandaag uw gids"
+    ],
+    [
+     6,
+     "Dit water is een meter diep, dat weet ik van mijn fiets"
+    ],
+    [
+     8,
+     "De boerderijen zijn heel oud, de bitterballen ook"
+    ],
+    [
+     10,
+     "Wie nu zijn hand in water steekt, die krijgt hem nat weerom"
+    ],
+    [
+     12,
+     "Links een brug, rechts een brug, en daar is er nog een"
+    ],
+    [
+     14,
+     "Voor een brug, na een brug, en daaronder zit Kees"
+    ],
+    [
+     16,
+     "Links een brug, rechts een brug, kijk, daar is er weer een"
+    ],
+    [
+     18,
+     "Buk uw hoofd, buk uw hoofd, au, dat was er ook een"
+    ],
+    [
+     20,
+     "(solo op een regenton)"
+    ],
+    [
+     24,
+     "De boot die fluistert, zegt men hier, maar niemand die hem hoort"
+    ],
+    [
+     26,
+     "Dit huis is van een dokter uit een plaats die ik vergat"
+    ],
+    [
+     28,
+     "Dat is een eend, en dat een eend, maar die daar is van hout"
+    ],
+    [
+     30,
+     "Het toilet is weer aan de wal, dat was een uur gelee"
+    ],
+    [
+     32,
+     "Links een brug, rechts een brug, en daar is er nog een"
+    ],
+    [
+     34,
+     "Smalle brug, hoge brug, op die brug staat mijn tante"
+    ],
+    [
+     36,
+     "Links een brug, rechts een brug, kijk, daar is er weer een"
+    ],
+    [
+     38,
+     "Buk uw hoofd, buk uw hoofd, au, daar gaat weer een Zweed"
+    ],
+    [
+     42,
+     "En nu alles terug"
+    ]
+   ],
+   "talk": [
+    {
+     "file": "rondvaart_0",
+     "seconds": 4.52,
+     "text": "Radio Rondvaart. Links hoort u muziek. Rechts ook."
+    },
+    {
+     "file": "rondvaart_1",
+     "seconds": 4.83,
+     "text": "Dit was de rondvaart. Vergeet uw schoenen niet. Of uw oma."
     }
    ]
   },
@@ -808,7 +906,7 @@
    "talk": [
     {
      "file": "drijftil_0",
-     "seconds": 4.55,
+     "seconds": 4.63,
      "text": "Radio Drijftil. Wij zenden uit vanaf... nou ja, dat wisselt."
     },
     {
@@ -907,7 +1005,7 @@
     },
     {
      "file": "loeizat_1",
-     "seconds": 8.95,
+     "seconds": 8.99,
      "text": "Het verkeer. Op de Wijde vaart een koe tegen de richting in. Of met de richting mee. Zij weet het ook niet."
     }
    ]
@@ -1000,7 +1098,7 @@
    "talk": [
     {
      "file": "kwaak_0",
-     "seconds": 4.23,
+     "seconds": 4.18,
      "text": "Kwaak FM! Harder, sneller, geler!"
     },
     {
@@ -1098,12 +1196,12 @@
    "talk": [
     {
      "file": "fuik_0",
-     "seconds": 7.63,
+     "seconds": 7.56,
      "text": "Piratenzender De Buitenboord! Als de politie luistert: wij zijn een andere zender!"
     },
     {
      "file": "fuik_1",
-     "seconds": 6.98,
+     "seconds": 6.99,
      "text": "DJ Tweetakt hier. Mijn moeder vraagt of het zachter kan. Nee mam."
     }
    ]
@@ -1192,12 +1290,12 @@
    "talk": [
     {
      "file": "blazen_0",
-     "seconds": 5.43,
+     "seconds": 5.49,
      "text": "Propeller FM! Wat zegt u? PROPELLER FM!"
     },
     {
      "file": "blazen_1",
-     "seconds": 7.87,
+     "seconds": 7.85,
      "text": "Verloren voorwerpen: een pet, een parasol en een koe. Af te halen in Zwartsluis."
     }
    ]
@@ -1290,12 +1388,12 @@
    "talk": [
     {
      "file": "koord_0",
-     "seconds": 5.99,
+     "seconds": 6.01,
      "text": "Omroep Trekkoord. Als u ons niet hoort, geef dan nog een ruk."
     },
     {
      "file": "koord_1",
-     "seconds": 4.62,
+     "seconds": 4.68,
      "text": "Met dank aan alle schouders uit de regio."
     }
    ]
@@ -1388,12 +1486,12 @@
    "talk": [
     {
      "file": "brug_0",
-     "seconds": 4.82,
+     "seconds": 4.76,
      "text": "Radio Slagboom. Wij wachten samen met u."
     },
     {
      "file": "brug_1",
-     "seconds": 5.91,
+     "seconds": 5.92,
      "text": "De brugwachter is even weg. Hij is al even weg sinds maart."
     }
    ]
@@ -1486,12 +1584,12 @@
    "talk": [
     {
      "file": "sirene_0",
-     "seconds": 4.5,
+     "seconds": 4.52,
      "text": "Sirene FM. Kijk niet achterom."
     },
     {
      "file": "sirene_1",
-     "seconds": 7.09,
+     "seconds": 7.14,
      "text": "Verkeersinformatie. Op de Schutsloterwijde staat een file van twee eenden en een sup."
     }
    ]
@@ -1580,12 +1678,12 @@
    "talk": [
     {
      "file": "theedoek_0",
-     "seconds": 4.55,
+     "seconds": 4.6,
      "text": "Radio Theedoek. Voor de betere droger."
     },
     {
      "file": "theedoek_1",
-     "seconds": 5.26,
+     "seconds": 5.12,
      "text": "Heren, mag ik uw aandacht. Er staat nog afwas."
     }
    ]
@@ -1658,12 +1756,12 @@
    "talk": [
     {
      "file": "zwemvest_0",
-     "seconds": 4.99,
+     "seconds": 5.0,
      "text": "Zwemvest FM. Veilig dansen doe je samen."
     },
     {
      "file": "zwemvest_1",
-     "seconds": 4.78,
+     "seconds": 4.81,
      "text": "Trek iets aan wat glimt. Dan vinden ze je terug."
     }
    ]
@@ -1732,12 +1830,12 @@
    "talk": [
     {
      "file": "waterpas_0",
-     "seconds": 5.77,
+     "seconds": 5.82,
      "text": "Radio Waterpas. Recht door zee, haaks op de kant."
     },
     {
      "file": "waterpas_1",
-     "seconds": 4.43,
+     "seconds": 4.53,
      "text": "Dit programma is mede mogelijk gemaakt door hout."
     }
    ]
@@ -1826,12 +1924,12 @@
    "talk": [
     {
      "file": "ooievaar_0",
-     "seconds": 4.33,
+     "seconds": 4.38,
      "text": "Radio Ooievaar. Wij staan voor u klaar. Op een been."
     },
     {
      "file": "ooievaar_1",
-     "seconds": 4.31,
+     "seconds": 4.24,
      "text": "Straks de files. Er staat een kikker stil bij Muggenbeet."
     }
    ]
@@ -1912,7 +2010,7 @@
    "talk": [
     {
      "file": "tranen_0",
-     "seconds": 5.97,
+     "seconds": 5.93,
      "text": "Tranentrekker FM. Pak uw zakdoek. Of uw dweil."
     },
     {
@@ -1978,12 +2076,12 @@
    "talk": [
     {
      "file": "plomp_0",
-     "seconds": 6.8,
+     "seconds": 6.91,
      "text": "Zwoele Plomp FM. Doe je zwemvest maar uit. Nee, toch maar aan."
     },
     {
      "file": "plomp_1",
-     "seconds": 4.47,
+     "seconds": 4.52,
      "text": "Dit was voor alle kikkers die vanavond alleen zijn."
     }
    ]
@@ -1992,52 +2090,52 @@
  "ads": [
   {
    "file": "ad_0",
-   "seconds": 9.46,
+   "seconds": 9.51,
    "text": "Lekt uw boot? Koop dan de emmer van Emmer Emmo! Emmer Emmo. Een emmer. Meer is het niet."
   },
   {
    "file": "ad_1",
-   "seconds": 7.19,
+   "seconds": 7.17,
    "text": "Camping De Natte Slaapzak heeft nog plek. Ook in de sloot. Vooral in de sloot."
   },
   {
    "file": "ad_2",
-   "seconds": 4.84,
+   "seconds": 4.83,
    "text": "Rinus Reuring Bootverhuur. U huurt hem heel, u betaalt hem kapot."
   },
   {
    "file": "ad_3",
-   "seconds": 5.78,
+   "seconds": 5.67,
    "text": "Paling Piet! Vers uit de rook! Vraag niet welke rook!"
   },
   {
    "file": "ad_4",
-   "seconds": 6.63,
+   "seconds": 6.64,
    "text": "Dit is een bericht van de waterpolitie. Zes is zes. Ook als u zwaait."
   },
   {
    "file": "ad_5",
-   "seconds": 8.22,
+   "seconds": 8.12,
    "text": "Siems Spuiterij! Uw boot in een uur een andere kleur! Wij vragen niks. U ook niet."
   },
   {
    "file": "ad_6",
-   "seconds": 7.02,
+   "seconds": 7.08,
    "text": "Zwemles voor volwassenen, elke dinsdag. Neem een vriend mee. En een touw."
   },
   {
    "file": "ad_7",
-   "seconds": 3.87,
+   "seconds": 3.88,
    "text": "Gladde Gerrit's groene zeep! Ook lekker op brood!"
   },
   {
    "file": "ad_8",
-   "seconds": 7.35,
+   "seconds": 7.44,
    "text": "De gemeente zoekt een vrijwilliger voor het tellen van eendjes. Eigen eendje is een pre."
   },
   {
    "file": "ad_9",
-   "seconds": 8.1,
+   "seconds": 8.09,
    "text": "Zoekt u rust, ruimte en stilte? Dan bent u net langs ons gevaren. Bedankt."
   }
  ]

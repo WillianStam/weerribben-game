@@ -6,10 +6,14 @@ const World = preload("res://scripts/world.gd")
 const SAVE := "user://best.cfg"
 ## Chosen by tests/find_spots.gd: you can sail to every one of them.
 const DUCKS := [Vector2(34, 14), Vector2(1194, -578), Vector2(-880, 746), Vector2(-878, -486), Vector2(-10, 878), Vector2(546, -418), Vector2(-632, 110), Vector2(330, 462), Vector2(-358, -318), Vector2(-256, 442), Vector2(-454, 874), Vector2(930, -274), Vector2(-682, 456), Vector2(300, -180), Vector2(178, 242), Vector2(680, -194), Vector2(-182, -126), Vector2(102, -170), Vector2(-142, 54), Vector2(506, -214)]
+## The wooden shoes of Giethoorn.
+const CLOGS := [Vector2(18, 30), Vector2(1256, 876), Vector2(-842, -576), Vector2(-446, 878), Vector2(866, -312), Vector2(350, 738), Vector2(-744, 182), Vector2(872, 386), Vector2(-250, -504), Vector2(-106, 538), Vector2(498, 84), Vector2(1370, 414), Vector2(1142, 34), Vector2(302, -450), Vector2(-582, -222), Vector2(-398, 310), Vector2(534, 454), Vector2(202, 458), Vector2(36, -578), Vector2(466, -206)]
 ## what is counted, how many, name, what it takes
 const MEDALS := [
 	["eend", 5, "Badmeester", "Vind 5 badeendjes"],
 	["eend", 20, "Eendenkoning", "Vind ze alle 20. Er vaart er een mee op je boeg"],
+	["klomp", 5, "Losse veter", "Vind 5 klompen in Giethoorn"],
+	["klomp", 20, "Klompendans", "Vind ze alle 20. Er vaart er een mee op je boeg"],
 	["stam", 25, "Houthakker", "Spring 25 keer over een boomstam"],
 	["brug", 1, "Bruggenbouwer", "Spring een keer over een brug"],
 	["langs", 30, "Kapper", "Scheer 30 keer rakelings langs een boot"],
@@ -45,6 +49,10 @@ signal won(title: String, text: String, points: int)
 
 var counts := {}
 var ducks := {}          # index -> true
+var clogs := {}
+## What there is to find in this village: the places, the ones found, the model and its name.
+var spots: Array: get = _spots
+var here: Dictionary: get = _here
 var day := 0
 var day_count := 0.0
 var day_done := false
@@ -55,17 +63,23 @@ var _since := 0.0
 var _wait := 0.0
 
 
+func _spots() -> Array: return DUCKS if Map.home() else CLOGS
+func _here() -> Dictionary: return ducks if Map.home() else clogs
+static func thing() -> String: return "eend" if Map.home() else "klomp"
+
+
 func setup() -> void:
-	for i in DUCKS.size() if Map.home() else 0:
-		var n: Node3D = load("res://models/eend.glb").instantiate()
+	for i in spots.size():
+		var n: Node3D = load("res://models/%s.glb" % thing()).instantiate()
 		add_child(n)
-		n.position = Vector3(DUCKS[i].x, 0, DUCKS[i].y)
+		n.position = Vector3(spots[i].x, 0, spots[i].y)
 		for m in n.find_children("*", "MeshInstance3D", true, false): m.visibility_range_end = 260.0
 		_nodes.append(n)
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE) == OK:
 		counts = cfg.get_value("prizes", "counts", {})
 		ducks = cfg.get_value("prizes", "ducks", {})
+		clogs = cfg.get_value("prizes", "clogs", {})
 		day = cfg.get_value("prizes", "day", 0)
 		day_count = cfg.get_value("prizes", "day_count", 0.0)
 		day_done = cfg.get_value("prizes", "day_done", false)
@@ -129,10 +143,10 @@ func _set_count(what: String, now: float) -> void:
 func step(dt: float, boat) -> void:
 	add("km", boat.speed * dt / 1000.0)
 	for i in _nodes.size():
-		if ducks.has(i) or boat.pos.distance_squared_to(DUCKS[i]) > 14.0: continue
-		ducks[i] = true
-		add("eend")
-		found.emit(ducks.size())
+		if here.has(i) or boat.pos.distance_squared_to(spots[i]) > 14.0: continue
+		here[i] = true
+		add(thing())
+		found.emit(here.size())
 	_wait -= dt
 	if _wait <= 0.0 and not _news.is_empty():
 		var n: Array = _news.pop_front()
@@ -149,14 +163,14 @@ func save() -> void:
 	_dirty = false
 	var cfg := ConfigFile.new()
 	cfg.load(SAVE)
-	for k in ["counts", "ducks", "day", "day_count", "day_done"]: cfg.set_value("prizes", k, get(k))
+	for k in ["counts", "ducks", "clogs", "day", "day_count", "day_done"]: cfg.set_value("prizes", k, get(k))
 	cfg.save(SAVE)
 
 
 func update(t: float, me: Vector2, show_them: bool) -> void:
 	for i in _nodes.size():
 		var n: Node3D = _nodes[i]
-		n.visible = show_them and not ducks.has(i) and me.distance_squared_to(DUCKS[i]) < 70000.0
+		n.visible = show_them and not here.has(i) and me.distance_squared_to(spots[i]) < 70000.0
 		if not n.visible: continue
 		n.position.y = 0.02 + 0.07 * sin(t * 1.7 + i)
 		n.rotation = Vector3(0.05 * sin(t * 1.3 + i), t * 0.25 + i, 0.08 * sin(t * 1.9 + i))
@@ -166,5 +180,5 @@ func update(t: float, me: Vector2, show_them: bool) -> void:
 func near(me: Vector2, far: float) -> Array:
 	var out := []
 	for i in _nodes.size():
-		if not ducks.has(i) and me.distance_to(DUCKS[i]) < far: out.append(DUCKS[i])
+		if not here.has(i) and me.distance_to(spots[i]) < far: out.append(spots[i])
 	return out

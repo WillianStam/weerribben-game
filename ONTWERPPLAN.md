@@ -122,6 +122,7 @@ Verzonnen en niet uit de kaart: de plek van molens, tjaskers, uitkijktoren, viss
 ### Ronde 6: grotere wereld
 
 - **Giethoorn (staat online):** tweede vaargebied uit dezelfde open data, met 485 gebouwen, 69 bruggen en een rondje van 4,5 km door dorp, meer en rietland. Te kiezen bij vrij varen, twee tijdraces en een eigen achtervolging. De kaart (5 MB) komt pas binnen als je erheen vaart. Maken: `PLACE=giethoorn` voor de scripts in `mapdata`; wisselen gaat via `game/scripts/trip.gd`; test in `tests/travel.gd`.
+- **Giethoorn, vervolg (staat online):** verhaaldeel tien "De geitenhoorn" met gids Gijs, bolle bruggen, twintig drijvende klompen en de calypsozender Radio Rondvaart.
 - Beulakerwijde en Belterwijde
 - Sluis met sluiproute
 - Boten vrijspelen

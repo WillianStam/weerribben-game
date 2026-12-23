@@ -596,6 +596,17 @@ def eend():
         ball((sx * 0.42, -0.08, 0.32), (0.10, 0.34, 0.20), duck, 10, 7); ball((sx * 0.155, 0.545, 0.80), (0.062, 0.045, 0.075), white, 9, 6); ball((sx * 0.165, 0.578, 0.80), (0.034, 0.026, 0.045), eye, 7, 5)
     ball((0, 0.62, 0.68), (0.13, 0.13, 0.035), bill, 10, 5); ball((0, 0.60, 0.645), (0.10, 0.10, 0.028), bill, 10, 5)
 
+def klomp():
+    """A wooden shoe that has gone sailing: turned-up nose, painted instep, a dark hole for the foot."""
+    y = mat("klomp", (0.95, 0.66, 0.08)); red = mat("rood", (0.78, 0.09, 0.07)); dark = mat("hol", (0.16, 0.09, 0.04)); green = mat("groen", (0.10, 0.42, 0.18)); white = mat("wit", (0.95, 0.94, 0.88)); rim = mat("rand", (0.80, 0.50, 0.05))
+    P = [(0, -1.00, 0.20), (0, -0.90, 0.22), (0, -0.50, 0.22), (0, -0.05, 0.22), (0, 0.35, 0.21), (0, 0.72, 0.22), (0, 0.98, 0.32), (0, 1.14, 0.50), (0, 1.17, 0.72)]; R = [0.15, 0.27, 0.32, 0.36, 0.38, 0.29, 0.17, 0.09, 0.03]
+    tube(P, R, y, 20); box((0, -0.68, -0.08), (0.44, 0.44, 0.16), rim, 0.04); box((0, 0.24, -0.12), (0.50, 0.56, 0.12), rim, 0.04)
+    ball((0, -0.52, 0.44), (0.300, 0.47, 0.155), y, 20, 9); ball((0, -0.52, 0.545), (0.245, 0.40, 0.062), dark, 18, 6)
+    for a, b in ((-0.02, 0.01), (0.05, 0.08)): tube([(0, a, 0.220), (0, b, 0.220)], [0.372, 0.374], red, 20)
+    for k in range(6): t = k * math.pi / 3; ball((0.095 * math.cos(t), 0.36 + 0.095 * math.sin(t), 0.592 - 0.012 * math.sin(t)), (0.055, 0.055, 0.020), red if k % 2 else white, 8, 5)
+    ball((0, 0.36, 0.600), (0.050, 0.050, 0.022), green, 8, 5)
+    for sx in (-1, 1): ball((sx * 0.215, 0.36, 0.535), (0.080, 0.034, 0.030), green, 8, 5)
+
 def spuiterij():
     """Paint shop on posts in the water: you sail straight through."""
     wood = mat("wood", (0.36, 0.28, 0.20)); tin = mat("tin", (0.52, 0.55, 0.56)); rust = mat("rust", (0.50, 0.27, 0.15)); board = mat("board", (0.10, 0.34, 0.33)); white = mat("white", (0.90, 0.89, 0.84)); dark = mat("dark", (0.13, 0.13, 0.14))
@@ -823,7 +834,7 @@ def berta():
     tube([(-0.80, -2.35, 0.60), (-0.86, -2.60, 1.90)], [0.018, 0.012], teak, 6)
     for k, c in enumerate([(0.13, 0.25, 0.52), (0.93, 0.92, 0.88), (0.72, 0.12, 0.13)]): box((-0.88, -2.88, 1.42 + k * 0.13), (0.012, 0.56, 0.13), mat("f%d" % k, c), 0)
 
-FLEET = {"koepont": koepont, "berta": berta, "kerktoren": kerktoren, "zeilboot": zeilboot, "boei_rood": lambda: boei((0.78, 0.10, 0.08)), "boei_groen": lambda: boei((0.08, 0.42, 0.18)), "sneeuwpop": sneeuwpop, "kerstboom": kerstboom, "spuiterij": spuiterij, "eend": eend, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
+FLEET = {"koepont": koepont, "berta": berta, "kerktoren": kerktoren, "zeilboot": zeilboot, "boei_rood": lambda: boei((0.78, 0.10, 0.08)), "boei_groen": lambda: boei((0.08, 0.42, 0.18)), "sneeuwpop": sneeuwpop, "kerstboom": kerstboom, "spuiterij": spuiterij, "eend": eend, "klomp": klomp, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
 
 def boat():
     hull(); outboard(-2.03, 0.62, 1.0, tiller=0.66); wood = MATS["wood"]

@@ -81,6 +81,32 @@ func _run() -> void:
 	falls = await sail(120.0)
 	print("      achtervolging: %.0f s, %d sterren, %d keer om" % [main.pursuit.time, main.pursuit.stars, falls])
 	check(main.pursuit.time > 40.0, "langer dan 40 s")
+	# The wooden shoes: over water to each of them, and all of them count.
+	var nav = preload("res://scripts/nav.gd").new()
+	var seen := {}
+	var list: Array[int] = [nav.afloat(Map.route[2])]
+	seen[list[0]] = true
+	var at := 0
+	while at < list.size():
+		var c := list[at]
+		at += 1
+		for i in 8:
+			if nav._bytes[c * 4] >> i & 1:
+				var n: int = c + nav.WAYS[i].y * nav.nx + nav.WAYS[i].x
+				if not seen.has(n):
+					seen[n] = true
+					list.append(n)
+	main.game = "vrij"
+	main.mode = "boat"
+	main.play(false)
+	for q in main.prizes.spots:
+		if not seen.has(nav.afloat(q, 1)): check(false, "klomp op %s bereikbaar" % q)
+		main.boat.place(q + Vector2(6, 0), Vector2(-1, 0))
+		for k in 90: main._physics_process(DT)
+	check(main.prizes.clogs.size() == 20 and main.prizes.ducks.size() < 20, "alle klompen opgepakt: %d" % main.prizes.clogs.size())
+	check(main.body.get_children().filter(func(n): return n.has_meta("model")).size() == 2, "klomp op de boeg")
+	main._page("prijzen")
+	main._page("kaart")
 	main._main_menu()
 	main._page("plank")
 	await arrive("belt")

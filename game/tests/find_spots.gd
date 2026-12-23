@@ -5,6 +5,7 @@ const Map = preload("res://scripts/map.gd")
 const Nav = preload("res://scripts/nav.gd")
 
 func _init() -> void:
+	Map.go("giethoorn" if "giethoorn" in OS.get_cmdline_user_args() else "belt")
 	Map.setup()
 	# Over the same network of water that the police uses.
 	var nav := Nav.new()

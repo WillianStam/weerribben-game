@@ -186,8 +186,9 @@ func _ready() -> void:
 	add_child(prizes)
 	prizes.setup()
 	prizes.found.connect(func(n):
-		hud.say("Badeendje!", "%d van de %d, +%d" % [n, Prizes.DUCKS.size(), Prizes.DUCK_POINTS])
-		sound.one("quack", 1.5)
+		hud.say("Badeendje!" if Map.home() else "Klomp!", "%d van de %d, +%d" % [n, Prizes.DUCKS.size(), Prizes.DUCK_POINTS])
+		if Map.home(): sound.one("quack", 1.5)
+		else: sound.one("thud", 1.9, 0.7)
 		sound.one("bank", 1.3, 0.6)
 		radio.earn(Prizes.DUCK_POINTS)
 		if n == Prizes.DUCKS.size(): _bow_duck())
@@ -438,8 +439,8 @@ func _coat(m: Node3D, part: String, c: Color) -> void:
 
 ## Who has found all the ducks gets one on the bow.
 func _bow_duck() -> void:
-	if mode != "boat" or prizes.ducks.size() < Prizes.DUCKS.size(): return
-	var m := _model(body, "eend", {"boat": 0.72, "punter": 0.80, "console": 1.05, "moeras": 0.60}[kind])
+	if mode != "boat" or prizes.here.size() < prizes.spots.size(): return
+	var m := _model(body, Prizes.thing(), {"boat": 0.72, "punter": 0.80, "console": 1.05, "moeras": 0.60}[kind])
 	m.position.z = {"boat": -1.45, "punter": -2.55, "console": -2.05, "moeras": -1.95}[kind]
 	m.scale = Vector3.ONE * 0.52
 

@@ -160,10 +160,18 @@ print("huizen met echte vorm", done, "eenvoudige schuren", len(MAP["houses"]) - 
 WHITE, WOOD, DARK = (.86, .85, .80), (.40, .34, .27), (.19, .16, .13)
 def local(b): u, v = V(math.sin(b[2]), 0, math.cos(b[2])), V(math.cos(b[2]), 0, -math.sin(b[2])); return lambda a, y, s: V(b[0], 0, b[1]) + u * a + V(0, y, 0) + v * s
 REACH = {"path": 2.4, "pier": 1.0, "foot": 4.0, "road": 9.0, "draw": 8.0}
+def hump(b, a):
+    """The footbridges of Giethoorn are high in the middle, so that a loaded punt fits under them."""
+    if NAME != "giethoorn" or b[6] not in ("path", "foot"): return 0.
+    return min(.075 * b[3], .55) * max(0., 1 - (2 * a / b[3]) ** 2)
 def bridge(b):
     kind, L, w, D = b[6], b[3], b[4], b[5]; m = chunk(BIG, b[0], b[1]); q = local(b); ax = [q(0, 0, 1) - q(0, 0, 0), V(0, 1, 0), q(1, 0, 0) - q(0, 0, 0)]; h = L / 2; low = kind == "road" and D < 1.6; re = REACH[kind] if not low else 3.0; wide = kind in ("road", "draw")
     top, tk = ((.27, .265, .26), STONE) if wide else ((.33, .27, .21) if kind == "foot" else (.50, .46, .40), PLANKS)
-    m.box(q(0, D - .06, 0), (w, .12, L), top, tk, ax)
+    arched = hump(b, 0) > 0; N = max(6, round(L / .8)); cuts = [(-h + L * k / N, -h + L * (k + 1) / N) for k in range(N)] if arched else []; Y = lambda a: D + hump(b, min(max(a, -h), h))
+    if not arched: m.box(q(0, D - .06, 0), (w, .12, L), top, tk, ax)
+    for a, e in cuts:
+        n = unit(np.cross(q(e, Y(e), w / 2) - q(a, Y(a), w / 2), q(a, Y(a), -w / 2) - q(a, Y(a), w / 2))); n = n if n[1] > 0 else -n
+        m.quad([q(a, Y(a), -w / 2), q(a, Y(a), w / 2), q(e, Y(e), w / 2), q(e, Y(e), -w / 2)], n, top, tk); m.quad([q(a, Y(a) - .12, -w / 2), q(a, Y(a) - .12, w / 2), q(e, Y(e) - .12, w / 2), q(e, Y(e) - .12, -w / 2)], -n, DARK, tk)
     for s in (-1, 1):                                                       # slope down to the bank, with grassy sides under a road
         e = q(s * (h + re), 0, 0); g = max(land(e[0], e[2]), .3) + .04; n = unit(np.cross(q(s * h, D, w / 2) - q(s * h, D, -w / 2), q(s * (h + re), g, 0) - q(s * h, D, 0))); n = n if n[1] > 0 else -n
         m.quad([q(s * h, D, -w / 2), q(s * h, D, w / 2), q(s * (h + re), g, w / 2), q(s * (h + re), g, -w / 2)], n, top, tk)
@@ -173,18 +181,19 @@ def bridge(b):
     def rail(a0, a1, tall, rows, col=WHITE, gap=1.9, off=.06, th=.07):
         for t in (-1, 1):
             n = max(1, round(abs(a1 - a0) / gap)); z = t * (w / 2 + off)
-            for k in range(n + 1): m.bar(q(a0 + (a1 - a0) * k / n, D - .2, z), q(a0 + (a1 - a0) * k / n, D + tall, z), th, col)
-            for y in rows: m.bar(q(a0 - .05, D + y, z), q(a1 + .05, D + y, z), th, col, PLAIN, th * 1.4)
+            for k in range(n + 1): p = a0 + (a1 - a0) * k / n; m.bar(q(p, Y(p) - .2, z), q(p, Y(p) + tall, z), th, col)
+            for y in rows:
+                for c0, c1 in cuts or [(a0, a1)]: m.bar(q(c0 - .05, Y(c0) + y, z), q(c1 + .05, Y(c1) + y, z), th, col, PLAIN, th * 1.4)
     def slope_rail(s, tall, col=WHITE):                                      # the railing follows the slope and turns outwards at the end
         for t in (-1, 1): a, e = q(s * h, D, t * (w / 2 + .06)), q(s * (h + re * .8), D + (.45 - D) * .8, t * (w / 2 + .28)); m.bar(a + V(0, tall, 0), e + V(0, tall, 0), .07, col); m.bar(a + V(0, tall * .5, 0), e + V(0, tall * .5, 0), .06, col); m.bar(e - V(0, .4, 0), e + V(0, tall + .05, 0), .10, col)
     piles = lambda a, col=DARK: [m.bar(q(a, -1.2, t * w * .42), q(a, D - .1, t * w * .42), .20, col) for t in (-1, 1)] + [m.bar(q(a, D - .24, -w * .55), q(a, D - .24, w * .55), .16, col)]
     if kind == "path":
         rail(-h, h, .92, (.90, .48), th=.065); [slope_rail(s, .9) for s in (-1, 1)]
-        for t in (-1, 1): m.bar(q(-h, D - .12, t * (w / 2 + .03)), q(h, D - .12, t * (w / 2 + .03)), .10, WHITE, PLAIN, .26)
+        for t in (-1, 1): [m.bar(q(c0, Y(c0) - .12, t * (w / 2 + .03)), q(c1, Y(c1) - .12, t * (w / 2 + .03)), .10, WHITE, PLAIN, .26) for c0, c1 in cuts or [(-h, h)]]
         piles(-h + .4); piles(h - .4)
     elif kind == "foot":
         pale = (.76, .74, .68); rail(-h, h, 1.0, (.98, .55), pale); [slope_rail(s, .95, pale) for s in (-1, 1)]
-        for t in (-1, 1): m.bar(q(-h, D - .22, t * w * .42), q(h, D - .22, t * w * .42), .16, DARK, PLAIN, .30)
+        for t in (-1, 1): [m.bar(q(c0, Y(c0) - .22, t * w * .42), q(c1, Y(c1) - .22, t * w * .42), .16, DARK, PLAIN, .30) for c0, c1 in cuts or [(-h, h)]]
         [piles(a) for a in (-h + .5, -h + 2.2, h - 2.2, h - .5)]
     elif kind == "pier": [piles(a) for a in np.linspace(-h + .5, h - .5, 6)]
     else:
@@ -278,7 +287,7 @@ def deck(x, z):
     for b, q in bridges:
         u, v = np.array([math.sin(b[2]), math.cos(b[2])]), np.array([math.cos(b[2]), -math.sin(b[2])]); r = np.array([x - b[0], z - b[1]]); a, s = r @ u, r @ v; low = b[6] == "road" and b[5] < 1.6; re = 3.0 if low else REACH[b[6]]
         if abs(a) > b[3] / 2 + re or abs(s) > max(b[4] / 2, 1.1) + 1.2: continue
-        k = min(max((b[3] / 2 + re - abs(a)) / re, 0), 1); e = b[5] * k + .42 * (1 - k); lim = max(b[4] / 2 - .55, .15); s2 = s + (min(max(s, -lim), lim) - s) * min(1, k * 1.6); p = np.array(b[:2]) + u * a + v * s2; return e, p
+        k = min(max((b[3] / 2 + re - abs(a)) / re, 0), 1); e = b[5] * k + .42 * (1 - k) + hump(b, a); lim = max(b[4] / 2 - .55, .15); s2 = s + (min(max(s, -lim), lim) - s) * min(1, k * 1.6); p = np.array(b[:2]) + u * a + v * s2; return e, p
     return None
 NODES, EDGES, idx = [], [], {}; strips = 0
 def node(p):

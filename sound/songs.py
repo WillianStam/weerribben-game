@@ -444,7 +444,41 @@ def brugopen():
     s.sing(34, r[0], "Halleluja, hij komt eraan nu", "truus", 1., 1, .6, also=[("geert", -2, .6), ("bas", -7, .6)], vib=.022, scoop=1.0); s.sing(36, "- 8 8 8 8 7 5 6 | 7 . . . - - - -", "maar nu wil ik niet meer varen", "truus", 1., 1, .6, also=[("geert", -2, .6), ("bas", -7, .6)], vib=.022, scoop=1.0)
     return s.done("brug", .32)
 
+def pan(m, sec):
+    """A steel drum: an oil barrel with ambitions."""
+    t = T(min(sec, .55) + .25); f = hz(m); return (np.sin(2 * np.pi * f * t + 1.5 * np.exp(-t * 18) * np.sin(2 * np.pi * f * 2 * t)) + .55 * np.sin(2 * np.pi * f * 2.003 * t) * np.exp(-t * 3) + .22 * np.sin(2 * np.pi * f * 3.01 * t) * np.exp(-t * 8)) * np.exp(-t * 5.5) * env(len(t), .003, .05) * .8
+def wood(f=900): t = T(.14); return np.sin(2 * np.pi * f * t) * np.exp(-t * 48) + .4 * np.sin(2 * np.pi * f * 2.7 * t) * np.exp(-t * 70)
+
+def rondvaart():
+    """Calypso on a tour boat. The guide points out everything, and everything is a bridge."""
+    s = Song(122, 48, MAJOR, 44); ref = [0, 4, 4, 0, 0, 3, 4, 0]; ver = [0, 0, 3, 4, 0, 3, 4, 0]
+    for b in range(44):
+        big = 12 <= b < 20 or 32 <= b < 40; talk_ = 4 <= b < 12 or 24 <= b < 32
+        c = ref[(b - 12) % 20 % 8] if big else ver[(b - 4) % 20 % 8] if talk_ else (0, 3, 4, 0)[b % 4]; d = c - (7 if c > 3 else 0)
+        for k, n, l in ((0, d, 1.3), (1.5, d + 2, .9), (2.5, d + 4, .5), (3, d + 4, .8)): s.put(b * 4 + k, bass(s.m(n, -1), s.b * l), .95)
+        for k in (.5, 1, 2, 2.5, 3.5): [s.put(b * 4 + k, pluck(s.m(d + i, 1), .22, 1.2, 9), .20 if big else .15, .2) for i in (2, 4, 7)]
+        for k in (0, 2): s.put(b * 4 + k, kick(.9), .55)
+        for k in (1.5, 3): s.put(b * 4 + k, snare(), .34 if big else .22, .2)
+        for k in range(8): s.put(b * 4 + k / 2, hat(70), .30 if k % 2 else .16)
+        for k, f in ((0, 900), (.75, 900), (1.5, 1250), (2.5, 900), (3, 1250)): s.put(b * 4 + k, wood(f), .20, .2)
+        if big: [s.put(b * 4 + k, sax(s.m(d + i, 1), s.b * .3), .10, .4) for k in (3, 3.5) for i in (2, 4)]
+        if b in (3, 11, 23, 31): [s.put(b * 4 + 2 + k / 4, tom((230, 210, 190, 230, 200, 170, 150, 130)[k]), .5, .3) for k in range(8)]
+        if talk_ and b % 2: [s.put(b * 4 + 3 + k / 4, pan(s.m(d + (4, 5, 7, 9)[k], 1), .2), .24, .4) for k in range(4)]
+    tune = "7 . 9 11 . 9 11 . | 10 . 12 10 . 7 8 9 | 8 . 6 8 . 11 8 6 | 7 . 9 7 . 4 7 ."
+    s.line(0, tune, pan, .52, 1, .4); s.cap(0, "(olievaten, een gids en een heel lage zon)")
+    s.line(20, tune.replace("11 .", "11 14"), pan, .52, 1, .4); s.cap(20, "(solo op een regenton)"); s.line(40, tune, pan, .50, 1, .4)
+    said = "0 0 0 0 0 0 0 0 | 0 0 0 0 0 0 - -"
+    for q, ls in ((4, ("Welkom aan boord, mijn naam is Gijs, ik ben vandaag uw gids", "Dit water is een meter diep, dat weet ik van mijn fiets", "De boerderijen zijn heel oud, de bitterballen ook", "Wie nu zijn hand in water steekt, die krijgt hem nat weerom")), (24, ("De boot die fluistert, zegt men hier, maar niemand die hem hoort", "Dit huis is van een dokter uit een plaats die ik vergat", "Dat is een eend, en dat een eend, maar die daar is van hout", "Het toilet is weer aan de wal, dat was een uur gelee"))):
+        for k, w in enumerate(ls): s.sing(q + 2 * k, said, w, "alex", 1.05, 0, .2, talk=1)
+    r = ("4 4 7 . 4 4 7 . | 8 8 8 9 8 . 6 .", "4 4 8 . 4 4 8 . | 9 9 8 7 9 . 7 .", "4 4 7 . 7 7 9 . | 10 10 9 10 9 . 7 .", "9 9 7 . 8 8 6 . | 7 4 4 5 6 . 7 .")
+    for q, ls in ((12, ("Links een brug, rechts een brug, en daar is er nog een", "Voor een brug, na een brug, en daaronder zit Kees", "Links een brug, rechts een brug, kijk, daar is er weer een", "Buk uw hoofd, buk uw hoofd, au, dat was er ook een")), (32, ("Links een brug, rechts een brug, en daar is er nog een", "Smalle brug, hoge brug, op die brug staat mijn tante", "Links een brug, rechts een brug, kijk, daar is er weer een", "Buk uw hoofd, buk uw hoofd, au, daar gaat weer een Zweed"))):
+        for k, w in enumerate(ls): s.sing(q + 2 * k, r[k], w, "geert", 1., 0, .4, also=[("truus", 2, .55), ("bas", -7, .55), ("alex", 0, .6)], vib=.014, scoop=.6, glide=.06)
+        s.put((q + 6) * 4 + 3.6, wood(520), 1.0, .4); s.put((q + 7) * 4, tom(120), .7, .3)
+    s.sing(42, "- - 0 0 0 0 0 0 | - - - - - - - -", "En nu alles terug", "alex", 1., 0, .3, talk=1)
+    return s.done("rondvaart", .3)
+
 TALK = {
+ "rondvaart": ("alex", ["Radio Rondvaart. Links hoort u muziek. Rechts ook.", "Dit was de rondvaart. Vergeet uw schoenen niet. Of uw oma."]),
  "paars": ("alex", ["Radio Code Paars. Blijf binnen. Of ga naar buiten, dat maakt niet meer uit.", "Hier is Wim. De barometer staat op stuk."]),
  "brug": ("truus", ["Radio Slagboom. Wij wachten samen met u.", "De brugwachter is even weg. Hij is al even weg sinds maart."]),
  "loeizat": ("geert", ["Radio Loeizat! Vers van de uier!", "Het verkeer. Op de Wijde vaart een koe tegen de richting in. Of met de richting mee. Zij weet het ook niet."]),

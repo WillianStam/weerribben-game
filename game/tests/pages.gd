@@ -11,6 +11,7 @@ func _shot(name: String) -> void:
 	root.get_texture().get_image().save_png("res://../blender/preview/page_%s%s.png" % ["t_" if root.size.y > root.size.x else "", name])
 
 func _run() -> void:
+	if OS.has_environment("DORP"): preload("res://scripts/map.gd").go(OS.get_environment("DORP"))
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	main.story.done = {0: 3, 1: 2, 2: 1, 3: 3}
@@ -18,6 +19,7 @@ func _run() -> void:
 	main.jacht_times = {"dorp": 96.4}
 	main.jacht_medals = {"dorp": 2}
 	main.prizes.ducks = {0: true, 3: true, 7: true, 11: true, 12: true, 15: true}
+	main.prizes.clogs = {1: true, 4: true, 15: true}
 	main.prizes.counts = {"eend": 6.0, "stam": 14.0, "bocht": 61.0, "km": 38.2, "langs": 30.0, "combo": 5.0}
 	main.prizes.day_count = 3.0
 	var only := OS.get_cmdline_user_args()

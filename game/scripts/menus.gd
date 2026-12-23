@@ -654,11 +654,12 @@ func prizes(p) -> void:
 	e.mouse_filter = MOUSE_FILTER_PASS
 	e.draw.connect(func():
 		e.draw_style_box(Look.plate(Look.PAPER, 20, 0), Rect2(Vector2.ZERO, e.size))
-		e.draw_string(Look.big(), Vector2(22, 36), "Badeendjes", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Look.WOOD)
-		e.draw_string(Look.body(), Vector2(190, 35), "Truus is er 20 kwijt.", HORIZONTAL_ALIGNMENT_LEFT, e.size.x - 320, 17, Look.INK)
-		for i in p.DUCKS.size():
+		var duck: bool = p.thing() == "eend"
+		e.draw_string(Look.big(), Vector2(22, 36), "Badeendjes" if duck else "Klompen", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Look.WOOD)
+		e.draw_string(Look.body(), Vector2(190 if duck else 150, 35), "Truus is er 20 kwijt." if duck else "Gijs is er 20 kwijt.", HORIZONTAL_ALIGNMENT_LEFT, e.size.x - 320, 17, Look.INK)
+		for i in p.spots.size():
 			var gap: float = (e.size.x - 40) / 10.0
-			Look.icon(e, "eend", Vector2(20 + gap * (i % 10 + 0.5), 82 + 40 * (i / 10)), 0.80, Color(0.93, 0.66, 0.08) if p.ducks.has(i) else Color(Look.INK, 0.20)))
+			Look.icon(e, p.thing(), Vector2(20 + gap * (i % 10 + 0.5), 82 + 40 * (i / 10)), 0.80, Color(0.93, 0.66, 0.08) if p.here.has(i) else Color(Look.INK, 0.20)))
 	var chart := Look.button("Kaart", Look.TEAL, 20)
 	_press(chart, go.emit.bind("kaart"))
 	e.add_child(chart)
@@ -697,7 +698,7 @@ func chart(p, me: Vector2, yaw: float, marks: Array, back: Callable) -> void:
 	b.draw.connect(func(): Look.icon(b, "terug", b.size * 0.5 - Vector2(2, 3), 1.0, Look.CREAM))
 	_press(b, back)
 	_put(b, Rect2(m.x, m.y, 76, 76))
-	_title("Kaart", "" if tall else "%d van de 20 eendjes" % p.ducks.size())
+	_title("Kaart", "" if tall else "%d van de 20 %s" % [p.here.size(), "eendjes" if Map.home() else "klompen"])
 	var turned := tall   # an upright phone gets the map on its side
 	var room := Vector2(view.x - 2 * m.x, view.y - m.y - (150 if tall else 118) - 24)
 	var full := Vector2(Map.size.y, Map.size.x) if turned else Map.size
@@ -720,12 +721,12 @@ func chart(p, me: Vector2, yaw: float, marks: Array, back: Callable) -> void:
 		for i in range(0, Map.route.size(), 4): lap.append(at.call(Map.route[i]))
 		lap.append(lap[0])
 		c.draw_polyline(lap, Color(Look.ORANGE, 0.9), 4.0, true)
-		for i in p.DUCKS.size():
-			if p.ducks.has(i):
-				Look.icon(c, "eend", at.call(p.DUCKS[i]), 0.62, Look.GOLD)
+		for i in p.spots.size():
+			if p.here.has(i):
+				Look.icon(c, p.thing(), at.call(p.spots[i]), 0.62, Look.GOLD)
 				continue
 			# Not the exact place: it is somewhere in the circle.
-			var o: Vector2 = at.call(p.DUCKS[i] + Vector2(sin(i * 5.1), cos(i * 3.7)) * 38.0)
+			var o: Vector2 = at.call(p.spots[i] + Vector2(sin(i * 5.1), cos(i * 3.7)) * 38.0)
 			c.draw_circle(o, 62.0 * k, Color(Look.INK, 0.30))
 			c.draw_arc(o, 62.0 * k, 0, TAU, 32, Look.CREAM, 2.5, true)
 			c.draw_string_outline(Look.big(), o + Vector2(-20, 9), "?", HORIZONTAL_ALIGNMENT_CENTER, 40, 24, 6, Look.INK)
@@ -740,7 +741,7 @@ func chart(p, me: Vector2, yaw: float, marks: Array, back: Callable) -> void:
 		var s := Vector2(-d.y, d.x)
 		c.draw_circle(o, 15.0, Look.ORANGE)
 		c.draw_colored_polygon(PackedVector2Array([o + d * 13, o - d * 8 + s * 9, o - d * 4, o - d * 8 - s * 9]), Color.WHITE))
-	if tall: _put(Look.wrap(Look.label("%d van de 20 eendjes. In elke cirkel drijft er nog een." % p.ducks.size(), 21, Look.CREAM, false, 7), room.x), Rect2(m.x, view.y - 62, room.x, 50))
+	if tall: _put(Look.wrap(Look.label("%d van de 20 %s. In elke cirkel drijft er nog een." % [p.here.size(), "eendjes" if Map.home() else "klompen"], 21, Look.CREAM, false, 7), room.x), Rect2(m.x, view.y - 62, room.x, 50))
 
 
 func _progress(on: Control, r: Rect2, k: float, colour: Color) -> void:
