@@ -167,12 +167,13 @@ Verzonnen en niet uit de kaart: de plek van molens, tjaskers, uitkijktoren, viss
 - **Op het meer:** de verdronken kerktoren met klok, zeilboten, het vlot met de puntgolf, De Natte Hap en aan de horizon de overkant (`shore.gd`) waar de oever echt ligt.
 - **Twintig keer flessenpost** om te zoeken, met twee medailles. Tijdrace "Beulaker" erbij.
 - De server met 3D-huizen gaf geen antwoord; `fetch_houses.py vlakken` bouwt de huizen op uit dakvlakken van dezelfde bron.
-- Test: `wijde.gd`; beelden met `place_look.gd -- beulaker` en `oever_look.gd`.
+- **Achtervolging "Het meer"**, op open water en in de vaargeul.
+- Tests: `wijde.gd` en `meer.gd`; beelden met `place_look.gd -- beulaker` en `oever_look.gd`.
 
 ### Hierna, in deze volgorde
 
 1. **Nieuwe muziek via Suno.**
-2. **Beulakerwijde uitbreiden:** een eigen achtervolging op open water, en varen achter de boot op het grote meer (het parcours ligt al in de kaart).
+2. **Beulakerwijde uitbreiden:** varen achter de boot op het grote meer (het parcours ligt al in de kaart).
 
 ## Hoe de boten verschillen
 

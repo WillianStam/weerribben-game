@@ -112,7 +112,7 @@ for _ in range(900 if NAME == "beulaker" else 0):         # wide sweeps on the b
     N = P * 0.4 + 0.3 * (np.roll(P, 1, 0) + np.roll(P, -1, 0)); v = val(N); P = np.where(((v < -18) | (v <= val(P)))[:, None], N, P)
 for _ in range(6 if NAME == "beulaker" else 60):
     N = P * 0.4 + 0.3 * (np.roll(P, 1, 0) + np.roll(P, -1, 0)); ok = val(N) < np.minimum(-2.2, val(P) * 0.75); P = np.where(ok[:, None], N, P)
-P = resample(P, 4); clear = -val(P)
+P = resample(P, 4); P = np.roll(P, -30 if NAME == "beulaker" else 0, 0); clear = -val(P)      # start on the straight bit
 # Too tight at speed: widen the channel to at least 4.2 m on both sides of the line. The rest stays as mapped.
 near = np.ones((HH, W), bool)
 for i in range(len(P)):

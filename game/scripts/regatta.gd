@@ -29,7 +29,7 @@ func setup() -> void:
 	step(0.0, 0.0, Vector2.ZERO)
 	if Map.place == "giethoorn": return
 	for k in 11:
-		var i := (432 if Map.home() else 560) + k * 13
+		var i := (432 if Map.home() else 530) + k * 13
 		var d := (Map.route[i + 2] - Map.route[i - 2]).normalized()
 		for side in [-1.0, 1.0]:
 			var p: Vector2 = Map.route[i] + Vector2(-d.y, d.x) * side * 13.0

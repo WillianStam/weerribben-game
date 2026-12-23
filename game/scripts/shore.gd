@@ -4,8 +4,8 @@ extends MeshInstance3D
 
 const Map = preload("res://scripts/map.gd")
 const BANKS := {"beulaker": [
-	[Vector2(500, -1000), Vector2(350, -1050), Vector2(100, -1200), Vector2(-250, -1300), Vector2(-400, -1350), Vector2(-800, -1550), Vector2(-1000, -1480), Vector2(-1400, -1250), Vector2(-1650, -1000), Vector2(-1950, -800), Vector2(-1940, -620), Vector2(-2080, -350), Vector2(-2300, -330)],
-	[Vector2(-2300, 1650), Vector2(-1750, 1480), Vector2(-1300, 1220), Vector2(-1000, 1180), Vector2(-800, 1060), Vector2(-500, 1030), Vector2(-250, 1090), Vector2(250, 1000)]]}
+	[Vector2(100, -1200), Vector2(-250, -1300), Vector2(-400, -1350), Vector2(-800, -1550), Vector2(-1000, -1480), Vector2(-1400, -1250), Vector2(-1650, -1000), Vector2(-1950, -800), Vector2(-1940, -620), Vector2(-2080, -350), Vector2(-2300, -330)],
+	[Vector2(-2300, 1650), Vector2(-1750, 1480), Vector2(-1300, 1220), Vector2(-1000, 1180), Vector2(-800, 1060), Vector2(-500, 1030), Vector2(-250, 1090)]]}
 const CODE := "
 shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled, shadows_disabled, skip_vertex_transform;
@@ -36,7 +36,7 @@ func setup() -> void:
 			for k in n:
 				var p: Vector2 = line[i].lerp(line[i + 1], float(k) / n)
 				var wood := 0.5 + 0.5 * sin((i * 31 + k) * 0.21) * sin((i * 17 + k) * 0.067)
-				var now := Vector3(p.x, 2.0 + 13.0 * wood * rng.randf_range(0.55, 1.0), p.y)
+				var now := Vector3(p.x, 2.0 + 9.0 * wood * rng.randf_range(0.35, 1.0), p.y)
 				if last != Vector3.INF:
 					for q in [Vector3(last.x, -0.5, last.z), last, now, Vector3(last.x, -0.5, last.z), now, Vector3(now.x, -0.5, now.z)]: st.add_vertex(q)
 				last = now

@@ -10,8 +10,8 @@ const Party = preload("res://scripts/party.gd")
 const World = preload("res://scripts/world.gd")
 ## Places on the lap: where the police lies in wait, and where the fyke poles stand.
 ## Where the police lies in wait and where the fykes stand, per village.
-const WAIT := {"belt": [30, 150, 300, 400, 660], "giethoorn": [65, 245, 500, 785, 980], "beulaker": [90, 330, 700, 960, 1080]}
-const FYKES := {"belt": [55, 262, 690, 752], "giethoorn": [262, 598, 770, 988], "beulaker": [120, 210, 1020]}
+const WAIT := {"belt": [30, 150, 300, 400, 660], "giethoorn": [65, 245, 500, 785, 980], "beulaker": [60, 300, 670, 930, 1050]}
+const FYKES := {"belt": [55, 262, 690, 752], "giethoorn": [262, 598, 770, 988], "beulaker": [90, 180, 990]}
 const Beulake = preload("res://scripts/beulake.gd")
 const Snack = preload("res://scripts/snack.gd")
 var snack: Node3D
