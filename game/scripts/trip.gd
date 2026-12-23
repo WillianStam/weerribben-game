@@ -25,6 +25,8 @@ func go(to: String) -> void:
 		for f in Map.cargo: _got += Map.cargo[f].size()
 		for i in AT_ONCE:
 			var h := HTTPRequest.new()
+			# A web server may send files packed. The browser has already unpacked them by the time they get here.
+			if OS.has_feature("web"): h.accept_gzip = false
 			add_child(h)
 			h.request_completed.connect(_came.bind(h))
 			_next(h)
