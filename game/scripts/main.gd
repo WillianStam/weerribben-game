@@ -23,6 +23,13 @@ const PAINTS := [{"name": "Zoals Ome Geert hem kreeg", "show": Color(0.13, 0.36,
 ## Which part of each boat gets the paint.
 const COAT := {"boat": "paint", "punter": "band", "console": "navy", "moeras": "swamp"}
 const SAVE := "user://best.cfg"
+## Races: from which gate to which one. The same gate twice is the whole lap.
+const TRACKS := {
+	"rond": {"name": "Rondje", "from": 0, "to": 0, "say": "Vaar het hele rondje, van poort naar poort."},
+	"dorp": {"name": "Dorp", "from": 1, "to": 5, "say": "Dwars door het dorp, onder alle bruggen door."},
+	"wijde": {"name": "De Wijde", "from": 6, "to": 10, "say": "Volgas over het grote water, met golven als schansen."},
+	"riet": {"name": "Het riet", "from": 10, "to": 13, "say": "Slingeren door de rietlanden. Recht is hier niets."}}
+const PACE := [0.1, 0.76, 0.88]      # part of the top speed, for one, two and three stars
 const TRACK := "belt_schutsloot_v4_"
 const RUN_TIME := 90.0
 const COMBO_TIME := 2.5
@@ -112,6 +119,8 @@ var combo_left := 0.0
 var racing := false
 var countdown := 0.0
 var next_gate := 0
+var track := "rond"      # the race that is laid out now
+var lap := "rond"        # the race chosen in the menu
 var race_time := 0.0
 var best := 0.0
 var route_at := 0
@@ -202,6 +211,11 @@ func _ready() -> void:
 	m.choose_board.connect(_choose_board)
 	m.choose_paint.connect(_choose_paint)
 	m.choose_level.connect(func(k):
+		if m.page == "race":
+			lap = k
+			_keep("last", "lap", k)
+			_page("race")
+			return
 		pursuit.level = k
 		_page("jacht"))
 	m.choose_mood.connect(func(k):
@@ -223,6 +237,8 @@ func _ready() -> void:
 		mode = cfg.get_value("last", "mode", mode)
 		kind = cfg.get_value("last", "kind", kind)
 		plank = cfg.get_value("last", "board", plank)
+		lap = cfg.get_value("last", "lap", lap)
+		if not TRACKS.has(lap): lap = "rond"
 		paint = clampi(cfg.get_value("last", "paint", 0), 0, PAINTS.size() - 1)
 		# Before there were levels there was one record, in the village.
 		jacht_times = cfg.get_value("jacht", "times", {"dorp": cfg.get_value("jacht", "time", 0.0)})
@@ -320,9 +336,7 @@ func _set_player() -> void:
 	var small := mode == "board"
 	spray.position = Vector3(0, 0.05, 0.5) if small else Vector3(0, 0.1, boat.type.tow.z)
 	spray.emission_box_extents = Vector3(0.15, 0.03, 0.4) if small else Vector3(0.5, 0.05, 0.2)
-	var cfg := ConfigFile.new()
-	cfg.load(SAVE)
-	best = cfg.get_value("race", _key(), 0.0)
+	_load_best()
 
 
 func _model(holder: Node3D, file: String, height: float) -> Node3D:
@@ -379,8 +393,36 @@ func _bow_duck() -> void:
 	m.scale = Vector3.ONE * 0.52
 
 
+## How many gates there are after the start.
+func _legs() -> int:
+	return posmod(TRACKS[track].to - TRACKS[track].from - 1, Map.gates.size()) + 1
+
+
+func _set_track(to: String) -> void:
+	track = to
+	world.track(TRACKS[to].from, TRACKS[to].to)
+	_load_best()
+
+
+func _load_best() -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(SAVE)
+	best = cfg.get_value("race", _key(), 0.0)
+
+
+## Time you need for so many stars: what this boat could do at an average speed.
+func _race_goal(stars: int) -> float:
+	var far: float = Map.route.size() * 4.0 if track == "rond" else _legs() * Map.GATE_STEP * 4.0
+	return far / (PACE[stars - 1] * (Boat.TYPES[kind].cruise + Boat.TYPES[kind].flow))
+
+
+func _race_stars(time: float) -> int:
+	if time <= 0.0: return 0
+	return 3 if time < _race_goal(3) else 2 if time < _race_goal(2) else 1
+
+
 func _key() -> String:
-	return TRACK + mode + "_" + kind + ("_" + plank if mode == "board" and plank != "plank" else "")
+	return TRACK + mode + "_" + kind + ("_" + track if mode == "boat" and track != "rond" else "") + ("_" + plank if mode == "board" and plank != "plank" else "")
 
 
 func _choose_board(new_board: String) -> void:
@@ -428,6 +470,9 @@ func _page(page: String) -> void:
 		duty.aboard = cop
 		_set_player()
 		to_start()
+	if page in ["race", "vrij", "jacht", "plank", "schuur", "home", "verhaal"] and track != (lap if page == "race" else "rond"):
+		_set_track(lap if page == "race" else "rond")
+		to_start()
 	var type: Dictionary = Boat.TYPES[kind]
 	# The air boat has to be earned, and its propeller leaves no room for someone behind it.
 	if page == "plank" and kind == "moeras":
@@ -446,7 +491,7 @@ func _page(page: String) -> void:
 			var i: int = story.next_job()
 			m.home({"job": i, "job_name": Story.JOBS[i].name, "part": Story.PARTS[Story.JOBS[i].part], "stars": story.total(), "rank": story.rank(), "chase": "%d van de %d sterren" % [_chase_stars(), Pursuit.LEVELS.size() * 3] if _chase_stars() > 0 else "Hoe lang hou jij het vol?"})
 		"race":
-			m.ready_page("race", {"title": "Tijdrace", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Vaar het hele rondje, van poort naar poort. Je snelste race vaart als geest met je mee.", "record": "Record " + _best_text() if best > 0.0 else "", "start": "Start", "begin": "race"})
+			m.ready_page("race", {"title": "Tijdrace", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "levels": TRACKS.keys().map(func(k): return [k, TRACKS[k].name]), "level": lap, "medals": _race_stars(best), "goal": TRACKS[lap].say + (" Je snelste race vaart als geest met je mee.\n\nTwee sterren onder %s, drie onder %s." % [Hud.clock(_race_goal(2)), Hud.clock(_race_goal(3))]), "record": "Record " + _best_text() if best > 0.0 else "", "start": "Start", "begin": "race"})
 		"vrij":
 			m.ready_page("vrij", {"title": "Vrij varen", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Geen klok. Wel politie, een boze visser en vrienden op een vlot die een puntgolf maken.", "moods": [["dag", "Dag"], ["avond", "Avond"], ["nacht", "Nacht"], ["mist", "Mist"], ["winter", "Winter"], ["kerstnacht", "Kerstnacht"]], "mood": mood, "record": "", "start": "Varen", "begin": "vrij"})
 		"jacht":
@@ -560,7 +605,7 @@ func _off() -> void:
 
 
 func to_start() -> void:
-	route_at = 2
+	route_at = Map.gates[TRACKS[track].from].i - 8
 	# For testing: free riding with #plek=118 behind the web address starts at that point of the lap.
 	if OS.has_feature("web") and mode == "boat" and countdown <= 0.0:
 		var spot := str(JavaScriptBridge.eval("location.hash"))
@@ -570,7 +615,7 @@ func to_start() -> void:
 	if game == "story" and mode == "boat": route_at = story.job.at
 	var a: Vector2 = Map.route[route_at]
 	boat.place(a, Map.route[(route_at + 3) % Map.route.size()] - a)
-	next_gate = 0
+	next_gate = TRACKS[track].from
 	score = 0
 	pending = 0
 	combo = 0
@@ -599,6 +644,7 @@ func play(race: bool) -> void:
 		_set_player()
 	story.clear()
 	world.mood(mood if game == "vrij" else "dag")
+	_set_track(lap if game == "race" else "rond")
 	racing = false
 	countdown = 0.0
 	to_start()
@@ -622,6 +668,13 @@ func _main_menu() -> void:
 	world.mood("dag")
 	to_start()
 	_page("home")
+
+
+## Back to the page where you choose the race.
+func _elsewhere() -> void:
+	var page := "race" if mode == "boat" else "plank"
+	_main_menu()
+	_page(page)
 
 
 func _again() -> void:
@@ -1022,7 +1075,7 @@ func _process(dt: float) -> void:
 		"rush": clampf(smoothstep(0.55, 1.0, fast) * 0.75 + (0.45 if boat.boost > 0.0 else 0.0), 0.0, 1.0) if started else 0.0,
 		"split": split if racing else NAN, "ghost": Vector2(ghost.position.x, ghost.position.z) if ghost.visible else null,
 		"dots": life.dots(), "alarm": life.alarm(), "count": str(ceili(countdown)) if countdown > 0.0 else "", "target": _spot() if _spot() != null else Map.gates[next_gate].p,
-		"progress": 0.0 if not racing else float((next_gate - 1 + Map.gates.size()) % Map.gates.size()) / Map.gates.size(),
+		"progress": 0.0 if not racing else float(posmod(next_gate - 1 - TRACKS[track].from, Map.gates.size())) / _legs(),
 	})
 
 
@@ -1220,16 +1273,17 @@ func _race(dt: float) -> void:
 		ghost.record(race_time, boat)
 		if race_time > 420.0:
 			racing = false
-			next_gate = 0
+			next_gate = TRACKS[track].from
 			hud.say("Race gestopt")
 			return
 	var g: Dictionary = Map.gates[next_gate]
 	if boat.pos.distance_to(g.p) > g.half + 5.0:
 		return
-	if next_gate == 0:
-		if racing:
-			_finish()
-			return
+	if racing and next_gate == TRACKS[track].to:
+		_finish()
+		return
+	if not racing:
+		if next_gate != TRACKS[track].from: return
 		if Boat.dir(boat.vel_yaw).dot(g.d) < 0.3:
 			return
 		hud.say("Tijdrace!", "Volg de pijl")
@@ -1261,7 +1315,7 @@ func _result(value: float, better: bool) -> void:
 	_bank()
 	racing = false
 	started = false
-	next_gate = 0
+	next_gate = TRACKS[track].from
 	sound.one("finish", 1.0 if better else 0.8)
 	var rows := []
 	if best > 0.0:
@@ -1275,7 +1329,7 @@ func _result(value: float, better: bool) -> void:
 		cfg.set_value("race", _key(), best)
 		cfg.save(SAVE)
 	hud.menu_open(true)
-	hud.menus.result({"title": "Nieuw record!" if better and value > 0.0 else "Gehaald!", "value": Hud.clock(value) if mode == "boat" else "%d punten" % value, "rows": rows, "radio": _to_radio(), "buttons": [["Nog een keer", true, play.bind(true)], ["Menu", false, _main_menu]]})
+	hud.menus.result({"title": "Nieuw record!" if better and value > 0.0 else "Gehaald!", "value": Hud.clock(value) if mode == "boat" else "%d punten" % value, "rows": rows, "stars": _race_stars(value) if mode == "boat" else -1, "radio": _to_radio(), "buttons": [["Nog een keer", true, play.bind(true)], ["Andere baan" if mode == "boat" else "Ander plankje", false, _elsewhere], ["Menu", false, _main_menu]]})
 
 
 # --- Building ----------------------------------------------------------------

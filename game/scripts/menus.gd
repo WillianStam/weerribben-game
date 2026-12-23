@@ -133,7 +133,7 @@ func home(s: Dictionary) -> void:
 	y += high + gap
 	high = 148.0 if not tall else 140.0
 	_card(Rect2(0, y, half, high), "jacht", "Achtervolging", s.chase, Color(0.16, 0.28, 0.58), go.emit.bind("jacht"))
-	_card(Rect2(half + gap, y, half, high), "race", "Tijdrace", "Het hele rondje", Look.TEAL, go.emit.bind("race"))
+	_card(Rect2(half + gap, y, half, high), "race", "Tijdrace", "Vier banen", Look.TEAL, go.emit.bind("race"))
 	y += high + gap
 	_card(Rect2(0, y, half, high), "plank", "Achter de boot", "Trickrun van 90 s", Color(0.62, 0.26, 0.20), go.emit.bind("plank"))
 	_card(Rect2(half + gap, y, half, high), "vrij", "Vrij varen", "Zoek het zelf uit", Color(0.28, 0.42, 0.20), go.emit.bind("vrij"))

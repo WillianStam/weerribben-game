@@ -209,12 +209,14 @@ shader_type spatial;
 global uniform float snow;
 uniform vec3 paint : source_color;
 varying vec3 tone;
+varying float up;
 void vertex() {
+	up = NORMAL.y;
 	if (distance(CAMERA_POSITION_WORLD, vec3(INSTANCE_CUSTOM.x, 6.0, INSTANCE_CUSTOM.y)) < TREES) VERTEX = vec3(0.0);
 	tone = COLOR.rgb * COLOR.rgb;
 }
 void fragment() {
-	ALBEDO = mix(paint, vec3(0.18, 0.21, 0.27), snow * 0.75) * tone;
+	ALBEDO = mix(mix(paint, vec3(0.18, 0.21, 0.27), snow * 0.75) * tone, vec3(0.80, 0.84, 0.90), snow * smoothstep(0.25, 0.75, up));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }
@@ -453,6 +455,7 @@ var _rings: Array = []
 var _cover: ImageTexture
 var plants: Plants
 var _buoys: Node3D
+var _posts: Array = []
 var people: People
 var night: Night
 
@@ -912,7 +915,7 @@ func _trees() -> void:
 func _crown(wide: float, high: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rows := 6
+	var rows := 5
 	var seg := 9
 	var bump := FastNoiseLite.new()
 	bump.frequency = 0.9
@@ -1035,22 +1038,8 @@ func _obstacles() -> void:
 
 
 func _gates() -> void:
-	var g: Dictionary = Map.gates[0]
-	var pole := material(Color(0.36, 0.27, 0.19))
-	var tip := material(Color(0.95, 0.35, 0.12), 0.3)
-	var start := Node3D.new()
-	start.position = Vector3(g.p.x, 0, g.p.y)
-	start.rotation.y = atan2(-g.d.x, -g.d.y)
-	add_child(start)
-	for side in [-1.0, 1.0]:
-		for k in 6:
-			var at := Vector3(side * (g.half + k * 0.22), 0.9, -k * 1.5)
-			var rot := Vector3(0.05 * sin(k * 3.0), 0, -side * 0.06 + 0.05 * sin(k * 7.0))
-			add(start, cyl(0.085, 3.6, 0.06), pole, at, rot)
-			add(start, cyl(0.10, 0.3), tip, at + Vector3(side * 0.08, 1.55, 0), rot)
-			if k > 0:
-				add(start, box(0.025, 0.025, 1.5), pole, at + Vector3(-side * 0.1, 0.1, 0.75))
-	_until(start, 200.0)
+	for i in 2: _posts.append(_goal())
+	track(0, 0)
 	_buoys = Node3D.new()
 	add_child(_buoys)
 	var orange := material(Color(1.0, 0.42, 0.06), 0.35)
@@ -1063,3 +1052,34 @@ func _gates() -> void:
 		add(n, ball, orange, Vector3(0, 0.3, 0))
 		add(n, cyl(0.05, 3.0), material(Color(0.95, 0.95, 0.92)), Vector3(0, 2.0, 0))
 		add(n, box(0.9, 0.55, 0.03), orange, Vector3(0.45, 3.2, 0))
+
+
+## Puts the rows of poles at the start and the finish of a race.
+func track(from: int, to: int) -> void:
+	for k in 2:
+		var g: Dictionary = Map.gates[[from, to][k]]
+		var post: Node3D = _posts[k]
+		post.visible = k == 0 or from != to
+		post.position = Vector3(g.p.x, 0, g.p.y)
+		post.rotation.y = atan2(-g.d.x, -g.d.y)
+		post.get_child(0).position.x = -g.half
+		post.get_child(1).position.x = g.half
+
+
+func _goal() -> Node3D:
+	var pole := material(Color(0.36, 0.27, 0.19))
+	var tip := material(Color(0.95, 0.35, 0.12), 0.3)
+	var goal := Node3D.new()
+	add_child(goal)
+	for side in [-1.0, 1.0]:
+		var row := Node3D.new()
+		goal.add_child(row)
+		for k in 6:
+			var at := Vector3(side * k * 0.22, 0.9, -k * 1.5)
+			var rot := Vector3(0.05 * sin(k * 3.0), 0, -side * 0.06 + 0.05 * sin(k * 7.0))
+			add(row, cyl(0.085, 3.6, 0.06), pole, at, rot)
+			add(row, cyl(0.10, 0.3), tip, at + Vector3(side * 0.08, 1.55, 0), rot)
+			if k > 0:
+				add(row, box(0.025, 0.025, 1.5), pole, at + Vector3(-side * 0.1, 0.1, 0.75))
+	_until(goal, 200.0)
+	return goal
