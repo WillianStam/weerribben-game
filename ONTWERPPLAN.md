@@ -187,6 +187,19 @@ Verzonnen en niet uit de kaart: de plek van molens, tjaskers, uitkijktoren, viss
 - **Sleutelplekken:** het plankje ligt op een grasveldje, de trekkerband in een schuurtje, wakeboard en kneeboard in een watersportwinkel.
 - **Dagrace:** elke dag een andere baan over echt water, 1080 tot 1680 meter, voor iedereen dezelfde, met streeftijden en een telling van dagen op rij (`daily.gd`). De lijn staat op het kaartje. Records gelden een dag.
 
+### Ronde 14: icoon, laadscherm en overtredingen in vrij varen (staat online, wacht op jouw test)
+
+- **Icoon en laadscherm** uit het spel zelf: `game/tests/title_art.gd` maakt de figuren, `art/title.py` zet ze in een zonsondergang (`docs/start/`), `game/shell.html` is de laadpagina. Die verdwijnt pas als het spel echt beeld heeft.
+- **Sneller laden:** het spelbestand ging van 20,7 naar ongeveer 11 MB (geluid en plaatjes ingepakt, modellen zonder dubbele gegevens, `mapdata/slim.py` voor de dorpen). Grote bestanden blijven op de telefoon staan onder een vingerafdruk (`art/stamp.py`, na elke export): alleen wat veranderd is wordt opnieuw opgehaald.
+- **Overtredingen in vrij varen:** Wouter kijkt met een zichtkegel om zich heen en vaart op breed water heen en weer. Stunts, over boten of bruggen springen, rakelings langs iemand, aanvaringen en fuiken tellen als hij het ziet. Eerst een waarschuwing, dan een achtervolging met sterren. Te hard langs zijn post is meteen raak. Afschudden levert punten op, gepakt kost 250 per ster; daarna vaar je gewoon verder. Test: `vrij.gd`, `life.gd`.
+
+### Verhaal: wat klopt en wat mist
+
+- Klopt: toerist wordt local (deel 1 tot en met 3) is een rond verhaal met Rinus als tegenstander. De delen erna zijn losse afleveringen met een terugkerende grap (het bordje, formulier 12b, zonnebrand, Berta).
+- Rechtgezet: Wouter herkent je na de pet, en je hoort hoe de hoorn in Giethoorn kwam.
+- Mist: waarom de neef kwam, een echt slot (wie luidt de klok van Beulake?), en opdrachten op de echte Beulakerwijde. Ankeren, het flesje, de spuiterij en de overtredingen worden nergens uitgelegd.
+- Voorstel ronde 15: korte scènes in het spel zelf (6 tot 12 seconden, over te slaan) bij de opening, het begin van elk deel en het slot; speelbare lesjes van 10 seconden in plaats van video's; deel 11 op de Beulakerwijde als slot.
+
 ### Hierna, in deze volgorde
 
 1. **Beulakerwijde uitbreiden:** varen achter de boot op het grote meer (het parcours ligt al in de kaart).

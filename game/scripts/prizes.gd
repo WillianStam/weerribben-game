@@ -43,6 +43,7 @@ const MEDALS := [
 	["wouter", 10, "Badmuts voor Wouter", "Gooi Wouter 10 keer van je boot"],
 	["bezorgd", 25, "Zwarte markt", "Bezorg 25 keer paling in Smokkel"],
 	["km", 100, "Honderd kilometer", "Vaar bij elkaar 100 kilometer"],
+	["vrij_los", 3, "Publieke vijand", "Haal bij vrij varen 3 keer iets uit onder de neus van Wouter en ontsnap"],
 ]
 const DAILY := [
 	["soort_dag", 5, "Spot 5 bijzondere dieren, geen eenden"],

@@ -1,0 +1,1 @@
+{"name": "Weerribben", "short_name": "Weerribben", "start_url": "../", "scope": "../", "display": "standalone", "orientation": "any", "background_color": "#34204f", "theme_color": "#34204f", "icons": [{"src": "icoon-180.png", "sizes": "180x180", "type": "image/png"}, {"src": "icoon-512.png", "sizes": "512x512", "type": "image/png"}]}

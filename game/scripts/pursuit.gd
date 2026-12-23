@@ -349,6 +349,16 @@ func _reinforce(first := false) -> void:
 			units.append(u)
 
 
+## The first one after you is somebody who was lying there already.
+func lead(at: Vector2, way: float) -> void:
+	if units.is_empty():
+		var u := _unit(false)
+		u.flank = -0.8
+		u.quick = lerpf(20.0, main.boat.type.cruise, 0.7) + 1.4 + 0.5 * stars
+		units.append(u)
+	units[0].appear(at, way, 8.0)
+
+
 ## Two boats across the water ahead, with a way through.
 func _barricade() -> void:
 	var i := Map.nearest_route(main.boat.pos)

@@ -35,12 +35,13 @@ func sail(at: int, seconds: float, style := "vol", until := "") -> String:
 	main.hud.labels.message.text = ""
 	for i in int(seconds * 60):
 		p.drive(main.boat, DT)
-		if style == "traag" and life.police.busy and fmod(i * DT, 3.0) < 2.2: main.boat.brake = true
+		if style == "traag" and main.pursuit.on and fmod(i * DT, 3.0) < 2.2: main.boat.brake = true
 		if style == "stapvoets":
 			main.boat.brake = main.boat.speed > 10.0
 			main.boat.speed = minf(main.boat.speed, 11.0)
 		life.step(DT, true)
 		main.boat.step(DT)
+		if main.pursuit.on: main.pursuit.step(DT)
 		var m: String = main.hud.labels.message.text
 		if m != "" and (heard.is_empty() or heard[-1] != m): heard.append(m)
 		if until != "" and m.begins_with(until): return "ja"
@@ -81,43 +82,59 @@ func _run() -> void:
 	print("      gemiddeld %.1f boten binnen 100 m" % (meet / 60.0))
 
 	var quiet := sail(128, 14.0, "stapvoets", "Netjes")
-	check(quiet == "ja" and not life.police.busy, "rustig langs de politie: geen achtervolging %s" % [heard])
+	check(quiet == "ja" and not main.pursuit.on, "rustig langs de politie: geen achtervolging %s" % [heard])
 	for at in [128, 278, 380, 640]:
 		var got := sail(at, 25.0, "vol", "Geflitst")
-		check(got == "ja" and life.police.busy, "politie bij punt %d ziet je hard langskomen" % at)
-	var end := ""
-	for k in 60 * 60:
-		if not life.police.busy: break
-		life.step(DT, true)
-		main.boat.step(DT)
-	check(not life.police.busy, "achtervolging houdt altijd op")
-	sail(128, 45.0)
-	check(heard.any(func(h): return h.begins_with("Politie af") or h.begins_with("Daar kan")), "hard en strak varen schudt ze af: %s" % [heard])
+		check(got == "ja" and main.pursuit.on and main.pursuit.stars >= 1, "politie bij punt %d ziet je hard langskomen" % at)
+	check(main.pursuit.units.size() > 0 and main.pursuit.units[0].pos.distance_to(main.boat.pos) < 40.0, "Wouter zelf komt achter je aan (%s)" % [main.pursuit.units.map(func(u): return snappedf(u.pos.distance_to(main.boat.pos), 0.1))])
+	# Caught: a fine, and you sail on.
 	main.score = 1000
-	sail(128, 45.0, "traag", "Aangehouden")
-	check("Aangehouden!" in heard and main.score <= 1000 - 250 + 700, "treuzelen: aangehouden, score %d %s" % [main.score, heard])
-	main.boat.brake = false
+	main.pursuit.points = 200.0
+	main.pursuit.grip = 2.0
+	main.pursuit.step(DT)
+	await process_frame
+	check(not main.pursuit.on and main.started and "Aangehouden" in main.hud.labels.message.text and main.score < 1000, "gepakt: boete en gewoon verder (score %d)" % main.score)
 	for i in 200:
 		life.step(DT, true)
 		main.boat.step(DT)
 	check(life.police.holding <= 0.0 and main.boat.speed > 8.0, "daarna mag je weer varen (%.0f km/u)" % (main.boat.speed * 3.6))
-
-	# Reeds hide you.
-	sail(128, 25.0, "vol", "Geflitst")
-	heard.clear()
-	for i in 240:
-		main.boat.in_reeds = true
-		main.boat.speed = 24.0
+	# Tricks: nobody cares, unless he is looking.
+	var stunts := func(look: float, times: int) -> int:
+		main.play(false)
+		main.set_physics_process(false)
+		main.boat.place(Map.route[128], Map.route[130] - Map.route[128], 10.0)
+		life.arrive()
+		life._calm = 0.0
 		life.step(DT, true)
-		if not life.police.busy: break
-		main.boat.pos += Boat.dir(main.boat.vel_yaw) * 0.0
-		if life.police.pos.distance_to(main.boat.pos) < 12.0: life.police.pos = main.boat.pos + Vector2(20, 0)
-	check(main.hud.labels.message.text.begins_with("Verstopt"), "in het riet raakt de politie je kwijt (%s)" % main.hud.labels.message.text)
+		var p: Vector2 = life.police.pos
+		for k in range(100, 170):      # the first spot with a clear view of him
+			if Map.route[k].distance_to(p) < 34.0 and Map.route[k].distance_to(p) > 16.0 and life.Nav.clear(p, Map.route[k]):
+				main.boat.pos = Map.route[k]
+				break
+		var to: Vector2 = main.boat.pos - life.police.pos
+		life.police.yaw = atan2(-to.x, -to.y) + look
+		life.clock = 0.0
+		for k in times:
+			main._on_event("Over de brug", 400)
+			if main.pursuit.on: return k + 1
+		return 0
+	check(stunts.call(PI, 6) == 0, "achter zijn rug mag alles")
+	check(life.cones().size() == 1 and not life.cones()[0][3], "op het kaartje zie je dat hij je niet ziet")
+	var first: int = stunts.call(0.0, 1)
+	check(first == 0 and "Wouter" in main.hud.labels.message.text, "eerst een waarschuwing (%s)" % main.hud.labels.message.text)
+	var n_: int = stunts.call(0.0, 6)
+	check(n_ == 2, "bij de tweede stunt komt hij (na %d)" % n_)
+	main.score = 100
+	main.pursuit.points = 300.0
+	main._shook()
+	await process_frame
+	check(not main.pursuit.on and main.pursuit.units.is_empty() and main.score == 400 and main.started, "afgeschud: punten binnen en verder varen (score %d)" % main.score)
+	check(life._calm > 20.0 and stunts.call(0.0, 0) == 0, "daarna laat hij je even met rust")
 
 	# A fyke pole brings the fisherman.
 	sail(240, 4.0)
 	life._calm = 60.0
-	life.police.stop()
+	main.pursuit.stop()
 	main.boat.pos = life.poles.filter(func(p): return p.p.distance_to(Map.route[262]) < 12.0)[-1].p
 	main.boat.y = 0.0
 	life.step(DT, true)
@@ -165,7 +182,7 @@ func _run() -> void:
 	life._calm = 0.0
 	var a: Array = t.boats.map(func(b): return b.pos)
 	life.step(DT, true)
-	check(life.clock < 0.1 and not life.police.busy, "race: verkeer begint steeds hetzelfde, geen politie")
+	check(life.clock < 0.1 and not main.pursuit.on, "race: verkeer begint steeds hetzelfde, geen politie")
 	for kind in Traffic.KINDS:
 		var b = t.boats.filter(func(b): return b.kind == kind)
 		if b.is_empty(): print("      let op: geen %s op de route" % kind)

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#34204f">
+<title>Weerribben</title>
+<link rel="icon" type="image/png" href="start/icoon-180.png">
+<link rel="apple-touch-icon" href="start/icoon-180.png">
+<link rel="manifest" href="start/app.json">
+<link rel="preload" as="image" href="start/lucht.jpg">
+<style>
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { color: #fff4dc; background: #34204f; overflow: hidden; touch-action: none; font-family: system-ui, sans-serif; }
+#canvas { display: block; } #canvas:focus { outline: none; }
+/* Only transforms move here: those keep going while the game is being built. */
+#start { position: fixed; inset: 0; z-index: 5; overflow: hidden; background: #34204f url(start/lucht.jpg) 50% 60% / cover no-repeat; transition: opacity .6s; }
+#start.weg { opacity: 0; pointer-events: none; }
+#start img { position: absolute; pointer-events: none; -webkit-user-drag: none; }
+#boot { left: 50%; bottom: 17%; width: min(78vh, 74vw); margin-left: max(-26vh, -37vw); animation: sprong 2.6s ease-in-out infinite; }
+#politie { left: 4%; bottom: 25%; width: min(30vh, 30vw); animation: deining 1.9s ease-in-out infinite; }
+#berta { right: 4%; bottom: 25%; width: min(24vh, 22vw); animation: deining 2.3s ease-in-out -1s infinite; }
+#riet { left: -4%; bottom: -3%; width: 108%; height: 36%; object-fit: cover; object-position: 50% 100%; transform-origin: 50% 100%; animation: wind 4s ease-in-out infinite; }
+#naam { left: max(3vw, env(safe-area-inset-left)); top: max(3vh, env(safe-area-inset-top)); width: min(64vh, 86vw); }
+#laden { position: absolute; left: 50%; bottom: max(5vh, calc(env(safe-area-inset-bottom) + 8px)); width: min(560px, 80vw); transform: translateX(-50%); text-align: center; }
+#zin { font-weight: 800; font-size: clamp(13px, 3.6vh, 19px); min-height: 1.4em; margin-bottom: 8px; text-shadow: 0 2px 0 #18262c, 0 0 9px #18262c; }
+#balk { height: 20px; border-radius: 12px; background: #18262cdd; border: 3px solid #18262c; box-shadow: 0 0 0 2px #fff4dc66; overflow: hidden; position: relative; }
+#vol { position: absolute; inset: 0; border-radius: 9px; background: linear-gradient(#ffb347, #ff8d22); transform: translateX(-100%); transition: transform .35s; }
+#vol.bezig::after { content: ""; position: absolute; inset: 0; width: 200%; background: repeating-linear-gradient(115deg, #ffffff40 0 16px, transparent 16px 40px); animation: strepen 1.1s linear infinite; }
+#hoever { position: absolute; inset: 0; font: 800 12px/20px system-ui, sans-serif; color: #fff4dc; text-shadow: 0 1px 2px #18262c; }
+@keyframes sprong { 0%, 100% { transform: translateY(5%) rotate(2deg); } 50% { transform: translateY(-9%) rotate(-5deg); } }
+@keyframes deining { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(7%) rotate(3deg); } }
+@keyframes wind { 0%, 100% { transform: skewX(-1.6deg); } 50% { transform: skewX(1.6deg); } }
+@keyframes strepen { to { transform: translateX(-43.8px); } }
+@media (orientation: portrait) { #boot { bottom: 17%; } #politie { bottom: 35%; } #berta { bottom: 34%; } #naam { left: 7vw; top: 12vh; } #riet { height: 26%; } #laden { bottom: 9vh; } }
+@media (prefers-reduced-motion: reduce) { #start img, #vol::after { animation: none !important; } }
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas">Deze browser kan het spel niet tonen.</canvas>
+<noscript>Zet JavaScript aan om te varen.</noscript>
+<div id="start">
+	<img id="politie" src="start/politie.webp" alt=""><img id="berta" src="start/berta.webp" alt="">
+	<img id="boot" src="start/boot.webp" alt=""><img id="riet" src="start/riet.webp" alt=""><img id="naam" src="start/naam.webp" alt="Weerribben">
+	<div id="laden"><div id="zin">Bootje te water laten</div><div id="balk"><div id="vol"></div><div id="hoever">0%</div></div></div>
+</div>
+<script>
+// Every big file is kept on the phone under the fingerprint of its content: only what has changed is fetched again.
+const PRINTS = {/*PRINTS*/};
+(() => {
+	const real = window.fetch.bind(window), base = new URL('.', location.href).href;
+	const drop = async (box, path, keep) => { for (const k of await box.keys()) { const u = new URL(k.url); if (u.pathname === path && u.search !== keep) await box.delete(k); } };
+	window.fetch = async (what, how) => {
+		const url = new URL(typeof what === 'string' ? what : what.url, location.href), print = url.href.startsWith(base) && PRINTS[url.href.slice(base.length).split('?')[0]];
+		if (!print || !window.caches || how && how.method && how.method !== 'GET') return real(what, how);
+		url.search = '?p=' + print;
+		let box; try { box = await caches.open('weerribben'); const old = await box.match(url.href); if (old) return old; } catch (e) { box = null; }
+		const got = await real(url.href, { credentials: 'same-origin' });
+		if (box && got.ok) { const copy = got.clone(); box.put(url.href, copy).then(() => drop(box, url.pathname, url.search)).catch(() => {}); }
+		return got;
+	};
+})();
+</script>
+<script src="$GODOT_URL?p=/*JS*/"></script>
+<script>
+const engine = new Engine($GODOT_CONFIG);
+(() => {
+	const $ = id => document.getElementById(id), zin = $('zin'), vol = $('vol'), hoever = $('hoever');
+	const ZINNEN = ['Bootje te water laten', 'Riet kammen', 'Truus zet koffie', 'Bitterballen in het vet', 'Wouter schildert zijn bordje bij', 'Boomstammen terugleggen', 'Siem telt zijn fuiken', 'Berta krijgt een zwemvest', 'Loes zoekt formulier 12b', 'Motor zegt nog niks', 'Bruggen op de juiste hoogte zetten', 'Paling glad houden'];
+	let n = 0; const wissel = setInterval(() => { zin.textContent = ZINNEN[n = (n + 1) % ZINNEN.length]; }, 2600);
+	const zet = k => { vol.style.transform = 'translateX(' + (k * 100 - 100) + '%)'; hoever.textContent = Math.round(k * 100) + '%'; };
+	const mis = err => { console.error(err); clearInterval(wissel); zin.textContent = 'Er ging iets mis: ' + (err && err.message || err) + '. Herlaad de pagina.'; };
+	// The game itself says when the first picture is there.
+	window.spelKlaar = () => { clearInterval(wissel); zet(1); $('start').classList.add('weg'); setTimeout(() => $('start') && $('start').remove(), 700); };
+	const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
+	if (missing.length) { mis('deze browser mist ' + missing.join(', ')); return; }
+	engine.startGame({ onProgress: (now, all) => { if (all > 0) { zet(.92 * Math.min(1, now / all)); if (now >= all) { vol.classList.add('bezig'); hoever.textContent = 'Het moeras opbouwen'; } } } }).catch(mis);
+})();
+</script>
+</body>
+</html>

@@ -2,13 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bhhm2nma2jpdq"
+uid="uid://ceplopu5hscjp"
 path="res://.godot/imported/boat_inside.jpg-3746045e68aa4539fab47df3b6e10512.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "16ee765f35f90f3c06b728f3d420520f"
 }
 
 [deps]
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

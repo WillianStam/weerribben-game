@@ -1008,7 +1008,7 @@ func _crown(wide: float, high: float) -> ArrayMesh:
 ## Houses, bridges, jetties and paths come ready-made from mapdata/village.py, in blocks of 90 m.
 func _village() -> void:
 	var j := Map.village
-	var raw := Map.file("village.bin").decompress(int(j.size), FileAccess.COMPRESSION_DEFLATE)
+	var raw := Map.unpack(Map.file("village.bin"), int(j.size))
 	var m := _shader(VILLAGE)
 	_house_mats.append(m)
 	var loose := {}

@@ -18,10 +18,10 @@ dest_files=["res://.godot/imported/boat_paint.jpg-24e3b070dbb07ff0a7f3f5525f6b1f
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

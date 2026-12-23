@@ -34,7 +34,12 @@ const SAILORS := ["Ruimte! RUIMTE!", "Stuurboord heeft voorrang!", "Dat was de d
 const RUDE := 100     # points for sailing over a canoe
 const SINK := 18.0    # head on into another boat faster than this, and you spring a leak
 const LIMIT := 12.5   # above this (45 km/h) they come after you; the sign says 6 km/h
-const FINE := 250
+const FINE := 250     # for every star you had
+## Free sailing: what you get up to while Wouter is watching. A full measure and they come after you.
+const EYES := 62.0
+const DEEDS := {"Over de brug": 0.6, "Over de steiger": 0.4, "Over een bootje": 0.6, "Over de ": 0.55, "Rakelings": 0.35, "Raak gegooid": 0.7, "Sneeuwpop om": 0.4, "Mooie drift": 0.2}
+const WARN := ["Dat zag ik! Nog zoiets en ik kom eraan!", "Hé! Dit is geen circus!", "Ik schrijf het op, hoor!", "Voorzichtig, of ik haal mijn pen!"]
+const Nav = preload("res://scripts/nav.gd")
 const SHOUTS := ["Hé, kan het wat zachter?", "Nou moe!", "Kijk toch uit!", "Mijn koffie!", "Zes is het hier, zes!", "Toeristen..."]
 
 var main: Node
@@ -48,6 +53,8 @@ var poles: Array = []   # {p, shake, node}
 var _post := -1
 var _calm := 0.0        # the police leaves you alone for a while
 var _watched := false
+var rap := 0.0          # 0 to 1: how fed up Wouter is with you
+var _beat := 0.0
 var _crumbs: Array = []
 var _shout := 0
 var _flash: MeshInstance3D
@@ -268,6 +275,7 @@ func arrive() -> void:
 	_calm = 6.0
 	_post = -1
 	_watched = false
+	rap = 0.0
 	police.busy = false
 	police.holding = 0.0
 	fisher.rest(Vector2(-9999, -9999), 0.0)
@@ -307,7 +315,7 @@ func step(dt: float, playing: bool) -> void:
 	var boat = main.boat
 	traffic.step(dt, clock, boat.pos)
 	regatta.step(dt, clock, boat.pos)
-	party.step(dt, clock, boat.pos, playing and _free() and not police.busy)
+	party.step(dt, clock, boat.pos, playing and _free() and not main.pursuit.on)
 	_quack = maxf(0.0, _quack - dt)
 	if main.mode != "boat":
 		return
@@ -330,6 +338,7 @@ func step(dt: float, playing: bool) -> void:
 					main.hud.say("%s aangevaren: -%d" % [k.name.capitalize(), RUDE], "Ze zijn licht, maar niet blij")
 					main.sound.one("splash", 1.4, 0.7)
 					shout.call_out("boot", Vector3(b.pos.x, k.tall + 1.6, b.pos.y), b)
+					offence(0.7, "Aanvaring")
 					if main.game == "story": main.story.note("bots")
 				b.last = 0.0
 				b.mood = 5.0
@@ -416,6 +425,7 @@ func touched(id: int, hard: bool) -> void:
 		main.hud.say("Bots!", "\"%s\"" % SHOUTS[_shout % SHOUTS.size()])
 		main.sound.one("thud", 1.4, 0.5)
 		_shout += 1
+		offence(0.7 if hard else 0.35, "Aanvaring")
 	if main.game == "story" and b.last > 1.5: main.story.note("bots")
 	b.rub = b.get("rub", 0) + 1 if b.last < 1.5 else 0
 	if hard or b.rub > 40: b.slip = true
@@ -428,8 +438,14 @@ func touched(id: int, hard: bool) -> void:
 
 
 func _guard(boat) -> void:
-	if police.busy or police.holding > 0.0: return
-	if police._away <= 0.0: _choose_post()
+	if police.busy or police.holding > 0.0 or main.pursuit.on: return
+	rap = maxf(0.0, rap - 0.025 * get_physics_process_delta_time())
+	if police._away <= 0.0:
+		_choose_post()
+		if _free(): _patrol(get_physics_process_delta_time())
+	elif police.pos.x < -9000.0 and _calm < 12.0:
+		police._away = 0.0
+		_post = -1
 	var far: float = police.pos.distance_to(boat.pos)
 	if far > 60.0: _watched = false
 	var job: String = main.story.job.get("type", "") if main.game == "story" else ""
@@ -448,18 +464,108 @@ func _guard(boat) -> void:
 		return
 	main.hud.say("Geflitst: %d waar 6 mag!" % roundi(boat.speed * 3.6), "Schud ze af: spring over land of duik het riet in")
 	main.sound.one("click", 1.8, 1.0)
-	police.start(_crumbs)
+	_wanted(1)
+
+
+## Which way he looks: he keeps glancing from one side to the other.
+func _look() -> float:
+	return police.yaw + 1.1 * sin(clock * 0.45)
+
+
+func _eyes() -> float:
+	return EYES * (0.6 if main.world.now in ["mist", "nacht", "kerstnacht", "storm"] else 1.0)
+
+
+## Does the police see you now? In the reeds, behind a corner or behind his back you can do as you please.
+func seen() -> bool:
+	if not _free() or main.pursuit.on or main.duty.on or police._away > 0.0 or police.holding > 0.0: return false
+	var to: Vector2 = main.boat.pos - police.pos
+	var far := to.length()
+	if far > _eyes() or main.boat.in_reeds and far > 12.0: return false
+	if far > 14.0 and absf(angle_difference(_look(), atan2(-to.x, -to.y))) > 1.05: return false
+	return main.boat.y > 1.5 or Nav.clear(police.pos, main.boat.pos)
+
+
+## Something you did. Whether it is an offence depends on who is looking.
+func deed(what: String, points: int, trick: bool) -> void:
+	if _calm > 0.0 or not seen(): return
+	var bad := clampf(points / 500.0, 0.25, 0.9) if trick else 0.0
+	for k in DEEDS:
+		if what.begins_with(k):
+			bad = DEEDS[k]
+			break
+	if bad > 0.0: offence(bad, "Stuntvaren" if trick else what.trim_suffix("!"))
+
+
+func offence(bad: float, what: String) -> void:
+	if _calm > 0.0 or not seen(): return
+	rap += bad
+	main.sound.one("click", 1.8, 0.8)
+	if rap < 1.0:
+		main.hud.say("Wouter ziet je!", "\"%s\"" % WARN[_shout % WARN.size()])
+		_shout += 1
+		return
+	main.hud.say("%s: overtreding!" % what, "Daar komt Wouter. Schud hem af!")
+	_wanted(2 if rap > 1.5 else 1)
+
+
+## The real thing, with stars, in the middle of free sailing.
+func _wanted(stars: int) -> void:
+	if main.pursuit.on: return
+	var from: Vector2 = police.pos
+	var way: float = police.yaw
+	rap = 0.0
 	party.reset()
+	fisher.stop()
+	main.pursuit.start(stars, 4)
+	# The first one is Wouter himself, from where he was lying.
+	main.pursuit.lead(from, way)
+	police.stop()
+	police.pos = Vector2(-9999, -9999)
+	main.sound.one("finish", 0.7, 0.6)
 
 
-func _busted() -> void:
+## Shaken off: back to sailing about.
+func loose() -> void:
 	_calm = 25.0
-	main.hud.say("Aangehouden!", "Boete: %d punten" % FINE)
-	main.score = maxi(0, main.score - FINE)
+	rap = 0.0
+	_post = -1
+
+
+## Caught: Wouter comes alongside, you pay, and off you go again.
+func nabbed(stars: int, at: Vector2, way: float) -> void:
+	_calm = 25.0
+	rap = 0.0
+	var fine: int = mini(main.score, FINE * maxi(stars, 1))
+	main.hud.say("Aangehouden!", "Boete: %d punten. \"En nu rustig aan.\"" % fine if fine > 0 else "\"Geen cent op zak? Dan een waarschuwing.\"")
+	main.score -= fine
 	main.pending = 0
 	main.combo = 0
 	main.shake = 0.4
 	main.sound.one("finish", 0.55, 0.6)
+	police.rest(at, way)
+	police.holding = 2.4
+
+
+func _busted() -> void:
+	nabbed(1, police.pos, police.yaw)
+
+
+## On wide water he does not lie waiting by the bank but goes up and down.
+func _patrol(dt: float) -> void:
+	var at: int = WAIT[Map.place][_post]
+	if -Map.water_distance(Map.route[at]) < 12.0: return
+	_beat += dt * 0.16
+	var i := clampi(at + roundi(22.0 * sin(_beat)), 3, Map.route.size() - 4)
+	var q := _side(i)
+	var goal: Vector2 = q[0] + q[2] * clampf(q[3] * 0.4, 0.0, 9.0)
+	var to: Vector2 = goal - police.pos
+	police.speed = move_toward(police.speed, clampf(to.length() * 0.5, 0.0, 6.0), 3.0 * dt)
+	if to.length() < 1.0: return
+	police._face(atan2(-to.x, -to.y), dt * 0.25)
+	var step_: Vector2 = police.pos + Boat.dir(police.yaw) * police.speed * dt
+	if Map.water_distance(step_) < -1.6: police.pos = step_
+	else: police.pos = police.pos.move_toward(goal, 3.0 * dt)
 
 
 func _fykes(boat) -> void:
@@ -473,13 +579,14 @@ func _fykes(boat) -> void:
 			main.sound.one("thud", 1.5, 0.6)
 			if main.game == "story": main.story.note("paal")
 			var hunt: bool = main.game == "story" and main.story.job.get("type", "") == "poles" and main.story.count >= main.story.job.need
-			if (_free() or hunt) and not fisher.busy and not police.busy and _crumbs.size() > 16:
+			if (_free() or hunt) and not fisher.busy and not main.pursuit.on and _crumbs.size() > 16:
 				var from := maxi(0, _crumbs.size() - 26)
 				fisher.pos = _crumbs[from][0]
 				fisher.yaw = boat.vel_yaw
 				fisher.start(_crumbs, from)
 				fisher.speed = 16.0
 				main.hud.say("Fuikpaal geraakt!", "De visser komt achter je aan")
+				offence(0.5, "Fuiken vernield")
 
 
 func _party_over(points: int, good: bool) -> void:
@@ -526,6 +633,12 @@ func update(dt: float) -> void:
 		loud = 0.10 + 0.45 * clampf(1.0 - police.pos.distance_to(boat.pos) / 80.0, 0.0, 1.0)
 	main.sound.extra = {"siren": maxf(loud, maxf(main.pursuit.siren(), main.duty.siren())), "regen": 0.55 if main.world.storm.on else 0.0}
 	if main.pursuit.on: police.visible = false
+
+
+## What he can see, for the little map: blue, and red as soon as he has you in sight.
+func cones() -> Array:
+	if not _free() or main.pursuit.on or police._away > 0.0 or police.busy or police.pos.distance_to(main.boat.pos) > 170.0: return []
+	return [[police.pos, _look(), _eyes(), _calm <= 0.0 and seen()]]
 
 
 ## Marks for the little map.

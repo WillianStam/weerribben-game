@@ -16,10 +16,15 @@ const HEAD := 1.80        # how far whoever steers sticks out above the boat, du
 const FIT_UNDER := 2.0   # a bridge with a lower deck stops the boat
 const GATE_STEP := 60
 
+## village.py packs with deflate, slim.py packs smaller with zstd: both can be read.
+static func unpack(data: PackedByteArray, size: int) -> PackedByteArray:
+	return data.decompress(size, FileAccess.COMPRESSION_ZSTD if data.slice(0, 4).hex_encode() == "28b52ffd" else FileAccess.COMPRESSION_DEFLATE)
+
+
 const FILES := ["map.json", "tiles.bin", "cover.bin", "nav.bin", "village.json", "village.bin", "ground.jpg", "minimap.png"]
 ## The places you can sail. The first one is part of the game; the others are fetched when you go there.
-const PLACES := {"belt": {"name": "Belt-Schutsloot", "folder": "map"}, "giethoorn": {"name": "Giethoorn", "folder": "giethoorn", "files": FILES, "size": 4840},
-	"beulaker": {"name": "Beulakerwijde", "folder": "beulaker", "files": FILES, "size": 1650}}
+const PLACES := {"belt": {"name": "Belt-Schutsloot", "folder": "map"}, "giethoorn": {"name": "Giethoorn", "folder": "giethoorn", "files": FILES, "size": 4090},
+	"beulaker": {"name": "Beulakerwijde", "folder": "beulaker", "files": FILES, "size": 1392}}
 static var place := "belt"
 ## Files that came over the internet: place -> name -> bytes. They stay, so that sailing back goes at once.
 static var cargo := {}
