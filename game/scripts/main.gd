@@ -1310,6 +1310,10 @@ func _process(dt: float) -> void:
 	if workshop.on and not menu_open: workshop.leave()
 	workshop.update(dt)
 	life.update(dt)
+	if menu_open:
+		# In the menu nobody sails between you and the camera.
+		for b in life.traffic.boats:
+			if b.node and Vector2(cam.position.x, cam.position.z).distance_to(b.pos) < 13.0: b.node.visible = false
 	prizes.update(boat.time, boat.pos, not board)
 	var eye := Vector3(boat.pos.x, boat.y + 1.0, boat.pos.y)
 	pursuit.update(dt, boat.time, eye)

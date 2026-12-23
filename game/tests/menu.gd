@@ -50,6 +50,22 @@ func _run() -> void:
 				await process_frame
 				worst = maxf(worst, m._words.position.y + m._words.get_combined_minimum_size().y - m.panel.size.y)
 		check(worst < -8.0, "%s langste zin past, ruimte %.0f" % [size, -worst])
+		# Every chase and every track: the paper with its big button stays on the screen.
+		var low := 0.0
+		for k in main.Pursuit.LEVELS:
+			main.pursuit.level = k
+			main._page("jacht")
+			for z in 3: await process_frame
+			if m.panel.get_global_rect().end.y > m.get_global_rect().end.y: print("      te lang: ", k, " ", m.panel.get_global_rect().end.y - m.get_global_rect().end.y)
+			low = maxf(low, m.panel.get_global_rect().end.y - m.get_global_rect().end.y)
+		for k in main.TRACKS:
+			main.lap = k
+			main._page("race")
+			for z in 3: await process_frame
+			if m.panel.get_global_rect().end.y > m.get_global_rect().end.y: print("      te lang: ", k, " ", m.panel.get_global_rect().end.y - m.get_global_rect().end.y)
+			low = maxf(low, m.panel.get_global_rect().end.y - m.get_global_rect().end.y)
+		main.pursuit.level = "dorp"
+		check(low <= 0.0, "%s startknop in beeld bij alle banen, %.0f over" % [size, -low])
 		main.play_job(4, false)
 		main.countdown = 0.0
 		main.story.go()

@@ -21,9 +21,9 @@ const LEVELS := {
 	"mist": {"name": "Mist", "at": 618, "mood": "mist", "from": 3, "goal": "Dichte mist en drie sterren. De blokkades zie je pas op het laatst, maar zij zien jou ook slecht: een flinke voorsprong is genoeg."},
 	"wraak": {"name": "Wraak", "at": 8, "mood": "avond", "from": 5, "goal": "Wouter is er klaar mee. Alles wat vaart en vliegt komt achter je aan, vanaf de eerste seconde."},
 	"sneeuw": {"name": "Sneeuw", "free": true, "at": 160, "mood": "winter", "from": 2, "goal": "Kerstdienst. Wouter had vrij en is er toch. Vaar sneeuwpoppen om: elke pop leidt ze even af."},
-	"onweer": {"name": "Onweer", "free": true, "at": 330, "mood": "storm", "from": 2, "goal": "Windkracht acht op de Wijde. De golven zijn schansen en de helikopter blijft aan de grond. De bliksem kiest geen partij: soms raakt hij een politieboot."},
+	"onweer": {"name": "Onweer", "free": true, "at": 330, "mood": "storm", "from": 2, "goal": "Windkracht acht op de Wijde. De golven zijn schansen en de helikopter blijft aan de grond. De bliksem raakt soms ook een politieboot."},
 	"giethoorn": {"name": "Giethoorn", "free": true, "place": "giethoorn", "at": 90, "mood": "dag", "from": 2, "goal": "Zes bruggen, smalle grachten en overal fluisterboten. Ook de politie zit klem tussen de toeristen. Zwaai terug: dat hoort hier."},
-	"meer": {"name": "Het meer", "free": true, "place": "beulaker", "at": 60, "mood": "avond", "from": 2, "goal": "Kilometers open water en nergens een slootje. De politie kijkt tegen de lage zon in, dus een voorsprong telt. Gebruik de golven, de strekdam en het riet langs de vaargeul. En je bitterballen."},
+	"meer": {"name": "Het meer", "free": true, "place": "beulaker", "at": 60, "mood": "avond", "from": 2, "goal": "Open water, nergens een slootje. Maar ze kijken tegen de lage zon in: pak een voorsprong en duik achter de dam."},
 	"smokkel": {"name": "Smokkel", "free": true, "drops": true, "at": 205, "mood": "avond", "from": 1, "times": [5, 10, 16], "goal": "Siem verkoopt paling zonder bon. Gooi bij elk adres een pakket op de kant, met de politie achter je aan. Elke klant houdt ze even op."},
 	"dienst": {"name": "Politie", "free": true, "cop": true, "at": 100, "mood": "dag", "from": 0, "times": [2, 4, 7], "goal": "Nu ben jij de politie. Blijf vlak achter een vluchter of ram hem tot hij stopt. Elke aanhouding geeft extra tijd."},
 }
