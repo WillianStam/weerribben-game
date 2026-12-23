@@ -41,7 +41,7 @@ func _run() -> void:
 	main.set_process(false)
 	var only := OS.get_cmdline_user_args()
 	main._choose("boat", "boat")
-	for m in ["dag", "avond", "nacht", "mist"]:
+	for m in ["dag", "avond", "nacht", "mist", "winter"]:
 		if not only.is_empty() and not m in only: continue
 		main.mood = m
 		main.play(false)
@@ -49,6 +49,14 @@ func _run() -> void:
 		await _shot(m)
 		await _go(210, 40)
 		await _shot(m + "2")
+		if m == "winter":
+			var w = main.world.winter
+			var i := 0
+			print("poppen %d, kinderen %d" % [w.men.size(), w.get_child_count()])
+			for q in [44, 352, Map.nearest_route(w.men[3].p) - 9, Map.nearest_route(Vector2(w.get_child(w.get_child_count() - 7).position.x, w.get_child(w.get_child_count() - 7).position.z)) - 9]:
+				await _go(q, 14)
+				i += 1
+				await _shot("winter_%d" % i)
 	main.mood = "dag"
 	if only.is_empty() or "jacht" in only:
 		main.play_chase()

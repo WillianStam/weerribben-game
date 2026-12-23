@@ -146,6 +146,19 @@ func _run() -> void:
 			main.boat.step(DT)
 		main.boat.crashed.disconnect(f)
 		check(falls[0] == 0 and (main.boat.pos - place.pos).dot(place.d) > 3.0, "vrije doorvaart bij %s" % place.pos.round())
+	# Winter: every snowman can be knocked over from the lap, and in summer there is none.
+	main.world.mood("winter")
+	main.started = true
+	p.stop()
+	var fell := [0]
+	main.world.winter.toppled.connect(func(_left): fell[0] += 1)
+	var men: int = main.world.winter.men.size()
+	for i in Map.route.size():
+		main.boat.place(Map.route[i], Map.route[(i + 1) % Map.route.size()] - Map.route[i], 20.0)
+		main.world.winter.update(main.boat, DT)
+	check(men >= 16 and fell[0] == men, "sneeuwpoppen: %d van %d om" % [fell[0], men])
+	main.world.mood("dag")
+	check(not main.world.winter.visible and not main.world.plants.asleep, "in de zomer is de sneeuw weg")
 	if keep.is_empty(): DirAccess.remove_absolute(ProjectSettings.globalize_path("user://best.cfg"))
 	else: FileAccess.open("user://best.cfg", FileAccess.WRITE).store_buffer(keep)
 	print("KLAAR niveaus, fouten: ", bad)

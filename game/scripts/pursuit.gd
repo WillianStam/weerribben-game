@@ -15,8 +15,9 @@ const FORCE := [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [3, 2]]
 const LEVELS := {
 	"dorp": {"name": "Dorp", "at": 110, "mood": "dag", "from": 1, "times": [45.0, 90.0, 150.0], "goal": "Blijf uit handen van de waterpolitie. Kratten, riet en boomstammen helpen. Vaar ongezien door Siems spuiterij en je raakt twee sterren kwijt."},
 	"nacht": {"name": "Nacht", "at": 356, "mood": "nacht", "from": 2, "times": [45.0, 90.0, 150.0], "goal": "Nachtdienst. Je begint met twee sterren en je ziet minder. Zij ook: in het donker ben je ze sneller kwijt."},
-	"mist": {"name": "Mist", "at": 618, "mood": "mist", "from": 3, "times": [35.0, 70.0, 120.0], "goal": "Dichte mist en drie sterren. De blokkades zie je pas op het laatst. Gelukkig geldt dat ook voor jou."},
-	"wraak": {"name": "Wraak", "at": 8, "mood": "avond", "from": 5, "times": [25.0, 50.0, 90.0], "goal": "Wouter is er klaar mee. Alles wat vaart en vliegt komt achter je aan, vanaf de eerste seconde."},
+	"mist": {"name": "Mist", "at": 618, "mood": "mist", "from": 3, "times": [45.0, 90.0, 140.0], "goal": "Dichte mist en drie sterren. De blokkades zie je pas op het laatst. Gelukkig geldt dat ook voor jou."},
+	"wraak": {"name": "Wraak", "at": 8, "mood": "avond", "from": 5, "times": [30.0, 60.0, 110.0], "goal": "Wouter is er klaar mee. Alles wat vaart en vliegt komt achter je aan, vanaf de eerste seconde."},
+	"sneeuw": {"name": "Sneeuw", "free": true, "at": 160, "mood": "winter", "from": 2, "times": [45.0, 90.0, 150.0], "goal": "Kerstdienst. Wouter had vrij en is er toch. Vaar sneeuwpoppen om: elke pop leidt ze even af."},
 }
 const Shed = preload("res://scripts/shed.gd")
 const COATS := {1: Color(0.08, 0.13, 0.26), 2: Color(0.07, 0.09, 0.15), 3: Color(0.06, 0.06, 0.07), 4: Color(0.30, 0.20, 0.12), 8: Color(0.85, 0.70, 0.20)}
@@ -258,15 +259,19 @@ func use() -> bool:
 			main.hud.say("Volle bak!")
 			main.sound.one("go", 1.2, 0.6)
 		"friet":
-			# Everyone nearby lets go of the wheel for a moment.
-			for u in units:
-				if not u.block and u.pos.distance_to(boat.pos) < 32.0: u.dazed = 3.5
+			distract(3.5)
 			grip = 0.0
 			main.hud.say("Friet voor de politie!", "\"Eet smakelijk, brigadier\"")
 			main.sound.one("bank", 0.8, 0.8)
 	item = ""
 	used += 1
 	return true
+
+
+## Everyone nearby lets go of the wheel for a moment.
+func distract(seconds: float) -> void:
+	for u in units:
+		if not u.block and u.pos.distance_to(main.boat.pos) < 32.0: u.dazed = maxf(u.dazed, seconds)
 
 
 func _crate(kind: String) -> Node3D:
@@ -368,19 +373,19 @@ func _units(dt: float, boat) -> void:
 		if gap < 7.0 and boat.y < 1.6: near += 1.0 - 0.6 * smoothstep(3.0, 7.0, gap)
 		# A ram.
 		if gap < (1.9 if u.ski else 2.7) and boat.y < 1.0 and _bump <= 0.0:
-			_bump = 0.9
-			boat.speed *= 0.86
+			_bump = 1.2
+			boat.speed *= 0.91
 			boat.flow = maxf(0.0, boat.flow - 0.25)
 			var push: Vector2 = (boat.pos - u.pos).normalized()
 			boat.vel_yaw = lerp_angle(boat.vel_yaw, atan2(-push.x, -push.y), 0.22)
 			u.speed *= 0.7
 			main.shake = maxf(main.shake, 0.6)
 			main.sound.one("thud", 1.1, 0.8)
-			grip += 0.05
+			grip += 0.03
 			if u.ski and boat.speed > 18.0: u.hit(0.8)
 	# Slow and close is what gets you caught.
 	var slow := 1.0 - smoothstep(9.0, 19.0, boat.speed)
-	if near > 0.0 and boat.immune <= 0.0: grip += dt * minf(near, 2.0) * (0.035 + 0.34 * slow) * lerpf(0.2, 1.0, smoothstep(3.0, 14.0, time))   # time to get going
+	if near > 0.0 and boat.immune <= 0.0: grip += dt * minf(near, 2.0) * (0.03 + 0.28 * slow) * lerpf(0.2, 1.0, smoothstep(3.0, 14.0, time))   # time to get going
 	else: grip -= dt * 0.22
 	grip = clampf(grip, 0.0, 1.0)
 	# Far behind and out of the way: bring them round again somewhere ahead.

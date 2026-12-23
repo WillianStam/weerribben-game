@@ -19,6 +19,12 @@ window/handheld/orientation=6
 pointing/emulate_touch_from_mouse=true
 pointing/emulate_mouse_from_touch=true
 
+[shader_globals]
+snow={
+"type": "float",
+"value": 0.0
+}
+
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"

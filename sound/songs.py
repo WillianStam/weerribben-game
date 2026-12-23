@@ -112,6 +112,76 @@ def beschoeiing():
     h(24); s.line(0, "7 - 7 6 4 . . - | 5 - 4 2 0 . . -", bell, .4, 1, .6); s.line(12, "7 - 7 6 4 . . - | 5 - 4 2 0 . . -", bell, .25, 2, .6)
     return s.done("waterpas", .2)
 
+def sleigh(): t = T(.16); return sum(np.sin(2 * np.pi * f * t) for f in (4180, 5230, 6890, 8120)) * np.exp(-t * 26) * .14 + band(rs.normal(0, 1, len(t)), 5000, 13000) * np.exp(-t * 40) * .25
+def twang(m, sec):
+    """Surf guitar: bright, with the shaking of the amplifier."""
+    t = T(sec + .25); x = pluck(m, sec + .25, 1.25, 2.2); x = np.tanh(2.2 * x) * (1 - .38 * (.5 + .5 * np.sin(2 * np.pi * 8.5 * t))); return band(x, 180, 6500) * env(len(t), .001, .08) * .9
+
+def kerst():
+    """Christmas on a boat: walking bass, sleigh bells and a choir that has been at the mulled wine."""
+    s = Song(126, 45, MAJOR, 36, .24); ch = [0, 5, 1, 4]
+    for b in range(36):
+        c = 0 if b in (34, 35) else ch[b % 4]; nxt = ch[(b + 1) % 4]
+        for k, d in enumerate((c, c + 2, c + 4, nxt + 1)): s.put(b * 4 + k, bass(s.m(d - (7 if d > 5 else 0), 0), s.b * .85), .85)
+        for k in (1, 2.5): [s.put(b * 4 + k, rhodes(s.m(c + i, 1), s.b * .5), .15, .4) for i in (0, 2, 4, 6)]
+        for k in range(8): s.put(b * 4 + k / 2, sleigh(), .60 if k % 2 == 0 else .28)
+        for k in (1, 3): s.put(b * 4 + k, brush(), .55)
+        s.put(b * 4, kick(.6), .45)
+    s.line(0, "7 . 9 . 11 . 9 7 | 9 . 7 . 5 . . . | 8 . 10 . 12 . 10 8 | 11 . . . . . - -", bell, .5, 1, .6); s.cap(0, "(belletjes, van een schaap geleend)")
+    v = ("- 4 4 4 4 5 4 2 | 4 . . . - - - -", "- 5 5 5 4 3 1 . | 2 . . . - - - -", "- 4 4 4 4 5 7 7 | 9 . 7 . - - - -", "- 8 8 8 7 6 5 . | 4 . . . - - - -")
+    r = ("7 . 7 . 9 . 7 . | 5 . 4 . . - - -", "5 5 5 . 7 . 5 . | 4 . 2 . . - - -", "7 . 7 . 9 . 11 . | 9 . 7 . . - - -", "8 8 8 8 7 . 6 . | 7 . . . . - - -")
+    for q, m, ls in ((4, v, ("Er ligt wat ijs op het gangboord", "de glühwein is bevroren", "Ome Geert die is de kerstman nu", "met een baard van rietpluimen")), (12, r, ("Kerst op de Wieden, ja!", "de kalkoen zwom ons voorbij", "Kerst op de Wieden, ho!", "en de piek die is van mij")), (20, v, ("De arreslee heeft nu een schroef", "het rendier kan niet zwemmen", "Truus heeft lichtjes in het riet gedaan", "nu is het dorp zonder stroom")), (28, r, ("Kerst op de Wieden, ja!", "de boom is een wilg met lamp", "Kerst op de Wieden, ho!", "en de brandweer komt eraan"))):
+        for k, w in enumerate(ls): s.sing(q + 2 * k, m[k], w, "truus" if m is v else "geert", 1., 1, .5, also=[("truus", 2, .5), ("bas", -7, .6), ("alex", 0, .5)] if m is r else (), vib=.02, scoop=.8, glide=.08)
+        if m is r: s.line(q, " | ".join(r), bell, .28, 2, .6)
+    return s.done("kerstbal", .24)
+
+def trekkoord():
+    """A shanty for a crew with an outboard motor that will not start."""
+    s = Song(108, 45, MINOR, 40); ch = [0, 0, 6, 0, 0, 0, 5, 6]
+    for b in range(40):
+        c = ch[b % 8]; big = b % 16 >= 8 and b >= 8 or b >= 36
+        for k in (0, 2): s.put(b * 4 + k, tom(74), .95, .3); s.put(b * 4 + k, tuba(s.m(c - (7 if c > 3 else 0), 0), s.b * .9), .55)
+        for k in (1, 3): s.put(b * 4 + k, clap(), .55, .5)
+        for k in (1, 1.5, 3, 3.5): [s.put(b * 4 + k, accordion(s.m(c + i - (7 if c > 3 else 0), 1), s.b * .35), .20, .2) for i in (0, 2, 4)]
+        if big: [s.put(b * 4 + k / 2, brush(), .34) for k in range(8)]
+    call = ("4 4 4 4 4 5 4 2 | 0 . . . - - - -", "4 4 4 4 4 5 4 2 | 3 . . . - - - -"); ans = ("7 . 4 4 5 . 7 . | 4 . . . - - - -", "5 . 3 3 4 . 2 . | 0 . . . - - - -")
+    r = ("7 . 7 . 9 . 7 5 | 7 . . . - - - -", "5 . 5 . 7 . 5 4 | 2 . . . - - - -", "7 . 7 . 9 . 7 5 | 7 . . . - - - -", "4 . 4 4 5 . 3 . | 0 . . . - - - -")
+    crew = [("bas", 0, .8), ("alex", 0, .7), ("truus", 2, .4)]
+    s.line(0, "7 . 7 5 4 . 2 . | 4 . 5 . 4 . . . | 7 . 7 9 10 . 9 7 | 6 . 4 . 7 . . .", fiddle, .5, 2, .4); s.cap(0, "(een viool en veel gehijg)")
+    for q, two in ((4, ("De motor kwam van Rinus zijn neef", "Hij rook naar vis en hij liep op thee")), (20, ("De bougie komt uit een broodrooster", "De tank is lek, maar het bier is koud"))):
+        for k, w in enumerate(two): s.sing(q + 4 * k, call[k], w, "geert", 1., 1, .4, scoop=.8, vib=.02); s.sing(q + 2 + 4 * k, ans[k], "Trek nog eens aan dat koord!", "geert", 1., 1, .6, also=crew, scoop=.8)
+    for q, ls in ((12, ("Trek, jongens, trek en vloek!", "hij kucht, hij rookt, hij zucht", "Trek tot je arm eraf!", "dan roeien we terug")), (28, ("Trek, jongens, trek en vloek!", "hij hoest, hij plopt, hij zwijgt", "Trek tot je broek afzakt!", "dan roeien we terug"))):
+        for k, w in enumerate(ls): s.sing(q + 2 * k, r[k], w, "geert", 1., 1, .6, also=crew, scoop=1., vib=.02)
+        s.line(q, " | ".join(r), fiddle, .24, 2, .4)
+    s.sing(36, "0 0 0 0 . - - - | - - - - - - - -", "Stil! Hij loopt!", "bas", 1., 0, .5, talk=1); s.sing(38, "- - 0 0 0 . 0 0 | - - - - - - - -", "O. Hij is weer uit.", "bas", 1., 0, .5, talk=1)
+    for k in range(9): s.put(37 * 4 + k * .4, kick(.8), .5)
+    return s.done("koord", .3)
+
+def surfdeur():
+    """Surf rock from a place without waves."""
+    s = Song(164, 45, MINOR, 48); ch = [0, 0, 0, 0, 3, 3, 0, 0, 5, 5, 4, 4, 0, 0, 4, 4]
+    lick = "0 0 2 2 3 3 2 2 | 0 0 -1 -1 0 0 -3 -3 | 0 0 2 2 3 3 4 4 | 7 7 5 5 4 4 2 2"
+    for b in range(48):
+        c = ch[b % 16] if b >= 8 else 0; ride = 16 <= b < 24 or 40 <= b < 48
+        for k in (0, 2, 2.5) if b % 2 == 0 else (0, 1.5, 2.5): s.put(b * 4 + k, kick(1.1), .75)
+        for k in (1, 3): s.put(b * 4 + k, rocksnare(), .62, .35)
+        if b % 2: s.put(b * 4 + 3.5, rocksnare(), .4, .3)
+        for k in range(8): s.put(b * 4 + k / 2, hat(22 if ride else 55), .5 if k % 2 == 0 else .3)
+        if b % 8 == 7: [s.put(b * 4 + 2 + k / 4, tom([210, 210, 165, 165, 130, 130, 98, 98][k]), .7, .4) for k in range(8)]
+        for k in range(8): s.put(b * 4 + k / 2, bass(s.m(c - (7 if c > 2 else 0) + [0, 0, 4, 0, 2, 2, 4, 2][k], 0), s.b * .45), .75)
+        for k in (.5, 1.5, 2.5, 3.5): [s.put(b * 4 + k, twang(s.m(c + i - (7 if c > 2 else 0), 1), s.b * .15), .16, .4) for i in (0, 2, 4)]
+        if b % 8 == 0: s.put(b * 4, crash(), .45)
+    def run(q, o, g):
+        for i, n in enumerate(lick.replace("|", " ").split()): s.put(q * 4 + i / 2, twang(s.m(int(n), o), s.b * .22), g, .6); s.put(q * 4 + i / 2 + .25, twang(s.m(int(n), o), s.b * .16), g * .7, .6)
+    for q in (0, 4, 24, 28): run(q, 1, .62)
+    s.cap(0, "(gitaar, nat tot op de draad)"); s.cap(24, "(solo zonder golven)")
+    v = ("- 4 4 4 4 4 5 4 | 2 . 0 . . - - -", "- 4 4 4 4 4 5 4 | 2 . 4 . . - - -", "- 5 5 5 5 5 7 5 | 4 . 2 . . - - -", "- 4 4 4 5 4 2 1 | 0 . . . . - - -")
+    r = ("7 . 7 . 7 . 5 . | 7 . . . . - - -", "- 7 7 7 9 9 7 5 | 4 . . . . - - -", "7 . 7 . 7 . 5 . | 7 . . . . - - -", "- 4 4 4 5 5 4 2 | 0 . . . . - - -")
+    for q, m, ls in ((8, v, ("Ik had geen geld voor een surfplank, nee", "toen nam ik de deur van de wc", "Hij drijft niet goed, maar hij gaat wel hard", "en niemand kan nu nog apart")), (16, r, ("Surfen op een deur!", "en de klink die zit er nog aan", "Surfen op een deur!", "klop wel even voordat je gaat")), (32, v, ("Mijn broer die kwam met de voordeur aan", "er zat zelfs nog een brievenbus in", "De postbode zwemt er nu achter", "en brengt de rekening erin")), (40, r, ("Surfen op een deur!", "en de klink die zit er nog aan", "Surfen op een deur!", "maar hij piept als je hard gaat"))):
+        for k, w in enumerate(ls): s.sing(q + 2 * k, m[k], w, "alex", 1., 1, .5, also=[("geert", 0, .6), ("truus", 2, .45)] if m is r else (), vib=.01, glide=.06, scoop=.5)
+        if m is r: s.line(q, " | ".join(r), twang, .30, 2, .6)
+    return s.done("deur", .3)
+
 # --- Between the songs ------------------------------------------------------------------------------------------------
 TALK = {
  "rietkraag": ("geert", ["Radio Rietkraag! Hard, nat, en zonder vergunning.", "Dit was de IJsvogel. Hij heeft een advocaat genomen."]),
@@ -122,6 +192,9 @@ TALK = {
  "sirene": ("truus", ["Sirene FM. Kijk niet achterom.", "Verkeersinformatie. Op de Schutsloterwijde staat een file van twee eenden en een sup."]),
  "waterpas": ("geert", ["Radio Waterpas. Recht door zee, haaks op de kant.", "Dit programma is mede mogelijk gemaakt door hout."]),
  "tranen": ("geert", ["Tranentrekker FM. Pak uw zakdoek. Of uw dweil.", "Deze plaat is voor Harrie, die nog steeds omligt."]),
+ "kerstbal": ("truus", ["Radio Kerstbal. Het hele jaar door kerst, want niemand weet hoe de installatie uit moet.", "Denk aan elkaar deze dagen. En aan het kattenluik."]),
+ "koord": ("bas", ["Omroep Trekkoord. Als u ons niet hoort, geef dan nog een ruk.", "Met dank aan alle schouders uit de regio."]),
+ "deur": ("alex", ["Radio Deurpost. Golfhoogte vandaag: nee.", "Dit was een plaat. En dat was een deur."]),
  "plomp": ("truus", ["Zwoele Plomp FM. Doe je zwemvest maar uit. Nee, toch maar aan.", "Dit was voor alle kikkers die vanavond alleen zijn."]),
 }
 ADS = [("bas", "Lekt uw boot? Koop dan de emmer van Emmer Emmo! Emmer Emmo. Een emmer. Meer is het niet."),
@@ -129,6 +202,8 @@ ADS = [("bas", "Lekt uw boot? Koop dan de emmer van Emmer Emmo! Emmer Emmo. Een 
  ("alex", "Rinus Reuring Bootverhuur. U huurt hem heel, u betaalt hem kapot."),
  ("geert", "Paling Piet! Vers uit de rook! Vraag niet welke rook!"),
  ("truus", "Dit is een bericht van de waterpolitie. Zes is zes. Ook als u zwaait."),
+ ("geert", "Siems Spuiterij! Uw boot in een uur een andere kleur! Wij vragen niks. U ook niet."),
+ ("truus", "Zwemles voor volwassenen, elke dinsdag. Neem een vriend mee. En een touw."),
  ("bas", "Zoekt u rust, ruimte en stilte? Dan bent u net langs ons gevaren. Bedankt.")]
 def talk(job):
     name, who, text = job; x, _ = sing.say(who, text, 1.0); x = resample_poly(x, 640, 441); x = band(x, 180, 7500); e = np.sqrt(np.convolve(x ** 2, np.ones(3200) / 3200, "same")) + .01; x = np.tanh(x / e ** .6 * .9); x /= np.abs(x).max()

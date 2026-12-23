@@ -6,6 +6,7 @@ const Map = preload("res://scripts/map.gd")
 const Plants = preload("res://scripts/plants.gd")
 
 const LOOKUP := "
+global uniform float snow;   // 0 none, 1 everything white
 uniform sampler2D tiles : filter_linear, repeat_disable;
 uniform vec4 area;
 uniform float t = 0.0;
@@ -120,6 +121,10 @@ void fragment() {
 	vec3 deep = mix(vec3(0.050, 0.062, 0.040), vec3(0.030, 0.085, 0.090), open);
 	deep = mix(deep, vec3(0.13, 0.11, 0.055), smoothstep(-1.8, 0.2, d));
 	float foam = smoothstep(0.56, 0.72, foam_n + 0.05 * sin(t * 1.5 + d * 3.0)) * smoothstep(-0.6, 0.0, d) * 0.18;
+	// A rim of thin ice in winter, broken where boats go.
+	float ice = snow * smoothstep(-1.9, -0.7, d + (foam_n - 0.5) * 2.4) * smoothstep(0.36, 0.44, texture(noise, w.xz * 0.8).r + 0.2 * smoothstep(-1.2, 0.0, d));
+	deep = mix(deep, vec3(0.50, 0.58, 0.64) * (0.75 + 0.5 * texture(noise, w.xz * 1.7).r), ice);
+	fres *= 1.0 - 0.75 * ice;
 	ALBEDO = mix(deep, vec3(0.80, 0.80, 0.72), foam);
 	EMISSION = sky * fres * (1.0 - foam) * 0.85;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
@@ -184,6 +189,10 @@ void fragment() {
 	float path = (1.0 - smoothstep(0.1, 0.7, road + (tiny - 0.5) * 0.5)) * step(0.0, d) * (1.0 - mass);
 	c = mix(c, vec3(0.27, 0.25, 0.20) * (0.7 + 0.6 * fine) * (0.75 + 0.5 * tiny), path);
 	c = mix(c, asphalt, (1.0 - smoothstep(-0.35, -0.05, road + (mid - 0.5) * 0.3)) * step(0.0, d));
+	// Snow: thick on the grass, trodden on the paths, with stalks and tufts sticking out.
+	float lies = mix(1.0, 0.55, max(path, 1.0 - smoothstep(-0.35, 0.3, road))) * smoothstep(0.0, 0.8, d + (mid - 0.5));
+	lies *= 1.0 - 0.55 * smoothstep(0.62, 0.80, tiny * 0.6 + fine * 0.4) - 0.35 * mass;
+	c = mix(c, vec3(0.60, 0.65, 0.74) * (0.86 + 0.20 * big + 0.10 * fine), clamp(snow * lies, 0.0, 1.0));
 	// Shadows of the clouds drift over the land.
 	c *= 1.0 - 0.34 * smoothstep(0.50, 0.66, texture(noise, w.xz * 0.0028 + vec2(TIME * 0.0035, TIME * 0.0015)).r);
 	ALBEDO = c;
@@ -196,6 +205,7 @@ void fragment() {
 const LEAF := "
 shader_type spatial;
 render_mode cull_disabled;
+global uniform float snow;
 uniform sampler2D leaves : source_color, filter_linear_mipmap, repeat_disable;
 uniform float t = 0.0;
 varying float own;
@@ -208,10 +218,15 @@ void vertex() {
 void fragment() {
 	vec4 c = texture(leaves, UV);
 	if (c.a < 0.38) discard;
-	ALBEDO = c.rgb * own;
+	// In winter the leaves are thin and brown, with snow on whatever faces up.
+	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+	if (snow > 0.0 && c.a < 0.38 + 0.30 * snow) discard;
+	vec3 bare = mix(c.rgb * own, vec3(dot(c.rgb, vec3(0.45, 0.45, 0.1))) * vec3(1.0, 0.82, 0.66), snow * 0.8);
+	bare = mix(bare, vec3(0.60, 0.65, 0.74), snow * smoothstep(-0.1, 0.6, up + c.g * 0.6));
+	ALBEDO = bare;
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.12;
-	BACKLIGHT = c.rgb * 0.45;
+	BACKLIGHT = bare * 0.45;
 }
 "
 
@@ -221,6 +236,7 @@ shader_type spatial;
 render_mode cull_disabled;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform float lit = 0.0;
+global uniform float snow;
 varying flat int kind;
 varying vec3 paint;
 varying vec3 place;
@@ -337,6 +353,15 @@ void fragment() {
 		NORMAL = normalize(NORMAL + vec3(leaf - 0.5, 0.5 - leaf, 0.2) * near * 1.2);
 		shine = 0.08;
 	}
+	if (snow > 0.0) {
+		// On roofs, sills, hedges and jetties; thinner where people walk.
+		float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+		float bed = smoothstep(0.38, 0.62, up + 0.30 * (texture(noise, place.xz * 0.33).r - 0.5));
+		if (kind == 11 || kind == 7) bed *= 0.35 + 0.65 * smoothstep(0.40, 0.62, texture(noise, place.xz * 0.21).r);
+		c = mix(c, vec3(0.62, 0.67, 0.76) * (0.88 + 0.2 * soft), bed * snow);
+		rough = mix(rough, 0.9, bed * snow);
+		shine = mix(shine, 0.1, bed * snow);
+	}
 	ALBEDO = c;
 	ROUGHNESS = rough;
 	SPECULAR = shine;
@@ -362,6 +387,7 @@ void fragment() {
 
 const People = preload("res://scripts/people.gd")
 const Night = preload("res://scripts/night.gd")
+const Winter = preload("res://scripts/winter.gd")
 
 ## Times of the day. bank: what the shore looks like in the water.
 const MOODS := {
@@ -373,8 +399,14 @@ const MOODS := {
 		"sun": Vector3(-38, 150, 0), "light": Color(0.52, 0.66, 0.95), "power": 0.62, "ambient": Color(0.34, 0.46, 0.72), "fill": 0.62, "fog": Color(0.10, 0.15, 0.25), "thick": 0.0050, "lamp": 7.0},
 	"mist": {"low": Color(0.90, 0.88, 0.82), "middle": Color(0.80, 0.83, 0.84), "high": Color(0.55, 0.66, 0.76), "cloud": Color(0.98, 0.96, 0.92), "glow": Color(1.0, 0.86, 0.62), "bank": Color(0.20, 0.23, 0.18), "stars": 0.0, "lit": 0.25,
 		"sun": Vector3(-16, 105, 0), "light": Color(1.0, 0.90, 0.74), "power": 0.95, "ambient": Color(0.80, 0.83, 0.86), "fill": 0.86, "fog": Color(0.86, 0.85, 0.80), "thick": 0.0125, "lamp": 0.0},
+	"winter": {"low": Color(0.98, 0.80, 0.70), "middle": Color(0.72, 0.78, 0.90), "high": Color(0.36, 0.52, 0.76), "cloud": Color(0.98, 0.94, 0.95), "glow": Color(1.0, 0.76, 0.52), "bank": Color(0.40, 0.43, 0.47), "stars": 0.0, "lit": 1.1,
+		"sun": Vector3(-20, 122, 0), "light": Color(1.0, 0.84, 0.70), "power": 1.05, "ambient": Color(0.68, 0.76, 0.94), "fill": 0.66, "fog": Color(0.86, 0.84, 0.90), "thick": 0.0050, "lamp": 0.0},
 }
+## Snow on the land? Then this much.
+const SNOW := {"winter": 1.0}
 var now := ""
+var winter: Node3D
+var _far_trees: Array = []
 var _env: Environment
 var _sun: DirectionalLight3D
 var _sky_mat: ShaderMaterial
@@ -470,6 +502,7 @@ func update(boat, trail: Array[Vector4], gate: int) -> void:
 	people.update(boat.pos, boat.time, get_process_delta_time())
 	_draw_wake(boat, trail)
 	night.update(boat.time, boat.pos)
+	winter.update(boat, get_process_delta_time())
 	if lamp.visible:
 		lamp.position = Vector3(boat.pos.x, boat.y + 1.7, boat.pos.y) + Vector3(way.x, 0, way.y) * 1.5
 		lamp.rotation = Vector3(-0.13, boat.yaw, 0)
@@ -718,7 +751,12 @@ func mood(name: String) -> void:
 	_water.set_shader_parameter("bank", Vector3(m.bank.r, m.bank.g, m.bank.b))
 	_water.set_shader_parameter("sun", _sun.basis.z.normalized())
 	for h in _house_mats: h.set_shader_parameter("lit", m.lit)
-	night.set_dark({"nacht": 1.0, "avond": 0.6, "mist": 0.25}.get(name, 0.0), name == "nacht")
+	night.set_dark({"nacht": 1.0, "avond": 0.6, "mist": 0.25, "winter": 0.45}.get(name, 0.0), name == "nacht")
+	var white: float = SNOW.get(name, 0.0)
+	RenderingServer.global_shader_parameter_set("snow", white)
+	for q in _far_trees: q[0].albedo_color = q[1].lerp(Color(0.46, 0.49, 0.56), white * 0.75)
+	plants.winter(white)
+	winter.show_up(white > 0.0)
 	lamp.visible = m.lamp > 0.0
 	lamp.light_energy = m.lamp
 
@@ -805,6 +843,7 @@ func _trees() -> void:
 		shade.vertex_color_is_srgb = true
 		shade.roughness = 1.0
 		shade.metallic_specular = 0.0
+		_far_trees.append([shade, shade.albedo_color])
 		var up := list.map(func(t): return t * Transform3D(Basis(), Vector3(0, 3.4 if file == "willow" else 3.8, 0)))
 		_scatter([crown], shade, up, 168.0, 80.0, 650.0)
 		if file == "willow":
@@ -876,6 +915,8 @@ func _village() -> void:
 		var boats: Array = j.moored.filter(func(b): return int(b[3]) == k).map(func(b): return Transform3D(Basis(Vector3.UP, b[2]), Vector3(b[0], 0, b[1])))
 		_scatter([loose["moored%d" % k]], m, boats, 84.0, 0.0, 260.0, true)
 	_gardens(j.green, loose, m)
+	winter = Winter.new()
+	add_child(winter)
 	night = Night.new()
 	add_child(night)
 	night.setup(j.lamps)

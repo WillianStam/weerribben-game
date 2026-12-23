@@ -46,6 +46,13 @@ func setup(world: Node3D) -> void:
 		if not main.started: return
 		main.prizes.add("hengel")
 		if main.hud._message <= 0.0: main.hud.say(["\"Daar gaat mijn snoek!\"", "\"Drie uur zit ik hier!\"", "\"Ik had bijna beet!\""].pick_random()))
+	main.world.winter.toppled.connect(func(left):
+		if not main.started: return
+		main.prizes.add("pop")
+		main._on_event("Sneeuwpop om!", 150)
+		main.sound.one("splash", 1.5, 0.5)
+		if main.pursuit.on: main.pursuit.distract(2.0)
+		if left == 0: main.hud.say("Alle sneeuwpoppen om!", "\"Ze hadden ook gevoel, hoor\""))
 	birds = Birds.new()
 	add_child(birds)
 	birds.setup()

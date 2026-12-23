@@ -12,6 +12,7 @@ const REED_NEAR := 40.0
 const PLANT := "
 shader_type spatial;
 render_mode cull_disabled, world_vertex_coords;
+global uniform float snow;
 uniform float t = 0.0;
 uniform vec4 track[6];
 uniform float height = 2.4;
@@ -19,6 +20,7 @@ uniform float push = 1.0;
 uniform vec3 young : source_color = vec3(0.80, 1.0, 0.62);
 uniform vec3 ripe : source_color = vec3(1.0, 0.93, 0.74);
 varying vec3 tint;
+varying float cold;
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
 	float h = clamp((VERTEX.y - root.y) / height, 0.0, 1.2);
@@ -41,9 +43,13 @@ void vertex() {
 	float own = fract(sin(dot(floor(root.xz * 8.0), vec2(12.99, 78.23))) * 437.5);
 	tint = mix(young, ripe, clamp(patch_ * 0.7 + own * 0.4, 0.0, 1.0)) * (0.80 + 0.38 * own) * (1.0 + 0.10 * gust * h);
 	tint = mix(tint, vec3(1.0), COLOR.a);
+	cold = snow * smoothstep(0.30, 1.0, h + 0.35 * own) * 0.85;
 }
 void fragment() {
-	ALBEDO = COLOR.rgb * tint;
+	// In winter the stems are straw, with snow on the plumes.
+	vec3 c = COLOR.rgb * tint;
+	c = mix(c, vec3(dot(c, vec3(0.5, 0.6, 0.1))) * vec3(1.12, 0.92, 0.66), snow * 0.75);
+	ALBEDO = mix(c, vec3(0.60, 0.65, 0.74), cold);
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.1;
 	BACKLIGHT = ALBEDO * 0.55;
@@ -70,6 +76,7 @@ void fragment() {
 var mats: Array[ShaderMaterial] = []
 var _meshes := {}
 var _chunks := {}
+var asleep := false
 var _line: PackedVector2Array
 
 
@@ -92,6 +99,16 @@ func update(t: float, track: PackedVector4Array) -> void:
 	for m in mats:
 		m.set_shader_parameter("t", t)
 		m.set_shader_parameter("track", track)
+
+
+## Flowers and water lilies sleep under the snow.
+func winter(white: float) -> void:
+	asleep = white > 0.0
+	for k in _chunks: _wake(k)
+
+
+func _wake(k: Vector3i) -> void:
+	if _chunks[k] and k.z >= FLORA: _chunks[k].visible = not asleep
 
 
 # --- Meshes ------------------------------------------------------------------
@@ -324,6 +341,7 @@ func grow(p: Vector2) -> bool:
 	if len == INF:
 		return false
 	_chunks[best] = _block(best)
+	_wake(best)
 	for k in _chunks.keys():
 		if maxi(absi(k.x - c.x), absi(k.y - c.y)) > (5 if k.z == REED else 4):
 			if _chunks[k]:

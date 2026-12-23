@@ -589,7 +589,37 @@ def spuiterij():
     for sy in (-1, 1): box((0, sy * (L + 0.10), H + 0.27), (4.5, 0.08, 0.66), board, 0.01); box((0, sy * (L + 0.08), H + 0.27), (4.66, 0.07, 0.80), white, 0.01); tube([(-W, sy * L, H), (W, sy * L, H)], [0.08] * 2, wood, 6)
     for y in (-1.6, 1.6): tube([(0, y, H + 1.0), (0, y, 2.62)], [0.012] * 2, dark, 4); tube([(0, y, 2.62), (0, y, 2.50)], [0.05, 0.20], dark, 10); ball((0, y, 2.48), 0.08, mat("lamp", (1.0, 0.92, 0.66)), 8, 5)
 
-FLEET = {"spuiterij": spuiterij, "eend": eend, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
+def sneeuwpop():
+    """Snowman with a captain's cap, a carrot and a paddle."""
+    snow = mat("snow", (0.93, 0.95, 0.98)); coal = mat("coal", (0.05, 0.05, 0.06)); carrot = mat("carrot", (0.96, 0.44, 0.06)); scarf = mat("scarf", (0.78, 0.12, 0.10)); wood = mat("wood", (0.36, 0.25, 0.15)); navy = mat("navy", (0.08, 0.14, 0.30)); gold = mat("gold", (0.92, 0.70, 0.18))
+    ball((0, 0, 0.40), (0.56, 0.56, 0.48), snow, 16, 10); ball((0, 0, 1.02), (0.41, 0.41, 0.38), snow, 15, 9); ball((0, 0, 1.52), (0.28, 0.28, 0.27), snow, 14, 9)
+    tube([(0, 0.25, 1.51), (0, 0.42, 1.49), (0, 0.60, 1.46)], [0.055, 0.038, 0.008], carrot, 8)
+    for sx in (-1, 1): ball((sx * 0.10, 0.245, 1.60), 0.036, coal, 8, 6); tube([(sx * 0.34, 0, 1.10), (sx * 0.62, 0.08, 1.30), (sx * 0.86, 0.12, 1.34 + 0.12 * sx)], [0.030, 0.024, 0.014], wood, 6); tube([(sx * 0.70, 0.10, 1.32), (sx * 0.80, 0.16, 1.46)], [0.016, 0.008], wood, 5)
+    for k in range(5): a = (k - 2) * 0.28; ball((math.sin(a) * 0.15, 0.262 - abs(k - 2) * 0.008, 1.425 + abs(k - 2) * 0.022), 0.020, coal, 6, 4)
+    for z in (0.86, 1.02, 1.17): ball((0, 0.40 - abs(z - 1.02) * 0.25, z), 0.036, coal, 8, 6)
+    tube([(math.cos(a) * 0.27, math.sin(a) * 0.27, 1.30) for a in [k * math.tau / 14 for k in range(15)]], [0.105] * 15, scarf, 7); tube([(0.15, 0.27, 1.28), (0.20, 0.40, 1.10), (0.22, 0.42, 0.88)], [0.10, 0.12, 0.10], scarf, 6)
+    tube([(0, 0, 1.70), (0, 0, 1.78)], [0.25, 0.26], navy, 16); tube([(0, 0, 1.78), (0, 0.02, 1.84), (0, 0.02, 1.91)], [0.27, 0.33, 0.30], snow, 16); ball((0, 0.24, 1.72), (0.20, 0.13, 0.022), coal, 12, 5); ball((0, 0.265, 1.79), 0.040, gold, 8, 5)
+
+def kerstboom():
+    """Spruce with snow, lights and a star."""
+    green = mat("green", (0.05, 0.20, 0.10)); snow = mat("snow", (0.90, 0.93, 0.97)); wood = mat("wood", (0.30, 0.20, 0.12)); gold = mat("gold", (1.0, 0.80, 0.25)); lights = [mat("l%d" % k, c) for k, c in enumerate([(1.0, 0.25, 0.15), (1.0, 0.80, 0.30), (0.25, 0.60, 1.0), (0.35, 0.95, 0.40)])]
+    tube([(0, 0, -0.2), (0, 0, 0.7)], [0.13, 0.11], wood, 8); n = 18
+    for t, (z, r, h) in enumerate(((0.45, 1.28, 1.15), (1.15, 1.02, 1.05), (1.80, 0.76, 0.95), (2.40, 0.50, 0.85))):
+        for m, lift, k_ in ((green, 0, 1.0), (snow, 0.045, 0.80)):                       # drooping points, with a cape of snow on top
+            v = [(0, 0, z + h + lift)]; f = []
+            for ring, q in ((0, 0.52), (1, 1.0)):
+                for k in range(n): a = k * math.tau / n + t * 0.3; w = r * q * k_ * (1 if ring == 0 else (1.0 if k % 2 else 0.74)); v.append((math.cos(a) * w, math.sin(a) * w, z + lift + h * (1 - q * k_) ** 1.1 * 0.95 - (0.10 if ring and k % 2 else 0)))
+            for k in range(n): j = (k + 1) % n; f += [(0, 1 + k, 1 + j), (1 + k, 1 + n + k, 1 + n + j, 1 + j)]
+            f += [q[::-1] for q in f] if m is green else []; obj("tier", v, f, m, smooth=30)
+        for k in range(1, n, 2):
+            a = k * math.tau / n + t * 0.3; ball((math.cos(a) * r * 0.97, math.sin(a) * r * 0.97, z - 0.10), 0.105, lights[(k // 2 + t) % 4], 7, 5)
+    v = []; f = []
+    for k in range(10): a = k * math.tau / 10 + math.pi / 2; w = 0.24 if k % 2 == 0 else 0.10; v.append((math.cos(a) * w, 0, 3.40 + math.sin(a) * w))
+    v += [(0, 0.06, 3.40), (0, -0.06, 3.40)]
+    for k in range(10): j = (k + 1) % 10; f += [(k, j, 10), (j, k, 11)]
+    obj("star", v, f, gold, smooth=0)
+
+FLEET = {"sneeuwpop": sneeuwpop, "kerstboom": kerstboom, "spuiterij": spuiterij, "eend": eend, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
 
 def boat():
     hull(); outboard(-2.03, 0.62, 1.0, tiller=0.66); wood = MATS["wood"]
@@ -684,7 +714,7 @@ tris = sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == "MESH" for
 
 # ---------------------------------------------------------------- preview
 sc = bpy.context.scene; cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam
-view = {"punter": ((-4.2, -6.2, 3.4), (0, -0.1, 0.5)), "console": ((-4.4, -5.6, 3.6), (0, 0, 0.8)), "boat": ((-3.2, -5.2, 3.0), (0, -0.2, 0.5)), "hull": ((4, -4, -2.5), (0, 0, 0.2)), "log": ((3, -14, 5), (0, 0, 0.3)), "alder": ((9, -9, 4), (0, 0, 3.2)), "willow": ((6, -6, 3), (0, 0, 2.3)), "heli": ((-9, 9, 3.5), (0, -1, 0.3)), "politieski": ((-3, 3.6, 2.2), (0, 0, 0.5)), "spuiterij": ((-8, 10, 4.5), (0, 0, 2)), "tjasker": ((-7.5, 5, 3.5), (0, -0.6, 1.8)), "molen": ((-11, 13, 6), (0, 0, 5.2)), "toren": ((9, -11, 6), (0, 0, 4))}.get(WHAT, ((-5, 6, 3.6), (0, 0, 0.5)))
+view = {"punter": ((-4.2, -6.2, 3.4), (0, -0.1, 0.5)), "console": ((-4.4, -5.6, 3.6), (0, 0, 0.8)), "boat": ((-3.2, -5.2, 3.0), (0, -0.2, 0.5)), "hull": ((4, -4, -2.5), (0, 0, 0.2)), "log": ((3, -14, 5), (0, 0, 0.3)), "alder": ((9, -9, 4), (0, 0, 3.2)), "willow": ((6, -6, 3), (0, 0, 2.3)), "heli": ((-9, 9, 3.5), (0, -1, 0.3)), "politieski": ((-3, 3.6, 2.2), (0, 0, 0.5)), "sneeuwpop": ((2.0, 4.2, 2.0), (0, 0, 0.95)), "kerstboom": ((3.5, 7.5, 3.0), (0, 0, 1.7)), "spuiterij": ((-8, 10, 4.5), (0, 0, 2)), "tjasker": ((-7.5, 5, 3.5), (0, -0.6, 1.8)), "molen": ((-11, 13, 6), (0, 0, 5.2)), "toren": ((9, -11, 6), (0, 0, 4))}.get(WHAT, ((-5, 6, 3.6), (0, 0, 0.5)))
 cam.location = view[0]; cam.rotation_euler = (Vector(view[1]) - Vector(view[0])).to_track_quat("-Z", "Y").to_euler()
 sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 4; sun.rotation_euler = (0.8, -0.2, 0.9 if WHAT != "hull" else 3); sc.collection.objects.link(sun)
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True
