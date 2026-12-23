@@ -18,11 +18,12 @@ const LEVELS := {
 	"mist": {"name": "Mist", "at": 618, "mood": "mist", "from": 3, "times": [45.0, 90.0, 140.0], "goal": "Dichte mist en drie sterren. De blokkades zie je pas op het laatst. Gelukkig geldt dat ook voor jou."},
 	"wraak": {"name": "Wraak", "at": 8, "mood": "avond", "from": 5, "times": [30.0, 60.0, 110.0], "goal": "Wouter is er klaar mee. Alles wat vaart en vliegt komt achter je aan, vanaf de eerste seconde."},
 	"sneeuw": {"name": "Sneeuw", "free": true, "at": 160, "mood": "winter", "from": 2, "times": [45.0, 90.0, 150.0], "goal": "Kerstdienst. Wouter had vrij en is er toch. Vaar sneeuwpoppen om: elke pop leidt ze even af."},
+	"smokkel": {"name": "Smokkel", "free": true, "drops": true, "at": 205, "mood": "avond", "from": 1, "times": [5, 10, 16], "goal": "Siem verkoopt paling zonder bon. Gooi bij elk adres een pakket op de kant, met de politie achter je aan. Elke klant houdt ze even op."},
 	"dienst": {"name": "Politie", "free": true, "cop": true, "at": 100, "mood": "dag", "from": 0, "times": [2, 4, 7], "goal": "Nu ben jij de politie. Blijf vlak achter een vluchter of ram hem tot hij stopt. Elke aanhouding geeft extra tijd."},
 }
 const Shed = preload("res://scripts/shed.gd")
 const COATS := {1: Color(0.08, 0.13, 0.26), 2: Color(0.07, 0.09, 0.15), 3: Color(0.06, 0.06, 0.07), 4: Color(0.30, 0.20, 0.12), 8: Color(0.85, 0.70, 0.20)}
-const GOODS := {"paling": "Emmer paling", "tank": "Jerrycan", "friet": "Bak friet"}
+const GOODS := {"paling": "Emmer paling", "tank": "Jerrycan", "friet": "Bak friet", "vuurpijl": "Vuurpijl", "kippen": "Krat kippen"}
 const BEAM := "
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
@@ -80,6 +81,15 @@ var _wait := 0.0
 var _next_goods := 0.0
 var _next_block := 0.0
 var _gate := {}
+## The police rope across the water: jump over it. {p, d, node, age}
+var _rope := {}
+var _next_rope := 0.0
+var _rockets: Array = []    # {node, from, goal, t}
+var _hens: Array = []       # {node, left}
+## The customer you are on your way to in the smuggling level. {node, p, got, goal, i}
+var drop := {}
+var dropped := 0
+var _old: Array = []        # customers that have had their eel
 var _heli: Node3D
 var _rotor: Node3D
 var _tail: Node3D
@@ -146,11 +156,14 @@ func start(from := 1, top := 5) -> void:
 	_wait = 0.8
 	_next_goods = 5.0
 	_next_block = 14.0
+	_next_rope = 9.0
+	dropped = 0
 	heli.away = 0.0
 	sheds.reset()
 	sheds.visible = true
 	_nav.tick(main.boat.pos, true)
 	_reinforce(true)
+	if main.game == "jacht" and LEVELS[level].has("drops"): _customer()
 
 
 func stop() -> void:
@@ -163,6 +176,14 @@ func stop() -> void:
 	for s in slicks: s.node.queue_free()
 	slicks.clear()
 	_gate = {}
+	_no_rope()
+	for r in _rockets: r.node.queue_free()
+	_rockets.clear()
+	for h in _hens: h.node.queue_free()
+	_hens.clear()
+	for c in _old + ([drop] if not drop.is_empty() else []): c.node.queue_free()
+	_old.clear()
+	drop = {}
 	heli.on = false
 	heli.lit = false
 	_show_heli(false)
@@ -264,6 +285,32 @@ func use() -> bool:
 			grip = 0.0
 			main.hud.say("Friet voor de politie!", "\"Eet smakelijk, brigadier\"")
 			main.sound.one("bank", 0.8, 0.8)
+		"vuurpijl":
+			var from := Vector3(boat.pos.x, boat.y + 1.6, boat.pos.y)
+			var goal := from + Vector3(0, 16, 0)
+			var up: bool = heli.on and heli.away <= 0.0
+			if up: goal = Vector3(heli.pos.x, 16.0, heli.pos.y)
+			var n := Node3D.new()
+			add_child(n)
+			World.add(n, World.cyl(0.09, 0.55), World.material(Color(0.85, 0.12, 0.10)), Vector3.ZERO)
+			World.add(n, World.cyl(0.14, 0.22, 0.0), World.material(Color(0.95, 0.80, 0.20)), Vector3(0, 0.38, 0))
+			World.add(n, World.cyl(0.10, 0.7, 0.02), World.material(Color(1.0, 0.75, 0.25), 3.0), Vector3(0, -0.6, 0))
+			n.position = from
+			_rockets.append({"node": n, "from": from, "goal": goal, "t": 0.0, "up": up})
+			main.sound.one("go", 1.8, 0.7)
+		"kippen":
+			var near := units.filter(func(u): return not u.block and u.pos.distance_to(boat.pos) < 45.0)
+			near.sort_custom(func(a, b): return a.pos.distance_squared_to(boat.pos) < b.pos.distance_squared_to(boat.pos))
+			for u in near.slice(0, 2):
+				u.dazed = maxf(u.dazed, 5.5)
+				for k in 4:
+					var hen := _hen([Color(0.88, 0.86, 0.80), Color(0.60, 0.30, 0.15)][k % 2])
+					u.body.add_child(hen)
+					hen.position = Vector3(0.45 * (k % 2 * 2 - 1), 1.0, -1.4 + 0.8 * k) * (0.6 if u.ski else 1.0)
+					_hens.append({"node": hen, "left": 5.5, "k": k, "y": hen.position.y})
+			grip = 0.0
+			main.hud.say("Kippen aan boord!" if near else "De kippen zijn vrij", "\"Brigadier, er zit er een op mijn hoofd\"" if near else "Niemand om op te zitten")
+			main.sound.one("splash", 1.7, 0.5)
 	item = ""
 	used += 1
 	return true
@@ -275,15 +322,182 @@ func distract(seconds: float) -> void:
 		if not u.block and u.pos.distance_to(main.boat.pos) < 32.0: u.dazed = maxf(u.dazed, seconds)
 
 
+func _hen(c: Color) -> Node3D:
+	var n := Node3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = 0.5
+	ball.height = 1.0
+	ball.radial_segments = 8
+	ball.rings = 4
+	var m := World.material(c)
+	World.add(n, ball, m, Vector3(0, 0.26, 0)).scale = Vector3(0.28, 0.30, 0.42)
+	World.add(n, ball, m, Vector3(0, 0.50, -0.18)).scale = Vector3(0.15, 0.24, 0.15)
+	World.add(n, World.box(0.03, 0.09, 0.12), World.material(Color(0.82, 0.10, 0.08)), Vector3(0, 0.64, -0.18))
+	World.add(n, World.cyl(0.03, 0.09, 0.0), World.material(Color(0.95, 0.65, 0.15)), Vector3(0, 0.52, -0.29), Vector3(-PI * 0.5, 0, 0))
+	World.add(n, World.box(0.06, 0.24, 0.16), m, Vector3(0, 0.42, 0.24), Vector3(0.6, 0, 0))
+	for s in [-1.0, 1.0]:
+		var wing := World.add(n, World.box(0.34, 0.03, 0.24), m, Vector3(s * 0.24, 0.34, 0.02))
+		wing.set_meta("side", s)
+	return n
+
+
+func _burst(at: Vector3) -> void:
+	for c in [Color(1.0, 0.25, 0.08), Color(0.10, 0.45, 1.0)]:
+		var p := CPUParticles3D.new()
+		var bit := World.box(0.34, 0.34, 0.34)
+		bit.material = World.material(c, 0.55)
+		p.mesh = bit
+		p.amount = 44
+		p.lifetime = 1.3
+		p.one_shot = true
+		p.explosiveness = 1.0
+		p.direction = Vector3.UP
+		p.spread = 180.0
+		p.initial_velocity_min = 9.0
+		p.initial_velocity_max = 17.0
+		p.gravity = Vector3(0, -5.0, 0)
+		p.damping_min = 3.0
+		p.damping_max = 5.0
+		p.position = at     # before it joins the tree: the sparks start where it is at that moment
+		add_child(p)
+		get_tree().create_timer(2.0).timeout.connect(p.queue_free)
+
+
+func _no_rope() -> void:
+	if not _rope.is_empty(): _rope.node.queue_free()
+	_rope = {}
+
+
+## A rope with floats from bank to bank: jump, or it ends up in your propeller.
+func _stretch() -> void:
+	var boat = main.boat
+	var i := Map.nearest_route(boat.pos)
+	if boat.pos.distance_to(Map.route[i]) > 16.0: return
+	var n := Map.route.size()
+	var way := 1 if (Map.route[(i + 2) % n] - Map.route[posmod(i - 2, n)]).dot(Boat.dir(boat.vel_yaw)) > 0.0 else -1
+	for step in range(24, 40):
+		var at := posmod(i + way * step, n)
+		var p := Map.route[at]
+		var half := -Map.water_distance(p)
+		if half < 3.0 or half > 9.0: continue
+		var free := true
+		for k in range(-5, 6):
+			var q := Map.route[posmod(at + k, n)]
+			if not Map.near(q, "ramp").is_empty() or not Map.near(q, "log").is_empty() or not Map.bridge_at(q).is_empty(): free = false
+		if not free: continue
+		var d := (Map.route[(at + 2) % n] - Map.route[posmod(at - 2, n)]).normalized() * way
+		var side := Vector2(-d.y, d.x)
+		var ends := []
+		for s in [1.0, -1.0]:
+			var out := half
+			while out < half + 9.0 and Map.water_distance(p + side * s * out) < -0.4: out += 0.5
+			ends.append(p + side * s * out)
+		var long: float = ends[0].distance_to(ends[1])
+		if long > 26.0: continue
+		var node := Node3D.new()
+		add_child(node)
+		var mid: Vector2 = (ends[0] + ends[1]) * 0.5
+		node.position = Vector3(mid.x, 0.0, mid.y)
+		node.rotation.y = atan2(-d.x, -d.y)
+		World.add(node, World.cyl(0.05, long), World.material(Color(0.95, 0.80, 0.15)), Vector3(0, 0.26, 0), Vector3(0, 0, PI * 0.5))
+		var many := int(long / 1.1)
+		for k in many: World.add(node, World.cyl(0.17, 0.42), World.material(Color(0.88, 0.16, 0.10) if k % 2 else Color(0.95, 0.94, 0.90), 0.25), Vector3((k + 0.5 - many * 0.5) * 1.1, 0.26, 0), Vector3(0, 0, PI * 0.5))
+		for s in [-0.5, 0.5]: World.add(node, World.cyl(0.10, 1.5), World.material(Color(0.10, 0.20, 0.50)), Vector3(s * long, 0.6, 0))
+		_rope = {"p": mid, "d": d, "node": node, "age": 0.0, "half": long * 0.5, "told": false}
+		return
+
+
+func _ropes(dt: float, boat) -> void:
+	if main.game != "jacht": return
+	_next_rope -= dt
+	if _rope.is_empty():
+		if stars >= 2 and calm <= 0.0 and _next_rope <= 0.0 and _gate.is_empty():
+			_next_rope = 3.0
+			_stretch()
+		return
+	_rope.age += dt
+	var rel: Vector2 = boat.pos - _rope.p
+	var past := rel.dot(_rope.d)
+	if not _rope.told and past > -48.0 and past < 0.0 and rel.length() < 60.0:
+		_rope.told = true
+		main.hud.say("Touw!", "Spring eroverheen")
+		main.sound.one("beep", 1.2, 0.8)
+	if past > 0.0 and past < 6.0 and absf(rel.cross(_rope.d)) < _rope.half:
+		if boat.y > 0.30:
+			points += 250
+			main._on_event("Over het touw!", 250)
+		elif boat.immune <= 0.0:
+			boat.speed *= 0.42
+			boat.boost = 0.0
+			boat.flow = 0.0
+			grip = minf(0.95, grip + 0.10)
+			main.shake = maxf(main.shake, 0.7)
+			main.sound.one("thud", 0.8, 0.9)
+			main.hud.say("Touw in de schroef!", "Volgende keer springen")
+		_no_rope()
+		_next_rope = 16.0
+	elif _rope.age > 22.0 or past > 6.0:
+		_no_rope()
+		_next_rope = 9.0
+
+
+## The next address: always further along the lap, with a bank nearby.
+func _customer() -> void:
+	var n := Map.route.size()
+	var i := Map.nearest_route(main.boat.pos)
+	var at := i + _rng.randi_range(36, 50)
+	for k in 90:
+		if -Map.water_distance(Map.route[at % n]) < 8.0 and Map.bridge_at(Map.route[at % n]).is_empty() and at % n > 4 and at % n < n - 5: break
+		at += 1
+	at %= n
+	drop = main.story._customer(at, dropped)
+	drop.goal = Map.route[at]
+
+
+func _deliveries(boat) -> void:
+	if drop.is_empty(): return
+	var gap: float = boat.pos.distance_to(drop.goal)
+	if gap < 7.0:
+		main.story._throw(drop, "Paling!", ["Heb je een bonnetje? Nee? Mooi.", "Ruikt goed. Ruikt heel goed.", "Politie? Welke politie?", "Zeg maar dat ik niet thuis was.", "Hier, voor de moeite: niks."])
+		dropped += 1
+		points += 400
+		grip = maxf(0.0, grip - 0.5)
+		distract(1.6)
+		boat.boost = maxf(boat.boost, 1.0)
+		main._on_event("Paling bezorgd!", 100)
+		_old.append(drop)
+		_customer()
+	else:
+		# Sailed past: that one eats bread tonight.
+		var n := Map.route.size()
+		var past := posmod(Map.nearest_route(boat.pos) - Map.nearest_route(drop.goal), n)
+		if past > 14 and past < n / 2:
+			main.hud.say("Klant gemist", "Op naar de volgende")
+			_old.append(drop)
+			_customer()
+	while _old.size() > 2: _old.pop_front().node.queue_free()
+
+
 func _crate(kind: String) -> Node3D:
 	var n := Node3D.new()
 	add_child(n)
 	var wood := World.material(Color(0.55, 0.38, 0.20))
-	var c: Color = {"paling": Color(0.20, 0.55, 0.62), "tank": Color(0.80, 0.12, 0.08), "friet": Color(0.95, 0.72, 0.15)}[kind]
+	var c: Color = {"paling": Color(0.20, 0.55, 0.62), "tank": Color(0.80, 0.12, 0.08), "friet": Color(0.95, 0.72, 0.15), "vuurpijl": Color(0.85, 0.12, 0.10), "kippen": Color(0.88, 0.86, 0.80)}[kind]
 	World.add(n, World.box(1.25, 0.28, 1.25), wood, Vector3(0, 0.06, 0))
 	if kind == "paling":
 		World.add(n, World.cyl(0.32, 0.62, 0.42), World.material(c), Vector3(0, 0.50, 0))
 		for i in 3: World.add(n, World.cyl(0.05, 0.55), World.material(Color(0.07, 0.09, 0.06)), Vector3(-0.15 + 0.15 * i, 0.95, 0.05 * i), Vector3(0.5 - 0.4 * i, 0, 0.6 * (i - 1)))
+	elif kind == "vuurpijl":
+		for i in 3:
+			World.add(n, World.cyl(0.11, 0.70), World.material(c), Vector3(-0.32 + 0.32 * i, 0.60, 0), Vector3(0, 0, 0.25 - 0.25 * i))
+			World.add(n, World.cyl(0.17, 0.26, 0.0), World.material(Color(0.95, 0.80, 0.20)), Vector3(-0.44 + 0.44 * i, 1.06, 0), Vector3(0, 0, 0.25 - 0.25 * i))
+	elif kind == "kippen":
+		for i in 5: World.add(n, World.box(0.06, 0.55, 0.9), wood, Vector3(-0.5 + 0.25 * i, 0.45, 0))
+		for i in 2:
+			var hen := _hen([c, Color(0.60, 0.30, 0.15)][i])
+			n.add_child(hen)
+			hen.position = Vector3(-0.28 + 0.56 * i, 0.55, 0.1 - 0.2 * i)
+			hen.rotation.y = 0.6 - 1.4 * i
 	elif kind == "tank":
 		World.add(n, World.box(0.62, 0.78, 0.30), World.material(c), Vector3(0, 0.58, 0))
 		World.add(n, World.box(0.34, 0.12, 0.10), World.material(c), Vector3(-0.08, 1.05, 0))
@@ -322,6 +536,23 @@ func step(dt: float) -> void:
 	_units(dt, boat)
 	_helicopter(dt, boat)
 	_crates(dt, boat)
+	_ropes(dt, boat)
+	_deliveries(boat)
+	for r in _rockets.duplicate():
+		r.t += dt / 0.7
+		if r.t < 1.0: continue
+		_burst(r.goal)
+		r.node.queue_free()
+		_rockets.erase(r)
+		main.sound.one("thud", 0.6, 1.0)
+		main.shake = maxf(main.shake, 0.3)
+		if r.up:
+			heli.away = 20.0
+			points += 400
+			main._on_event("Helikopter ziet sterretjes!", 400)
+		else:
+			distract(3.8)
+			main.hud.say("Oeh! Aah!", "De politie kijkt omhoog")
 	if grip >= 1.0:
 		on = false
 		over.emit(true)
@@ -455,7 +686,7 @@ func _crates(dt: float, boat) -> void:
 		if goods.size() < 4:
 			var c := _nav.pick(_rng, 14, 28, boat.pos, Boat.dir(boat.vel_yaw), 1.5)
 			if c >= 0:
-				var kind: String = ["paling", "tank", "paling", "friet"][_rng.randi() % 4]
+				var kind: String = "vuurpijl" if heli.on and _rng.randf() < 0.5 else ["paling", "tank", "paling", "friet", "kippen", "vuurpijl"][_rng.randi() % 6]
 				var p := Nav.place(c)
 				var n := _crate(kind)
 				n.position = Vector3(p.x, 0, p.y)
@@ -502,6 +733,22 @@ func update(dt: float, t: float, me: Vector3) -> void:
 	for s in slicks:
 		s.node.material_override.set_shader_parameter("t", t)
 		s.node.material_override.set_shader_parameter("age", s.age / 13.0)
+	for r in _rockets:
+		var f: float = clampf(r.t, 0.0, 1.0)
+		r.node.position = r.from.lerp(r.goal, f * f)
+		r.node.basis = Basis(Quaternion(Vector3.UP, (r.goal - r.from).normalized()))
+	for h in _hens.duplicate():
+		h.left -= dt
+		if h.left <= 0.0:
+			h.node.queue_free()
+			_hens.erase(h)
+			continue
+		h.node.position.y = h.y + 0.35 * absf(sin(t * 6.0 + h.k * 1.3))
+		h.node.rotation.y = sin(t * 3.0 + h.k * 2.0) * 1.5
+		for w in h.node.get_children():
+			if w.has_meta("side"): w.rotation.z = w.get_meta("side") * (0.3 + 0.8 * sin(t * 26.0 + h.k))
+	if not _rope.is_empty(): _rope.node.position.y = Map.wave(_rope.p, t) * 0.6
+	for i in _old.size() + (0 if drop.is_empty() else 1): main.story.greet(_old[i] if i < _old.size() else drop, i, dt, t)
 	_show_heli(heli.on)
 	if not heli.on: return
 	var high := 17.0
@@ -535,5 +782,6 @@ func dots(clock: float) -> Array:
 	var red := fmod(clock, 0.4) < 0.2
 	for g in goods: out.append([g.pos, Color(1.0, 0.75, 0.25), 5.5])
 	for u in units: out.append([u.pos, Color(0.95, 0.20, 0.18) if red != u.ski else Color(0.25, 0.50, 1.0), 5.5 if u.ski else 6.5])
+	if not _rope.is_empty(): out.append([_rope.p, Color(0.98, 0.85, 0.20), 4.5])
 	if heli.on: out.append([heli.pos, Color(1.0, 0.95, 0.7), 6.0])
 	return out

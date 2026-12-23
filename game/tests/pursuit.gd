@@ -47,6 +47,10 @@ func chase(limp: float, seconds: float, item := "", top := 5, from := 1) -> Dict
 		if not g.is_empty() and not g.has("passed") and main.boat.pos.distance_to(g.p) < 45.0:
 			var to: Vector2 = g.open + g.d * 3.0 - main.boat.pos
 			main.boat.steer = clampf(-angle_difference(main.boat.vel_yaw, atan2(-to.x, -to.y)) * 2.4, -1.0, 1.0)
+		var o: Dictionary = main.pursuit._rope
+		if not o.is_empty() and limp == 0.0:
+			var to_rope: float = (o.p - main.boat.pos).dot(o.d)
+			if to_rope > 0.0 and to_rope < main.boat.speed * 0.22: r.hops = r.get("hops", 0) + int(main.boat.jump())
 		if limp > 0.0 and i % 300 < limp * 300.0: main.boat.brake = true
 		if item != "" and i % 480 == 479:
 			main.pursuit.item = item
@@ -72,6 +76,7 @@ func chase(limp: float, seconds: float, item := "", top := 5, from := 1) -> Dict
 	r.points = int(main.pursuit.points)
 	r.spins = main.pursuit.spins
 	r.blocks = main.pursuit.blocks_passed
+	r.drops = main.pursuit.dropped
 	r.end = main.pursuit.on
 	main.boat.crashed.disconnect(fall)
 	main.pursuit.shaken.disconnect(shook)
@@ -91,7 +96,7 @@ func _run() -> void:
 	var b := chase(0.6, 120.0)
 	print("      treuzelen: ", b)
 	check(not b.end and b.time < 60.0, "wie treuzelt wordt gepakt na %.0f s" % b.time)
-	for it in ["paling", "tank", "friet"]:
+	for it in ["paling", "tank", "friet", "vuurpijl", "kippen"]:
 		var c := chase(0.0, 60.0, it, 3, 2)
 		print("      %s: " % it, c)
 		check(c.used > 0, "%s werkt" % it)

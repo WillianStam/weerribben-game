@@ -208,8 +208,9 @@ func _paper(r: Rect2) -> VBoxContainer:
 
 func _segments(into: Container, items: Array, on: String, size: int, action: Callable) -> void:
 	if items.size() > 5:
-		_segments(into, items.slice(0, 3), on, size, action)
-		_segments(into, items.slice(3), on, size, action)
+		var half := ceili(items.size() / 2.0)
+		_segments(into, items.slice(0, half), on, size - 2 * (half - 3), action)
+		_segments(into, items.slice(half), on, size - 2 * (half - 3), action)
 		return
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)

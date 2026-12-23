@@ -378,12 +378,12 @@ func left() -> int:
 	return maxi(0, int(job.get("load", 0)) - _lost)
 
 
-func _throw(c: Dictionary) -> void:
+func _throw(c: Dictionary, what := "", said: Array = []) -> void:
 	c.got = true
 	var n := World.add(self, World.box(0.42, 0.20, 0.24), World.material(Color(0.78, 0.14, 0.12) if job.has("gift") else Color(0.58, 0.34, 0.14)), Vector3.ZERO)
 	_throws.append({"node": n, "from": Vector3(main.boat.pos.x, main.boat.y + 1.2, main.boat.pos.y), "to": c.node.position + Vector3(0, 1.1, 0), "t": 0.0})
-	var words: Array = job.get("thanks", ["Dank je! Au!", "Nog warm!", "Mijn raam!", "Goeie worp!", "Heb je ook boter?"])
-	main.hud.say(job.get("gift", "Krentenbrood!"), "\"%s\"" % words[count % words.size()])
+	var words: Array = said if said else job.get("thanks", ["Dank je! Au!", "Nog warm!", "Mijn raam!", "Goeie worp!", "Heb je ook boter?"])
+	main.hud.say(what if what != "" else job.get("gift", "Krentenbrood!"), "\"%s\"" % words[(count if what == "" else main.pursuit.dropped) % words.size()])
 
 
 func _win() -> void:
@@ -436,8 +436,8 @@ func text(v: float) -> String:
 
 func update(dt: float, t: float, me: Vector3) -> void:
 	for r in rivals: r.update(dt, t, me, 220.0)
-	var p = target()
-	_ring.visible = p != null and (running or main.countdown > 0.0)
+	var p = target() if now >= 0 else main.pursuit.drop.get("goal")
+	_ring.visible = p != null and (running or now < 0 or main.countdown > 0.0)
 	if _ring.visible:
 		_ring.position = Vector3(p.x, 0, p.y)
 		_ring.get_child(0).material_override.set_shader_parameter("t", t)
@@ -446,9 +446,7 @@ func update(dt: float, t: float, me: Vector3) -> void:
 		var f: Dictionary = _folk[i]
 		f.node.visible = Vector2(me.x, me.z).distance_to(f.p) < 120.0
 		if not f.node.visible: continue
-		var wave := 0.12 * sin(t * 9.0 + i)
-		if f.got: f.node.pose({"hip": Vector3(0, 0.93 + 0.10 * absf(sin(t * 6.0)), 0), "hl": Vector3(-0.28, 1.75 + wave, 0.0), "hr": Vector3(0.28, 1.75 - wave, 0.0)}, dt)
-		else: f.node.pose({"hl": Vector3(-0.25, 1.15, -0.35), "hr": Vector3(0.45 + wave, 1.72, -0.05)}, dt)
+		greet(f, i, dt, t)
 	for th in _throws.duplicate():
 		th.t += dt / 0.7
 		th.node.position = th.from.lerp(th.to, minf(th.t, 1.0)) + Vector3(0, 2.4 * sin(PI * minf(th.t, 1.0)), 0)
@@ -456,6 +454,13 @@ func update(dt: float, t: float, me: Vector3) -> void:
 		if th.t > 1.0:
 			th.node.queue_free()
 			_throws.erase(th)
+
+
+## A customer waves, and jumps for joy with the parcel.
+func greet(f: Dictionary, i: int, dt: float, t: float) -> void:
+	var wave := 0.12 * sin(t * 9.0 + i)
+	if f.got: f.node.pose({"hip": Vector3(0, 0.93 + 0.10 * absf(sin(t * 6.0)), 0), "hl": Vector3(-0.28, 1.75 + wave, 0.0), "hr": Vector3(0.28, 1.75 - wave, 0.0)}, dt)
+	else: f.node.pose({"hl": Vector3(-0.25, 1.15, -0.35), "hr": Vector3(0.45 + wave, 1.72, -0.05)}, dt)
 
 
 func dots() -> Array:

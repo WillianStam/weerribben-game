@@ -455,7 +455,7 @@ func _page(page: String) -> void:
 			if cop:
 				m.ready_page("jacht", {"levels": Pursuit.LEVELS.keys().map(func(k): return [k, Pursuit.LEVELS[k].name, not _chase_open(k)]), "level": pursuit.level, "title": "Achtervolging", "mode": "boat", "boats": [], "kind": kind, "info": "De politieboot. Zwaar, snel en van de belastingbetaler.", "bars": [["Snelheid", 1.0], ["Sturen", 0.8], ["Gezag", 0.2]], "goal": lv.goal, "record": "Record %d aangehouden" % int(had) if had > 0.0 else "Drie sterren: %d aanhoudingen" % lv.times[2], "medals": jacht_medals.get(pursuit.level, 0), "start": "In dienst!", "begin": "jacht"})
 				return
-			m.ready_page("jacht", {"levels": Pursuit.LEVELS.keys().map(func(k): return [k, Pursuit.LEVELS[k].name, not _chase_open(k)]), "level": pursuit.level, "title": "Achtervolging", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": lv.goal, "record": "Record " + Hud.clock(had) if had > 0.0 else "Drie sterren: %d s volhouden" % lv.times[2], "medals": jacht_medals.get(pursuit.level, 0), "start": "Wegwezen!", "begin": "jacht"})
+			m.ready_page("jacht", {"levels": Pursuit.LEVELS.keys().map(func(k): return [k, Pursuit.LEVELS[k].name, not _chase_open(k)]), "level": pursuit.level, "title": "Achtervolging", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": lv.goal, "record": ("Record %d bezorgd" % int(had) if lv.has("drops") else "Record " + Hud.clock(had)) if had > 0.0 else "Drie sterren: %d %s" % [lv.times[2], "keer bezorgen" if lv.has("drops") else "s volhouden"], "medals": jacht_medals.get(pursuit.level, 0), "start": "Wegwezen!", "begin": "jacht"})
 		"plank":
 			m.ready_page("plank", {"title": "Achter de boot", "mode": "board", "boats": boats, "kind": kind, "boards": Rider.BOARDS.keys().map(func(k): return [k, Rider.BOARDS[k].name]), "board": plank, "info": Rider.BOARDS[plank].info + " Je maat vaart de " + type.name.to_lower() + ".", "bars": [["Snelheid", type.bars[0]], ["Hekgolf", (type.wake - 0.25) / 0.35]], "goal": "Zwaai over de hekgolf, spring en veeg in de lucht voor tricks. Je hebt 90 seconden.", "record": "Record " + _best_text() if best > 0.0 else "", "start": "Trickrun", "begin": "run"})
 		"schuur":
@@ -764,9 +764,10 @@ func _caught(_yes: bool) -> void:
 	if game == "story":
 		story.note("gepakt")
 		return
-	var t: float = pursuit.time
-	var stars := 0
 	var lv: String = pursuit.level
+	var drops: bool = Pursuit.LEVELS[lv].has("drops")
+	var t: float = pursuit.dropped if drops else pursuit.time
+	var stars := 0
 	var limits: Array = Pursuit.LEVELS[lv].times
 	for k in limits:
 		if t >= k: stars += 1
@@ -786,7 +787,7 @@ func _caught(_yes: bool) -> void:
 			if _chase_open(k): opened = Pursuit.LEVELS[k].name
 		prizes.most("jacht", _chase_stars())
 	hud.menu_open(true)
-	hud.menus.result({"title": "Nieuw record!" if better else "Gepakt!", "stars": stars, "value": Hud.clock(t), "rows": ["%d punten, %d blokkades, %d keer paling" % [points, pursuit.blocks_passed, pursuit.spins], "Nieuw niveau: %s!" % opened if opened != "" else "Nog %d s tot de volgende ster" % ceili(limits[stars] - t) if stars < 3 else "\"Papieren graag. En een servetje, u ruikt naar vis.\""], "radio": _to_radio(), "buttons": [["Nog een keer", true, play_chase], ["Menu", false, _main_menu]]})
+	hud.menus.result({"title": "Nieuw record!" if better else "Gepakt!", "stars": stars, "value": "%d bezorgd" % int(t) if drops else Hud.clock(t), "rows": ["%d punten, %d blokkades, %d keer paling" % [points, pursuit.blocks_passed, pursuit.spins], "Nieuw niveau: %s!" % opened if opened != "" else ("Nog %d tot de volgende ster" if drops else "Nog %d s tot de volgende ster") % ceili(limits[stars] - t) if stars < 3 else "\"Papieren graag. En een servetje, u ruikt naar vis.\""], "radio": _to_radio(), "buttons": [["Nog een keer", true, play_chase], ["Menu", false, _main_menu]]})
 
 
 func _notification(what: int) -> void:
@@ -1017,7 +1018,7 @@ func _process(dt: float) -> void:
 		clock = Hud.clock(maxf(RUN_TIME - race_time, 0.0) if board else race_time)
 	hud.update(dt, {
 		"boat": boat, "speed": boat.tow_speed if board else boat.speed, "score": score + int(pursuit.points) + (duty.points if duty.on else 0), "pending": pending, "combo": combo, "clock": clock,
-		"record": "Record " + _best_text() if racing and best > 0.0 else "", "show_next": (racing or arrow.visible) and not board, "goal": story.line() if game == "story" else "Aangehouden %d" % duty.count if duty.on else "", "heat": [pursuit.stars, pursuit.grip] if pursuit.on else [-1, duty.grip] if duty.on else [], "item": pursuit.item if pursuit.on else "", "touches": controls.touches.values(),
+		"record": "Record " + _best_text() if racing and best > 0.0 else "", "show_next": (racing or arrow.visible) and not board, "goal": story.line() if game == "story" else "Aangehouden %d" % duty.count if duty.on else "Bezorgd %d" % pursuit.dropped if not pursuit.drop.is_empty() else "", "heat": [pursuit.stars, pursuit.grip] if pursuit.on else [-1, duty.grip] if duty.on else [], "item": pursuit.item if pursuit.on else "", "touches": controls.touches.values(),
 		"rush": clampf(smoothstep(0.55, 1.0, fast) * 0.75 + (0.45 if boat.boost > 0.0 else 0.0), 0.0, 1.0) if started else 0.0,
 		"split": split if racing else NAN, "ghost": Vector2(ghost.position.x, ghost.position.z) if ghost.visible else null,
 		"dots": life.dots(), "alarm": life.alarm(), "count": str(ceili(countdown)) if countdown > 0.0 else "", "target": _spot() if _spot() != null else Map.gates[next_gate].p,
@@ -1028,6 +1029,7 @@ func _process(dt: float) -> void:
 ## Where you should go, when there is such a place.
 func _spot():
 	if duty.on: return duty.target()
+	if pursuit.on and not pursuit.drop.is_empty(): return pursuit.drop.goal
 	return story.target() if game == "story" else null
 
 

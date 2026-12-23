@@ -46,6 +46,10 @@ func chase(limp: float, seconds: float, item := "", top := 5, from := 1) -> Dict
 		if not g.is_empty() and not g.has("passed") and main.boat.pos.distance_to(g.p) < 45.0:
 			var to: Vector2 = g.open + g.d * 3.0 - main.boat.pos
 			main.boat.steer = clampf(-angle_difference(main.boat.vel_yaw, atan2(-to.x, -to.y)) * 2.4, -1.0, 1.0)
+		var o: Dictionary = main.pursuit._rope
+		if not o.is_empty() and limp == 0.0:
+			var to_rope: float = (o.p - main.boat.pos).dot(o.d)
+			if to_rope > 0.0 and to_rope < main.boat.speed * 0.22: r.hops = r.get("hops", 0) + int(main.boat.jump())
 		if limp > 0.0 and i % 300 < limp * 300.0: main.boat.brake = true
 		if item != "" and i % 480 == 479:
 			main.pursuit.item = item
@@ -71,6 +75,7 @@ func chase(limp: float, seconds: float, item := "", top := 5, from := 1) -> Dict
 	r.points = int(main.pursuit.points)
 	r.spins = main.pursuit.spins
 	r.blocks = main.pursuit.blocks_passed
+	r.drops = main.pursuit.dropped
 	r.end = main.pursuit.on
 	main.boat.crashed.disconnect(fall)
 	main.pursuit.shaken.disconnect(shook)
@@ -98,8 +103,9 @@ func _run() -> void:
 			var o := chase(0.0, 120.0)
 			if o.time > r.time: r = o
 		var l: Dictionary = main.Pursuit.LEVELS[k]
-		print("      %s: %.0f s, %d botsingen, %d sterren, %d keer afgeschud, %d blokkades" % [k, r.time, r.falls, r.stars, r.shaken, r.blocks])
+		print("      %s: %.0f s, %d botsingen, %d sterren, %d keer afgeschud, %d blokkades, %d sprongen, %d bezorgd" % [k, r.time, r.falls, r.stars, r.shaken, r.blocks, r.get("hops", 0), r.drops])
 		check(r.time > l.times[0] * 0.7, "%s is te doen: %.0f s, eerste ster bij %d" % [k, r.time, l.times[0]])
+		if l.has("drops"): check(r.drops >= 5, "smokkel: %d keer bezorgd" % r.drops)
 		check(main.world.now == l.mood, "%s heeft zijn eigen licht" % k)
 	# The paint shop: only when nobody watches.
 	var p = main.pursuit
