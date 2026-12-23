@@ -77,6 +77,9 @@ var mats: Array[ShaderMaterial] = []
 var _meshes := {}
 var _chunks := {}
 var asleep := false
+## Part of the stems that is drawn, and up to where reed gets separate stems: less on a slow phone.
+var thick := 1.0
+var near_ := REED_NEAR
 var _line: PackedVector2Array
 
 
@@ -99,6 +102,21 @@ func update(t: float, track: PackedVector4Array) -> void:
 	for m in mats:
 		m.set_shader_parameter("t", t)
 		m.set_shader_parameter("track", track)
+
+
+func detail(level: int) -> void:
+	thick = [1.0, 0.65, 0.42][level]
+	near_ = [REED_NEAR, 26.0, 16.0][level]
+	for c in _chunks.values():
+		if not c: continue
+		for n in c.get_children(): _thin(n)
+
+
+func _thin(n: MultiMeshInstance3D) -> void:
+	n.multimesh.visible_instance_count = ceili(n.multimesh.instance_count * thick)
+	if n.visibility_range_end == n.get_meta("edge", -1.0): n.visibility_range_end = near_
+	elif n.visibility_range_begin > 0.0: n.visibility_range_begin = near_
+	if n.has_meta("edge"): n.set_meta("edge", near_)
 
 
 ## Flowers and water lilies sleep under the snow.
@@ -431,8 +449,8 @@ func _block(key: Vector3i) -> Node3D:
 		var pick := absi(key.x + key.y * 2)
 		match name:
 			"reed":
-				_multi(out, _meshes.reed[pick % 3], mats[REED], sets.reed, 0.0, REED_NEAR)
-				_multi(out, _meshes.reed_far[pick % 2], mats[REED], sets.reed, REED_NEAR, VIEW[REED])
+				_multi(out, _meshes.reed[pick % 3], mats[REED], sets.reed, 0.0, near_)
+				_multi(out, _meshes.reed_far[pick % 2], mats[REED], sets.reed, near_, VIEW[REED])
 			"grass": _multi(out, _meshes.grass[pick % 3], mats[GRASS], sets.grass, 0.0, VIEW[GRASS])
 			"lawn": _multi(out, _meshes.lawn[pick % 2], mats[GRASS], sets.lawn, 0.0, 32.0)
 			_:
@@ -451,12 +469,24 @@ func _multi(parent: Node3D, mesh: Mesh, m: Material, xf: Array, from: float, to:
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
 	mm.instance_count = xf.size()
+	# In any order, so that leaving out the last ones thins the whole patch.
+	var step := 7919
+	while xf.size() > 1 and step % xf.size() == 0: step += 2
+	var common := func(a: int, b: int) -> int:
+		while b:
+			var c := a % b
+			a = b
+			b = c
+		return a
+	while xf.size() > 1 and common.call(step, xf.size()) != 1: step += 1
 	for i in xf.size():
-		mm.set_instance_transform(i, xf[i].translated(-parent.position))
+		mm.set_instance_transform(i, xf[(i * step) % xf.size()].translated(-parent.position))
+	mm.visible_instance_count = ceili(xf.size() * thick)
 	var n := MultiMeshInstance3D.new()
 	n.multimesh = mm
 	n.material_override = m
 	n.visibility_range_begin = from
 	n.visibility_range_end = to
+	if mesh in _meshes.reed: n.set_meta("edge", to)
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(n)

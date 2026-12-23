@@ -68,7 +68,7 @@ var mood := "winter" if World.december() else "dag"
 var jacht_times := {}
 var jacht_medals := {}
 ## Options: loudness of everything, of the radio, how strongly the thumbs steer, how much the camera moves.
-var options := {"geluid": 1.0, "muziek": 0.7, "sturen": 1.0, "schudden": 1.0}
+var options := {"geluid": 1.0, "muziek": 0.7, "sturen": 1.0, "schudden": 1.0, "beeld": 0.0}
 var cheer := 0.0
 ## Colourless versions of the painted textures, made once.
 var _greys := {}
@@ -116,6 +116,13 @@ var route_at := 0
 ## Sharpness of the 3D picture; goes down by itself on a phone that cannot keep up.
 var sharp := 1.0
 var _slow := 0.0
+var _pace := 0.02
+var _was := 0.0
+var _vain := 0
+var _enough := false
+## Which of STEPS.
+var step_ := 0
+var _beeld := 0.0
 
 
 func _ready() -> void:
@@ -238,6 +245,12 @@ func _option(key: String, value: float) -> void:
 
 
 func _apply_options() -> void:
+	if world and options.beeld != _beeld:
+		_beeld = options.beeld
+		_enough = false
+		_vain = 0
+		_was = 0.0
+		_quality([0, 0, 3][int(_beeld)])
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(options.geluid, 0.0001)))
 	radio.volume = options.muziek
 	controls.power = options.sturen
@@ -723,16 +736,35 @@ func _physics_process(dt: float) -> void:
 			_bank()
 
 
-## Three seconds in a row below about 42 pictures a second: draw the 3D part a little coarser.
+## Steps from beautiful to quick: [sharpness, detail].
+const STEPS := [[1.0, 0], [0.86, 0], [0.80, 1], [0.70, 1], [0.62, 2]]
+
+
+func _quality(n: int) -> void:
+	step_ = clampi(n, 0, STEPS.size() - 1)
+	sharp = STEPS[step_][0]
+	if world.plants: world.detail(STEPS[step_][1])
+	_layout()
+
+
+## Three seconds in a row below about 42 pictures a second: one step quicker. If two steps change nothing (a phone that
+## saves its battery never draws more than 30), go back and leave it.
 func _keep_up(dt: float) -> void:
-	if not started or away or countdown > 0.0 or dt > 0.25:
+	if options.beeld > 0.0 or _enough or not started or away or countdown > 0.0 or dt > 0.25:
 		_slow = 0.0
 		return
+	_pace = lerpf(_pace, dt, 0.02)
 	_slow = maxf(0.0, _slow + (dt if dt > 0.024 else -2.0 * dt))
-	if _slow > 3.0 and sharp > 0.62:
-		sharp *= 0.86
-		_slow = 0.0
-		_layout()
+	if _slow < 3.0: return
+	_slow = 0.0
+	_vain = _vain + 1 if _was > 0.0 and _pace > _was * 0.94 else 0
+	if _vain >= 2:
+		_enough = true
+		_quality(step_ - 2)
+		return
+	_was = _pace
+	if step_ + 1 < STEPS.size(): _quality(step_ + 1)
+	else: _enough = true
 
 
 func _process(dt: float) -> void:

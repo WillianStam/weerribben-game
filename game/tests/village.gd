@@ -6,7 +6,7 @@ const VIEWS := {  # eye x, y, z -> target x, y, z
 	"ophaalbrug": [556, 2.6, -214, 536, 3, -219], "ophaalbrug2": [-118, 2.6, -143, -140, 2.5, -141], "loopbrug": [463, 2.4, -212, 485, 2, -218],
 	"vaart": [505, 2.6, -218, 470, 1, -214], "pad": [592, 3.2, -210, 570, 0.8, -222], "kade": [-60, 2.6, -146, -90, 0.8, -150],
 	"huizen": [510, 9, -205, 490, 2, -190], "boven": [-90, 45, -90, -130, 0, -150], "beschoeiing": [600, 1.6, -213, 590, 0.2, -219], "houtbrug": [648, 2.6, -204, 664, 2, -199],
-	"tuin": [470, 3.0, -206, 440, 0.6, -190], "tuin2": [575, 3.4, -224, 600, 0.5, -206], "dorp": [505, 16, -190, 440, 0, -225]}
+	"deur": [783, 2.0, -213, 786.5, 1.3, -206], "deur2": [-16, 2.2, -189, -13, 1.4, -181], "tuin": [470, 3.0, -206, 440, 0.6, -190], "tuin2": [575, 3.4, -224, 600, 0.5, -206], "dorp": [505, 16, -190, 440, 0, -225]}
 
 
 func _init() -> void:
@@ -17,6 +17,8 @@ func _run() -> void:
 	var main: Node = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	main._choose("boat", "boat")
+	# MOOD=dag, nacht, winter ...
+	if OS.has_environment("MOOD"): main.mood = OS.get_environment("MOOD")
 	main.play(false)
 	main.set_physics_process(false)
 	main.set_process(false)

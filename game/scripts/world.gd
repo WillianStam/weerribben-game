@@ -192,7 +192,7 @@ void fragment() {
 	// Snow: thick on the grass, trodden on the paths, with stalks and tufts sticking out.
 	float lies = mix(1.0, 0.55, max(path, 1.0 - smoothstep(-0.35, 0.3, road))) * smoothstep(0.0, 0.8, d + (mid - 0.5));
 	lies *= 1.0 - 0.55 * smoothstep(0.62, 0.80, tiny * 0.6 + fine * 0.4) - 0.35 * mass;
-	c = mix(c, vec3(0.60, 0.65, 0.74) * (0.86 + 0.20 * big + 0.10 * fine), clamp(snow * lies, 0.0, 1.0));
+	c = mix(c, vec3(0.55, 0.60, 0.69) * (0.80 + 0.20 * big + 0.16 * mid + 0.10 * fine), clamp(snow * lies, 0.0, 1.0));
 	// Shadows of the clouds drift over the land.
 	c *= 1.0 - 0.34 * smoothstep(0.50, 0.66, texture(noise, w.xz * 0.0028 + vec2(TIME * 0.0035, TIME * 0.0015)).r);
 	ALBEDO = c;
@@ -248,7 +248,9 @@ void vertex() {
 void fragment() {
 	vec2 f = max(fwidth(UV), vec2(0.0001));
 	float soft = texture(noise, UV * 0.17).r;
-	vec3 c = paint * (0.82 + 0.36 * soft);
+	// Light plaster stays even; a little darker below, where the rain splashes up.
+	float pale = smoothstep(0.35, 0.6, min(paint.r, paint.b));
+	vec3 c = paint * mix(0.82 + 0.36 * soft, (0.74 + 0.08 * soft) * (0.90 + 0.10 * smoothstep(0.4, 1.8, place.y + soft)), pale);
 	float rough = 0.9;
 	float shine = 0.15;
 	if (kind == 1) {
@@ -257,7 +259,7 @@ void fragment() {
 		vec2 g = step(vec2(0.07, 0.16), fract(b));
 		float tone = fract(sin(dot(floor(b), vec2(12.99, 78.23))) * 437.5);
 		float show = clamp(1.4 - f.y * 26.0, 0.0, 1.0);
-		c *= mix(1.0, mix(1.35, 0.80 + 0.32 * tone, g.x * g.y), show);
+		c *= mix(1.0, mix(mix(1.35, 0.84, pale), mix(0.80 + 0.32 * tone, 0.96 + 0.05 * tone, pale), g.x * g.y), show);
 		// A tarred plinth, and weather from the ground up.
 		c = mix(vec3(0.028, 0.027, 0.026), c, smoothstep(0.86, 0.90, place.y));
 		c *= 0.80 + 0.20 * smoothstep(0.9, 2.4, place.y + soft);
@@ -358,7 +360,10 @@ void fragment() {
 		float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 		float bed = smoothstep(0.38, 0.62, up + 0.30 * (texture(noise, place.xz * 0.33).r - 0.5));
 		if (kind == 11 || kind == 7) bed *= 0.35 + 0.65 * smoothstep(0.40, 0.62, texture(noise, place.xz * 0.21).r);
-		c = mix(c, vec3(0.62, 0.67, 0.76) * (0.88 + 0.2 * soft), bed * snow);
+		// Blown into soft ridges, with the rows of the tiles just showing.
+		float ridge = texture(noise, place.xz * vec2(0.55, 0.16)).r * 0.6 + texture(noise, place.xz * 1.6).r * 0.4;
+		float rows = kind == 3 ? 0.06 * smoothstep(0.0, 0.5, fract(UV.y / 0.34)) * clamp(1.5 - f.y * 7.0, 0.0, 1.0) : 0.0;
+		c = mix(c, vec3(0.56, 0.61, 0.70) * (0.76 + 0.34 * ridge + rows), bed * snow);
 		rough = mix(rough, 0.9, bed * snow);
 		shine = mix(shine, 0.1, bed * snow);
 	}
@@ -387,6 +392,7 @@ void fragment() {
 
 const People = preload("res://scripts/people.gd")
 const Night = preload("res://scripts/night.gd")
+const Smoke = preload("res://scripts/smoke.gd")
 const Winter = preload("res://scripts/winter.gd")
 
 ## Times of the day. bank: what the shore looks like in the water.
@@ -402,12 +408,13 @@ const MOODS := {
 	"kerstnacht": {"low": Color(0.20, 0.24, 0.40), "middle": Color(0.07, 0.12, 0.27), "high": Color(0.02, 0.04, 0.13), "cloud": Color(0.22, 0.27, 0.40), "glow": Color(0.70, 0.80, 1.0), "bank": Color(0.07, 0.09, 0.14), "stars": 1.0, "lit": 2.4,
 		"sun": Vector3(-42, 150, 0), "light": Color(0.58, 0.70, 1.0), "power": 0.55, "ambient": Color(0.36, 0.46, 0.76), "fill": 0.50, "fog": Color(0.13, 0.18, 0.31), "thick": 0.0046, "lamp": 5.0},
 	"winter": {"low": Color(0.98, 0.80, 0.70), "middle": Color(0.72, 0.78, 0.90), "high": Color(0.36, 0.52, 0.76), "cloud": Color(0.98, 0.94, 0.95), "glow": Color(1.0, 0.76, 0.52), "bank": Color(0.40, 0.43, 0.47), "stars": 0.0, "lit": 1.1,
-		"sun": Vector3(-20, 122, 0), "light": Color(1.0, 0.84, 0.70), "power": 1.05, "ambient": Color(0.68, 0.76, 0.94), "fill": 0.66, "fog": Color(0.86, 0.84, 0.90), "thick": 0.0050, "lamp": 0.0},
+		"sun": Vector3(-20, 122, 0), "light": Color(1.0, 0.84, 0.70), "power": 0.92, "ambient": Color(0.68, 0.76, 0.94), "fill": 0.66, "fog": Color(0.86, 0.84, 0.90), "thick": 0.0050, "lamp": 0.0},
 }
 ## Snow on the land? Then this much.
 const SNOW := {"winter": 1.0, "kerstnacht": 1.0}
 var now := ""
 var winter: Node3D
+var smoke: MultiMeshInstance3D
 var _far_trees: Array = []
 var _env: Environment
 var _sun: DirectionalLight3D
@@ -760,8 +767,17 @@ func mood(name: String) -> void:
 	plants.winter(white)
 	winter.show_up(white > 0.0)
 	winter.dark(name == "kerstnacht")
+	smoke.dark({"nacht": 1.0, "kerstnacht": 0.9, "avond": 0.35}.get(name, 0.0))
 	lamp.visible = m.lamp > 0.0
 	lamp.light_energy = m.lamp
+
+
+## 0 everything, 1 thinner reed and shorter shadows, 2 for old phones.
+func detail(level: int) -> void:
+	plants.detail(level)
+	_sun.shadow_enabled = level < 2
+	_sun.directional_shadow_max_distance = [60.0, 38.0, 38.0][level]
+	get_viewport().msaa_3d = Viewport.MSAA_2X if level < 2 else Viewport.MSAA_DISABLED
 
 
 ## How much of the village has power: 0 nothing, 1 every lamp.
@@ -936,6 +952,9 @@ func _village() -> void:
 	night = Night.new()
 	add_child(night)
 	night.setup(j.lamps)
+	winter.doors = j.wreaths
+	smoke = Smoke.make(j.smoke)
+	add_child(smoke)
 	people = People.new()
 	add_child(people)
 	people.setup(j, loose)

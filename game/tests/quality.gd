@@ -1,0 +1,50 @@
+extends SceneTree
+## The game looks after its own speed. Run: godot --headless --path game -s tests/quality.gd
+var bad := 0
+
+
+func _init() -> void:
+	_run.call_deferred()
+
+
+func check(ok: bool, text: String) -> void:
+	if not ok: bad += 1
+	print("OK    " if ok else "FOUT  ", text)
+
+
+func _run() -> void:
+	var main: Node = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	await process_frame
+	main._choose("boat", "boat")
+	main.play(false)
+	main.countdown = 0.0
+	main.started = true
+	main.set_process(false)
+	main.set_physics_process(false)
+	main.options.beeld = 0.0
+	var reset := func():
+		main._enough = false
+		main._vain = 0
+		main._was = 0.0
+		main._pace = 0.02
+		main._slow = 0.0
+		main._quality(0)
+	reset.call()
+	for i in 600: main._keep_up(1.0 / 60.0)
+	check(main.step_ == 0, "op 60 beelden blijft alles mooi")
+	# A slow phone that gets quicker with every step.
+	for i in 3000: main._keep_up([0.040, 0.034, 0.029, 0.021, 0.018][main.step_])
+	check(main.step_ == 3, "een trage telefoon zakt tot het soepel is: stap %d" % main.step_)
+	reset.call()
+	for i in 3000: main._keep_up(1.0 / 30.0)
+	check(main.step_ == 0 and main._enough, "vast op 30 beelden (spaarstand): beeld blijft mooi")
+	for n in 3:
+		main.world.detail(n)
+		var stems := 0
+		for c in main.world.plants._chunks.values():
+			if c:
+				for m in c.get_children(): stems += m.multimesh.visible_instance_count
+		print("      detail %d: %d planten" % [n, stems])
+	print("KLAAR snelheid, fouten: ", bad)
+	quit()

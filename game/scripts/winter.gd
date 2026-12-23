@@ -56,6 +56,8 @@ const PAINT := [Color(1.0, 0.22, 0.14), Color(1.0, 0.72, 0.22), Color(0.25, 0.55
 const MEN := [16, 30, 44, 74, 118, 135, 152, 170, 186, 212, 224, 244, 268, 296, 326, 344, 392, 662, 676, 690, 716, 734, 762, 790]
 const TREES := [58, 104, 126, 144, 166, 192, 206, 232, 250, 276, 304, 334, 360, 700, 770, 806]
 signal toppled(left: int)
+## Where the front doors are: x, y, z, turn.
+var doors: Array = []
 var men: Array = []       # {node, p, fall, way}
 var _snow: ShaderMaterial
 var _lamps: Array = []
@@ -112,6 +114,7 @@ func _build() -> void:
 						if not c in _lamps: _lamps.append(c)
 		if is_man: men.append({"node": m, "p": p, "fall": 0.0, "base": m.basis, "way": Vector3(-to.y, 0, to.x).normalized()})
 	_strings()
+	_wreaths()
 	men = men.filter(func(q): return q.node != null)
 
 
@@ -186,6 +189,43 @@ func _strings() -> void:
 	line.material_override = dark_
 	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(line)
+
+
+## A wreath with a red bow on every front door.
+func _wreaths() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var put := func(v: Array, c: Color) -> void:
+		st.set_color(c)
+		st.set_normal(Vector3(0, 0.2, -1).normalized())
+		for p in v: st.add_vertex(p)
+	for i in 14:
+		var a := TAU * i / 14
+		var b := TAU * (i + 1) / 14
+		var o := func(t: float, r: float, z: float) -> Vector3: return Vector3(cos(t) * r, sin(t) * r, z)
+		var c := Color(0.07, 0.26, 0.10) if i % 2 else Color(0.11, 0.34, 0.13)
+		var out := 0.29 if i % 2 else 0.25
+		put.call([o.call(a, 0.13, 0.0), o.call(b, 0.20, -0.07), o.call(a, 0.20, -0.07)], c)
+		put.call([o.call(a, 0.13, 0.0), o.call(b, 0.13, 0.0), o.call(b, 0.20, -0.07)], c)
+		put.call([o.call(a, 0.20, -0.07), o.call(b, 0.20, -0.07), o.call((a + b) * 0.5, out, -0.02)], c)
+		if i % 3 == 0: put.call([o.call(a, 0.16, -0.09), o.call(a + 0.22, 0.20, -0.09), o.call(a, 0.23, -0.09)], Color(0.92, 0.72, 0.22))
+	for s in [-1.0, 1.0]:
+		put.call([Vector3(0, -0.20, -0.10), Vector3(0.15 * s, -0.12, -0.09), Vector3(0.15 * s, -0.28, -0.09)], Color(0.80, 0.10, 0.10))
+		put.call([Vector3(0, -0.20, -0.10), Vector3(0.04 * s, -0.42, -0.06), Vector3(0.12 * s, -0.40, -0.06)], Color(0.66, 0.07, 0.08))
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = st.commit()
+	many.instance_count = doors.size()
+	for i in doors.size(): many.set_instance_transform(i, Transform3D(Basis(Vector3.UP, doors[i][3]).scaled(Vector3.ONE * 1.25), Vector3(doors[i][0], doors[i][1], doors[i][2])))
+	var n := MultiMeshInstance3D.new()
+	n.multimesh = many
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	n.material_override = m
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(n)
 
 
 ## A free place on the bank close to a point of the lap.

@@ -675,6 +675,18 @@ func options(values: Dictionary, from := "home") -> void:
 		for g in ["grabber", "grabber_highlight"]: s.add_theme_icon_override(g, _knob())
 		s.value_changed.connect(func(x): setting.emit(d[0], x))
 		row.add_child(s)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 18)
+	v.add_child(line)
+	var name_ := Look.label("Beeld", 25, Look.INK)
+	name_.custom_minimum_size.x = 220
+	line.add_child(name_)
+	var hold := VBoxContainer.new()
+	hold.size_flags_horizontal = SIZE_EXPAND_FILL
+	line.add_child(hold)
+	_segments(hold, [["0", "Vanzelf"], ["1", "Mooi"], ["2", "Vlot"]], str(int(values.beeld)), 20, func(k):
+		setting.emit("beeld", float(k))
+		options(values, from))
 	v.add_child(Look.wrap(Look.label("Kaart: Kadaster, AHN en Beeldmateriaal Nederland via PDOK. Huizen: 3DBAG (tudelft3d, 3DGI). Letters: Lilita One en Nunito (OFL). Zangstemmen: Piper, CC0. Alle personen en bedrijven in het spel zijn verzonnen.", 17, Color(Look.INK, 0.8), false), w - 48))
 
 
