@@ -325,7 +325,63 @@ def ooievaar():
         for k, w in enumerate(ls): s.sing(q + 2 * k, m[k], w, "alex", 1., 1, .55, also=[("truus", 2, .5)] if m is r else (), vib=.014, scoop=.6, glide=.07)
     return s.done("ooievaar", .34)
 
+def brass(m, sec):
+    """Two trumpets and a trombone that share one beer."""
+    t = T(sec); f = hz(m) * 2 ** (-.5 / 12 * np.exp(-t * 28)); ph = np.cumsum(f) / SR; x = sum(2 * ((ph * d) % 1) - 1 for d in (.996, 1., 1.005)); cut = low(x, 1100) * .6 + band(x, 700, 4200) * (.5 + .5 * np.exp(-t * 6)); return cut * env(len(t), .012, .04) * .32
+def moo(pitch=1., g=1.):
+    """The real voice of Berta, from the sounds of the game."""
+    import wave, os
+    with wave.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "game", "sounds", "boe.wav")) as w: x = np.frombuffer(w.readframes(w.getnframes()), "<i2") / 32768.; r = w.getframerate()
+    n = int(len(x) / r * SR / pitch); return np.interp(np.arange(n) * r * pitch / SR, np.arange(len(x)), x) * g
+
+def loeizat():
+    """Ska about a cow with an outboard motor. She sings along herself."""
+    s = Song(148, 43, MAJOR, 44); ch = [0, 0, 3, 4, 0, 5, 3, 4]; walk = (0, 2, 4, 5, 4, 2, 1, -1)
+    for b in range(44):
+        c = ch[b % 8] if b < 42 else 0; d = c - (7 if c > 2 else 0)
+        for k in range(4): s.put(b * 4 + k, bass(s.m(d + (0, 2, 4, 2)[k] + (0 if b % 2 else 0), 0), s.b * .85), .95)
+        for k in range(4): [s.put(b * 4 + k + .5, band(guitar(s.m(d + i, 1), .09), 500, 7000), .34, .15) for i in (0, 2, 4, 7)]; [s.put(b * 4 + k + .5, organ(s.m(d + i, 1), .09), .16, .1) for i in (0, 2, 4)]
+        for k in (0, 2): s.put(b * 4 + k, kick(.9), .6)
+        for k in (1, 3): s.put(b * 4 + k, snare(), .62, .25)
+        for k in range(8): s.put(b * 4 + k / 2, hat(80), .28 if k % 2 else .14)
+        if b % 4 == 3: [s.put(b * 4 + 3 + k / 4, tom(230 - 30 * k), .42, .3) for k in range(4)]
+    hook = "7 7 - 9 - 7 4 . | 5 5 - 7 - 5 4 . | 3 . 5 . 7 . 8 . | 9 - 9 8 6 . 4 ."
+    for q in (0, 20): s.line(q, hook, brass, .62, 1, .3); s.line(q, hook, brass, .34, 0, .3)
+    s.cap(0, "(blazers, een toeter en een koe)"); s.cap(20, "(koe-solo)")
+    for beat, p, g in ((14, 1.0, .9), (80, 1.12, 1.), (88, .94, 1.), (92, 1.26, .9), (94, 1.0, .9), (172, .9, 1.)): s.put(beat, moo(p), g, .3)
+    v = ("- 4 4 4 4 5 4 2 | 4 . . . - - - -", "- 5 5 5 5 7 5 4 | 4 . . . - - - -", "- 4 4 4 4 5 4 2 | 4 . . . - - - -", "- 5 5 5 5 7 8 6 | 7 . . . - - - -")
+    r = ("9 9 . 9 9 . 9 7 | 9 9 . . - - - -", "8 . 8 . - 7 8 5 | 4 . . . - - - -", "9 9 . 9 9 . 9 7 | 11 9 . . - - - -", "- 8 8 8 8 7 5 6 | 7 . . . - - - -")
+    c = ("Berta, Berta, geef nog wat gas", "Boe! Boe! Dwars door het gras", "Berta, Berta, jij bent de baas", "de koningin van melk en kaas")
+    for q, m, ls in ((4, v, ("Er vaart een koe voorbij mijn raam", "Ze heeft een bel, ze heeft een naam", "Ze gaf wat gas, ze zei alleen", "een lange boe, en ze verdween")), (12, r, c), (24, v, ("De politie riep: blijf eens staan", "Ze liet een vlaai en is gegaan", "Nu ligt Wouter daar in het riet", "en Berta? Nee, die ziet hij niet")), (32, r, c)):
+        for k, w in enumerate(ls): s.sing(q + 2 * k, m[k], w, "geert", 1., 1, .4, also=[("truus", 2, .5), ("bas", -7, .5)] if m is r else (), vib=.010, scoop=.8, glide=.05)
+        if m is r: s.line(q, "- - - - - - - - | - - 7 9 11 . - - | - - - - - - - - | - - 7 5 4 . - -", brass, .5, 1, .3); s.line(q + 4, "- - - - - - - - | - - 7 9 11 . - - | - - - - - - - - | - - 7 9 11 . 14 .", brass, .5, 1, .3)
+    s.line(40, "7 7 - 9 - 7 4 . | 3 . 5 . 7 . 8 . | 7 . . . - - - -", brass, .62, 1, .3)
+    return s.done("loeizat", .24)
+
+def theedoek():
+    """A tango for two, on a raft for one."""
+    s = Song(122, 45, MINOR, 40); ch = [0, 0, 3, 3, 4, 4, 0, 0]; H = [0, 2, 3, 5, 7, 8, 11]; stab = lambda m, sec: fiddle(m, min(sec, .16)) * 1.1
+    def ch_(b, c, o=1): return [s.m(c + i, o) + (1 if c in (4, -3) and i == 2 else 0) for i in (0, 2, 4)]                        # the fifth chord is major, that is where the drama comes from
+    for b in range(40):
+        c = ch[b % 8] if b < 38 else (4 if b == 38 else 0); d = c - (7 if c > 2 else 0)
+        for k, g in ((0, 1.), (1, .75), (2, .9), (3, .75)): s.put(b * 4 + k, pluck(s.m(d + (4 if k == 2 else 0), 0) - 0, .5, .7), .75 * g, .15); s.put(b * 4 + k, low(accordion(ch_(b, d)[0] - 12, .16), 700), .4 * g)
+        for k in (0, 1, 2, 3, 3.5): [s.put(b * 4 + k, accordion(n, .15), .26 if k != 3.5 else .34, .2) for n in ch_(b, d)]
+        s.put(b * 4 + 3.5, brush(), .5, .3); s.put(b * 4, kick(.5), .35)
+        if b % 2: [s.put(b * 4 + 2 + k / 4, stab(s.m(c + (0, 1, 2, 4, 5, 7, 6, 7)[k] - (7 if c > 2 else 0), 2), .1), .16, .3) for k in range(8)]
+    tune = "4 . . 5 4 . 2 . | 4 . . 5 4 . 2 . | 3 . . 4 5 . 7 . | 5 . . . 3 . . - | 8 . . 7 6 . 5 . | 6 . . 5 4 . 1 . | 2 . 1 . 0 . . . | - - 7 . 4 . 0 ."
+    for q in (0, 20): s.line(q if q else 0, tune[:len(tune) // 2 - 1] if not q else tune[:len(tune) // 2 - 1], accordion, .5, 1, .35); s.line(q, tune[:len(tune) // 2 - 1], fiddle, .34, 2, .4)
+    s.cap(0, "(een roos, nat, tussen de tanden)"); s.cap(20, "(iemand stampt een gat in het vlot)")
+    v = ("- 4 4 4 5 . 4 2 | 4 . . . - - - -", "- 5 5 5 7 . 5 4 | 3 . . . - - - -", "- 4 4 4 5 . 4 3 | 1 . . . - - - -", "- 1 1 1 2 . 1 1 | 0 . . . - - - -")
+    r = ("7 . 7 7 9 . 8 7 | 7 . 4 . . - - -", "- 8 8 8 10 . 8 7 | 5 . . . - - - -", "8 . 8 8 9 . 8 7 | 6 . 4 . . - - -", "- 6 6 6 8 . 7 6 | 7 . . . - - - -")
+    c = ("Dans met mij op het drijvend vlot", "een pas naar links, het vlot kapot", "Dans met mij, tot de zon opgaat", "of tot het water boven staat")
+    for q, m, ls in ((4, v, ("Je droeg een rood gestreepte jurk", "jij rook naar paling en naar kurk", "Je stapte op mijn linkervoet", "dat was geen dans, dat was mijn groet")), (12, r, c), (24, v, ("Mijn schoenen staan al uren blank", "een snoek kijkt toe vanaf de bank", "Toch laat ik jou nog lang niet gaan", "voordat wij op de bodem staan")), (32, r[:3], c[:3])):
+        for k, w in enumerate(ls): s.sing(q + 2 * k, m[k], w, ("bas", "truus")[k % 2] if m is v else "bas", 1., 1, .5, also=[("truus", 2, .55)] if m is not v else (), vib=.018, scoop=1.1, glide=.08)
+    s.sing(38, r[3], c[3], "bas", 1., 1, .5, also=[("truus", 2, .55)], vib=.018, scoop=1.1, glide=.08)
+    return s.done("theedoek", .3)
+
 TALK = {
+ "loeizat": ("geert", ["Radio Loeizat! Vers van de uier!", "Het verkeer. Op de Wijde vaart een koe tegen de richting in. Of met de richting mee. Zij weet het ook niet."]),
+ "theedoek": ("truus", ["Radio Theedoek. Voor de betere droger.", "Heren, mag ik uw aandacht. Er staat nog afwas."]),
  "rietkraag": ("geert", ["Radio Rietkraag! Hard, nat, en zonder vergunning.", "Dit was de IJsvogel. Hij heeft een advocaat genomen."]),
  "modder": ("alex", ["Omroep Modderschroef. Wij zijn onderweg naar u toe. Dat kan nog wel even duren.", "U luistert naar Omroep Modderschroef, de zender die ook door eenden wordt ingehaald."]),
  "knotwilg": ("bas", ["Radio Knotwilg. Voor mannen die iets kwijt zijn.", "Truus, als je luistert: de sleutel van de schuur ligt in jouw jas."]),
