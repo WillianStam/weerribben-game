@@ -1,0 +1,163 @@
+extends Node3D
+## Things to collect: twenty rubber ducks, medals for what you have done, and one small job a day.
+
+const Map = preload("res://scripts/map.gd")
+const World = preload("res://scripts/world.gd")
+const SAVE := "user://best.cfg"
+## Chosen by tests/find_spots.gd: you can sail to every one of them.
+const DUCKS := [Vector2(34, 14), Vector2(1194, -578), Vector2(-880, 746), Vector2(-878, -486), Vector2(-10, 878), Vector2(546, -418), Vector2(-632, 110), Vector2(330, 462), Vector2(-358, -318), Vector2(-256, 442), Vector2(-454, 874), Vector2(930, -274), Vector2(-682, 456), Vector2(300, -180), Vector2(178, 242), Vector2(680, -194), Vector2(-182, -126), Vector2(102, -170), Vector2(-142, 54), Vector2(506, -214)]
+## what is counted, how many, name, what it takes
+const MEDALS := [
+	["eend", 5, "Badmeester", "Vind 5 badeendjes"],
+	["eend", 20, "Eendenkoning", "Vind ze alle 20. Er vaart er een mee op je boeg"],
+	["stam", 25, "Houthakker", "Spring 25 keer over een boomstam"],
+	["brug", 1, "Bruggenbouwer", "Spring een keer over een brug"],
+	["langs", 30, "Kapper", "Scheer 30 keer rakelings langs een boot"],
+	["over", 5, "Overstekend wild", "Spring over 5 varende boten"],
+	["bocht", 60, "Bochtenwerk", "Maak 60 strakke bochten of drifts"],
+	["combo", 8, "Kettingzaag", "Haal een combo van 8"],
+	["los", 8, "Spoorloos", "Schud de politie 8 keer af"],
+	["blok", 8, "Door de zeef", "Vaar 8 keer door een blokkade"],
+	["paling", 5, "Gladde aal", "Laat 5 politieboten uitglijden over paling"],
+	["heli", 1, "Onder de radar", "Raak de helikopter kwijt"],
+	["golf", 1, "Golfslagbad", "Haal de puntgolf bij het vlot"],
+	["hengel", 6, "Stoorzender", "Jaag 6 keer de vissen weg bij een hengelaar"],
+	["plons", 25, "Zwemdiploma A", "Klap of plons 25 keer"],
+	["km", 100, "Honderd kilometer", "Vaar bij elkaar 100 kilometer"],
+]
+const DAILY := [
+	["stam", 6, "Spring 6 keer over een boomstam"], ["langs", 8, "Scheer 8 keer rakelings langs een boot"], ["bocht", 12, "Maak 12 strakke bochten"], ["los", 2, "Schud de politie 2 keer af"],
+	["km", 6, "Vaar 6 kilometer"], ["blok", 2, "Vaar 2 keer door een blokkade"], ["over", 1, "Spring over een varende boot"], ["hengel", 2, "Verstoor 2 hengelaars"], ["paling", 1, "Laat een politieboot uitglijden"],
+]
+const MEDAL_POINTS := 1500
+const DAY_POINTS := 3000
+const DUCK_POINTS := 500
+
+signal found(count: int)
+signal won(title: String, text: String, points: int)
+
+var counts := {}
+var ducks := {}          # index -> true
+var day := 0
+var day_count := 0.0
+var day_done := false
+var _news: Array = []    # medals still to be announced
+var _nodes: Array = []
+var _dirty := false
+var _since := 0.0
+var _wait := 0.0
+
+
+func setup() -> void:
+	for i in DUCKS.size():
+		var n: Node3D = load("res://models/eend.glb").instantiate()
+		add_child(n)
+		n.position = Vector3(DUCKS[i].x, 0, DUCKS[i].y)
+		for m in n.find_children("*", "MeshInstance3D", true, false): m.visibility_range_end = 260.0
+		_nodes.append(n)
+	var cfg := ConfigFile.new()
+	if cfg.load(SAVE) == OK:
+		counts = cfg.get_value("prizes", "counts", {})
+		ducks = cfg.get_value("prizes", "ducks", {})
+		day = cfg.get_value("prizes", "day", 0)
+		day_count = cfg.get_value("prizes", "day_count", 0.0)
+		day_done = cfg.get_value("prizes", "day_done", false)
+	new_day()
+
+
+static func today() -> int:
+	return int(Time.get_unix_time_from_datetime_dict(Time.get_date_dict_from_system()) / 86400.0)
+
+
+## A new day brings a new job.
+func new_day(now := today()) -> void:
+	if now == day: return
+	day = now
+	day_count = 0.0
+	day_done = false
+	_dirty = true
+
+
+## The job of today: [what, how many, text].
+func job() -> Array:
+	return DAILY[posmod(day * 7 + day / 9, DAILY.size())]
+
+
+func has(i: int) -> bool:
+	return counts.get(MEDALS[i][0], 0.0) >= MEDALS[i][1]
+
+
+func medals() -> int:
+	return range(MEDALS.size()).filter(has).size()
+
+
+## Something happened that counts.
+func add(what: String, n := 1.0) -> void:
+	var old: float = counts.get(what, 0.0)
+	_set_count(what, old + n)
+	var j := job()
+	if j[0] == what and not day_done:
+		day_count += n
+		if day_count >= j[1]:
+			day_done = true
+			_news.append(["Klus van de dag klaar!", j[2], DAY_POINTS])
+			_wait = maxf(_wait, 1.8)
+
+
+## Something of which only the best counts.
+func most(what: String, n: float) -> void:
+	if n > counts.get(what, 0.0): _set_count(what, n)
+
+
+func _set_count(what: String, now: float) -> void:
+	var old: float = counts.get(what, 0.0)
+	counts[what] = now
+	_dirty = true
+	for m in MEDALS:
+		if m[0] == what and old < m[1] and now >= m[1]:
+			_news.append(["Medaille: %s" % m[2], m[3], MEDAL_POINTS])
+			_wait = maxf(_wait, 1.8)   # first let the message of the moment itself be read
+
+
+func step(dt: float, boat) -> void:
+	add("km", boat.speed * dt / 1000.0)
+	for i in DUCKS.size():
+		if ducks.has(i) or boat.pos.distance_squared_to(DUCKS[i]) > 14.0: continue
+		ducks[i] = true
+		add("eend")
+		found.emit(ducks.size())
+	_wait -= dt
+	if _wait <= 0.0 and not _news.is_empty():
+		var n: Array = _news.pop_front()
+		won.emit(n[0], n[1], n[2])
+		_wait = 2.4
+	_since += dt
+	if _since > 5.0: save()
+
+
+## With every pause and now and then while sailing.
+func save() -> void:
+	_since = 0.0
+	if not _dirty: return
+	_dirty = false
+	var cfg := ConfigFile.new()
+	cfg.load(SAVE)
+	for k in ["counts", "ducks", "day", "day_count", "day_done"]: cfg.set_value("prizes", k, get(k))
+	cfg.save(SAVE)
+
+
+func update(t: float, me: Vector2, show_them: bool) -> void:
+	for i in _nodes.size():
+		var n: Node3D = _nodes[i]
+		n.visible = show_them and not ducks.has(i) and me.distance_squared_to(DUCKS[i]) < 70000.0
+		if not n.visible: continue
+		n.position.y = 0.02 + 0.07 * sin(t * 1.7 + i)
+		n.rotation = Vector3(0.05 * sin(t * 1.3 + i), t * 0.25 + i, 0.08 * sin(t * 1.9 + i))
+
+
+## The nearest ducks that are still out there, for the little map.
+func near(me: Vector2, far: float) -> Array:
+	var out := []
+	for i in DUCKS.size():
+		if not ducks.has(i) and me.distance_to(DUCKS[i]) < far: out.append(DUCKS[i])
+	return out

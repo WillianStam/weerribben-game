@@ -361,6 +361,7 @@ void fragment() {
 "
 
 const People = preload("res://scripts/people.gd")
+const Night = preload("res://scripts/night.gd")
 
 ## Times of the day. bank: what the shore looks like in the water.
 const MOODS := {
@@ -392,6 +393,7 @@ var _cover: ImageTexture
 var plants: Plants
 var _buoys: Node3D
 var people: People
+var night: Night
 
 
 func build() -> void:
@@ -467,6 +469,7 @@ func update(boat, trail: Array[Vector4], gate: int) -> void:
 		m.set_shader_parameter("t", boat.time)
 	people.update(boat.pos, boat.time, get_process_delta_time())
 	_draw_wake(boat, trail)
+	night.update(boat.time, boat.pos)
 	if lamp.visible:
 		lamp.position = Vector3(boat.pos.x, boat.y + 1.7, boat.pos.y) + Vector3(way.x, 0, way.y) * 1.5
 		lamp.rotation = Vector3(-0.13, boat.yaw, 0)
@@ -715,6 +718,7 @@ func mood(name: String) -> void:
 	_water.set_shader_parameter("bank", Vector3(m.bank.r, m.bank.g, m.bank.b))
 	_water.set_shader_parameter("sun", _sun.basis.z.normalized())
 	for h in _house_mats: h.set_shader_parameter("lit", m.lit)
+	night.set_dark({"nacht": 1.0, "avond": 0.6, "mist": 0.25}.get(name, 0.0), name == "nacht")
 	lamp.visible = m.lamp > 0.0
 	lamp.light_energy = m.lamp
 
@@ -872,6 +876,9 @@ func _village() -> void:
 		var boats: Array = j.moored.filter(func(b): return int(b[3]) == k).map(func(b): return Transform3D(Basis(Vector3.UP, b[2]), Vector3(b[0], 0, b[1])))
 		_scatter([loose["moored%d" % k]], m, boats, 84.0, 0.0, 260.0, true)
 	_gardens(j.green, loose, m)
+	night = Night.new()
+	add_child(night)
+	night.setup(j.lamps)
 	people = People.new()
 	add_child(people)
 	people.setup(j, loose)

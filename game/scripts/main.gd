@@ -14,6 +14,9 @@ const Life = preload("res://scripts/life.gd")
 const Radio = preload("res://scripts/radio.gd")
 const Pursuit = preload("res://scripts/pursuit.gd")
 const Story = preload("res://scripts/story.gd")
+const Prizes = preload("res://scripts/prizes.gd")
+## Which events count for the medals: beginning of the words -> what is counted.
+const COUNTS := {"Over de boomstam": "stam", "Over de brug": "brug", "Over de ": "over", "Rakelings": "langs", "Strakke bocht": "bocht", "Mooie drift": "bocht", "Afgeschud": "los", "Politie afgeschud": "los", "Daar kan hij": "los", "Verstopt in": "los", "Door de blokkade": "blok", "Uitgegleden": "paling", "Helikopter kwijt": "heli"}
 const PAINTS := [{"name": "Zoals Ome Geert hem kreeg", "show": Color(0.13, 0.36, 0.33), "need": 0}, {"name": "Brandweerrood", "show": Color(0.72, 0.14, 0.10), "need": 2}, {"name": "Boterbloem", "show": Color(0.92, 0.66, 0.12), "need": 5}, {"name": "Delfts blauw", "show": Color(0.14, 0.27, 0.62), "need": 8}, {"name": "Roze van Rinus", "show": Color(0.86, 0.32, 0.55), "need": 12},
 	{"name": "Karnemelk", "show": Color(0.80, 0.77, 0.68), "need": 15}, {"name": "Kikkergroen", "show": Color(0.30, 0.58, 0.16), "need": 19}, {"name": "Teer en modder", "show": Color(0.13, 0.12, 0.12), "need": 23}, {"name": "Oranje boven", "show": Color(0.95, 0.42, 0.06), "need": 28}, {"name": "De Gouden Fuik", "show": Color(0.85, 0.62, 0.18), "need": 34}]
 ## Which part of each boat gets the paint.
@@ -55,6 +58,7 @@ var life: Node3D
 var radio: Node
 var pursuit: Node3D
 var story: Node3D
+var prizes: Node3D
 ## What is being played: vrij, race, run, jacht or story.
 var game := "vrij"
 var paint := 0
@@ -139,6 +143,20 @@ func _ready() -> void:
 	pursuit.shaken.connect(func():
 		_on_event("Afgeschud!", 400)
 		hud.say("Afgeschud!", "+%d, maar ze komen terug" % (500 * pursuit.stars)))
+	prizes = Prizes.new()
+	add_child(prizes)
+	prizes.setup()
+	prizes.found.connect(func(n):
+		hud.say("Badeendje!", "%d van de %d, +%d" % [n, Prizes.DUCKS.size(), Prizes.DUCK_POINTS])
+		sound.one("quack", 1.5)
+		sound.one("bank", 1.3, 0.6)
+		radio.earn(Prizes.DUCK_POINTS)
+		if n == Prizes.DUCKS.size(): _bow_duck())
+	prizes.won.connect(func(title, text, points):
+		hud.say(title, "%s   +%d" % [text, points])
+		hud._message = 2.3
+		sound.one("finish", 1.35, 0.6)
+		radio.earn(points))
 	hud = Hud.new()
 	add_child(hud)
 	hud.build()
@@ -255,6 +273,7 @@ func _set_player() -> void:
 		var m := _model(body, kind, 0.1)
 		m.add_child(crew)
 		crew.helm(kind, m)
+		_bow_duck()
 	tow_node.visible = mode == "board"
 	rope.visible = mode == "board"
 	hud.s_line = "LEKKER BEZIG" if mode == "board" else "LEKKERE LIJN"
@@ -298,6 +317,14 @@ func _coat(m: Node3D, part: String, c: Color) -> void:
 					fresh.albedo_texture = ImageTexture.create_from_image(grey)
 				else: fresh.albedo_texture = null
 			g.set_surface_override_material(i, fresh)
+
+
+## Who has found all the ducks gets one on the bow.
+func _bow_duck() -> void:
+	if mode != "boat" or prizes.ducks.size() < Prizes.DUCKS.size(): return
+	var m := _model(body, "eend", {"boat": 0.72, "punter": 0.80, "console": 1.05}[kind])
+	m.position.z = {"boat": -1.45, "punter": -2.55, "console": -2.05}[kind]
+	m.scale = Vector3.ONE * 0.52
 
 
 func _key() -> String:
@@ -347,6 +374,8 @@ func _page(page: String) -> void:
 	var boats: Array = Boat.TYPES.keys().map(func(k): return [k, Boat.TYPES[k].name])
 	var bars := [["Snelheid", type.bars[0]], ["Sturen", type.bars[1]], ["Drift", type.bars[2]]]
 	world.mood(mood if page == "vrij" else "dag")
+	prizes.save()
+	prizes.new_day()
 	match page:
 		"home":
 			var i: int = story.next_job()
@@ -365,8 +394,16 @@ func _page(page: String) -> void:
 			m.story(story.done, story.next_job(), story.rank(), story.total())
 		"radio":
 			m.radio(radio.stations, radio.total, radio.now)
+		"prijzen":
+			m.prizes(prizes)
+		"kaart":
+			_chart(_page.bind("prijzen"))
 		"opties":
 			m.options(options)
+
+
+func _chart(back: Callable) -> void:
+	hud.menus.chart(prizes, boat.pos, boat.yaw, life.landmarks.marks + [[Life.Party.MID, "vlag"]], back)
 
 
 func _begin(what: String) -> void:
@@ -496,13 +533,18 @@ func _best_text() -> String:
 func _pause() -> void:
 	if not started:
 		return
+	_paused()
+
+
+func _paused() -> void:
 	radio.save()
+	prizes.save()
 	started = false
 	hud.menu_open(true)
 	var rows := [HELP[mode]]
 	if game == "story": rows = [story.job.goal]
 	elif game == "jacht": rows = ["Blijf uit handen van de politie. Riet, boomstammen en paling helpen."]
-	hud.menus.result({"title": "Pauze", "rows": rows, "buttons": [["Verder", true, _resume], ["Opnieuw", false, _again], ["Stoppen", false, _main_menu]]})
+	hud.menus.result({"title": "Pauze", "rows": rows, "buttons": [["Verder", true, _resume], ["Kaart", false, _chart.bind(_paused)], ["Opnieuw", false, _again], ["Stoppen", false, _main_menu]]})
 
 
 func _resume() -> void:
@@ -615,6 +657,7 @@ func _physics_process(dt: float) -> void:
 	pursuit.step(dt)
 	if game == "story": story.step(dt)
 	if not started: return
+	prizes.step(dt, boat)
 	if mode == "boat":
 		route_at = Map.nearest_route(boat.pos, route_at)
 		if game in ["vrij", "race"]: _race(dt)
@@ -688,6 +731,7 @@ func _process(dt: float) -> void:
 	if board:
 		_place_tow()
 	life.update(dt)
+	prizes.update(boat.time, boat.pos, not board)
 	var eye := Vector3(boat.pos.x, boat.y + 1.0, boat.pos.y)
 	pursuit.update(dt, boat.time, eye)
 	if game == "story": story.update(dt, boat.time, eye)
@@ -891,6 +935,11 @@ func _on_event(kind: String, points: int) -> void:
 	pending += points
 	combo_left = COMBO_TIME
 	life.scored(points)
+	for k in COUNTS:
+		if kind.begins_with(k):
+			prizes.add(COUNTS[k])
+			break
+	prizes.most("combo", combo)
 	if points >= 200:
 		cheer = 1.6
 	hud.say(kind, "+%d" % points)
@@ -901,6 +950,7 @@ func _on_event(kind: String, points: int) -> void:
 func _on_crash(reason: String) -> void:
 	hud.say(reason, "combo kwijt" if pending > 0 else "")
 	shake = 1.0
+	prizes.add("plons")
 	if reason == "Plons!":
 		_blow_water(1.0)
 		sound.one("splash", 0.85)

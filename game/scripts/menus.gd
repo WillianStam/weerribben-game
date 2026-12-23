@@ -4,6 +4,7 @@ extends Control
 
 const Look = preload("res://scripts/look.gd")
 const Story = preload("res://scripts/story.gd")
+const Map = preload("res://scripts/map.gd")
 
 signal go(page: String)            # another page
 signal choose(mode: String, kind: String)
@@ -136,17 +137,17 @@ func home(s: Dictionary) -> void:
 	_card(Rect2(0, y, half, high), "plank", "Achter de boot", "Trickrun van 90 s", Color(0.62, 0.26, 0.20), go.emit.bind("plank"))
 	_card(Rect2(half + gap, y, half, high), "vrij", "Vrij varen", "Zoek het zelf uit", Color(0.28, 0.42, 0.20), go.emit.bind("vrij"))
 	y += high + gap
-	var third := (w - 2 * gap) / 3.0
+	var part := (w - 3 * gap) / 4.0
 	var i := 0
-	for d in [["boot", "Schuur", "schuur"], ["radio", "Radio", "radio"], ["tandwiel", "Opties", "opties"]]:
+	for d in [["boot", "Schuur", "schuur"], ["beker", "Prijzen", "prijzen"], ["radio", "Radio", "radio"], ["tandwiel", "Opties", "opties"]]:
 		var b := Look.button("", Look.WOOD)
 		b.draw.connect(func():
-			Look.icon(b, d[0], Vector2(38, b.size.y * 0.5 - 3), 0.95, Look.CREAM)
-			b.draw_string(Look.big(), Vector2(68, b.size.y * 0.5 + 6), d[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Look.CREAM))
+			Look.icon(b, d[0], Vector2(b.size.x * 0.5, b.size.y * 0.33), 0.86, Look.CREAM)
+			b.draw_string(Look.big(), Vector2(0, b.size.y - 17), d[1], HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 20, Look.CREAM))
 		_press(b, go.emit.bind(d[2]))
 		panel.add_child(b)
-		b.position = Vector2(i * (third + gap), y)
-		b.size = Vector2(third, r.size.y - y)
+		b.position = Vector2(i * (part + gap), y)
+		b.size = Vector2(part, r.size.y - y)
 		i += 1
 
 
@@ -462,8 +463,9 @@ func result(s: Dictionary) -> void:
 			bar.draw_style_box(Look.plate(Color(Look.INK, 0.15), 8, 0), Rect2(30, 32, bar.size.x - 60, 16))
 			bar.draw_style_box(Look.plate(Look.TEAL, 8, 0), Rect2(30, 32, maxf((bar.size.x - 60) * clampf(s.radio[1], 0.0, 1.0), 18.0), 16)))
 		v.add_child(bar)
-	var line: BoxContainer = VBoxContainer.new() if tall and s.buttons.size() > 2 else HBoxContainer.new()
-	line.add_theme_constant_override("separation", 14)
+	var line := GridContainer.new()
+	line.columns = 1 if tall and s.buttons.size() == 3 else (2 if s.buttons.size() == 4 else s.buttons.size())
+	for way in ["h_separation", "v_separation"]: line.add_theme_constant_override(way, 14)
 	v.add_child(line)
 	for d in s.buttons:
 		var b := Look.button(d[0], Look.ORANGE if d[1] else Look.TEAL, 28)
@@ -505,6 +507,131 @@ func radio(stations: Array, total: int, now: int) -> void:
 			b.draw_string(Look.body(), Vector2(88, 66), ("Nu: " if i == now else "") + s.title if may else "Nog %d punten" % (int(s.points) - total), HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 110, 19, Color(ink, 0.9)))
 		if may: _press(b, station.emit.bind(-1 if i == now else i))
 		grid.add_child(b)
+
+
+## The cabinet: job of the day, ducks, medals.
+func prizes(p) -> void:
+	_open("prijzen", 0.62)
+	_back("home")
+	_title("Prijzenkast", "%d van de %d medailles" % [p.medals(), p.MEDALS.size()])
+	var m := margins()
+	var top := m.y + 104
+	var wide := view.x - 2 * m.x
+	var v := _scroll(Rect2(m.x, top, wide, view.y - top - (40 if tall else 14)))
+	var two := GridContainer.new()
+	two.columns = 1 if tall else 2
+	two.add_theme_constant_override("h_separation", 14)
+	two.add_theme_constant_override("v_separation", 12)
+	v.add_child(two)
+	var box := Vector2(wide / two.columns - (0 if tall else 7), 146)
+	var j: Array = p.job()
+	var d := Control.new()
+	d.custom_minimum_size = box
+	d.mouse_filter = MOUSE_FILTER_PASS
+	d.draw.connect(func():
+		d.draw_style_box(Look.plate(Look.ORANGE if not p.day_done else Look.TEAL, 20, 0), Rect2(Vector2.ZERO, d.size))
+		d.draw_string(Look.big(), Vector2(22, 42), "Klus van de dag", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Look.CREAM)
+		d.draw_string(Look.body(), Vector2(22, 74), j[2] if not p.day_done else "Klaar! Morgen is er een nieuwe.", HORIZONTAL_ALIGNMENT_LEFT, d.size.x - 44, 20, Look.CREAM)
+		_progress(d, Rect2(22, 94, d.size.x - 170, 16), 1.0 if p.day_done else p.day_count / j[1], Look.CREAM)
+		d.draw_string(Look.big(), Vector2(d.size.x - 136, 110), "+%d" % p.DAY_POINTS, HORIZONTAL_ALIGNMENT_RIGHT, 114, 24, Look.CREAM))
+	two.add_child(d)
+	var e := Control.new()
+	e.custom_minimum_size = box
+	e.mouse_filter = MOUSE_FILTER_PASS
+	e.draw.connect(func():
+		e.draw_style_box(Look.plate(Look.PAPER, 20, 0), Rect2(Vector2.ZERO, e.size))
+		e.draw_string(Look.big(), Vector2(22, 36), "Badeendjes", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Look.WOOD)
+		e.draw_string(Look.body(), Vector2(190, 35), "Truus is er 20 kwijt.", HORIZONTAL_ALIGNMENT_LEFT, e.size.x - 320, 17, Look.INK)
+		for i in p.DUCKS.size():
+			var gap: float = (e.size.x - 40) / 10.0
+			Look.icon(e, "eend", Vector2(20 + gap * (i % 10 + 0.5), 82 + 40 * (i / 10)), 0.80, Color(0.93, 0.66, 0.08) if p.ducks.has(i) else Color(Look.INK, 0.20)))
+	var chart := Look.button("Kaart", Look.TEAL, 20)
+	_press(chart, go.emit.bind("kaart"))
+	e.add_child(chart)
+	chart.position = Vector2(box.x - 118, 8)
+	chart.size = Vector2(104, 42)
+	two.add_child(e)
+	var grid := GridContainer.new()
+	grid.columns = two.columns
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 12)
+	v.add_child(grid)
+	for i in p.MEDALS.size():
+		var q: Array = p.MEDALS[i]
+		var c := Control.new()
+		c.custom_minimum_size = Vector2(box.x, 88)
+		c.mouse_filter = MOUSE_FILTER_PASS
+		c.draw.connect(func():
+			var yes: bool = p.has(i)
+			var ink := Look.INK if yes else Look.CREAM
+			c.draw_style_box(Look.plate(Look.PAPER if yes else Color(0.24, 0.29, 0.29), 18, 0), Rect2(Vector2.ZERO, c.size))
+			c.draw_circle(Vector2(46, 44), 30, Look.GOLD if yes else Color(0, 0, 0, 0.25))
+			Look.icon(c, "beker", Vector2(46, 45), 1.0, Look.WOOD if yes else Color(Look.CREAM, 0.35))
+			c.draw_string(Look.big(), Vector2(92, 34), q[2], HORIZONTAL_ALIGNMENT_LEFT, c.size.x - 200, 24, ink)
+			c.draw_string(Look.body(), Vector2(92, 58), q[3], HORIZONTAL_ALIGNMENT_LEFT, c.size.x - 106, 17, Color(ink, 0.9))
+			if not yes:
+				_progress(c, Rect2(92, 68, c.size.x - 112, 8), p.counts.get(q[0], 0.0) / q[1], Look.ORANGE)
+				c.draw_string(Look.big(), Vector2(c.size.x - 130, 32), "%d / %d" % [int(p.counts.get(q[0], 0.0)), q[1]], HORIZONTAL_ALIGNMENT_RIGHT, 112, 19, Color(ink, 0.8)))
+		grid.add_child(c)
+
+
+## The whole area: where you are, the lap, the mills, and a circle around every place where a duck floats about.
+func chart(p, me: Vector2, yaw: float, marks: Array, back: Callable) -> void:
+	_open("kaart", 0.72)
+	var m := margins()
+	var b := Look.button("", Look.INK)
+	b.draw.connect(func(): Look.icon(b, "terug", b.size * 0.5 - Vector2(2, 3), 1.0, Look.CREAM))
+	_press(b, back)
+	_put(b, Rect2(m.x, m.y, 76, 76))
+	_title("Kaart", "" if tall else "%d van de 20 eendjes" % p.ducks.size())
+	var turned := tall   # an upright phone gets the map on its side
+	var room := Vector2(view.x - 2 * m.x, view.y - m.y - (150 if tall else 118) - 24)
+	var full := Vector2(Map.size.y, Map.size.x) if turned else Map.size
+	var k := minf(room.x / full.x, room.y / full.y)
+	var c := Control.new()
+	c.mouse_filter = MOUSE_FILTER_IGNORE
+	var size_ := full * k
+	_put(c, Rect2(Vector2((view.x - size_.x) * 0.5, m.y + (110 if tall else 92)), size_))
+	panel = c
+	var tex: Texture2D = load("res://map/minimap.png")
+	var at := func(w: Vector2) -> Vector2:
+		var q := (w - Map.origin) * k
+		return Vector2(size_.x - q.y, q.x) if turned else q
+	c.draw.connect(func():
+		c.draw_style_box(Look.plate(Look.CREAM, 14, 0), Rect2(Vector2(-8, -8), size_ + Vector2(16, 16)))
+		if turned: c.draw_set_transform(Vector2(size_.x, 0), PI / 2)
+		c.draw_texture_rect(tex, Rect2(Vector2.ZERO, Map.size * k), false)
+		c.draw_set_transform(Vector2.ZERO)
+		var lap := PackedVector2Array()
+		for i in range(0, Map.route.size(), 4): lap.append(at.call(Map.route[i]))
+		lap.append(lap[0])
+		c.draw_polyline(lap, Color(Look.ORANGE, 0.9), 4.0, true)
+		for i in p.DUCKS.size():
+			if p.ducks.has(i):
+				Look.icon(c, "eend", at.call(p.DUCKS[i]), 0.62, Look.GOLD)
+				continue
+			# Not the exact place: it is somewhere in the circle.
+			var o: Vector2 = at.call(p.DUCKS[i] + Vector2(sin(i * 5.1), cos(i * 3.7)) * 38.0)
+			c.draw_circle(o, 62.0 * k, Color(Look.INK, 0.30))
+			c.draw_arc(o, 62.0 * k, 0, TAU, 32, Look.CREAM, 2.5, true)
+			c.draw_string_outline(Look.big(), o + Vector2(-20, 9), "?", HORIZONTAL_ALIGNMENT_CENTER, 40, 24, 6, Look.INK)
+			c.draw_string(Look.big(), o + Vector2(-20, 9), "?", HORIZONTAL_ALIGNMENT_CENTER, 40, 24, Look.CREAM)
+		for q in marks:
+			var o: Vector2 = at.call(q[0])
+			c.draw_circle(o, 13.0, Look.INK)
+			Look.icon(c, q[1], o, 0.52, Look.CREAM)
+		var o: Vector2 = at.call(me)
+		var d := Vector2(-sin(yaw), -cos(yaw))
+		if turned: d = Vector2(-d.y, d.x)
+		var s := Vector2(-d.y, d.x)
+		c.draw_circle(o, 15.0, Look.ORANGE)
+		c.draw_colored_polygon(PackedVector2Array([o + d * 13, o - d * 8 + s * 9, o - d * 4, o - d * 8 - s * 9]), Color.WHITE))
+	if tall: _put(Look.wrap(Look.label("%d van de 20 eendjes. In elke cirkel drijft er nog een." % p.ducks.size(), 21, Look.CREAM, false, 7), room.x), Rect2(m.x, view.y - 62, room.x, 50))
+
+
+func _progress(on: Control, r: Rect2, k: float, colour: Color) -> void:
+	on.draw_style_box(Look.plate(Color(0, 0, 0, 0.25), int(r.size.y * 0.5), 0), r)
+	if k > 0.0: on.draw_style_box(Look.plate(colour, int(r.size.y * 0.5), 0), Rect2(r.position, Vector2(maxf(r.size.x * clampf(k, 0.0, 1.0), r.size.y), r.size.y)))
 
 
 func options(values: Dictionary, from := "home") -> void:

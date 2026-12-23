@@ -112,7 +112,7 @@ def house(h, raw, i):
             if ground and isdoor and fits(s - .5, s + .5, 0, 2.15, .1):
                 tall = 2.55 if home and fits(s - .5, s + .5, 0, 2.55, .1) else 2.15; pane(s - .5, s + .5, 0, tall, trim, DOOR)
                 if home:
-                    f0 = o + u * s + out * .5; D_.box(f0 + V(0, .06, 0), (1.5, .14, .9), (.55, .53, .50), STONE, [u, V(0, 1, 0), out], "y"); lamp_ = o + u * (s + .82) + out * .12; D_.box(lamp_ + V(0, 1.95, 0), (.16, .26, .18), (.95, .82, .50), PLAIN, [u, V(0, 1, 0), out]); D_.box(lamp_ + V(0, 2.11, 0), (.22, .06, .24), DARK, PLAIN, [u, V(0, 1, 0), out]); DOORS.append((f0, out, i))
+                    f0 = o + u * s + out * .5; D_.box(f0 + V(0, .06, 0), (1.5, .14, .9), (.55, .53, .50), STONE, [u, V(0, 1, 0), out], "y"); lamp_ = o + u * (s + .82) + out * .12; D_.box(lamp_ + V(0, 1.95, 0), (.16, .26, .18), (.95, .82, .50), PLAIN, [u, V(0, 1, 0), out]); D_.box(lamp_ + V(0, 2.11, 0), (.22, .06, .24), DARK, PLAIN, [u, V(0, 1, 0), out]); DOORS.append((f0, out, i)); LAMPS.append([round(float(q), 1) for q in lamp_ + V(0, 1.95, 0)] + [1])
             elif ground and barn and L > 5 and j == cols // 2 and fits(s - 1.5, s + 1.5, 0, 2.7, .1): pane(s - 1.5, s + 1.5, 0, 2.7, trim, GATE)
             elif ground and not (shed and k % 3) and fits(s - w / 2, s + w / 2, .85, 2.2):
                 pane(s - w / 2, s + w / 2, .85, 2.2, (.90, .89, .85) if not barn else (.16, .14, .12), WINDOW)
@@ -128,7 +128,7 @@ def house(h, raw, i):
         hi = whole[whole[:, 1] > whole[:, 1].max() - .25]; t = hi[np.argmax((hi[:, [0, 2]] - mid[[0, 2]]) @ ax)]; t = t + (V(mid[0], t[1], mid[2]) - t) * .22; m.box(t + V(0, .25, 0), (.62, 1.5, .62), brick, BRICK, [V(ax[0], 0, ax[1]), V(0, 1, 0), V(-ax[1], 0, ax[0])]); m.box(t + V(0, 1.03, 0), (.74, .10, .74), (.30, .28, .26))
     STAT[name] += 1; return True
 DARK = (.19, .16, .13)
-STAT = collections.Counter(); DOORS = []
+STAT = collections.Counter(); LAMPS = []; DOORS = []
 def simple(h):
     x, z, yaw, w, l = h[:5]; m = chunk(BIG, x, z); u, v = V(math.sin(yaw), 0, math.cos(yaw)), V(math.cos(yaw), 0, -math.sin(yaw)); o = V(x, max(land(x, z), .35), z); e = min(2.2, w * .7); t = e + min(w * .38, 1.6); q = lambda a, y, b: o + u * a + V(0, y, 0) + v * b; col = pick((.15, .13, .11), (.22, .17, .12), (.17, .25, .19)); rc = pick((.42, .20, .13), (.24, .24, .25), (.36, .36, .35))
     for s in (-1, 1):
@@ -220,7 +220,7 @@ def bench(x, z, table=False):
     if table: m.box(o + V(0, .74, 0), (1.8, .06, .75), WOOD, PLANKS, A); [m.box(o + f * t * .7 + V(0, .44, 0), (1.8, .05, .26), WOOD, PLANKS, A) for t in (-1, 1)]; [m.box(o + s * t * .6 + V(0, .36, 0), (.08, .72, 1.3), DARK, PLAIN, A) for t in (-1, 1)]
     else: m.box(o + V(0, .45, 0), (1.7, .06, .42), WOOD, PLANKS, A); m.box(o - f * .24 + V(0, .75, 0), (1.7, .34, .05), WOOD, PLANKS, A); [m.box(o + s * t * .7 + V(0, .3, -.0), (.08, .6, .4), DARK, PLAIN, A) for t in (-1, 1)]
 [bench(*q) for q in filter(box_in, pts("bgt_straatmeubilair", "'bank'"))]; [bench(*q, True) for q in filter(box_in, pts("bgt_straatmeubilair", "picknicktafel"))]
-for x, z in filter(box_in, pts("bgt_paal", "lichtmast")): m = chunk(SMALL, x, z); y = land(x, z); m.tube([(x, y, z), (x, y + 4.2, z)], [.06, .04], (.12, .20, .16), 6); m.box((x, y + 4.3, z), (.34, .26, .34), (.92, .90, .78))
+for x, z in filter(box_in, pts("bgt_paal", "lichtmast")): m = chunk(SMALL, x, z); y = land(x, z); m.tube([(x, y, z), (x, y + 4.2, z)], [.06, .04], (.12, .20, .16), 6); m.box((x, y + 4.3, z), (.34, .26, .34), (.92, .90, .78)); LAMPS.append([round(float(q), 1) for q in (x, y + 4.3, z)] + [0])
 
 # ---------------------------------------------------------------- timber bank along the drawn water line
 LEVEL = -.55; seg = {}; ny, nx = c.shape
@@ -410,6 +410,6 @@ for name, group in (("big", BIG), ("small", SMALL)):
         if m.v: mid = ((i + .5) * CH, 0, (j + .5) * CH); head.append([name, mid[0], mid[2], len(m.v)]); blob += b"".join(a.tobytes() for a in m.arrays(mid))
 for name, m in MODELS.items(): head.append([name, 0, 0, len(m.v)]); blob += b"".join(a.tobytes() for a in m.arrays())
 pack = zlib.compress(blob, 9); open(os.path.join(OUT, "village.bin"), "wb").write(pack)
-json.dump(dict(size=len(blob), meshes=head, bank=BANK, moored=MOOR, blocks=BLOCK, trees=TREES, green=GREEN, nodes=NODES, edges=EDGES), open(os.path.join(OUT, "village.json"), "w"), separators=(",", ":"))
+json.dump(dict(size=len(blob), meshes=head, bank=BANK, moored=MOOR, blocks=BLOCK, trees=TREES, green=GREEN, lamps=LAMPS, nodes=NODES, edges=EDGES), open(os.path.join(OUT, "village.json"), "w"), separators=(",", ":"))
 n = lambda k: sum(h[3] for h in head if h[0] == k) // 3
 print({k: n(k) for k in dict.fromkeys(h[0] for h in head)}, "ruw %.1f MB, klein %.2f MB, json %.2f MB" % (len(blob) / 1e6, len(pack) / 1e6, os.path.getsize(os.path.join(OUT, "village.json")) / 1e6))

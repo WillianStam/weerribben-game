@@ -229,7 +229,10 @@ func step(dt: float) -> void:
 				if r.at - job.at * 4.0 > _mine: _place += 1
 			if _place != before and time > 3.0: main.hud.say("Je ligt eerste!" if _place == 1 else "Plek %d" % _place)
 			if _mine >= job.metres:
-				_win()
+				# The others may already be in.
+				var first := rivals.filter(func(r): return not r.busy)
+				if first.is_empty(): _win()
+				else: _lose(first[0].name_ + " was eerder")
 				return
 			for r in rivals:
 				if not r.busy:

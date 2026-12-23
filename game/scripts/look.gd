@@ -128,6 +128,30 @@ static func icon(on: Control, name: String, c: Vector2, k: float, ink: Color) ->
 				on.draw_line(c, c + Vector2(cos(a), sin(a)) * 18 * k, ink, 7.0 * k)
 			on.draw_circle(c, 13.0 * k, ink)
 			on.draw_circle(c, 5.5 * k, Color(0, 0, 0, 0.6))
+		"eend":
+			on.draw_circle(c + Vector2(-3, 6) * k, 12.0 * k, ink)
+			on.draw_circle(c + Vector2(7, -8) * k, 8.5 * k, ink)
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-20, -5) * k, c + Vector2(-6, 3) * k, c + Vector2(-12, 12) * k]), ink)
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(14, -10) * k, c + Vector2(23, -6) * k, c + Vector2(14, -3) * k]), ORANGE)
+			on.draw_circle(c + Vector2(9, -10) * k, 1.9 * k, Color(0, 0, 0, 0.75))
+		"molen":
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-6, -4) * k, c + Vector2(6, -4) * k, c + Vector2(11, 18) * k, c + Vector2(-11, 18) * k]), ink)
+			for i in 4:
+				var a := i * PI / 2 + 0.5
+				on.draw_line(c + Vector2(0, -4) * k, c + Vector2(0, -4) * k + Vector2(cos(a), sin(a)) * 19 * k, ink, 4.5 * k)
+		"kijker":
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-16, -8) * k, c + Vector2(0, -20) * k, c + Vector2(16, -8) * k]), ink)
+			on.draw_line(c + Vector2(-13, 4) * k, c + Vector2(13, 4) * k, ink, 5.0 * k)
+			for x in [-10, 10]: on.draw_line(c + Vector2(x, -8) * k, c + Vector2(x * 1.3, 19) * k, ink, 4.0 * k)
+		"vlag":
+			on.draw_line(c + Vector2(-9, -18) * k, c + Vector2(-9, 18) * k, ink, 4.0 * k)
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-7, -18) * k, c + Vector2(15, -10) * k, c + Vector2(-7, -2) * k]), ink)
+		"beker":
+			on.draw_arc(c + Vector2(-11, -7) * k, 6.5 * k, PI * 0.5, PI * 1.5, 12, ink, 3.5 * k, true)
+			on.draw_arc(c + Vector2(11, -7) * k, 6.5 * k, -PI * 0.5, PI * 0.5, 12, ink, 3.5 * k, true)
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-12, -17) * k, c + Vector2(12, -17) * k, c + Vector2(9, -1) * k, c + Vector2(3, 5) * k, c + Vector2(-3, 5) * k, c + Vector2(-9, -1) * k]), ink)
+			on.draw_line(c + Vector2(0, 4) * k, c + Vector2(0, 13) * k, ink, 4.5 * k)
+			on.draw_style_box(plate(ink, int(3 * k), 0), Rect2(c + Vector2(-10, 11) * k, Vector2(20, 6) * k))
 		"terug":
 			on.draw_polyline(PackedVector2Array([c + Vector2(6, -13) * k, c + Vector2(-8, 0) * k, c + Vector2(6, 13) * k]), ink, 7.0 * k, true)
 		"slot":

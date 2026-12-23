@@ -29,7 +29,9 @@ func job(i: int) -> Dictionary:
 	var p := Pilot.new()
 	p.at = main.route_at
 	var falls := [0]
-	var fall := func(_w): falls[0] += 1
+	var fall := func(w):
+		falls[0] += 1
+		if OS.has_environment("LOG"): print("      klap: %s op plek %d, %s, over land %s" % [w, main.route_at, boat.pos.round(), boat.on_land])
 	boat.crashed.connect(fall)
 	var steps := 0
 	var place := 0
@@ -57,8 +59,7 @@ func job(i: int) -> Dictionary:
 		steps = k
 		if j.type == "race": place = main.story._place
 		if OS.has_environment("LOG") and k % 240 == 0 and not main.story.rivals.is_empty():
-			var r = main.story.rivals[0]
-			print("      %.0f s  ik %.0f m  hij %.0f m met %.1f m/s, voorsprong %.0f" % [k * DT, main.story._mine, r.at - j.at * 4.0, r.speed, main.story._mine - r.at + j.at * 4.0])
+			print("      %.0f s  ik %.0f m (%.1f m/s, plek %s)  %s" % [k * DT, main.story._mine, boat.speed, main.route_at, main.story.rivals.map(func(r): return "%s %.0f m, %.1f m/s" % [r.name_, main.story._mine - r.at + j.at * 4.0, r.speed])])
 		if not end.is_empty(): break
 	boat.crashed.disconnect(fall)
 	return {"job": j.name, "good": end[0] if end else false, "stars": end[1] if end else 0, "value": end[2] if end else 0.0, "why": end[3] if end else "nooit klaar", "sec": steps * DT, "falls": falls[0], "count": main.story.count}

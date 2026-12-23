@@ -17,10 +17,16 @@ func _run() -> void:
 	main.radio.total = 27000
 	main.jacht_best = 96.4
 	main.jacht_stars = 2
+	main.prizes.ducks = {0: true, 3: true, 7: true, 11: true, 12: true, 15: true}
+	main.prizes.counts = {"eend": 6.0, "stam": 14.0, "bocht": 61.0, "km": 38.2, "langs": 30.0, "combo": 5.0}
+	main.prizes.day_count = 3.0
 	var only := OS.get_cmdline_user_args()
-	for p in ["home", "race", "jacht", "plank", "schuur", "verhaal", "radio", "opties"]:
+	for p in ["home", "race", "jacht", "plank", "schuur", "verhaal", "prijzen", "kaart", "pauze", "radio", "opties"]:
 		if not only.is_empty() and not p in only: continue
-		main._page(p)
+		if p == "pauze":
+			main.play(false)
+			main._pause()
+		else: main._page(p)
 		await _shot(p)
 	if only.is_empty() or "praat" in only:
 		main.play_job(5)

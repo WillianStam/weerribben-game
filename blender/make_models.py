@@ -562,7 +562,16 @@ def toren():
     obj("roof", [(-2.1, -2.1, H + 2.2), (2.1, -2.1, H + 2.2), (2.1, 2.1, H + 2.2), (-2.1, 2.1, H + 2.2), (0, 0, H + 3.7)], [(1, 0, 4), (2, 1, 4), (3, 2, 4), (0, 3, 4), (0, 1, 2, 3)], reed)
     tube([(2.4, -2.6, 0), (2.4, -2.6, 1.5)], [0.05] * 2, dark, 6); box((2.4, -2.66, 1.25), (0.95, 0.05, 0.6), sign, 0.01); box((2.4, -2.69, 1.25), (0.7, 0.01, 0.06), white, 0); box((2.4, -2.69, 1.10), (0.5, 0.01, 0.05), white, 0)
 
-FLEET = {"tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
+def eend():
+    """Rubber duck, big enough to see from a boat."""
+    duck = mat("duck", (0.98, 0.76, 0.06)); bill = mat("bill", (0.94, 0.38, 0.04)); eye = mat("eye", (0.05, 0.05, 0.06)); white = mat("white", (0.96, 0.96, 0.94))
+    ball((0, -0.05, 0.22), (0.46, 0.60, 0.36), duck, 18, 11); ball((0, 0.30, 0.74), (0.31, 0.31, 0.29), duck, 16, 10); tube([(0, 0.18, 0.42), (0, 0.27, 0.62)], [0.27, 0.24], duck, 12)
+    tube([(0, -0.52, 0.34), (0, -0.70, 0.50), (0, -0.78, 0.62)], [0.20, 0.12, 0.03], duck, 9)
+    for sx in (-1, 1):
+        ball((sx * 0.42, -0.08, 0.32), (0.10, 0.34, 0.20), duck, 10, 7); ball((sx * 0.155, 0.545, 0.80), (0.062, 0.045, 0.075), white, 9, 6); ball((sx * 0.165, 0.578, 0.80), (0.034, 0.026, 0.045), eye, 7, 5)
+    ball((0, 0.62, 0.68), (0.13, 0.13, 0.035), bill, 10, 5); ball((0, 0.60, 0.645), (0.10, 0.10, 0.028), bill, 10, 5)
+
+FLEET = {"eend": eend, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
 
 def boat():
     hull(); outboard(-2.03, 0.62, 1.0, tiller=0.66); wood = MATS["wood"]

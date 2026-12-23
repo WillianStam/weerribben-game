@@ -48,8 +48,8 @@ func race(dt: float, mine: float) -> void:
 	var b := (_spot(at + 24.0) - _spot(at + 16.0)).normalized()
 	var bend := absf(a.angle_to(b))
 	var want := pace * (1.0 - 0.38 * clampf(bend / 1.3, 0.0, 1.0))
-	# Never out of sight for long, on either side.
-	want += clampf((mine - at + _from) * 0.10, -6.0, 5.0)
+	# They wait for whoever is behind, but only push a little when you lead: a good lap has to pay.
+	want += clampf((mine - at + _from) * 0.10, -6.0, 1.5)
 	speed = move_toward(speed, want, 9.0 * dt)
 	at += speed * dt
 	for l in Map.near(pos, "log"):

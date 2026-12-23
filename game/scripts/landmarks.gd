@@ -7,6 +7,9 @@ const Person = preload("res://scripts/person.gd")
 ## Which model, around which point of the lap, how far from the water at least and at most.
 const PLACES := [["molen", 62, 11.0, 26.0], ["tjasker", 86, 4.0, 14.0], ["tjasker", 312, 4.0, 14.0], ["toren", 352, 5.0, 16.0], ["tjasker", 640, 4.0, 14.0], ["tjasker", 700, 4.0, 14.0], ["molen", 742, 11.0, 26.0], ["tjasker", 800, 4.0, 14.0]]
 const ANGLERS := [30, 52, 148, 176, 262, 292, 668, 726, 764, 812]
+signal chased
+## For the map: place and picture.
+var marks: Array = []
 var mills: Array = []
 var anglers: Array = []
 var _wind := 0.0
@@ -18,6 +21,7 @@ func setup() -> void:
 		if p == Vector2.INF: continue
 		var n: Node3D = load("res://models/%s.glb" % d[0]).instantiate()
 		add_child(n)
+		marks.append([p, "kijker" if d[0] == "toren" else "molen"])
 		n.position = Vector3(p.x, maxf(Map.ground(p), 0.15), p.y)
 		if d[0] == "tjasker": n.scale = Vector3.ONE * 1.35
 		var to: Vector2 = Map.route[Map.nearest_route(p)] - p
@@ -83,7 +87,9 @@ func update(me: Vector2, speed: float, t: float, dt: float) -> void:
 		var gap: float = me.distance_to(a.p)
 		if gap > 90.0: continue
 		# Racing past chases the fish away: they get up and shake a fist.
-		if gap < 11.0 and speed > 13.0: a.cross = 4.0
+		if gap < 11.0 and speed > 13.0:
+			if a.cross <= 0.0: chased.emit()
+			a.cross = 4.0
 		a.cross = maxf(0.0, a.cross - dt)
 		var bob := 0.03 * sin(t * 2.1 + a.p.x)
 		a.float.position.y = -a.node.position.y + 0.04 + bob

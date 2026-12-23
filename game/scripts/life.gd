@@ -42,6 +42,10 @@ func setup(world: Node3D) -> void:
 	landmarks = Landmarks.new()
 	add_child(landmarks)
 	landmarks.setup()
+	landmarks.chased.connect(func():
+		if not main.started: return
+		main.prizes.add("hengel")
+		if main.hud._message <= 0.0: main.hud.say(["\"Daar gaat mijn snoek!\"", "\"Drie uur zit ik hier!\"", "\"Ik had bijna beet!\""].pick_random()))
 	birds = Birds.new()
 	add_child(birds)
 	birds.setup()
@@ -210,6 +214,10 @@ func step(dt: float, playing: bool) -> void:
 	var around := []
 	for b in traffic.near(boat.pos, 26.0):
 		var k: Dictionary = Traffic.KINDS[b.kind]
+		# One bump is enough: after that you slip past, or a boat coming your way keeps pushing you back up a narrow canal.
+		if b.get("slip", false):
+			if b.pos.distance_to(boat.pos) < k.half.y + 3.5: continue
+			b.slip = false
 		around.append([b.pos.x, b.pos.y, b.yaw, k.half.x * 2.0 - 0.3, k.half.y * 2.0 - 0.6, k.tall, b.id])
 		if playing: _pass(b, k, boat)
 	if boat.pos.distance_to(Party.MID) < 60.0: around.append_array(party.blocks())
@@ -259,7 +267,7 @@ func _pass(b: Dictionary, k: Dictionary, boat) -> void:
 		if main.game == "story": main.story.note("langs")
 
 
-func touched(id: int, _hard: bool) -> void:
+func touched(id: int, hard: bool) -> void:
 	if id < 0 or id >= traffic.boats.size(): return
 	var b: Dictionary = traffic.boats[id]
 	var away: Vector2 = b.pos - main.boat.pos
@@ -267,6 +275,8 @@ func touched(id: int, _hard: bool) -> void:
 		main.hud.say("Bots!", "\"%s\"" % SHOUTS[_shout % SHOUTS.size()])
 		main.sound.one("thud", 1.4, 0.5)
 		_shout += 1
+	b.rub = b.get("rub", 0) + 1 if b.last < 1.5 else 0
+	if hard or b.rub > 40: b.slip = true
 	b.last = 0.0
 	b.mood = 5.0
 	b.rock = 1.0
@@ -331,6 +341,7 @@ func _fykes(boat) -> void:
 func _party_over(points: int, good: bool) -> void:
 	if good:
 		main.score += 1000
+		main.prizes.add("golf")
 		main.radio.earn(1000)
 		main.cheer = 3.0
 	main.hud.say("Puntgolf gehaald!" if good else "Puntgolf voorbij", "+1000 bonus" if good else "%d van de %d punten" % [points, Party.GOAL])
@@ -375,6 +386,7 @@ func dots() -> Array:
 		if police.pos.distance_to(main.boat.pos) < 160.0: out.append([police.pos, Color(0.95, 0.20, 0.18) if blink else Color(0.25, 0.50, 1.0), 6.0 if police.busy else 5.0])
 	out.append_array(main.pursuit.dots(clock))
 	out.append_array(main.story.dots())
+	for p in main.prizes.near(main.boat.pos, 150.0): out.append([p, Color(1.0, 0.85, 0.15), 4.5])
 	if fisher.busy: out.append([fisher.pos, Color(0.45, 0.80, 0.35), 6.0])
 	if main.game == "vrij" and not main.racing: out.append([Party.MID, Color(1.0, 0.62, 0.20), 5.0])
 	return out
