@@ -168,7 +168,7 @@ Verzonnen en niet uit de kaart: de plek van molens, tjaskers, uitkijktoren, viss
 - **Twintig keer flessenpost** om te zoeken, met twee medailles. Tijdrace "Beulaker" erbij.
 - De server met 3D-huizen gaf geen antwoord; `fetch_houses.py vlakken` bouwt de huizen op uit dakvlakken van dezelfde bron.
 - **Achtervolging "Het meer"**, op open water en in de vaargeul.
-- Tests: `wijde.gd` en `meer.gd`; beelden met `place_look.gd -- beulaker` en `oever_look.gd`.
+- Tests: `wijde.gd`, `meer.gd` en `vast.gd`; beelden met `place_look.gd -- beulaker` en `oever_look.gd`.
 
 ### Hierna, in deze volgorde
 

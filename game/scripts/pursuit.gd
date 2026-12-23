@@ -841,7 +841,7 @@ func _units(dt: float, boat) -> void:
 	# Eyes reach less far in the dark and in the fog, and further when they already have you.
 	var eyes := 62.0 if main.world.now in ["dag", "avond", "winter"] else 44.0
 	if main.world.now == "mist": eyes = 26.0      # in fog you may lose them on open water too
-	elif level == "meer": eyes = minf(eyes, 30.0)      # low sun on the water: they squint, and there is nothing else to hide behind
+	elif level == "meer" and time > 20.0: eyes = minf(eyes, 34.0)      # low sun on the water: they squint, and there is little else to hide behind
 	if unseen > 1.0: eyes *= 0.72
 	# Two at a time; the others stay a little behind.
 	var line := units.filter(func(u): return not u.block and u.dazed <= 0.0)

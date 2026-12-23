@@ -1206,7 +1206,7 @@ func _physics_process(dt: float) -> void:
 	world.bridges.step(dt, boat, world.people.folk)
 	life.step(dt, true)
 	toss.step(dt, pursuit.units)
-	if game != "race" and mode == "boat" and not duty.aboard: life.nature.step(dt, boat, life.birds.groups)
+	if game != "race" and mode == "boat" and not duty.aboard and not pursuit.on: life.nature.step(dt, boat, life.birds.groups)
 	boat.step(dt)
 	pursuit.step(dt)
 	duty.step(dt)
