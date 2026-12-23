@@ -17,15 +17,19 @@ var _tries := {}
 
 
 func go(to: String) -> void:
+	fetch(to)
+	_wait()
+
+
+## Only the files, quietly, while you are still sailing here.
+func fetch(to: String) -> void:
 	_to = to
 	if not Map.aboard(to):
 		_web = str(JavaScriptBridge.eval("new URL('%s/',location.href).href" % to)) if OS.has_feature("web") else OS.get_environment("PLAATSEN")
-		if Map.cargo_of != to:
-			Map.cargo = {}
-			Map.cargo_of = to
-		_todo = Map.PLACES[to].files.filter(func(f): return not Map.cargo.has(f))
+		if not Map.cargo.has(to): Map.cargo[to] = {}
+		_todo = Map.PLACES[to].files.filter(func(f): return not Map.cargo[to].has(f))
 		_got = 0
-		for f in Map.cargo: _got += Map.cargo[f].size()
+		for f in Map.cargo[to]: _got += Map.cargo[to][f].size()
 		for i in AT_ONCE:
 			var h := HTTPRequest.new()
 			# A web server may send files packed. The browser has already unpacked them by the time they get here.
@@ -33,7 +37,6 @@ func go(to: String) -> void:
 			add_child(h)
 			h.request_completed.connect(_came.bind(h))
 			_next(h)
-	_wait()
 
 
 func _next(h: HTTPRequest) -> void:
@@ -47,7 +50,7 @@ func _came(result: int, code: int, _head: PackedStringArray, data: PackedByteArr
 	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
 		_again(h)
 		return
-	Map.cargo[_busy[h]] = data
+	Map.cargo[_to][_busy[h]] = data
 	_got += data.size()
 	_busy.erase(h)
 	_next(h)
@@ -59,6 +62,7 @@ func _again(h: HTTPRequest) -> void:
 	_tries[f] = _tries.get(f, 0) + 1
 	if _tries[f] >= 3:
 		_lost = true
+		failed.emit()
 		return
 	_todo.append(f)
 	_next.call_deferred(h)
@@ -70,9 +74,7 @@ func _wait() -> void:
 		await get_tree().process_frame
 		if not is_inside_tree(): return
 		t += minf(get_process_delta_time(), 0.1)
-		if _lost:
-			failed.emit()
-			return
+		if _lost: return
 		var part := 1.0
 		if not Map.aboard(_to):
 			var n := _got

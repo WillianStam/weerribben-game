@@ -82,6 +82,8 @@ var rest := REST
 var lost := 0.0
 ## Seconds that nobody has seen you, and the last place they know.
 var unseen := 0.0
+## How far they can see now.
+var reach := 62.0
 var known := Vector2.ZERO
 var prize := 0
 var shakes := 0
@@ -296,6 +298,20 @@ func _splash(at: Vector2) -> void:
 
 
 ## You did something they cannot do: whoever is close behind loses the plot. how: 1 for a trick, less for less.
+func corner() -> void:
+	## A sharp corner close to the bank: whoever is right behind you overshoots it.
+	if not on or calm > 0.0: return
+	var any := false
+	for u in units:
+		if u.block or u.idle or u.dazed > 0.0 or not u.sees or u.pos.distance_to(main.boat.pos) > 34.0: continue
+		u._wide = maxf(u._wide, 0.45 if u.ski else 0.75)
+		u._sure = 3.0
+		any = true
+	if any:
+		grip = maxf(0.0, grip - 0.15)
+		main.boat.boost = maxf(main.boat.boost, 0.7)
+
+
 func stunt(how := 1.0) -> void:
 	if not on or _stunned > 0.0 or calm > 0.0: return
 	var hit := 0
@@ -548,7 +564,7 @@ func _ropes(dt: float, boat) -> void:
 			boat.boost = 0.0
 			boat.flow = 0.0
 			grip = minf(0.95, grip + 0.10)
-			main.shake = maxf(main.shake, 0.7)
+			main.shake = maxf(main.shake, 0.5)
 			main.sound.one("thud", 0.8, 0.9)
 			main.hud.say("Touw in de schroef!", "Volgende keer springen")
 		_no_rope()
@@ -849,6 +865,10 @@ func _units(dt: float, boat) -> void:
 	for i in line.size():
 		line[i].wait = i >= 2
 		line[i].ease = fmod(time, 24.0) > 16.0
+	# Among the houses everybody takes it a little easier, so there is time to see what happens there.
+	var town: bool = main.mode == "boat" and Nav.room(Nav.cell(boat.pos)) < 7.0 and Map.near(boat.pos, "house").any(func(h): return Vector2(h[0], h[1]).distance_squared_to(boat.pos) < 500.0)
+	if main.mode == "boat": boat.pace = move_toward(boat.pace, 0.86 if town else 1.0, 0.25 * dt)
+	reach = eyes
 	for u in units:
 		u.hunt(dt, boat, _nav, units, calm <= 0.0 and unseen < 1.0, eyes, _rng)
 		var gap: float = u.pos.distance_to(boat.pos)
@@ -884,7 +904,7 @@ func _units(dt: float, boat) -> void:
 			var shove_: Vector2 = (boat.pos - u.pos).normalized()
 			boat.vel_yaw = lerp_angle(boat.vel_yaw, atan2(-shove_.x, -shove_.y), 0.22)
 			u.speed *= 0.7
-			main.shake = maxf(main.shake, 0.6)
+			main.shake = maxf(main.shake, 0.42)
 			main.sound.one("thud", 1.1, 0.8)
 			grip += 0.03
 			if u.ski and boat.speed > 18.0: u.hit(0.8)
@@ -1098,6 +1118,11 @@ func siren() -> float:
 	var gap := INF
 	for u in units: gap = minf(gap, u.pos.distance_to(main.boat.pos))
 	return 0.08 + 0.42 * clampf(1.0 - gap / 80.0, 0.0, 1.0) if gap < INF else 0.0
+
+
+## Where they look, for the little map: place, direction, how far, sees you.
+func cones() -> Array:
+	return units.filter(func(u): return not u.block and u.dazed <= 0.0).map(func(u): return [u.pos, u.yaw, reach * (0.6 if u.idle else 1.0), u.sees and calm <= 0.0]) if on else []
 
 
 func dots(clock: float) -> Array:

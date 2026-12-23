@@ -164,7 +164,7 @@ func _run() -> void:
 		over += int(heard.has("Over de blokkade!"))
 	check(gates > 3 and over >= gates * 0.6, "over de blokkade: %d van %d" % [over, gates])
 	main.pursuit.stop()
-	check(Map.ramps.size() > 0 and Map._near.values().all(func(k): return k.ramp.all(func(r): return r in Map.ramps)), "schansen weer opgeruimd")
+	check(Map.ramps.size() > 0 and Map._near.values().all(func(k): return k.ramp.all(func(r): return r in Map.ramps or r in Map.crooked)), "schansen weer opgeruimd")
 	# Three times is out.
 	main.play_chase()
 	main.set_physics_process(false)

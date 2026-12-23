@@ -4,6 +4,10 @@ extends RefCounted
 
 const HASH := 32.0
 const RAMP := {"l": 6.0, "w": 3.0, "h": 1.8}
+## A crooked willow along the edge of a ditch: up and down again, so it works both ways.
+const CROOKED := {"l": 9.0, "w": 1.9, "h": 1.45}
+## Room beside a ramp, or it does not get built.
+const BESIDE := 6.0
 const LOG_TOP := 0.7
 const DECK_LOW := 0.9
 ## Fallen trees over the water. Free height at places from -1 (left bank) to 1 (right bank), for the arch and the broken one.
@@ -17,9 +21,8 @@ const FILES := ["map.json", "tiles.bin", "cover.bin", "nav.bin", "village.json",
 const PLACES := {"belt": {"name": "Belt-Schutsloot", "folder": "map"}, "giethoorn": {"name": "Giethoorn", "folder": "giethoorn", "files": FILES, "size": 4840},
 	"beulaker": {"name": "Beulakerwijde", "folder": "beulaker", "files": FILES, "size": 1650}}
 static var place := "belt"
-## Files that came over the internet: name -> bytes.
+## Files that came over the internet: place -> name -> bytes. They stay, so that sailing back goes at once.
 static var cargo := {}
-static var cargo_of := ""
 ## What to do after arriving, and what to take along from the scene before.
 static var errand: Array = []
 static var luggage := {}
@@ -39,6 +42,7 @@ static var bridges: Array = []  # x, z, yaw of the road, length, width, height o
 static var village: Dictionary = {}  # everything mapdata/village.py made: see that file
 static var trees: Array = []     # x, z, height
 static var ramps: Array = []    # p, d
+static var crooked: Array = []
 static var logs: Array = []     # x, z, yaw of travel, half length
 static var real: Array = []     # what really stands there: kind, x, z, yaw, text; see mapdata/real.py
 static var trunks: Array = []   # x, z, yaw of travel, half the water, kind
@@ -57,7 +61,7 @@ static func home() -> bool:
 
 
 static func file(name: String) -> PackedByteArray:
-	if cargo.has(name) and not home(): return cargo[name]
+	if not home() and cargo.has(place) and cargo[place].has(name): return cargo[place][name]
 	return FileAccess.get_file_as_bytes("res://%s/%s" % [PLACES[place].folder, name])
 
 
@@ -72,13 +76,11 @@ static func picture(name: String) -> Texture2D:
 
 ## Is the map of this place here, or does it still have to come?
 static func aboard(to: String) -> bool:
-	return to == "belt" or cargo_of == to and cargo.size() >= PLACES[to].files.size() or OS.get_environment("PLAATSEN") == "" and FileAccess.file_exists("res://%s/map.json" % PLACES[to].folder)
+	return to == "belt" or cargo.get(to, {}).size() >= PLACES[to].files.size() or OS.get_environment("PLAATSEN") == "" and FileAccess.file_exists("res://%s/map.json" % PLACES[to].folder)
 
 
 ## Forget everything about the old place. The scene has to be built again after this.
 static func go(to: String) -> void:
-	# What was fetched belongs to one place only.
-	if to != "belt" and cargo_of != to: cargo = {}
 	place = to
 	ready = false
 	houses = []
@@ -121,7 +123,10 @@ static func setup() -> void:
 	trunks = j.get("trunks", [])
 	real = j.get("real", [])
 	for r in j.ramps:
-		ramps.append({"p": Vector2(r[0], r[1]), "d": Vector2(r[2], r[3]).normalized()})
+		var q := {"p": Vector2(r[0], r[1]), "d": Vector2(r[2], r[3]).normalized()}
+		if beside(q.p, q.d) >= BESIDE: ramps.append(q)
+	crooked = []
+	for r in j.get("crooked", []): crooked.append({"p": Vector2(r[0], r[1]), "d": Vector2(r[2], r[3]).normalized(), "side": r[4], "crooked": true})
 	for p in j.route:
 		route.append(Vector2(p[0], p[1]))
 	for r in j.park:
@@ -139,7 +144,7 @@ static func setup() -> void:
 	village = JSON.parse_string(file("village.json").get_string_from_utf8())
 	for b in village.blocks:
 		_put("block", Vector2(b[0], b[1]), b, 4.0 + b[4] * 0.5)
-	for r in ramps:
+	for r in ramps + crooked:
 		_put("ramp", r.p, r, 8.0)
 	for l in logs:
 		_put("log", Vector2(l[0], l[1]), l, 12.0)
@@ -236,9 +241,23 @@ static func wave(p: Vector2, t: float, d := 99.0) -> float:
 	return swell * amp * (0.10 * sin(p.x * 0.35 + t * 1.3) + 0.08 * sin(p.y * 0.45 - t * 1.7 + p.x * 0.1))
 
 
+## Water to the side of a ramp, on its roomiest side, from the middle of it.
+static func beside(p: Vector2, d: Vector2) -> float:
+	var most := 0.0
+	for side in [-1.0, 1.0]:
+		var k := 0.0
+		while k < 12.0 and water_distance(p + Vector2(-d.y, d.x) * side * (k + 0.5)) < -0.3: k += 0.5
+		most = maxf(most, k)
+	return most
+
+
 static func ramp(p: Vector2) -> float:
 	for r in near(p, "ramp"):
 		var rel: Vector2 = p - r.p
+		if r.has("crooked"):
+			var far: float = absf(rel.dot(r.d)) / (CROOKED.l * 0.5)
+			if far < 1.0 and absf(rel.cross(r.d)) < CROOKED.w * 0.5: return CROOKED.h * (1.0 - pow(far, 1.2))
+			continue
 		var along: float = rel.dot(r.d) + RAMP.l * 0.5
 		if along >= 0.0 and along <= RAMP.l and absf(rel.cross(r.d)) < RAMP.w * 0.5:
 			return RAMP.h * along / RAMP.l

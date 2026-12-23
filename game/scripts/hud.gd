@@ -120,6 +120,7 @@ var s_line := "LEKKERE LIJN"
 var _font: Font
 ## Others on the map: [place, colour, size]. And who is after you: [text, 0..1 how close, colour], or empty.
 var _dots: Array = []
+var _cones: Array = []
 var _alarm: Array = []
 var siren: Control
 
@@ -372,6 +373,12 @@ func update(dt: float, s: Dictionary) -> void:
 	labels.split.add_theme_color_override("font_color", Color(0.62, 0.95, 0.66) if s.split < 0.0 else Color(1.0, 0.72, 0.50))
 	_ghost = s.ghost
 	_dots = s.dots
+	_cones = s.get("cones", [])
+	# Lying still: say so, and say how to get going again.
+	if s.get("anchor", "") != "":
+		labels.message.text = "Stil"
+		labels.sub.text = s.anchor
+		_message = 0.25
 	_alarm = s.alarm
 	siren.visible = not _alarm.is_empty()
 	_heat = s.heat
@@ -458,7 +465,7 @@ func _draw_heat() -> void:
 		var c := Color(0.35, 0.62, 1.0) if _hiding[0] == 1 else Color(0.40, 0.78, 0.45)
 		heat.draw_style_box(_style(Color(INK, 0.80), 12, 0), box.grow(3))
 		heat.draw_style_box(_style(Color(c, 0.85), 12, 0), Rect2(box.position, Vector2(maxf(box.size.x * clampf(_hiding[1], 0.0, 1.0), 24), 28)))
-		var words := "BLIJF UIT BEELD" if _hiding[0] == 1 else "RUSTIG WATER"
+		var words := "UIT BEELD: BLIJF WEG" if _hiding[0] == 1 else "RUSTIG WATER"
 		heat.draw_string_outline(_font, Vector2(20, 79), words, HORIZONTAL_ALIGNMENT_CENTER, 280, 21, 7, INK)
 		heat.draw_string(_font, Vector2(20, 79), words, HORIZONTAL_ALIGNMENT_CENTER, 280, 21, CREAM)
 	elif _heat[1] > 0.01:
@@ -471,6 +478,14 @@ func _draw_heat() -> void:
 		var words := "BIJNA GEPAKT!" if _heat[1] > 0.55 else ("TE DICHTBIJ" if _heat[0] >= 0 else "BLIJF ERNAAST")
 		heat.draw_string_outline(_font, box.position + Vector2(0, 22), words, HORIZONTAL_ALIGNMENT_CENTER, 280, 21, 7, INK)
 		heat.draw_string(_font, box.position + Vector2(0, 22), words, HORIZONTAL_ALIGNMENT_CENTER, 280, 21, CREAM)
+	elif not _cones.is_empty() and _heat[0] >= 0:
+		var seen: bool = _cones.any(func(k): return k[3])
+		heat.draw_style_box(_style(Color(0.85, 0.14, 0.10, 0.88) if seen else Color(INK, 0.80), 12, 0), Rect2(50, 57, 220, 28))
+		var eye := Vector2(74, 71)
+		heat.draw_arc(eye + Vector2(0, 7), 13.0, PI * 1.18, PI * 1.82, 12, CREAM, 3.0, true)
+		heat.draw_arc(eye - Vector2(0, 7), 13.0, PI * 0.18, PI * 0.82, 12, CREAM, 3.0, true)
+		heat.draw_circle(eye, 4.0, CREAM)
+		heat.draw_string(_font, Vector2(94, 79), "ZE ZIEN JE" if seen else "EVEN KWIJT", HORIZONTAL_ALIGNMENT_CENTER, 166, 20, CREAM)
 
 
 func _draw_marks() -> void:
@@ -486,6 +501,17 @@ func _draw_marks() -> void:
 		if wide > 4.0:
 			mini_mark.draw_circle(c + z, wide, Color(0.30, 0.55, 1.0, 0.28))
 			mini_mark.draw_arc(c + z, wide, 0, TAU, 32, Color(0.30, 0.55, 1.0, 0.8), 2.0, true)
+	for k in _cones:
+		var at: Vector2 = c + ((k[0] as Vector2) - _boat).rotated(_yaw) * mini_mark.size.x / 330.0
+		if at.distance_to(c) > c.x * 0.93: continue
+		var far: float = k[2] * mini_mark.size.x / 330.0
+		var fan := PackedVector2Array([at])
+		for i in 11:
+			var a: float = k[1] + 1.05 * (i / 5.0 - 1.0)
+			fan.append(c + (at + Vector2(-sin(a), -cos(a)).rotated(_yaw) * far - c).limit_length(c.x * 0.93))
+		var tint := Color(1.0, 0.22, 0.15) if k[3] else Color(0.35, 0.62, 1.0)
+		if not Geometry2D.triangulate_polygon(fan).is_empty(): mini_mark.draw_colored_polygon(fan, Color(tint, 0.34))
+		mini_mark.draw_polyline(fan, Color(tint, 0.9), 2.0, true)
 	for d in _dots:
 		var q: Vector2 = ((d[0] as Vector2) - _boat).rotated(_yaw) * mini_mark.size.x / 330.0
 		if q.length() < c.x * 0.93 or d[2] > 5.0:

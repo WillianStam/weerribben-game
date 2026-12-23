@@ -1,26 +1,24 @@
-extends RefCounted
+extends "res://scripts/stunt.gd"
 ## Someone on a plank behind a boat. The boat drives a fixed circuit; the player swings on the rope.
 ## Has the same outside as boat.gd, so camera, dials and score work for both.
 
 const Map = preload("res://scripts/map.gd")
 const Boat = preload("res://scripts/boat.gd")
 
-signal event(kind: String, points: int)
-signal landed(power: float)
-signal crashed(reason: String)
-
 const ROPE := 15.0
+## Upwards at most (m/s) when you let the wake do it.
+const FLAT := 3.0
 ## wide: furthest out to the side, carve: how fast it gets there (radians, per second), answer: how quickly it turns over.
 ## hop and pop: jump from flat water and from a wave. land: how much of a trick must be done when it comes down.
 const BOARDS := {
 	"plank": {"name": "Plankje", "info": "Zelf getimmerd. Vergeeft veel en doet van alles een beetje.", "wide": 1.0, "carve": 0.58, "answer": 4.0, "hop": 3.6, "pop": 3.8, "land": 0.8, "time": 0.62,
-		"tricks": {"left": ["Spin links", Vector3(0, 1, 0), 200], "right": ["Spin rechts", Vector3(0, -1, 0), 200], "up": ["Backflip", Vector3(1, 0, 0), 300], "down": ["Frontflip", Vector3(-1, 0, 0), 300]}},
+		"tricks": {"left": ["Spin links", Vector3(0, 1, 0), 200, 1.0], "right": ["Spin rechts", Vector3(0, -1, 0), 200, 1.0], "up": ["Backflip", Vector3(1, 0, 0), 300, 1.0], "down": ["Frontflip", Vector3(-1, 0, 0), 300, 1.0], "up_left": ["Schroef links", Vector3(0, 0, 1), 400, 1.1], "up_right": ["Schroef rechts", Vector3(0, 0, -1), 400, 1.1], "down_left": ["Kurkentrekker links", Vector3(1, 1, 0), 550, 1.35], "down_right": ["Kurkentrekker rechts", Vector3(1, -1, 0), 550, 1.35]}},
 	"kneeboard": {"name": "Kneeboard", "info": "Laag en stabiel. Draait snel rond en valt bijna nooit.", "wide": 0.95, "carve": 0.52, "answer": 5.0, "hop": 3.2, "pop": 4.2, "land": 0.6, "time": 0.50,
-		"tricks": {"left": ["Knie-spin links", Vector3(0, 1, 0), 150], "right": ["Knie-spin rechts", Vector3(0, -1, 0), 150], "up": ["Backroll", Vector3(0, 0, 1), 250], "down": ["Frontroll", Vector3(0, 0, -1), 250]}},
+		"tricks": {"left": ["Knie-spin links", Vector3(0, 1, 0), 150, 1.0], "right": ["Knie-spin rechts", Vector3(0, -1, 0), 150, 1.0], "up": ["Backroll", Vector3(0, 0, 1), 250, 1.0], "down": ["Frontroll", Vector3(0, 0, -1), 250, 1.0], "up_left": ["Knie-salto", Vector3(1, 0, 0), 350, 1.2], "up_right": ["Knie-salto voorover", Vector3(-1, 0, 0), 350, 1.2], "down_left": ["Tolroll links", Vector3(0, 1, 1), 450, 1.4], "down_right": ["Tolroll rechts", Vector3(0, -1, 1), 450, 1.4]}},
 	"wakeboard": {"name": "Wakeboard", "info": "Snijdt hard en springt het hoogst. Land wel op tijd.", "wide": 1.08, "carve": 0.74, "answer": 5.5, "hop": 4.0, "pop": 4.9, "land": 0.88, "time": 0.70,
-		"tricks": {"left": ["Backside 360", Vector3(0, 1, 0), 300], "right": ["Frontside 360", Vector3(0, -1, 0), 300], "up": ["Tantrum", Vector3(1, 0, 0), 450], "down": ["Frontflip", Vector3(-1, 0, 0), 450]}},
+		"tricks": {"left": ["Backside 360", Vector3(0, 1, 0), 300, 1.0], "right": ["Frontside 360", Vector3(0, -1, 0), 300, 1.0], "up": ["Tantrum", Vector3(1, 0, 0), 450, 1.0], "down": ["Frontflip", Vector3(-1, 0, 0), 450, 1.0], "up_left": ["Raley links", Vector3(0, 0, 1), 550, 1.1], "up_right": ["Raley rechts", Vector3(0, 0, -1), 550, 1.1], "down_left": ["Mobe links", Vector3(1, 1, 0), 750, 1.35], "down_right": ["Mobe rechts", Vector3(1, -1, 0), 750, 1.35]}},
 	"band": {"name": "Trekkerband", "info": "Je ligt op je buik en houdt je vast. Hij glijdt lang door en stuitert op elke golf.", "wide": 0.92, "carve": 0.62, "answer": 1.6, "hop": 2.6, "pop": 5.0, "land": 0.5, "time": 0.60,
-		"tricks": {"left": ["Rondje links", Vector3(0, 1, 0), 150], "right": ["Rondje rechts", Vector3(0, -1, 0), 150], "up": ["Superman", Vector3(0.0, 0, 0), 200], "down": ["Losse handen", Vector3(0.0, 0, 0), 200]}},
+		"tricks": {"left": ["Rondje links", Vector3(0, 1, 0), 150, 1.0], "right": ["Rondje rechts", Vector3(0, -1, 0), 150, 1.0], "up": ["Superman", Vector3(0.0, 0, 0), 200, 1.0], "down": ["Losse handen", Vector3(0.0, 0, 0), 200, 1.0], "up_left": ["Pannenkoek links", Vector3(0, 0, 1), 350, 1.2], "up_right": ["Pannenkoek rechts", Vector3(0, 0, -1), 350, 1.2], "down_left": ["Koprol", Vector3(1, 0, 0), 400, 1.3], "down_right": ["Koprol achterover", Vector3(-1, 0, 0), 400, 1.3]}},
 }
 
 var board: Dictionary = BOARDS.plank
@@ -40,14 +38,9 @@ var boost := 0.0
 var time := 0.0
 var steer := 0.0
 var brake := false
-var airborne := false
-var launched := false
 var on_land := false
 var in_reeds := false
 var immune := 0.0
-var trick := ""
-var trick_t := 0.0
-var tricks_in_air := 0
 var air_time := 0.0
 
 ## The boat in front.
@@ -59,6 +52,8 @@ var angle := 0.0
 var swing := 0.0
 ## How far the board is on its edge; follows the thumb with some weight.
 var edge := 0.0
+## How well the last jump was timed on the wake, 0 to 1.
+var timing := 0.0
 var _since_ground := 0.0
 var _since_slope := 9.0
 var _last_surface := 0.0
@@ -73,8 +68,7 @@ func place(_p := Vector2.ZERO, _heading := Vector2.ZERO, start_speed := 0.0) -> 
 	steer = 0.0
 	flow = 0.0
 	vy = 0.0
-	trick = ""
-	tricks_in_air = 0
+	no_tricks()
 	immune = 0.0
 	airborne = false
 	launched = false
@@ -122,18 +116,24 @@ func jump() -> bool:
 	if _since_ground > 0.12:
 		return false
 	launched = _since_slope < 0.25
-	vy = maxf(vy, 0.0) + (board.pop if launched else board.hop)
+	timing = 0.0
+	if launched:
+		# Best right on the crest, and the harder you come across it the more it gives.
+		timing = 1.0 - smoothstep(0.25, 1.5, absf(absf(sin(angle)) * ROPE - crest()))
+		if Map.ramp(pos) > 0.0: timing = 1.0
+		vy = minf(maxf(vy, 0.0), FLAT) + board.pop * (0.80 + 0.45 * timing) + 1.5 * clampf(absf(swing) * ROPE / 10.0, 0.0, 1.0)
+		if timing > 0.75:
+			flow = minf(1.0, flow + 0.05)
+			event.emit("Perfecte afzet", 60)
+	else: vy = maxf(vy, 0.0) + board.hop
 	y += 0.02
 	_since_ground = 1.0
 	return true
 
 
-func do_trick(which: String) -> bool:
-	if not airborne or not launched or trick != "":
-		return false
-	trick = which
-	trick_t = 0.0
-	return true
+func trick_book() -> Dictionary: return board.tricks
+func _air_left() -> float: return (vy + sqrt(maxf(0.0, vy * vy + 2.0 * Boat.GRAVITY * maxf(y, 0.0)))) / Boat.GRAVITY
+func trick_time() -> float: return board.time
 
 
 func crash(reason: String) -> void:
@@ -143,8 +143,7 @@ func crash(reason: String) -> void:
 	flow = 0.0
 	tow_speed *= 0.45
 	swing = 0.0
-	trick = ""
-	tricks_in_air = 0
+	no_tricks()
 	crashed.emit(reason)
 
 
@@ -196,7 +195,8 @@ func step(dt: float) -> void:
 		var rise := clampf((s - _last_surface) / dt, -4.0, 7.0)
 		if rise > 2.0:
 			_since_slope = 0.0
-		vy = rise
+		# The wake alone only gives you a flat little hop. A real ramp throws you.
+		vy = rise if Map.ramp(pos) > 0.0 else minf(rise, FLAT)
 		y = s
 		_since_ground = 0.0
 		if airborne:
@@ -209,25 +209,13 @@ func step(dt: float) -> void:
 	if airborne:
 		air_time += dt
 	_last_surface = s
-	if trick != "":
-		trick_t += dt / board.time
-		if trick_t >= 1.0:
-			_finish_trick()
-
-
-func _finish_trick() -> void:
-	var done: Array = tricks[trick]
-	trick = ""
-	tricks_in_air += 1
-	event.emit(done[0], done[2])
+	_turn_on(dt)
 
 
 func _land() -> void:
-	if trick != "":
-		if trick_t < board.land:
-			crash("Plons!")
-			return
-		_finish_trick()
+	if not _touch_down(board.land):
+		crash("Plons!")
+		return
 	if launched and air_time > 0.4:
 		flow = minf(1.0, flow + 0.06 + 0.10 * tricks_in_air)
 		if tricks_in_air == 0:

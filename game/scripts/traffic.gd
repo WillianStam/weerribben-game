@@ -35,9 +35,9 @@ func setup() -> void:
 	# Logs, ramps, the start and low bridges are the ends of a stretch.
 	var shut := []
 	for l in Map.logs: shut.append(Map.nearest_route(Vector2(l[0], l[1])))
-	for r in Map.ramps:
+	for r in Map.ramps + Map.crooked:
 		var i := Map.nearest_route(r.p)
-		if r.p.distance_to(Map.route[i]) < 6.0: shut.append(i)
+		if r.p.distance_to(Map.route[i]) < 8.0: shut.append(i)
 	shut.append(10)
 	shut.sort()
 	var rng := RandomNumberGenerator.new()
@@ -110,7 +110,7 @@ func spot(b: Dictionary, t: float) -> Array:
 	var k: Dictionary = KINDS[b.kind]
 	# Everyone keeps right. On the lake there is room enough to stay well clear.
 	var wide := lerpf(_wide[i % n], _wide[(i + 1) % n], x - i)
-	var off: float = clampf(wide - k.half.x - 0.45, 0.6, 6.5 if wide > 12.0 else 3.2)
+	var off: float = clampf(wide - k.half.x - 0.45, 0.6, lerpf(3.2, 6.5, smoothstep(10.0, 18.0, wide)))
 	return [p + Vector2(-d.y, d.x) * off * c, atan2(-d.x, -d.y) + spin]
 
 

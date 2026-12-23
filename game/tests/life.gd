@@ -37,7 +37,7 @@ func sail(at: int, seconds: float, style := "vol", until := "") -> String:
 		p.drive(main.boat, DT)
 		if style == "traag" and life.police.busy and fmod(i * DT, 3.0) < 2.2: main.boat.brake = true
 		if style == "stapvoets":
-			main.boat.brake = true
+			main.boat.brake = main.boat.speed > 10.0
 			main.boat.speed = minf(main.boat.speed, 11.0)
 		life.step(DT, true)
 		main.boat.step(DT)
@@ -96,6 +96,7 @@ func _run() -> void:
 	main.score = 1000
 	sail(128, 45.0, "traag", "Aangehouden")
 	check("Aangehouden!" in heard and main.score <= 1000 - 250 + 700, "treuzelen: aangehouden, score %d %s" % [main.score, heard])
+	main.boat.brake = false
 	for i in 200:
 		life.step(DT, true)
 		main.boat.step(DT)

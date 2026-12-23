@@ -119,7 +119,7 @@ func _run() -> void:
 		var got := false
 		for i in 400:
 			ride.call(i)
-			if main.boat.airborne and main.boat.launched and main.boat.air_time < 0.15: main.boat.do_trick("left" if b != "band" else "up")
+			if main.boat.airborne and main.boat.launched and main.boat.air_time < 0.15 and main.boat.trick == "": main.boat.do_trick("left" if b != "band" else "up")
 			main.boat.step(DT)
 			main._process(DT)
 			if i % 4 == 0: await process_frame

@@ -12,6 +12,10 @@ var bridges: Node3D
 var _dent := 0.0
 ## ski: one officer on a jet ski, quicker and smaller.
 var ski := false
+## Half the angle in which they look while searching.
+const LOOK := 1.05
+## On open water (m/s): quicker than anything you can sail, except a console boat in full swing.
+const OPEN := 30.5
 var quick := 26.0
 ## Which side of you this one likes to be, -1 to 1.
 var flank := 0.0
@@ -33,6 +37,9 @@ var _bonk := 0.0
 var _close := 0.0
 var _puff := 0.0
 var _tight := false
+## Missing a corner: seconds still to go, and how long until the next chance of it.
+var _wide := 0.0
+var _sure := 4.0
 ## Where he thinks you are heading: he only finds out a moment after you turn. fooled: seconds that he believes a feint.
 var _guess := 0.0
 var fooled := 0.0
@@ -90,9 +97,11 @@ func hit(why := 1.0) -> void:
 ## Do these eyes reach the boat? Reed hides you, and so does every corner.
 func look(boat, eyes: float, alert: bool) -> bool:
 	var gap := pos.distance_to(boat.pos)
+	# Engine off, close to the bank: easily taken for one of the moored boats, unless they had you already.
+	if boat.speed < 1.5 and not boat.airborne and not alert and boat.bank > -4.5 and gap > (6.0 if boat.in_reeds else 16.0): return false
 	if gap > eyes or (boat.in_reeds or boat.on_land and boat.type.has("land")) and gap > (9.0 - 2.0 * boat.skill if boat.type.has("land") else 12.0): return false
 	# Whoever is still looking for you does not have eyes in the back of the head.
-	if not alert and gap > 14.0 and absf(angle_difference(yaw, atan2(pos.x - boat.pos.x, pos.y - boat.pos.y))) > 1.5: return false
+	if not alert and gap > 14.0 and absf(angle_difference(yaw, atan2(pos.x - boat.pos.x, pos.y - boat.pos.y))) > LOOK: return false
 	return Nav.clear(pos, boat.pos)
 
 
@@ -147,15 +156,25 @@ func hunt(dt: float, boat, nav: Nav, others: Array, seen: bool, eyes: float, rng
 	var off := absf(angle_difference(yaw, want))
 	var turn := (3.5 if ski else 2.3) * dt     # wide in the corners: that is where you win
 	var was := yaw
+	if _wide > 0.0: turn *= 0.25
 	yaw += clampf(angle_difference(yaw, want), -turn, turn)
 	_turn = lerpf(_turn, clampf(-angle_difference(was, yaw) / maxf(turn, 0.0001), -1.0, 1.0), 1.0 - exp(-8.0 * dt))
 	var pace := quick * (1.0 - 0.55 * clampf(off, 0.0, 1.4) / 1.4)
 	# A patrol boat is wide: in the ditches it has to take care, a jet ski does not.
-	if _tight and not ski: pace *= 0.86
+	# A patrol boat is wide: in the ditches it has to take care, a jet ski does not.
+	var narrow := 1.0 - smoothstep(3.2, 6.5, Nav.room(Nav.cell(pos)))
+	pace *= 1.0 - (0.10 if ski else 0.27) * narrow
+	# They are only human: now and then they see a corner too late, and more so in the ditches.
+	_wide = maxf(0.0, _wide - dt)
+	_sure = maxf(0.0, _sure - dt)
+	if seen and off > 0.55 and _sure <= 0.0 and speed > 12.0 and gap < 60.0:
+		_sure = rng.randf_range(3.5, 8.0)
+		if rng.randf() < 0.30 + 0.35 * narrow: _wide = rng.randf_range(0.35, 0.7)
+	if _wide > 0.0: pace *= 0.6
 	# Between the houses even the police takes it easy; on open water they are in their element.
 	var wide := -Map.water_distance(pos)
-	if _town: pace *= 0.90 if ski else 0.84
-	elif wide > 9.0: pace *= lerpf(1.0, 1.08, smoothstep(9.0, 20.0, wide))
+	if _town: pace *= 0.79 if ski else 0.74
+	elif wide > 9.0: pace *= lerpf(1.0, maxf(1.08, OPEN / quick), smoothstep(9.0, 20.0, wide))
 	if ease and seen: pace *= 0.84
 	if not seen: pace *= 0.45 if idle else 0.85 if _trail.is_empty() else 0.62
 	elif gap > 70.0 and sees: pace += 2.0
@@ -170,9 +189,10 @@ func hunt(dt: float, boat, nav: Nav, others: Array, seen: bool, eyes: float, rng
 	if boat.immune > 0.0 and gap < 15.0: pace = minf(pace, 5.0)
 	if gap < 8.0 and sees and not idle: pace = minf(pace, maxf(boat.speed + 2.0, 6.0))
 	speed = move_toward(speed, pace, (15.0 if pace > speed else 20.0) * dt)
-	_low = yaw
+	# Weight: the boat goes on a little the way it was going.
+	_low = lerp_angle(_low, yaw, 1.0 - exp(-(7.0 if ski else 4.0) * dt))
 	var before := pos
-	_slide(Boat.dir(yaw) * speed * dt)
+	_slide(Boat.dir(_low) * speed * dt)
 	if bridges and not ski and bridges.shut(before, pos):
 		pos = before
 		speed = 0.0

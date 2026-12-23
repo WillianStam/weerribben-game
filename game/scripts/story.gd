@@ -90,7 +90,7 @@ const JOBS := [
 	{"part": 6, "name": "Gelui in de mist", "goal": "Volg het gelui door de mist", "type": "trip", "mode": "boat", "kind": "boat", "at": 392, "spots": [412, 430, 448, 466, [885, 229]], "limit": 70.0, "mood": "mist", "toll": true, "hit": "Het klinkt dichterbij", "stars": [70, 28, 22], "unit": "tijd",
 		"before": [["geert", "Neef. Wakker worden. Hoor je dat?"], ["jij", "Een kerkklok. Mooi. Slaap lekker."], ["geert", "Wij hebben geen kerk."], ["truus", "Dat is Beulake. Een heel dorp, verdronken in een storm. Precies tweehonderdvijftig jaar geleden."], ["truus", "Kerk, kroeg, alles. Als de klok luidt, vaart de bleke schipper uit. Ga jij even kijken?"], ["jij", "Waarom ik?"], ["truus", "Jij bent nog niet afbetaald, maar wel verzekerd."]],
 		"after": [["jij", "Er steekt een toren uit het water. Scheef. Met een klok. Hij luidde, en er hing niemand aan het touw."], ["geert", "Zie je wel! En stond er een schipper bij?"], ["jij", "Nee. Alleen aalscholvers."], ["geert", "Dat zeggen ze allemaal. De eerste nacht."]]},
-	{"part": 6, "name": "Lichtjes op het water", "goal": "Vis de zes drijvende lantaarns op", "type": "trip", "mode": "boat", "kind": "boat", "at": 490, "spots": [[862, 276], [874, 306], [816, 328], [842, 362], [804, 396], [834, 430]], "props": true, "limit": 50.0, "mood": "nacht", "hit": "Lantaarn aan boord", "stars": [50, 25, 19], "unit": "tijd",
+	{"part": 6, "name": "Lichtjes op het water", "goal": "Vis de zes drijvende lantaarns op", "type": "trip", "mode": "boat", "kind": "boat", "at": 490, "spots": [[862, 276], [874, 306], [816, 328], [842, 362], [804, 396], [834, 430]], "props": true, "limit": 60.0, "mood": "nacht", "hit": "Lantaarn aan boord", "stars": [60, 27, 21], "unit": "tijd",
 		"before": [["loes", "Er drijven lichtjes op de Wijde. Onbeheerd. Vannacht. Zonder vergunning."], ["truus", "Zielen van Beulake, zeggen ze."], ["loes", "Zielen hebben ook een vergunning nodig. Ophalen, allemaal."], ["jij", "En als de schipper ze terug wil?"], ["loes", "Dan mag hij een formulier invullen."]],
 		"after": [["jij", "Zes lantaarns. Op de onderkant staat: made in China."], ["truus", "Dat had Beulake in 1776 toch nog niet?"], ["geert", "Ze waren hun tijd vooruit, daar beneden."]]},
 	{"part": 6, "name": "De bleke schipper", "goal": "Wees eerder bij de finish dan het spook", "type": "race", "mode": "boat", "kind": "boat", "at": 434, "metres": 520, "rivals": [["schipper", 24.4, 2.6]], "mood": "nacht", "stars": [0, 1.0, 2.5], "unit": "voorsprong",
@@ -150,6 +150,23 @@ uniform vec3 paint = vec3(1.0, 0.55, 0.13);
 void fragment() { ALBEDO = paint; ALPHA = pow(clamp(UV.y * 2.0, 0.0, 1.0), 2.2) * 0.42 * (0.8 + 0.2 * sin(t * 4.0 + UV.y * 30.0)); }
 "
 
+## One new thing at a time: what each job teaches, told when it starts.
+const LEARN := {
+	"Aangespoeld": "Beide duimen tegelijk is springen: zo kom je over een boomstam",
+	"Krentenbrood": "Duim laag op het scherm stuurt scherp, halverwege stuurt flauw",
+	"Zes is zes": "Tweede duim erbij houden remt. Blijf vasthouden en je ligt stil",
+	"De fuik van Siem": "Door het riet kan ook: jij gaat trager, maar je bent er niet te zien",
+	"Truus wil een show": "Neem een schans en swipe in de lucht. Nog eens dezelfde kant: dubbel. Andere kant: combo",
+	"Rinus Reuring": "Strak langs de kant een scherpe bocht, dat geeft vaart. Vaar vloeiend door voor flow",
+	"Achter Ome Geert": "Zwaai naar buiten, stuur terug en spring precies op de top van de hekgolf",
+	"Foldertje erbij": "Over een bootje heen springen telt ook. De kromme wilgen langs de kant zijn je schans",
+	"Het verdwenen bord": "De kegels op het kaartje zijn hun ogen. Blauw zoekt, rood ziet je. In smalle sloten win jij",
+	"Bewijs": "De consoleboot is snel maar zwaar: stuur eerder in. Op open water houden ze je bij",
+	"Zwaailicht in de nacht": "Stil tegen de kant of in het riet vaart de politie zo voorbij",
+	"De Gouden Fuik": "Alles bij elkaar: schansen, korte bochten en doorvaren",
+}
+## How much better Ome Geert has made the engine by then.
+const TUNES := [1.0, 1.04, 1.08, 1.11]
 var _lost := 0          # bitterballen overboard
 var _dropped := -9.0
 signal finished(good: bool, stars: int, value: float, why: String)
@@ -225,6 +242,15 @@ func open(i: int) -> bool:
 ## The winter jobs may be played around Christmas without finishing the rest first.
 static func may(i: int, finished_: Dictionary) -> bool:
 	return i == 0 or finished_.has(i - 1) or finished_.has(i) or JOBS[i].has("early") and World.december()
+
+
+static func tune(part: int) -> float:
+	return TUNES[clampi(part, 0, TUNES.size() - 1)]
+
+
+## The part you have got to by now.
+func part() -> int:
+	return JOBS[next_job()].part
 
 
 func clear() -> void:

@@ -9,7 +9,7 @@ const DUCKS := [Vector2(34, 14), Vector2(1054, -570), Vector2(-880, 746), Vector
 ## The wooden shoes of Giethoorn.
 const CLOGS := [Vector2(18, 30), Vector2(1256, 876), Vector2(-500, -520), Vector2(-446, 878), Vector2(866, -312), Vector2(350, 738), Vector2(-558, 50), Vector2(872, 386), Vector2(-250, -504), Vector2(-106, 538), Vector2(498, 84), Vector2(1370, 414), Vector2(1142, 34), Vector2(302, -450), Vector2(-582, -222), Vector2(-398, 310), Vector2(534, 454), Vector2(202, 458), Vector2(36, -578), Vector2(466, -206)]
 ## Bottles with a letter in them, on the Beulakerwijde.
-const LETTERS := [Vector2(224, -292), Vector2(810, 878), Vector2(586, 258), Vector2(244, 872), Vector2(646, -560), Vector2(532, 664), Vector2(790, 562), Vector2(475, -376), Vector2(528, 60), Vector2(442, 862), Vector2(664, 616), Vector2(684, 336), Vector2(338, 834), Vector2(-250, -60), Vector2(-640, -520), Vector2(-840, 60), Vector2(-420, 120), Vector2(-60, 480), Vector2(-330, 730), Vector2(60, 150)]
+const LETTERS := [Vector2(224, -292), Vector2(790, 836), Vector2(586, 258), Vector2(244, 872), Vector2(646, -560), Vector2(532, 664), Vector2(790, 562), Vector2(475, -376), Vector2(528, 60), Vector2(442, 862), Vector2(664, 616), Vector2(684, 336), Vector2(338, 834), Vector2(-250, -60), Vector2(-640, -520), Vector2(-840, 60), Vector2(-420, 120), Vector2(-60, 480), Vector2(-330, 730), Vector2(60, 150)]
 ## what is counted, how many, name, what it takes
 const MEDALS := [
 	["eend", 5, "Badmeester", "Vind 5 badeendjes"],

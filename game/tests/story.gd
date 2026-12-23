@@ -39,7 +39,7 @@ func job(i: int) -> Dictionary:
 		if main.mode == "board":
 			boat.steer = signf(sin(k * DT * 1.6))
 			if k % 150 == 100: boat.jump()
-			if boat.airborne and k % 20 == 0: main._trick(["left", "right", "up"][k / 20 % 3])
+			if boat.airborne and k % 20 == 0 and boat.trick == "" and boat._air_left() > 0.6: main._trick(["left", "right", "up"][k / 20 % 3])
 		else:
 			p.drive(boat, DT, "weave" if main.pursuit.wouter.state == "on" else "hop" if j.type == "score" and k % 600 < 420 and not _near_ramp(boat) else "clean")
 			var g: Dictionary = main.pursuit._gate
@@ -60,7 +60,10 @@ func job(i: int) -> Dictionary:
 					if boat.pos.distance_to(s) < 7.0: boat.steer = 0.0
 			if j.type == "trip" and j.spots.any(func(s): return s is Array):
 				var s = main.story.target()
-				if s != null and boat.pos.distance_to(s) < 75.0: _aim(s)
+				if s != null and boat.pos.distance_to(s) < 75.0:
+					_aim(s)
+					var d: Vector2 = s - boat.pos
+					boat.brake = absf(angle_difference(boat.vel_yaw, atan2(-d.x, -d.y))) > 0.75
 			if j.type == "poles" and main.story.count < j.need: _seek(main.life.poles)
 		if end.is_empty() and k % 15 == 0: main._process(DT * 15)
 		main.life.step(DT, true)

@@ -168,7 +168,7 @@ func step(dt: float, boat) -> void:
 	elif busy:
 		time += dt
 		var gap := pos.distance_to(boat.pos)
-		var want := fast if time < stamina else tired
+		var want := minf(fast, boat.type.cruise + boat.type.flow - 1.8) if time < stamina else tired
 		if gap > 45.0 and time < stamina: want += 3.0
 		if gap < 7.0: want = minf(want, boat.speed + 2.5)
 		if _stuck > 0.0:

@@ -1,26 +1,23 @@
-extends RefCounted
+extends "res://scripts/stunt.gd"
 ## Boat state and arcade physics. No nodes, so tests can run it faster than real time.
 ## Speed comes from clean driving ("flow"). Jumps only pay off when there was something to jump from.
 
 const Map = preload("res://scripts/map.gd")
 
-signal event(kind: String, points: int)
-signal landed(power: float)
-signal crashed(reason: String)
 ## Hit something that moves or was put there by the game: which one, and whether it was head on.
 signal touched(id: int, hard: bool)
 
 ## Every boat drives in its own way. turn: how sharp, quick: how fast it answers the helm,
 ## grip: how soon it stops sliding, wake: height of the wave behind it. bars: speed, steering, drift.
 const TYPES := {
-	"boat": {"name": "Roeiboot", "info": "Licht en speels. Gooi hem dwars en scheer door de bocht.", "bars": [0.6, 0.95, 1.0],
-		"cruise": 20.0, "flow": 8.0, "accel": 10.0, "turn": 3.9, "quick": 13.0, "grip": 3.3, "lean": 0.34, "reeds": 0.82, "wake": 0.42, "tow": Vector3(0, 0.75, 2.1)},
-	"punter": {"name": "Punter", "info": "Lang en smal. Schuift nauwelijks en glijdt door het riet.", "bars": [0.5, 0.5, 0.1],
-		"cruise": 18.5, "flow": 9.5, "accel": 7.0, "turn": 2.5, "quick": 9.0, "grip": 10.0, "lean": 0.12, "reeds": 0.95, "wake": 0.34, "tow": Vector3(0, 0.75, 2.9)},
-	"console": {"name": "Consoleboot", "info": "Zwaar en snel. Stuur op tijd in, want hij schuift lang door.", "bars": [1.0, 0.65, 0.55],
-		"cruise": 23.0, "flow": 8.5, "accel": 7.5, "turn": 3.1, "quick": 7.0, "grip": 4.8, "lean": 0.42, "reeds": 0.74, "wake": 0.60, "tow": Vector3(0, 2.2, 1.6)},
-	"moeras": {"name": "Moerasboot", "info": "Propeller achterop. Vliegt over riet en gras, maar luistert half.", "bars": [0.7, 0.55, 1.0], "need": 10,
-		"cruise": 20.5, "flow": 8.0, "accel": 8.0, "turn": 4.2, "quick": 8.0, "grip": 2.6, "lean": 0.16, "reeds": 1.0, "land": 15.0, "wake": 0.24, "tow": Vector3(0, 2.4, 2.2)},
+	"boat": {"name": "Roeiboot", "info": "Licht en speels. Gooi hem dwars en scheer door de bocht.", "bars": [0.35, 0.95, 1.0],
+		"cruise": 18.0, "flow": 7.5, "accel": 9.5, "turn": 3.9, "quick": 13.0, "grip": 3.3, "lean": 0.34, "reeds": 0.82, "wake": 0.42, "tow": Vector3(0, 0.75, 2.1)},
+	"punter": {"name": "Punter", "info": "Lang en smal. Schuift nauwelijks en glijdt door het riet.", "bars": [0.5, 0.5, 0.1], "need": 4,
+		"cruise": 19.0, "flow": 8.5, "accel": 7.0, "turn": 2.5, "quick": 9.0, "grip": 10.0, "lean": 0.12, "reeds": 0.95, "wake": 0.34, "tow": Vector3(0, 0.75, 2.9)},
+	"console": {"name": "Consoleboot", "info": "Zwaar en snel. Stuur op tijd in, want hij schuift lang door.", "bars": [1.0, 0.65, 0.55], "need": 14,
+		"cruise": 24.0, "flow": 9.0, "accel": 7.5, "turn": 3.1, "quick": 7.0, "grip": 4.8, "lean": 0.42, "reeds": 0.74, "wake": 0.60, "tow": Vector3(0, 2.2, 1.6)},
+	"moeras": {"name": "Moerasboot", "info": "Propeller achterop. Vliegt over riet en gras, maar luistert half.", "bars": [0.8, 0.55, 1.0], "need": 30,
+		"cruise": 21.5, "flow": 8.5, "accel": 8.0, "turn": 4.2, "quick": 8.0, "grip": 2.6, "lean": 0.16, "reeds": 1.0, "land": 15.0, "wake": 0.24, "tow": Vector3(0, 2.4, 2.2)},
 }
 const BOOST_SPEED := 6.0
 const LAND_SPEED := 8.0
@@ -29,10 +26,14 @@ const HOP := 4.9
 const POP := 5.5
 const TRICK_TIME := 0.62
 const TRICKS := {
-	"left": ["Spin links", Vector3(0, 1, 0), 200],
-	"right": ["Spin rechts", Vector3(0, -1, 0), 200],
-	"up": ["Backflip", Vector3(1, 0, 0), 300],
-	"down": ["Frontflip", Vector3(-1, 0, 0), 300],
+	"left": ["Spin links", Vector3(0, 1, 0), 200, 1.0],
+	"right": ["Spin rechts", Vector3(0, -1, 0), 200, 1.0],
+	"up": ["Backflip", Vector3(1, 0, 0), 300, 1.0],
+	"down": ["Frontflip", Vector3(-1, 0, 0), 300, 1.0],
+	"up_left": ["Vatenrol links", Vector3(0, 0, 1), 350, 1.05],
+	"up_right": ["Vatenrol rechts", Vector3(0, 0, -1), 350, 1.05],
+	"down_left": ["Kurkentrekker links", Vector3(1, 1, 0), 550, 1.4],
+	"down_right": ["Kurkentrekker rechts", Vector3(1, -1, 0), 550, 1.4],
 }
 
 var type: Dictionary = TYPES.boat
@@ -49,16 +50,21 @@ var boost := 0.0
 var time := 0.0
 var steer := 0.0
 var brake := false
-var airborne := false
-## True after leaving a ramp, wave or bridge; false for a plain hop on flat water.
-var launched := false
+## Brake on until you lie still, and you stay there until you touch something again.
+var anchored := false
+## Off again as soon as the brake is let go. With thumbs on glass main.gd does that instead, at the next touch.
+var helm := true
+var _brake_t := 0.0
+## Sliding past a ramp: it does not lift you now.
+var _aside := 0.0
+## Below 1 where somebody wants you to take it easy (the village, in a chase).
+var pace := 1.0
+## The engine of the rowing boat gets better as the story goes on.
+var tune := 1.0
 var on_land := false
 var in_reeds := false
 var near_edge := false
 var immune := 0.0
-var trick := ""
-var trick_t := 0.0
-var tricks_in_air := 0
 var air_time := 0.0
 var bank := -9.0
 var tricks := TRICKS
@@ -94,8 +100,8 @@ func place(p: Vector2, heading: Vector2, start_speed := 0.0) -> void:
 	flow = 0.0
 	boost = 0.0
 	steer = 0.0
-	trick = ""
-	tricks_in_air = 0
+	no_tricks()
+	anchored = false
 	immune = 0.0
 	airborne = false
 	launched = false
@@ -119,10 +125,11 @@ func surface(p: Vector2, d: float) -> float:
 		var b := Map.bridge_at(p)
 		if not b.is_empty() and y > b[5] - (0.5 if b[5] > Map.FIT_UNDER else 0.35):
 			s = maxf(s, b[5] + 0.12)
-	return s if immune > 0.0 else maxf(s, Map.ramp(p))
+	return s if immune > 0.0 or _aside > 0.0 else maxf(s, Map.ramp(p))
 
 
 func jump() -> bool:
+	anchored = false
 	if _since_ground > 0.12:
 		return false
 	launched = _since_slope < 0.25
@@ -134,12 +141,9 @@ func jump() -> bool:
 	return true
 
 
-func do_trick(which: String) -> bool:
-	if not airborne or not launched or trick != "":
-		return false
-	trick = which
-	trick_t = 0.0
-	return true
+func trick_book() -> Dictionary: return TRICKS
+func _air_left() -> float: return (vy + sqrt(maxf(0.0, vy * vy + 2.0 * GRAVITY * maxf(y, 0.0)))) / GRAVITY
+func trick_time() -> float: return TRICK_TIME
 
 
 func crash(reason: String) -> void:
@@ -149,8 +153,7 @@ func crash(reason: String) -> void:
 	speed *= 0.35
 	boost = 0.0
 	flow = 0.0
-	trick = ""
-	tricks_in_air = 0
+	no_tricks()
 	_turn = 0.0
 	crashed.emit(reason)
 
@@ -158,6 +161,7 @@ func crash(reason: String) -> void:
 func step(dt: float) -> void:
 	time += dt
 	immune = maxf(0.0, immune - dt)
+	_brake_t = _brake_t + dt if brake and absf(steer) < 0.45 else 0.0
 	boost = maxf(0.0, boost - dt)
 	_since_slope += dt
 	if not airborne:
@@ -167,6 +171,7 @@ func step(dt: float) -> void:
 	pos += dir(vel_yaw) * speed * dt
 	_keep_inside(dt)
 	_houses()
+	_round_ramp(dt)
 	bank = Map.water_distance(pos)
 
 	var s := surface(pos, bank)
@@ -189,6 +194,7 @@ func step(dt: float) -> void:
 	elif y - s > 0.35 and not airborne:
 		airborne = true
 		air_time = 0.0
+		if _since_slope < 0.25 and not launched and Map.near(before, "ramp").any(func(r): return r.has("crooked") and r.p.distance_to(before) < 4.0): event.emit("Van de kromme wilg", 80)
 		launched = launched or _since_slope < 0.25
 	if airborne:
 		air_time += dt
@@ -196,10 +202,7 @@ func step(dt: float) -> void:
 	on_land = not airborne and bank > 0.0 and y < 1.5
 	in_reeds = y < 1.4 and Map.reeds(pos)
 
-	if trick != "":
-		trick_t += dt / TRICK_TIME
-		if trick_t >= 1.0:
-			_finish_trick()
+	_turn_on(dt)
 	_check_logs(before)
 	_check_trunks(before)
 	_check_bridges()
@@ -226,8 +229,11 @@ func _drive(dt: float) -> void:
 		target = type.get("land", LAND_SPEED)
 	if in_reeds:
 		target *= type.reeds
-	if brake:
-		target *= 0.5
+	target *= pace * tune
+	if brake: target *= 0.5 if _brake_t < 0.9 else 0.0
+	if speed < 0.8 and _brake_t > 0.9: anchored = true
+	elif anchored and not brake and helm: anchored = false
+	if anchored: target = 0.0
 	# Sliding sideways costs speed, so a drift has to be worth it.
 	target *= 1.0 - 0.10 * steer * steer - 0.22 * minf(slip * slip, 1.0)
 	speed = move_toward(speed, target, (8.0 if speed > target else type.accel) * dt)
@@ -269,19 +275,10 @@ func _corner(turn: float) -> void:
 			_turn_edge = maxf(_turn_edge, bank)
 
 
-func _finish_trick() -> void:
-	var done: Array = TRICKS[trick]
-	trick = ""
-	tricks_in_air += 1
-	event.emit(done[0], done[2])
-
-
 func _land() -> void:
-	if trick != "":
-		if trick_t < 0.8:
-			crash("Plons!")
-			return
-		_finish_trick()
+	if not _touch_down(0.8):
+		crash("Plons!")
+		return
 	if launched and air_time > 0.45:
 		boost = minf(boost + 0.6 + 1.1 * tricks_in_air, 4.0)
 		flow = minf(1.0, flow + 0.08)
@@ -320,6 +317,35 @@ func _check_bridges() -> void:
 	elif y >= b[5] - 0.35 and _bridge_done != b:
 		_bridge_done = b
 		event.emit("Over de brug", 400)
+
+
+## Against the high end or the side of a ramp you slide past it: the bow turns off, it costs some speed, and that is all.
+func _round_ramp(dt: float) -> void:
+	_aside = maxf(0.0, _aside - dt)
+	if airborne or immune > 0.0 or y > 0.7: return
+	for r in Map.near(pos, "ramp"):
+		var rel: Vector2 = pos - r.p
+		var along: float = rel.dot(r.d)
+		var off: float = rel.dot(Vector2(-r.d.y, r.d.x))
+		var both: bool = r.has("crooked")
+		var half: float = (Map.CROOKED.l if both else Map.RAMP.l) * 0.5
+		var wide: float = (Map.CROOKED.w if both else Map.RAMP.w) * 0.5
+		var toward := dir(vel_yaw).dot(r.d)
+		var against: bool = not both and toward < -0.2 and along > -half and along < half + 5.0 and absf(off) < wide + 0.8
+		var sideways: bool = absf(along) < half and absf(off) < wide and _aside <= 0.0 and Map.ramp(pos) > y + 0.6
+		if not against and not sideways and not (_aside > 0.0 and absf(along) < half and absf(off) < wide + 0.5): continue
+		var side := Vector2(-r.d.y, r.d.x)
+		var way := 1.0 if off >= 0.0 else -1.0
+		# Towards the water, not into the bank.
+		if Map.water_distance(r.p + side * way * (wide + 1.4)) > -0.9: way = -way
+		if _aside <= 0.0: touched.emit(-1, false)
+		_aside = 0.12
+		pos += side * way * 11.0 * dt
+		var to: Vector2 = (r.d * (1.0 if toward >= 0.0 else -1.0) + side * way * 0.25).normalized()
+		vel_yaw = lerp_angle(vel_yaw, atan2(-to.x, -to.y), 1.0 - exp(-7.0 * dt))
+		yaw = lerp_angle(yaw, vel_yaw, 1.0 - exp(-7.0 * dt))
+		speed *= 1.0 - 0.5 * dt
+		return
 
 
 func _houses() -> void:

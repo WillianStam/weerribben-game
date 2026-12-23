@@ -44,7 +44,16 @@ func move(id: int, p: Vector2, in_air: bool) -> void:
 	var d: Vector2 = p - f.flick
 	if in_air and d.length() > SWIPE:
 		f.flick = p
-		swipe.emit(("right" if d.x > 0 else "left") if absf(d.x) > absf(d.y) else ("down" if d.y > 0 else "up"))
+		swipe.emit(way(d))
+
+
+## Eight ways: straight ones are a little wider than the slanting ones.
+static func way(d: Vector2) -> String:
+	var side := "right" if d.x > 0 else "left"
+	var high := "down" if d.y > 0 else "up"
+	var steep := absf(d.y) / maxf(absf(d.x), 0.001)
+	if steep > 1.7: return high
+	return side if steep < 0.6 else high + "_" + side
 
 
 func release(id: int) -> void:

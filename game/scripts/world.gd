@@ -1083,8 +1083,8 @@ func _obstacles() -> void:
 			_until(ramp(r, 1), 240.0)
 			_sign(r)
 			continue
-		if not r.has("park") and i % 3 > 0:
-			_until(ramp(r, i % 3), 240.0)
+		if i % 4 > 0:
+			_until(ramp(r, 1 + i % 2), 240.0)
 			continue
 		var n := Node3D.new()
 		n.position = Vector3(r.p.x, 0, r.p.y)
@@ -1102,6 +1102,7 @@ func _obstacles() -> void:
 		for x in [-0.75, 0.75]:
 			add(n, cyl(0.34, 1.0), drum, Vector3(x, 0.35, -2.1))
 		_until(n, 240.0)
+	for r in Map.crooked: _until(_willow(r), 220.0)
 	for l in Map.logs:
 		var n: Node3D = load("res://models/log.glb").instantiate()
 		n.position = Vector3(l[0], 0, l[1])
@@ -1136,9 +1137,49 @@ func ramp(r: Dictionary, kind: int) -> Node3D:
 		if kind == 1:
 			for z in [-2.3, -0.9]:
 				for x in [-0.8, 0.8]: add(n, cyl(0.36, 1.05), material([Color(0.12, 0.33, 0.58), Color(0.70, 0.30, 0.10)][int(x > 0.0)]), Vector3(x, 0.30 if z < -2.0 else 0.02, z), Vector3(0, 0, PI * 0.5))
+			for x in [-1.1, 1.1]: add(n, box(0.14, 1.5, 0.14), wood[2], Vector3(x, 0.85, -2.3))
 		else:
 			for z in [-2.8, -1.0, 0.8]:
 				for x in [-1.25, 1.25]: add(n, cyl(0.12, 3.6), wood[2], Vector3(x, 0.55 - 0.18 * z * 0.5, z), Vector3(0.05 * x, 0, 0.06 * z))
+	return n
+
+
+## A willow that fell half over and went on growing: roots on the bank, a worn back you can sail up, shoots straight up on the land side.
+func _willow(r: Dictionary) -> Node3D:
+	var n := Node3D.new()
+	n.position = Vector3(r.p.x, 0, r.p.y)
+	n.rotation.y = atan2(-r.d.x, -r.d.y)
+	add_child(n)
+	var bark := material(Color(0.34, 0.27, 0.19))
+	var worn := material(Color(0.46, 0.36, 0.25))
+	var leaf := [material(Color(0.24, 0.36, 0.11)), material(Color(0.32, 0.43, 0.15)), material(Color(0.19, 0.30, 0.09))]
+	# Local x to the bank: in the data the side counts along (-d.y, d.x), and that is +x here.
+	var land: float = r.side
+	var half: float = Map.CROOKED.l * 0.5
+	var many := 12
+	for k in many:
+		var a := -half + 2.0 * half * k / many
+		var b := -half + 2.0 * half * (k + 1) / many
+		var ya: float = Map.CROOKED.h * (1.0 - pow(absf(a) / half, 1.2))
+		var yb: float = Map.CROOKED.h * (1.0 - pow(absf(b) / half, 1.2))
+		var tilt := atan2(ya - yb, b - a)
+		var long := Vector2(b - a, yb - ya).length() * 1.12
+		var thick := 0.62 + 0.10 * sin(k * 2.7)
+		add(n, cyl(thick, long), bark, Vector3(0.08 * sin(k * 1.9), (ya + yb) * 0.5 - thick + 0.02, (a + b) * 0.5), Vector3(PI * 0.5 + tilt, 0, 0))
+		add(n, box(0.72, 0.05, long * 1.04), worn, Vector3(0.05 * sin(k * 1.9), (ya + yb) * 0.5 - 0.01, (a + b) * 0.5), Vector3(tilt, 0, 0))
+	for k in 5: add(n, cyl(0.16, 2.0, 0.04), bark, Vector3(land * (0.5 + 0.3 * k), 0.15, half - 0.3 + 0.15 * sin(k * 3.0)), Vector3(0.5 * sin(k * 2.1), 0, land * (1.1 + 0.12 * k)))
+	for k in 7:
+		var z := -half * 0.8 + k * half * 0.25
+		var high := 1.9 + 0.8 * sin(k * 2.3)
+		var y0: float = Map.CROOKED.h * (1.0 - pow(absf(z) / half, 1.2)) - 0.5
+		add(n, cyl(0.09, high, 0.04), bark, Vector3(land * 0.75, y0 + high * 0.5, z), Vector3(0, 0, -land * 0.22))
+		for m in 3:
+			var ball := SphereMesh.new()
+			ball.radius = 0.40 - 0.07 * m + 0.05 * sin(k * 5.0 + m * 2.0)
+			ball.height = ball.radius * 3.4
+			ball.radial_segments = 8
+			ball.rings = 5
+			add(n, ball, leaf[(k + m) % 3], Vector3(land * (1.05 + 0.25 * m), y0 + high * (0.75 + 0.22 * m), z + 0.25 * sin(k * 4.0 + m)))
 	return n
 
 

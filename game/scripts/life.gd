@@ -18,11 +18,13 @@ var snack: Node3D
 var beulake: Node3D
 const Landmarks = preload("res://scripts/landmarks.gd")
 const Real = preload("res://scripts/real.gd")
+const Passage = preload("res://scripts/passage.gd")
 const Shore = preload("res://scripts/shore.gd")
 var shore: MeshInstance3D
 const Nature = preload("res://scripts/nature.gd")
 var nature: Node3D
 var real: Node3D
+var passage: Node3D
 var landmarks: Node3D
 const Shout = preload("res://scripts/shout.gd")
 var shout: Node3D
@@ -99,6 +101,11 @@ func setup(world: Node3D) -> void:
 	real = Real.new()
 	add_child(real)
 	real.setup()
+	passage = Passage.new()
+	add_child(passage)
+	passage.setup()
+	passage.near.connect(func(to): main.hud.say(Map.PLACES[to].name, "Vaar maar door, het water loopt verder"))
+	passage.through.connect(main._cross)
 	shore = Shore.new()
 	add_child(shore)
 	shore.setup()

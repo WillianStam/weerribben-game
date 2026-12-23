@@ -170,6 +170,16 @@ Verzonnen en niet uit de kaart: de plek van molens, tjaskers, uitkijktoren, viss
 - **Achtervolging "Het meer"**, op open water en in de vaargeul.
 - Tests: `wijde.gd`, `meer.gd` en `vast.gd`; beelden met `place_look.gd -- beulaker` en `oever_look.gd`.
 
+### Ronde 12: tricks, combo's en een eerlijker achtervolging (staat online, wacht op jouw test)
+
+- **Doorvaren:** van Belt-Schutsloot over de Beulakerwijde naar Giethoorn en terug, zonder menu. Code: `passage.gd`, test: `doorvaar.gd`.
+- **Tricks (`stunt.gd`, voor boot en plank):** acht richtingen (schuin is vatenrol en kurkentrekker), nog eens dezelfde kant is dubbel of driedubbel, een andere kant erachteraan is een combo. Steeds dezelfde trick levert steeds minder op.
+- **Achter de boot:** de hekgolf zelf geeft een vlakke sprong; zelf springen op de top geeft de hoogte.
+- **Schansen:** alleen waar je er ruim langs kunt. Van de verkeerde kant glijd je erlangs in plaats van te botsen. Kromme wilgen (`bomen.py`) langs smalle sloten werken van twee kanten. 113 aangemeerde bootjes die een sloot afsloten zijn weg (`unplug.py`).
+- **Achtervolging:** zichtkegels op het kaartje (rood ziet je, blauw zoekt), "ze zien je" en "uit beeld" in beeld. Op open water zijn ze sneller dan alles behalve de consoleboot; in smalle sloten en korte bochten win jij. Ze schuiven door en missen bochten. In het dorp gaat iedereen iets rustiger.
+- **Stilliggen:** beide duimen vasthouden. Stil tegen de kant vaart de politie je vaker voorbij.
+- **Opbouw:** de roeiboot begint trager en krijgt in het verhaal een betere motor. Punter vanaf 4 sterren, consoleboot 14, moerasboot 30; wie al speelde houdt alles. De eerste twaalf klussen leren elk een ding.
+
 ### Hierna, in deze volgorde
 
 1. **Nieuwe muziek via Suno.**
