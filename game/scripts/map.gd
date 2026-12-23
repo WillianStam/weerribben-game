@@ -37,6 +37,7 @@ static var village: Dictionary = {}  # everything mapdata/village.py made: see t
 static var trees: Array = []     # x, z, height
 static var ramps: Array = []    # p, d
 static var logs: Array = []     # x, z, yaw of travel, half length
+static var real: Array = []     # what really stands there: kind, x, z, yaw, text; see mapdata/real.py
 static var trunks: Array = []   # x, z, yaw of travel, half the water, kind
 static var route := PackedVector2Array()
 static var circuit := PackedVector2Array()  # lap for the boat that pulls the plank
@@ -113,6 +114,7 @@ static func setup() -> void:
 	bridges = j.bridges
 	logs = j.logs
 	trunks = j.get("trunks", [])
+	real = j.get("real", [])
 	for r in j.ramps:
 		ramps.append({"p": Vector2(r[0], r[1]), "d": Vector2(r[2], r[3]).normalized()})
 	for p in j.route:

@@ -148,13 +148,17 @@ Verzonnen en niet uit de kaart: de plek van molens, tjaskers, uitkijktoren, viss
 - **Elke plek groeit mee** bij 4, 12, 25 en 45 sterren uit het verhaal, bijvoorbeeld met een vuurtje, een kachel of een rode loper.
 - Test: `schuur.gd`; beelden met `schuur_look.gd`.
 
+### Ronde 9: echter dorp en het biertje (staat online, wacht op jouw test)
+
+- **Uit de open kaart** (`mapdata/real.py`, `game/scripts/real.gd`): straatnaamborden langs het water, 31 kleine windmolentjes in de weilanden, meerpalen en de speeltuin bij de school. Namen van particuliere huizen staan er bewust niet in. Hoe het bord of molentje er precies uitziet is getekend, de plek is echt.
+- **Biertje** (`game/scripts/toss.gd`): een tik in de lucht gooit het flesje weg. Over een brug, met een truc of tegen een politieboot levert het extra op. Val je, dan is alles kwijt.
+- Tests: `flesje.gd`; beelden met `dorp_look.gd`.
+
 ### Hierna, in deze volgorde
 
-1. **Dorp waarheidsgetrouwer.**
-2. **Biertje weggooien** tijdens een sprong over een brug, met bonuspunten als je er ook een truc bij doet.
-3. **Natuurkaart:** dieren spotten en verzamelen, zoals zwanen, eenden, ijsvogels en otters.
-4. **Nieuwe muziek via Suno.**
-5. **Beulakerwijde** als eigen vaargebied, met de toren. Tot die tijd staat de toren alleen in verhaaldeel zeven.
+1. **Natuurkaart:** dieren spotten en verzamelen, zoals zwanen, eenden, ijsvogels en otters.
+2. **Nieuwe muziek via Suno.**
+3. **Beulakerwijde** als eigen vaargebied, met de toren. Tot die tijd staat de toren alleen in verhaaldeel zeven.
 
 ## Hoe de boten verschillen
 

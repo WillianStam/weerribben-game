@@ -257,6 +257,7 @@ func helm_pose(dt: float, s: Dictionary, at_once := false) -> void:
 		pole.position = who.now.hr
 		pole.basis = Basis.looking_at(way, Vector3.UP if absf(way.y) < 0.95 else Vector3.RIGHT)
 	if bottle:
+		bottle.visible = not s.get("empty", false)
 		bottle.position = (who.now.hr as Vector3) + Vector3(0, 0.03, 0)
 		bottle.rotation = Vector3(0.9 if fmod(t, 11.0) > 9.6 and hard < 0.2 and not boost else 0.0, 0, -0.15)
 

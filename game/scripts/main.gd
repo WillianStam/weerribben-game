@@ -3,6 +3,7 @@ extends Node3D
 
 const Map = preload("res://scripts/map.gd")
 const Boat = preload("res://scripts/boat.gd")
+const Toss = preload("res://scripts/toss.gd")
 const Workshop = preload("res://scripts/workshop.gd")
 const Rider = preload("res://scripts/rider.gd")
 const World = preload("res://scripts/world.gd")
@@ -52,7 +53,7 @@ void fragment() {
 }
 "
 const HELP := {
-	"boat": "Duim halverwege: flauwe bocht\nDuim onderin: scherpe bocht\nBeide duimen tegelijk: springen\nSwipe na een schans voor een trick\nTweede duim erbij houden: remmen\nVaar strak en vloeiend: dat geeft flow en snelheid",
+	"boat": "Duim halverwege: flauwe bocht\nDuim onderin: scherpe bocht\nBeide duimen tegelijk: springen\nSwipe na een schans voor een trick\nTik in de lucht: flesje weggooien\nTweede duim erbij houden: remmen\nVaar strak en vloeiend: dat geeft flow en snelheid",
 	"board": "Duim halverwege: rustig naar buiten\nDuim onderin: hard snijden\nBeide duimen op de golf of schans: hoger springen\nSwipe in de lucht voor een trick\nLand netjes: dan trekt je maat harder",
 }
 const ROPE_BITS := 12
@@ -142,6 +143,9 @@ var punch := 0.0
 var roof := 0.0
 var graze := 0.0
 var workshop := Workshop.new()
+## A short tap in the air: which thumb, where, when.
+var _tap: Array = []
+var toss := Toss.new()
 ## In the shed: not a boat on the trestles but a plank.
 var bench := false
 var crowd := 0.0
@@ -261,6 +265,17 @@ func _ready() -> void:
 	m.choose_board.connect(_choose_board)
 	m.choose_paint.connect(_choose_paint)
 	m.choose_bench.connect(_choose_bench)
+	add_child(toss)
+	toss.setup()
+	toss.done.connect(_on_event)
+	toss.splash.connect(func(at):
+		life.shout.call_out(["Plons!", "Statiegeld!", "Zonde!"].pick_random(), at + Vector3(0, 1.2, 0))
+		sound.one("plop", 1.5, 0.7))
+	toss.hit.connect(func(u):
+		u.dazed = maxf(u.dazed, 1.8)
+		life.shout.call_out(["Au! Mijn pet!", "Dat is statiegeld!", "Wie gooit daar?"].pick_random(), Vector3(u.pos.x, 2.6, u.pos.y))
+		sound.one("thud", 1.6)
+		_on_event("Raak gegooid", Toss.HIT))
 	add_child(workshop)
 	workshop.setup(world.leaf())
 	m.choose_level.connect(func(k):
@@ -1185,6 +1200,7 @@ func _physics_process(dt: float) -> void:
 	_read_controls()
 	world.bridges.step(dt, boat, world.people.folk)
 	life.step(dt, true)
+	toss.step(dt, pursuit.units)
 	boat.step(dt)
 	pursuit.step(dt)
 	duty.step(dt)
@@ -1498,7 +1514,7 @@ func _place_tow() -> void:
 ## Tells the people on board what the boat is doing.
 func _move_crew(dt: float, fast: float, floating: float) -> void:
 	cheer = maxf(0.0, cheer - dt)
-	var s := {"steer": boat.steer, "slip": boat.slip, "speed": fast, "air": boat.airborne, "dip": dip, "boost": boat.boost > 0.0 and not boat.airborne, "brake": boat.brake, "trick": boat.trick, "fall": boat.immune > 0.9, "cheer": cheer > 0.0, "duck": roof if mode != "board" and not boat.airborne else 0.0}
+	var s := {"steer": boat.steer, "slip": boat.slip, "speed": fast, "air": boat.airborne, "dip": dip, "boost": boat.boost > 0.0 and not boat.airborne, "brake": boat.brake, "trick": boat.trick, "fall": boat.immune > 0.9, "cheer": cheer > 0.0, "empty": toss.gone or toss.rest > 0.0, "duck": roof if mode != "board" and not boat.airborne else 0.0}
 	if mode != "board":
 		if menu_open:
 			s = {"steer": 0.35 * sin(boat.time * 0.6)}
@@ -1541,7 +1557,10 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		if not e.pressed:
 			controls.release(e.index)
+			if _tap.size() == 3 and _tap[0] == e.index and _tap[1].distance_to(e.position) < 30.0 and boat.airborne and boat.air_time - _tap[2] < 0.28 and boat.trick == "": _toss()
+			_tap = []
 		elif not hud.on_button(e.position):
+			_tap = [e.index, e.position, boat.air_time] if mode == "boat" and boat.airborne else []
 			controls.press(e.index, e.position)
 	elif e is InputEventScreenDrag:
 		controls.move(e.index, e.position, boat.airborne)
@@ -1549,6 +1568,7 @@ func _input(e: InputEvent) -> void:
 		match e.physical_keycode:
 			KEY_SPACE: _jump()
 			KEY_E: pursuit.use()
+			KEY_F: _toss()
 			KEY_ESCAPE, KEY_P: _pause()
 			KEY_LEFT, KEY_A: _trick("left")
 			KEY_RIGHT, KEY_D: _trick("right")
@@ -1582,7 +1602,15 @@ func _trick(which: String) -> bool:
 
 # --- Score and race ----------------------------------------------------------
 
+## The bottle goes overboard; only in the air, and not on duty.
+func _toss() -> void:
+	if mode != "boat" or duty.aboard or not boat.airborne or not started or not toss.ready(): return
+	toss.throw(boat, pursuit.units)
+	sound.one("whoosh", 1.7, 0.6)
+
+
 func _on_event(kind: String, points: int) -> void:
+	toss.note(kind, Boat.TRICKS.values().any(func(k): return k[0] == kind))
 	combo += 1
 	pending += points
 	combo_left = COMBO_TIME
@@ -1612,6 +1640,7 @@ func _on_event(kind: String, points: int) -> void:
 
 
 func _on_crash(reason: String) -> void:
+	toss.reset()
 	hud.say(reason, "combo kwijt" if pending > 0 else "")
 	shake = 1.0
 	prizes.add("plons")
@@ -1628,6 +1657,7 @@ func _on_crash(reason: String) -> void:
 
 ## air: seconds off the water. A hop only plops, a real jump comes down with a wall of water.
 func _on_landed(air: float) -> void:
+	toss.landed()
 	var power := clampf((air - 0.3) / 0.9, 0.0, 1.0)
 	dip_speed -= 1.2 + 2.6 * power
 	shake = maxf(shake, 0.25 + 0.5 * power if power > 0.3 else 0.12)

@@ -1088,7 +1088,43 @@ def werk_zaak():
         for k in range(4): y = 4.9 - k * 0.24; h = 0.26 + 0.07 * (k % 2); tube([(-2.7, y, 1.06), (-2.7, y, 1.09), (-2.7, y, 1.10 + h * 0.4), (-2.7, y, 1.10 + h)], [0.07, 0.022, 0.035, 0.10], gold, 10, round_ends=False)
     group("extra4", (0, 0, 0), four)
 
-FLEET = {"werk_bos": werk_bos, "werk_schuur": werk_schuur, "werk_zaak": werk_zaak, "koepont": koepont, "berta": berta, "kerktoren": kerktoren, "zeilboot": zeilboot, "boei_rood": lambda: boei((0.78, 0.10, 0.08)), "boei_groen": lambda: boei((0.08, 0.42, 0.18)), "sneeuwpop": sneeuwpop, "kerstboom": kerstboom, "spuiterij": spuiterij, "eend": eend, "snackbar": snackbar, "klomp": klomp, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
+def weidemolen():
+    """Small iron windmill that keeps one meadow dry: four legs, four blades, a tail."""
+    iron = mat("iron", (0.40, 0.43, 0.42)); blade = mat("blade", (0.74, 0.76, 0.74)); green = mat("green", (0.16, 0.34, 0.24)); con = mat("con", (0.52, 0.51, 0.47)); H = 3.1
+    tube([(0, 0, -0.3), (0, 0, 0.22)], [0.55, 0.52], con, 12, round_ends=False)
+    leg = [(sx * 0.62, sy * 0.62) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    for x, y in leg: tube([(x, y, 0), (x * 0.18, y * 0.18, H)], [0.032, 0.028], iron, 5)
+    for h in (0.8, 1.6, 2.4):
+        k = 1 - 0.82 * h / H; q = [(x * k, y * k, h) for x, y in leg]
+        for a, b in zip(q, q[1:] + q[:1]): tube([a, b], [0.016] * 2, iron, 4)
+    tube([(0, 0, 0.1), (0, 0, H)], [0.03, 0.03], iron, 6); box((0, -0.02, H + 0.10), (0.20, 0.46, 0.22), green, 0.03)
+    tube([(0, -0.20, H + 0.10), (0, -1.55, H + 0.16)], [0.022, 0.018], iron, 5); box((0, -1.75, H + 0.18), (0.02, 0.62, 0.62), green, 0.004)
+    def sails():
+        tube([(0, 0.20, H + 0.10), (0, 0.42, H + 0.10)], [0.05, 0.07], iron, 8)
+        for k in range(4):
+            a = k * math.pi / 2; d = Vector((math.cos(a), 0, math.sin(a))); w = Vector((-math.sin(a), 0, math.cos(a))); c = Vector((0, 0.36, H + 0.10)); tube([c, c + d * 1.45], [0.022, 0.014], iron, 5)
+            q = [c + d * 0.42 + w * 0.02, c + d * 1.45 + w * 0.02, c + d * 1.45 + w * 0.36 + Vector((0, 0.12, 0)), c + d * 0.42 + w * 0.26 + Vector((0, 0.16, 0))]; obj("vane", q + [v + Vector((0, 0.01, 0)) for v in q], [(0, 1, 2, 3), (7, 6, 5, 4)], blade, smooth=0)
+    group("sails", (0, 0.36, H + 0.10), sails)
+
+def speeltuin():
+    """Swing, slide and a spring chicken, the way every village school has them."""
+    red = mat("red", (0.80, 0.16, 0.10)); blue = mat("blue", (0.14, 0.36, 0.68)); yellow = mat("yellow", (0.95, 0.74, 0.14)); steel = mat("steel", (0.66, 0.68, 0.70)); wood = mat("wood", (0.55, 0.40, 0.25)); dark = mat("dark", (0.12, 0.12, 0.13)); sand = mat("sand", (0.78, 0.69, 0.50))
+    obj("sand", [(math.cos(k * math.tau / 20) * 4.2, math.sin(k * math.tau / 20) * 3.1, 0.04) for k in range(20)], [tuple(range(20))], sand)
+    for x in (-3.0, 0.2):
+        for s in (-1, 1): tube([(x, -0.6 + s * 0.8, 0), (x, -0.6, 2.3)], [0.05, 0.05], blue, 7)
+    tube([(-3.0, -0.6, 2.3), (0.2, -0.6, 2.3)], [0.05] * 2, blue, 7)
+    for x, a in ((-2.1, 0.25), (-0.7, -0.1)):
+        for s in (-1, 1): tube([(x + s * 0.22, -0.6, 2.28), (x + s * 0.22, -0.6 + math.sin(a) * 1.75, 2.28 - math.cos(a) * 1.75)], [0.010] * 2, steel, 4)
+        box((x, -0.6 + math.sin(a) * 1.77, 2.28 - math.cos(a) * 1.77), (0.50, 0.20, 0.04), dark, 0.01)
+    for sx in (-1, 1):
+        for y in (0.7, 1.4): tube([(2.2 + sx * 0.32, y, 0), (2.2 + sx * 0.32, y, 2.2 if y > 1 else 2.2)], [0.045] * 2, wood, 6)
+    box((2.2, 1.05, 1.45), (0.74, 0.80, 0.06), wood, 0.005); box((2.2, 1.05, 2.28), (0.95, 1.0, 0.07), red, 0.01)
+    for k in range(5): tube([(1.88, 1.48 + 0.1 * (4 - k) * 0.6, 0.25 + k * 0.28), (2.52, 1.48 + 0.1 * (4 - k) * 0.6, 0.25 + k * 0.28)], [0.022] * 2, steel, 5)
+    rows = [[(2.2 + x, y, z + up) for x, up in ((-0.27, 0.16), (-0.24, 0), (0.24, 0), (0.27, 0.16))] for y, z in ((0.66, 1.46), (0.2, 1.22), (-0.8, 0.52), (-1.3, 0.28), (-1.7, 0.24))]
+    v = [p for r in rows for p in r]; f = [(i * 4 + k, i * 4 + k + 1, (i + 1) * 4 + k + 1, (i + 1) * 4 + k) for i in range(4) for k in range(3)]; obj("slide", v + [(a, b, c - 0.012) for a, b, c in v], f + [tuple(len(v) + i for i in q[::-1]) for q in f], yellow)
+    tube([(3.4, -0.2 + 0.07 * math.cos(k), 0.05 + 0.015 * k) for k in range(24)], [0.018] * 24, steel, 4); ball((3.4, -0.2, 0.62), (0.16, 0.34, 0.20), red, 10, 7); ball((3.4, 0.10, 0.92), 0.13, red, 9, 6); tube([(3.4, 0.2, 0.92), (3.4, 0.33, 0.90)], [0.04, 0.008], yellow, 5)
+
+FLEET = {"weidemolen": weidemolen, "speeltuin": speeltuin, "werk_bos": werk_bos, "werk_schuur": werk_schuur, "werk_zaak": werk_zaak, "koepont": koepont, "berta": berta, "kerktoren": kerktoren, "zeilboot": zeilboot, "boei_rood": lambda: boei((0.78, 0.10, 0.08)), "boei_groen": lambda: boei((0.08, 0.42, 0.18)), "sneeuwpop": sneeuwpop, "kerstboom": kerstboom, "spuiterij": spuiterij, "eend": eend, "snackbar": snackbar, "klomp": klomp, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
 
 # ---------------------------------------------------------------- pollard willow
 def tree(kind):

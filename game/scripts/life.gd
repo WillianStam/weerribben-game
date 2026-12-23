@@ -17,6 +17,8 @@ const Snack = preload("res://scripts/snack.gd")
 var snack: Node3D
 var beulake: Node3D
 const Landmarks = preload("res://scripts/landmarks.gd")
+const Real = preload("res://scripts/real.gd")
+var real: Node3D
 var landmarks: Node3D
 const Shout = preload("res://scripts/shout.gd")
 var shout: Node3D
@@ -90,6 +92,9 @@ func setup(world: Node3D) -> void:
 	landmarks = Landmarks.new()
 	add_child(landmarks)
 	landmarks.setup()
+	real = Real.new()
+	add_child(real)
+	real.setup()
 	shout = Shout.new()
 	add_child(shout)
 	world.people.cross.connect(func(at):
@@ -465,6 +470,7 @@ func update(dt: float) -> void:
 	traffic.update(dt, boat.time, me)
 	birds.update(boat, boat.time, dt)
 	landmarks.update(boat.pos, boat.speed, boat.time, dt)
+	real.update(dt, boat.pos, 1.4 if main.world.now == "storm" else 0.0)
 	party.update(dt, boat.time, me)
 	regatta.update(dt, boat.time, me)
 	beulake.update(dt, boat.time)
