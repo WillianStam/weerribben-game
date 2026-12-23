@@ -138,6 +138,9 @@ static func icon(on: Control, name: String, c: Vector2, k: float, ink: Color) ->
 			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-19, -8) * k, c + Vector2(-3, -9) * k, c + Vector2(6, -4) * k, c + Vector2(15, -7) * k, c + Vector2(22, -15) * k, c + Vector2(21, 0) * k, c + Vector2(14, 11) * k, c + Vector2(-17, 11) * k, c + Vector2(-21, 2) * k]), ink)
 			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-16, -6) * k, c + Vector2(-4, -7) * k, c + Vector2(1, -3) * k, c + Vector2(-13, -1) * k]), Color(0, 0, 0, 0.45))
 			on.draw_line(c + Vector2(9, -3) * k, c + Vector2(8, 8) * k, Color(0.78, 0.09, 0.07, ink.a), 3.0 * k)
+		"friet":
+			for i in 4: on.draw_line(c + Vector2(-7 + i * 4.7, 4) * k, c + Vector2(-13 + i * 8.7, -17 + (i % 2) * 5) * k, ORANGE, 4.5 * k)
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-14, -4) * k, c + Vector2(14, -4) * k, c + Vector2(7, 18) * k, c + Vector2(-7, 18) * k]), ink)
 		"molen":
 			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-6, -4) * k, c + Vector2(6, -4) * k, c + Vector2(11, 18) * k, c + Vector2(-11, 18) * k]), ink)
 			for i in 4:

@@ -13,6 +13,8 @@ const World = preload("res://scripts/world.gd")
 const WAIT := {"belt": [30, 150, 300, 400, 660], "giethoorn": [65, 245, 500, 785, 980]}
 const FYKES := {"belt": [55, 262, 690, 752], "giethoorn": [262, 598, 770, 988]}
 const Beulake = preload("res://scripts/beulake.gd")
+const Snack = preload("res://scripts/snack.gd")
+var snack: Node3D
 var beulake: Node3D
 const Landmarks = preload("res://scripts/landmarks.gd")
 var landmarks: Node3D
@@ -70,6 +72,17 @@ func setup(world: Node3D) -> void:
 		main.prizes.add("klok")
 		main._on_event("De klok van Beulake", 250)
 		if main.game != "story": main.hud.say("De klok luidt!", ["Er hangt niemand aan het touw", "Onder water antwoordt iets", "Het is hier altijd acht uur"].pick_random()))
+	snack = Snack.new()
+	add_child(snack)
+	snack.setup()
+	snack.served.connect(func():
+		main.sound.one("bank", 1.2, 0.7)
+		if not main.started: return
+		main.boat.flow = 1.0
+		main.boat.boost = maxf(main.boat.boost, 2.5)
+		main.prizes.add("hap")
+		main._on_event("Bitterballen mee!", 300)
+		if main.game != "story": main.hud.say("Bitterballen mee!", ["\"Pas op, heet!\"", "\"Mosterd zit erbij!\"", "\"Betalen doe je op de terugweg!\"", "\"Vijf is zes, want eentje viel\""].pick_random()))
 	landmarks = Landmarks.new()
 	add_child(landmarks)
 	landmarks.setup()
@@ -264,6 +277,8 @@ func step(dt: float, playing: bool) -> void:
 	if police.visible and not police.busy and police.pos.distance_to(boat.pos) < 26.0: around.append([police.pos.x, police.pos.y, police.yaw, 2.2, 5.6, 1.9, 910])
 	around.append_array(regatta.blocks(boat.pos))
 	around.append_array(beulake.blocks(boat.pos))
+	around.append_array(snack.blocks(boat.pos))
+	if playing: snack.step(dt, boat)
 	if playing: beulake.step(dt, boat)
 	if playing:
 		regatta.look(boat)
@@ -418,6 +433,7 @@ func update(dt: float) -> void:
 	party.update(dt, boat.time, me)
 	regatta.update(dt, boat.time, me)
 	beulake.update(dt, boat.time)
+	snack.update(dt, boat.time, boat)
 	police.update(dt, boat.time, me, 190.0)
 	fisher.update(dt, boat.time, me, 150.0)
 	for p in poles:
@@ -451,6 +467,7 @@ func dots() -> Array:
 	out.append_array(main.duty.dots())
 	for p in main.prizes.near(main.boat.pos, 150.0): out.append([p, Color(1.0, 0.85, 0.15), 4.5])
 	if fisher.busy: out.append([fisher.pos, Color(0.45, 0.80, 0.35), 6.0])
+	if main.boat.pos.distance_to(Snack.at) < 160.0: out.append([Snack.at, Color(0.95, 0.30, 0.22), 5.5])
 	if main.game == "vrij" and not main.racing: out.append([Party.MID, Color(1.0, 0.62, 0.20), 5.0])
 	return out
 

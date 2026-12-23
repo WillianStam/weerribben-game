@@ -31,6 +31,7 @@ const MEDALS := [
 	["hengel", 6, "Stoorzender", "Jaag 6 keer de vissen weg bij een hengelaar"],
 	["plons", 25, "Zwemdiploma A", "Klap of plons 25 keer"],
 	["klok", 1, "Klokkenluider", "Laat de klok van Beulake luiden, op de Wijde"],
+	["hap", 10, "Vaste klant", "Haal 10 keer bitterballen bij De Natte Hap"],
 	["touw", 10, "Touwtjespringer", "Spring 10 keer over het touw van de politie"],
 	["wouter", 10, "Badmuts voor Wouter", "Gooi Wouter 10 keer van je boot"],
 	["bezorgd", 25, "Zwarte markt", "Bezorg 25 keer paling in Smokkel"],

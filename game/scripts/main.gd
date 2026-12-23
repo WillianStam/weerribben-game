@@ -571,7 +571,7 @@ func _page(page: String) -> void:
 
 
 func _chart(back: Callable) -> void:
-	hud.menus.chart(prizes, boat.pos, boat.yaw, life.landmarks.marks + ([[Life.Party.MID, "vlag"], [Life.Beulake.AT, "toren"]] if Map.home() else []), back)
+	hud.menus.chart(prizes, boat.pos, boat.yaw, life.landmarks.marks + [[Life.Snack.at, "friet"]] + ([[Life.Party.MID, "vlag"], [Life.Beulake.AT, "toren"]] if Map.home() else []), back)
 
 
 func _begin(what: String) -> void:

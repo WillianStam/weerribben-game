@@ -89,7 +89,7 @@ Nog te doen:
 
 ### Ronde 4c: de radio (staat online)
 
-- Vijftien zenders, vrij te spelen met al je punten samen: van 2.500 tot 105.000.
+- Drieëntwintig zenders, vrij te spelen met al je punten samen: van 2.500 tot 105.000.
 - Eigen muziek uit `sound/make_radio.py` en `sound/songs.py`: moerasrock, polka, country, reggae, smartlap, hiphop, surf, shanty, ska, disco en nog meer. Alles gezongen door computerstemmen; de tekst loopt mee in beeld.
 - Presentatoren en verzonnen reclames tussen de nummers.
 - Niemand heeft de liedjes nog echt beluisterd. Een spraakherkenner verstaat het grootste deel van de tekst.
@@ -122,7 +122,7 @@ Verzonnen en niet uit de kaart: de plek van molens, tjaskers, uitkijktoren, viss
 ### Ronde 6: grotere wereld
 
 - **Giethoorn (staat online):** tweede vaargebied uit dezelfde open data, met 485 gebouwen, 69 bruggen en een rondje van 4,5 km door dorp, meer en rietland. Te kiezen bij vrij varen, twee tijdraces en een eigen achtervolging. De kaart (5 MB) komt pas binnen als je erheen vaart. Maken: `PLACE=giethoorn` voor de scripts in `mapdata`; wisselen gaat via `game/scripts/trip.gd`; test in `tests/travel.gd`.
-- **Giethoorn, vervolg (staat online):** verhaaldeel tien "De geitenhoorn" met gids Gijs, bolle bruggen, twintig drijvende klompen en de calypsozender Radio Rondvaart.
+- **Giethoorn, vervolg (staat online):** verhaaldeel tien "De geitenhoorn" met gids Gijs, bolle bruggen, twintig drijvende klompen en de calypsozender Radio Rondvaart. In beide dorpen ligt snackbar De Natte Hap op het water: vaar erlangs voor een volle boost (`game/scripts/snack.gd`).
 - Beulakerwijde en Belterwijde
 - Sluis met sluiproute
 - Boten vrijspelen
