@@ -3,9 +3,10 @@ import json, os
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
-OX, OY, X0, Z0 = 200800, 520450, -950, -650
+from place import OX, OY, RAW, OUT
+X0, Z0 = -950, -650
 def cover(sd, c, road, MAP, H):
-    h, w = c.shape; fs = [f for f in json.load(open(os.path.join(H, "raw", "bgt_begroeidterreindeel.json"))) if not f["properties"].get("eind_registratie")]
+    h, w = c.shape; fs = [f for f in json.load(open(os.path.join(RAW, "bgt_begroeidterreindeel.json"))) if not f["properties"].get("eind_registratie")]
     def raster(*kinds):
         im = Image.new("L", (w, h)); d = ImageDraw.Draw(im); q = lambda r: [((p[0] - OX - X0) / 2, (OY - p[1] - Z0) / 2) for p in r]
         for f in fs:
@@ -21,5 +22,5 @@ def cover(sd, c, road, MAP, H):
     rng = np.random.default_rng(4); n = nd.gaussian_filter(rng.standard_normal((h, w)), 9); n /= n.std(); land, r = c > .3, road[::4, ::4] > 1.5
     # Part of the reed land is mown each year; it lies in strips between the ditches.
     cut = reed & (n > .25); stand = reed & ~cut & r; print("riet %.1f ha, gemaaid %.1f ha, weide %.1f ha, tuin %.1f ha" % tuple((m & land).sum() * 4 / 1e4 for m in (stand, cut, hay, garden)))
-    L = [nd.gaussian_filter((m & land).astype(np.float32), .7) for m in (stand, garden, hay, cut)]; a = np.dstack([np.clip(m * 255, 0, 255).astype(np.uint8) for m in L]); f = os.path.join(H, "..", "game", "map", "cover")
+    L = [nd.gaussian_filter((m & land).astype(np.float32), .7) for m in (stand, garden, hay, cut)]; a = np.dstack([np.clip(m * 255, 0, 255).astype(np.uint8) for m in L]); f = os.path.join(OUT, "cover")
     Image.fromarray(a, "RGBA").save(f + ".png", optimize=True); os.replace(f + ".png", f + ".bin"); return np.dstack(L)

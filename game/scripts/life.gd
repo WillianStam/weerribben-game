@@ -9,8 +9,9 @@ const Birds = preload("res://scripts/birds.gd")
 const Party = preload("res://scripts/party.gd")
 const World = preload("res://scripts/world.gd")
 ## Places on the lap: where the police lies in wait, and where the fyke poles stand.
-const POSTS := [30, 150, 300, 400, 660]
-const POLES := [55, 262, 690, 752]
+## Where the police lies in wait and where the fykes stand, per village.
+const WAIT := {"belt": [30, 150, 300, 400, 660], "giethoorn": [65, 245, 500, 785, 980]}
+const FYKES := {"belt": [55, 262, 690, 752], "giethoorn": [262, 598, 770, 988]}
 const Beulake = preload("res://scripts/beulake.gd")
 var beulake: Node3D
 const Landmarks = preload("res://scripts/landmarks.gd")
@@ -147,7 +148,7 @@ func _build_poles() -> void:
 	var wood := World.material(Color(0.36, 0.28, 0.20))
 	var tip := World.material(Color(0.86, 0.84, 0.76))
 	var net := World.material(Color(0.20, 0.18, 0.13))
-	for at in POLES:
+	for at in FYKES[Map.place]:
 		var q := _side(at, at % 4 == 0)
 		var last := Vector3.ZERO
 		# A row from the bank towards the middle, leaving the other half free.
@@ -173,7 +174,7 @@ func _build_poles() -> void:
 func _build_signs() -> void:
 	var white := World.material(Color(0.93, 0.93, 0.90))
 	var red := World.material(Color(0.74, 0.08, 0.07))
-	for at in POSTS:
+	for at in WAIT[Map.place]:
 		for way in [-1, 1]:
 			var i := posmod(at - way * 12, Map.route.size() - 4) + 2
 			var q := _side(mini(i, Map.route.size() - 3), way < 0)
@@ -224,15 +225,15 @@ func _choose_post() -> void:
 	# The police lies at the nearest post you have not just passed.
 	var best := -1
 	var len := INF
-	for k in POSTS.size():
-		var d: float = Map.route[POSTS[k]].distance_to(main.boat.pos)
+	for k in WAIT[Map.place].size():
+		var d: float = Map.route[WAIT[Map.place][k]].distance_to(main.boat.pos)
 		if d < len:
 			len = d
 			best = k
 	if best != _post:
 		_post = best
 		_watched = false
-		var q := _side(POSTS[best])
+		var q := _side(WAIT[Map.place][best])
 		var off: float = clampf(q[3] - 1.75, 1.6, 9.0)
 		police.rest(q[0] + q[2] * off, atan2(-q[1].x, -q[1].y))
 

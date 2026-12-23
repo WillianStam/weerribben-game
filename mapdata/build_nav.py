@@ -4,7 +4,7 @@ import json, os
 import numpy as np
 from PIL import Image
 from io import BytesIO
-G = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "game", "map"); j = json.load(open(os.path.join(G, "map.json"), encoding="utf8"))
+from place import OUT as G; j = json.load(open(os.path.join(G, "map.json"), encoding="utf8"))
 t = np.asarray(Image.open(BytesIO(open(os.path.join(G, "tiles.bin"), "rb").read())).convert("RGBA")).astype(float); ox, oz = j["min"]; C = 4.0
 D = (t[..., 0] - 128) / 8; H, W = D.shape
 def dist(x, z):

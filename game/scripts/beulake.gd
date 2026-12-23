@@ -4,7 +4,7 @@ extends Node3D
 
 const Map = preload("res://scripts/map.gd")
 const World = preload("res://scripts/world.gd")
-const AT := Vector2(872, 238)
+static var AT := Vector2(872, 238)
 const ROOF := Vector2(-8.5, 6.0)      # the roof, seen from the tower
 const NEAR := 11.0
 signal rang
@@ -17,6 +17,7 @@ var _rest := 0.0
 
 
 func setup() -> void:
+	AT = Vector2(872, 238) if Map.home() else Vector2(90000, 90000)
 	node = load("res://models/kerktoren.glb").instantiate()
 	add_child(node)
 	node.position = Vector3(AT.x, 0, AT.y)

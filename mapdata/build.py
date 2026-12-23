@@ -4,12 +4,11 @@ import json, os, heapq, math
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
-H = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(H, "..", "game", "map"); os.makedirs(OUT, exist_ok=True)
-OX, OY = 200800, 520450
+H = os.path.dirname(os.path.abspath(__file__)); from place import NAME, OX, OY, RAW, OUT
 X0, Z0, X1, Z1 = -950, -650, 1450, 950
 FINE, CELL = 0.5, 2
 W, HH = int((X1 - X0) / FINE), int((Z1 - Z0) / FINE)
-load = lambda n: json.load(open(os.path.join(H, "raw", n + ".json")))
+load = lambda n: json.load(open(os.path.join(RAW, n + ".json")))
 loc = lambda c: (c[0] - OX, OY - c[1])
 def polys(f):
     g = f["geometry"]; return [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"] if g["type"] == "MultiPolygon" else []
@@ -42,7 +41,7 @@ print("brugdelen", len(decks), {str(f["properties"].get(k)) for f in decks for k
 # The detailed map (BGT) follows the aerial photo closely and has the small ditches; dry trenches are left out.
 bgt = [f for f in live(load("bgt_waterdeel")) if "greppel" not in " ".join(str(v) for v in f["properties"].values()) and polys(f)]
 # Still on the map at (245,-188), but the aerial photo only shows two rows of piles: the water stays open there.
-gone = lambda f: all(abs(loc(c)[0] - 245) < 4 and -196 < loc(c)[1] < -179 for c in polys(f)[0][0])
+gone = lambda f: NAME == "belt" and all(abs(loc(c)[0] - 245) < 4 and -196 < loc(c)[1] < -179 for c in polys(f)[0][0])
 water = raster(bgt) | nd.binary_erosion(raster(load("waterdeel_vlak")), iterations=5); bridge_m = raster(decks)
 # Water under a bridge is missing in the source: close it, but only below the deck itself.
 water |= bridge_m & nd.binary_dilation(water, iterations=10); water = nd.binary_closing(water, iterations=2) | water
@@ -81,6 +80,7 @@ print("gebouwen", len(B), "bruggen", len(R))
 # ---- the lap: cheapest path through the middle of the water, past fixed waypoints
 px = lambda a, b: (198800 + a / 0.4 - OX, OY - (522300 - b / 0.4))
 WAY = [px(806, 800), px(742, 752), px(731, 700), px(880, 665), px(1010, 654), px(1099, 660), px(1100, 700), px(1200, 800), px(1090, 950), px(1010, 1010), px(945, 965), px(900, 900), px(860, 815)]
+if NAME == "giethoorn": WAY = [(-545, -450), (-560, -250), (-530, -50), (-478, 105), (-438, 250), (-402, 375), (-300, 402), (-172, 440), (-190, 590), (-228, 690), (-180, 750), (-105, 705), (-62, 620), (-40, 545), (10, 502), (400, 488), (795, 390), (709, 215), (507, -112), (330, -390), (225, -560), (0, -582), (-300, -590), (-505, -522)]
 G = 2; g = sd[::int(G / FINE), ::int(G / FINE)]; gh, gw = g.shape
 cell = lambda p: (int(round((p[1] - Z0) / G)), int(round((p[0] - X0) / G)))
 def snap(p):
@@ -146,7 +146,7 @@ ramps, logs, last = [], [], 5
 for i in range(8, n - 6):
     if i - last < 34 or bd[i] < 30 or bend[i] > 0.3 or clear[i] < 3.6: continue
     d = T[i]; side = np.array([-d[1], d[0]]); 
-    if clear[i] < 6.5 and len(logs) * 3 <= len(ramps): logs.append([*(round(float(v), 1) for v in P[i]), round(math.atan2(-d[0], -d[1]), 3), round(float(clear[i]) + 1.5, 1)])
+    if NAME == "belt" and clear[i] < 6.5 and len(logs) * 3 <= len(ramps): logs.append([*(round(float(v), 1) for v in P[i]), round(math.atan2(-d[0], -d[1]), 3), round(float(clear[i]) + 1.5, 1)])
     else:
         off = side * (0.0 if clear[i] < 5 else (1 if len(ramps) % 2 else -1) * min(clear[i] - 3.5, 3)); q = P[i] + off; ramps.append([round(float(q[0]), 1), round(float(q[1]), 1), round(float(d[0]), 3), round(float(d[1]), 3)])
     last = i
@@ -164,6 +164,7 @@ R = keep
 # ---- what each bridge looks like, read by eye from the 8 cm aerial photo; the deck height comes from the height map (AHN)
 FIX = {(538, -218): [538.2, -218.6, 0.07, 14.5, 5.4, "draw", -1], (-135, -142): [-135.3, -141.8, 0.124, 14.0, 5.4, "draw", 1], (-744, 289): [-744.3, 289.0, -1.187, 46.0, 5.3, "road", 0],
        (-511, 75): [-511.2, 75.2, 0.24, 14.9, 1.8, "foot", 0], (663, -200): [663.0, -199.5, 0.53, 16.7, 1.9, "foot", 0], (-652, 349): [-651.6, 349.2, -1.222, 15.1, 2.3, "pier", 0]}
+if NAME != "belt": FIX = {}
 from fetch_bridges import deck_height
 def dress(b):
     f = next((v for k, v in FIX.items() if math.hypot(k[0] - b[0], k[1] - b[1]) < 5), None); f = f or [*b, "road" if b[4] > 4 else "foot" if b[3] >= 10 else "path", 0]
@@ -178,7 +179,7 @@ def gap(b):
 B = [b for b in B if gap(b) > 3.6]; print("gebouwen over", len(B))
 # ---- circuit for riding behind the boat: a big smooth loop on the open lake with its own ramps
 best = None
-for cx in range(900, 1300, 20):
+for cx in range(900, 1300, 20) if NAME == "belt" else ():
     for cz in range(-100, 400, 25):
         for a in (110, 135, 160, 190):
             for b in (170, 210, 250, 300):
@@ -186,11 +187,12 @@ for cx in range(900, 1300, 20):
                 O = np.vstack([E, np.stack([cx + (a + 16) * np.cos(t), cz + (b + 16) * np.sin(t)], 1)])
                 if O[:, 0].max() > X1 - 60 or val(O).max() > -10: continue
                 if best is None or a * b > best[0]: best = (a * b, cx, cz, a, b)
-_, cx, cz, a, b = best; t = np.linspace(0, 2 * math.pi, 2000, endpoint=False); C = resample(np.stack([cx + a * np.cos(t), cz + b * np.sin(t)], 1), 4)
+_, cx, cz, a, b = best or (0, 0, 0, 400, 400); t = np.linspace(0, 2 * math.pi, 2000, endpoint=False); C = resample(np.stack([cx + a * np.cos(t), cz + b * np.sin(t)], 1), 4)
 D = np.roll(C, -1, 0) - np.roll(C, 1, 0); D /= np.hypot(*D.T)[:, None]; park = []
-ramps = [q for q in ramps if np.hypot(C[:, 0] - q[0], C[:, 1] - q[1]).min() > 24]
+ramps = [q for q in ramps if best is None or np.hypot(C[:, 0] - q[0], C[:, 1] - q[1]).min() > 24]
 for k, i in enumerate(range(22, len(C) - 8, 21)):
     q = C[i] + np.array([-D[i][1], D[i][0]]) * (5.5 if k % 2 else -5.5); park.append([round(float(v), 3) for v in (*q, *D[i])])
+if best is None: C, park = [], []                             # no open lake here, so no riding behind the boat
 print("plankparcours %.0f m, midden %d,%d, %d schansen" % (len(C) * 4, cx, cz, len(park)))
 json.dump(dict(park=park, circuit=[[round(float(a), 1), round(float(b), 1)] for a, b in C], min=[X0, Z0], size=[X1 - X0, Z1 - Z0], cell=CELL, houses=B, bridges=R, route=[[round(float(a), 1), round(float(b), 1)] for a, b in P], ramps=ramps, logs=logs), open(os.path.join(OUT, "map.json"), "w"), separators=(",", ":"))
 print("schansen", len(ramps), "boomstammen", len(logs), "bruggen op route", len(used), used); print({f: os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT)})
@@ -202,9 +204,9 @@ for b in B: a = q(b); d.rectangle([a[0] - 2, a[1] - 2, a[0] + 2, a[1] + 2], fill
 for b in R: a = q(b); d.ellipse([a[0] - 3, a[1] - 3, a[0] + 3, a[1] + 3], fill=(255, 0, 220))
 for r in ramps: a = q(r); d.ellipse([a[0] - 3, a[1] - 3, a[0] + 3, a[1] + 3], fill=(255, 120, 0))
 for r in logs: a = q(r); d.ellipse([a[0] - 3, a[1] - 3, a[0] + 3, a[1] + 3], fill=(60, 30, 0))
-a = q(P[0]); d.ellipse([a[0] - 6, a[1] - 6, a[0] + 6, a[1] + 6], outline=(255, 0, 0)); I.save(os.path.join(H, "raw", "check.png"))
+a = q(P[0]); d.ellipse([a[0] - 6, a[1] - 6, a[0] + 6, a[1] + 6], outline=(255, 0, 0)); I.save(os.path.join(RAW, "check.png"))
 
-photo = Image.open(os.path.join(H, "raw", "photo.png")).resize((c.shape[1], c.shape[0]), Image.LANCZOS)
+photo = Image.open(os.path.join(RAW, "photo.png")).resize((c.shape[1], c.shape[0]), Image.LANCZOS)
 g_ = np.asarray(photo, np.float32); land = (c > 0.5)[..., None].astype(np.float32); k_ = lambda x: nd.gaussian_filter(x, (2.2, 2.2, 0))
 Image.fromarray(np.clip(k_(g_ * land) / np.maximum(k_(land), 0.02), 0, 255).astype(np.uint8)).save(os.path.join(OUT, "ground.jpg"), quality=78)
 mini = Image.fromarray(im).copy(); m = np.array(mini); m[c < 0] = (62, 128, 158); m[(c >= 0) & (road[::4, ::4] >= 0) & (forest[::4, ::4] <= .5)] = (150, 168, 92); mini = Image.fromarray(m); d = ImageDraw.Draw(mini)
@@ -213,4 +215,4 @@ for b in R:
     a = q(b); u = (math.sin(b[2]) * b[3] / 4, math.cos(b[2]) * b[3] / 4); d.line([a[0] - u[0], a[1] - u[1], a[0] + u[0], a[1] + u[1]], fill=(240, 236, 220), width=3)
 d.line([q(p) for p in P] + [q(P[0])], fill=(255, 176, 60), width=2)
 mini.quantize(64).save(os.path.join(OUT, "minimap.png"), optimize=True)
-np.savez_compressed(os.path.join(H, "raw", "state.npz"), sd=sd.astype(np.float32), c=c.astype(np.float32), hard=hard, road=road.astype(np.float32), route=P)
+np.savez_compressed(os.path.join(RAW, "state.npz"), sd=sd.astype(np.float32), c=c.astype(np.float32), hard=hard, road=road.astype(np.float32), route=P)

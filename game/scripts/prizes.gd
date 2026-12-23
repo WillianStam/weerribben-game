@@ -56,7 +56,7 @@ var _wait := 0.0
 
 
 func setup() -> void:
-	for i in DUCKS.size():
+	for i in DUCKS.size() if Map.home() else 0:
 		var n: Node3D = load("res://models/eend.glb").instantiate()
 		add_child(n)
 		n.position = Vector3(DUCKS[i].x, 0, DUCKS[i].y)
@@ -128,7 +128,7 @@ func _set_count(what: String, now: float) -> void:
 
 func step(dt: float, boat) -> void:
 	add("km", boat.speed * dt / 1000.0)
-	for i in DUCKS.size():
+	for i in _nodes.size():
 		if ducks.has(i) or boat.pos.distance_squared_to(DUCKS[i]) > 14.0: continue
 		ducks[i] = true
 		add("eend")
@@ -165,6 +165,6 @@ func update(t: float, me: Vector2, show_them: bool) -> void:
 ## The nearest ducks that are still out there, for the little map.
 func near(me: Vector2, far: float) -> Array:
 	var out := []
-	for i in DUCKS.size():
+	for i in _nodes.size():
 		if not ducks.has(i) and me.distance_to(DUCKS[i]) < far: out.append(DUCKS[i])
 	return out

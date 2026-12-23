@@ -9,6 +9,7 @@ const REACH := 75      # steps
 const PER_TICK := 420
 
 static var _bytes: PackedByteArray
+static var _of := ""
 static var nx := 0
 static var nz := 0
 
@@ -24,9 +25,10 @@ var _busy := false
 
 
 func _init() -> void:
-	if _bytes.is_empty():
+	if _bytes.is_empty() or _of != Map.place:
+		_of = Map.place
 		var img := Image.new()
-		img.load_png_from_buffer(FileAccess.get_file_as_bytes("res://map/nav.bin"))
+		img.load_png_from_buffer(Map.file("nav.bin"))
 		img.convert(Image.FORMAT_RGBA8)
 		nx = img.get_width()
 		nz = img.get_height()

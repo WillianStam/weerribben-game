@@ -137,7 +137,7 @@ func build() -> void:
 	sh.code = MINI
 	var m := ShaderMaterial.new()
 	m.shader = sh
-	m.set_shader_parameter("map", load("res://map/minimap.png"))
+	m.set_shader_parameter("map", Map.picture("minimap.png"))
 	mini.material = m
 	play_ui.add_child(mini)
 	mini_mark = Control.new()

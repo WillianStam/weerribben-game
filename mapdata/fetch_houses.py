@@ -2,8 +2,9 @@
 import io, json, os, sys, urllib.request, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
-H = os.path.dirname(os.path.abspath(__file__)); X0, Y1 = 199850, 521100
-UA = {"User-Agent": "WeerribbenGame/1.0"}
+H = os.path.dirname(os.path.abspath(__file__)); from place import OX, OY, RAW
+X0, Y1 = OX - 950, OY + 650
+UA = {"User-Agent": "python-map-tools/1.0"}
 def get(u):
     for k in range(3):
         try:
@@ -37,10 +38,10 @@ if __name__ == "__main__":
         im = Image.new("RGB", (9600, 6400))
         with ThreadPoolExecutor(4) as ex:
             for (i, j), p in ex.map(tile, G): im.paste(p, (i * 1600, j * 1600))
-        im.save(os.path.join(H, "raw", "photo25.jpg"), quality=92); print("luchtfoto", im.size)
+        im.save(os.path.join(RAW, "photo25.jpg"), quality=92); print("luchtfoto", im.size)
     else:
         B = {}
         with ThreadPoolExecutor(3) as ex:
             for d in ex.map(area, [(X0 + i * 400, Y1 - (j + 1) * 400, X0 + (i + 1) * 400, Y1 - j * 400) for i, j in G]): B.update(d)
-        json.dump(B, open(os.path.join(H, "raw", "bag3d.json"), "w"))
+        json.dump(B, open(os.path.join(RAW, "bag3d.json"), "w"))
         print("panden", len(B), "met vorm", sum("f" in b for b in B.values()), "vlakken", sum(len(b.get("f", [])) for b in B.values()))

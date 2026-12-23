@@ -48,7 +48,7 @@ func setup() -> void:
 		var len := (b - a) * 4.0
 		if len < 60.0: continue
 		# Everyone on a stretch keeps the same pace apart, so they never run into each other.
-		var many := maxi(1, roundi(len / 105.0))
+		var many := maxi(1, roundi(len / (105.0 if Map.home() else 78.0)))
 		var start := rng.randf()
 		for m in many:
 			var kind := _pick(rng, a, b)
@@ -74,6 +74,8 @@ func _pick(rng: RandomNumberGenerator, a: int, b: int) -> String:
 	var least := 99.0
 	for i in range(a, b): least = minf(least, _wide[i % _wide.size()])
 	while true:
+		# Giethoorn is full of tourists in hired whisper boats.
+		if not Map.home() and rng.randf() < 0.45: return "fluister"
 		var r := rng.randf()
 		for k in KINDS:
 			r -= KINDS[k].share

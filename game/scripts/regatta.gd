@@ -6,7 +6,7 @@ const Map = preload("res://scripts/map.gd")
 const Person = preload("res://scripts/person.gd")
 const World = preload("res://scripts/world.gd")
 const Traffic = preload("res://scripts/traffic.gd")
-const MID := Vector2(905, 405)
+static var MID := Vector2(905, 405)
 const SIZE := Vector2(33, 72)
 const MANY := 8
 const FIRST := 920         # numbers for collisions: boats from here
@@ -23,9 +23,11 @@ var _left := 0.0
 
 
 func setup() -> void:
+	MID = Vector2(905, 405) if Map.home() else Vector2(90000, 90000)
 	for i in MANY:
 		boats.append({"id": FIRST + i, "pos": Vector2.ZERO, "yaw": 0.0, "node": null, "crew": [], "sail": null, "rock": 0.0, "mood": 0.0, "last": 9.0, "push": Vector2.ZERO, "seed": 70 + i})
 	step(0.0, 0.0, Vector2.ZERO)
+	if not Map.home(): return
 	for k in 11:
 		var i := 432 + k * 13
 		var d := (Map.route[i + 2] - Map.route[i - 2]).normalized()

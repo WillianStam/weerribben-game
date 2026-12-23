@@ -7,7 +7,7 @@ const Boat = preload("res://scripts/boat.gd")
 const Crew = preload("res://scripts/crew.gd")
 const Person = preload("res://scripts/person.gd")
 const World = preload("res://scripts/world.gd")
-const MID := Vector2(884, 216)
+static var MID := Vector2(884, 216)
 const RING := 27.0
 const PACE := 13.0
 const TIME := 45.0
@@ -48,6 +48,7 @@ var _t := 0.0
 
 
 func setup(noise: Texture2D) -> void:
+	MID = Vector2(884, 216) if Map.home() else Vector2(90000, 90000)
 	_raft = load("res://models/vlot.glb").instantiate()
 	_raft.position = Vector3(MID.x, 0, MID.y)
 	add_child(_raft)

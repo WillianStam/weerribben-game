@@ -11,6 +11,7 @@ signal choose(mode: String, kind: String)
 signal choose_board(board: String)
 signal choose_paint(index: int)
 signal choose_mood(mood: String)
+signal choose_place(which: String)
 signal choose_level(level: String)
 signal begin(what: String)         # race, vrij, jacht, run
 signal play_job(index: int)
@@ -108,6 +109,42 @@ func _title(text: String, sub := "") -> void:
 	if sub != "": _put(Look.label(sub, 22, Look.CREAM, false, 9), Rect2(m.x + 98, m.y + 50, 520, 30))
 
 
+# --- On the way to another village -------------------------------------------
+
+var _way := 0.0
+func journey(to: String) -> void:
+	_open("reis", 1.0)
+	var pic: Texture2D = load("res://ui/reis_%s.jpg" % Map.PLACES.find_key(Map.PLACES.values().filter(func(p): return p.name == to)[0]))
+	var back := TextureRect.new()
+	back.texture = pic
+	back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	back.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	back.modulate = Color(0.42, 0.46, 0.50)
+	back.mouse_filter = MOUSE_FILTER_IGNORE
+	_put(back, Rect2(Vector2.ZERO, view))
+	var c := Control.new()
+	c.mouse_filter = MOUSE_FILTER_IGNORE
+	_put(c, Rect2(Vector2.ZERO, view))
+	panel = c
+	_way = 0.0
+	var tip: String = ["Vergeet je zonnebrand niet.", "Rechts houden. Dat doet verder ook niemand.", "In Giethoorn zijn meer bruggen dan excuses.", "Truus geeft je een broodje mee voor onderweg."].pick_random()
+	c.draw.connect(func():
+		var mid := view * 0.5
+		c.draw_string(Look.body(), Vector2(0, mid.y - 92), "We varen naar", HORIZONTAL_ALIGNMENT_CENTER, view.x, 28, Look.CREAM)
+		c.draw_string(Look.big(), Vector2(0, mid.y - 26), to, HORIZONTAL_ALIGNMENT_CENTER, view.x, 64, Look.ORANGE)
+		var w := minf(view.x - 120, 620.0)
+		var r := Rect2(mid.x - w * 0.5, mid.y + 40, w, 16)
+		c.draw_style_box(Look.plate(Color(Look.CREAM, 0.22), 8, 0), r)
+		c.draw_style_box(Look.plate(Look.TEAL, 8, 0), Rect2(r.position, Vector2(maxf(16.0, w * _way), 16)))
+		Look.icon(c, "boot", r.position + Vector2(w * _way, -20 + 3.0 * sin(Time.get_ticks_msec() * 0.005)), 1.0, Look.CREAM)
+		c.draw_string(Look.body(), Vector2(0, mid.y + 110), tip, HORIZONTAL_ALIGNMENT_CENTER, view.x, 22, Color(Look.CREAM, 0.8)))
+
+
+func travelled(k: float) -> void:
+	_way = clampf(k, 0.0, 1.0)
+	if page == "reis" and is_instance_valid(panel): panel.queue_redraw()
+
+
 # --- Home --------------------------------------------------------------------
 
 ## s: job, job_name, part, stars, rank, points, radio (text), chase (record), record, paint
@@ -133,7 +170,7 @@ func home(s: Dictionary) -> void:
 	y += high + gap
 	high = 148.0 if not tall else 140.0
 	_card(Rect2(0, y, half, high), "jacht", "Achtervolging", s.chase, Color(0.16, 0.28, 0.58), go.emit.bind("jacht"))
-	_card(Rect2(half + gap, y, half, high), "race", "Tijdrace", "Vier banen", Look.TEAL, go.emit.bind("race"))
+	_card(Rect2(half + gap, y, half, high), "race", "Tijdrace", "Zes banen", Look.TEAL, go.emit.bind("race"))
 	y += high + gap
 	_card(Rect2(0, y, half, high), "plank", "Achter de boot", "Trickrun van 90 s", Color(0.62, 0.26, 0.20), go.emit.bind("plank"))
 	_card(Rect2(half + gap, y, half, high), "vrij", "Vrij varen", "Zoek het zelf uit", Color(0.28, 0.42, 0.20), go.emit.bind("vrij"))
@@ -250,9 +287,10 @@ func ready_page(what: String, d: Dictionary) -> void:
 	if d.has("boards"): _segments(v, d.boards, d.board, 19, func(k): choose_board.emit(k))
 	if not d.boats.is_empty(): _segments(v, d.boats, d.kind, 21, func(k): choose.emit(d.mode, k))
 	# Two rows of levels need the room of the text.
-	if not d.has("levels") or d.boats.is_empty(): v.add_child(Look.wrap(Look.label(d.info, 20, Look.INK, false), wide))
+	if not d.has("levels") and not d.has("places") or d.boats.is_empty(): v.add_child(Look.wrap(Look.label(d.info, 20, Look.INK, false), wide))
 	_bars(v, d.bars, wide)
 	if d.has("levels"): _segments(v, d.levels, d.level, 21, func(k): choose_level.emit(k))
+	if d.has("places"): _segments(v, d.places, d.place, 21, func(k): choose_place.emit(k))
 	if d.has("moods"): _segments(v, d.moods, d.mood, 21, func(k): choose_mood.emit(k))
 	var line := ColorRect.new()
 	line.color = Color(Look.WOOD, 0.35)
@@ -669,7 +707,7 @@ func chart(p, me: Vector2, yaw: float, marks: Array, back: Callable) -> void:
 	var size_ := full * k
 	_put(c, Rect2(Vector2((view.x - size_.x) * 0.5, m.y + (110 if tall else 92)), size_))
 	panel = c
-	var tex: Texture2D = load("res://map/minimap.png")
+	var tex: Texture2D = Map.picture("minimap.png")
 	var at := func(w: Vector2) -> Vector2:
 		var q := (w - Map.origin) * k
 		return Vector2(size_.x - q.y, q.x) if turned else q

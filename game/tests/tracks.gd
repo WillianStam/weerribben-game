@@ -4,7 +4,7 @@ func _run() -> void:
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	var keep := {main.SAVE: FileAccess.get_file_as_bytes(main.SAVE) if FileAccess.file_exists(main.SAVE) else null}
-	for t in main.TRACKS:
+	for t in main.TRACKS.keys().filter(func(k): return not main.TRACKS[k].has("place")):
 		for k in ["boat", "punter", "console", "moeras"]:
 			main.lap = t
 			main._choose("boat", k)

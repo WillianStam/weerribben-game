@@ -904,7 +904,7 @@ static func _ring(step: float, half: int, hole: int) -> ArrayMesh:
 
 func _land_and_water() -> void:
 	var gm := _shader(GROUND)
-	gm.set_shader_parameter("photo", load("res://map/ground.jpg"))
+	gm.set_shader_parameter("photo", Map.picture("ground.jpg"))
 	_water = _shader(WATER)
 	var land := [[1.0, 36, 0], [3.0, 36, 10], [9.0, 34, 10], [36.0, 34, 7]]
 	var lake := [[2.5, 26, 0], [7.5, 24, 7], [60.0, 21, 2]]
@@ -998,7 +998,7 @@ func _crown(wide: float, high: float) -> ArrayMesh:
 ## Houses, bridges, jetties and paths come ready-made from mapdata/village.py, in blocks of 90 m.
 func _village() -> void:
 	var j := Map.village
-	var raw := FileAccess.get_file_as_bytes("res://map/village.bin").decompress(int(j.size), FileAccess.COMPRESSION_DEFLATE)
+	var raw := Map.file("village.bin").decompress(int(j.size), FileAccess.COMPRESSION_DEFLATE)
 	var m := _shader(VILLAGE)
 	_house_mats.append(m)
 	var loose := {}
@@ -1111,7 +1111,7 @@ func _gates() -> void:
 ## Puts the rows of poles at the start and the finish of a race.
 func track(from: int, to: int) -> void:
 	for k in 2:
-		var g: Dictionary = Map.gates[[from, to][k]]
+		var g: Dictionary = Map.gates[[from, to][k] % Map.gates.size()]
 		var post: Node3D = _posts[k]
 		post.visible = k == 0 or from != to
 		post.position = Vector3(g.p.x, 0, g.p.y)

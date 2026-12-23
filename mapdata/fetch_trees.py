@@ -4,7 +4,8 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from scipy import ndimage as nd
 from fetch_bridges import height
-H = os.path.dirname(os.path.abspath(__file__)); X0, Y1 = 199850, 521100; load = lambda n: json.load(open(os.path.join(H, "raw", n + ".json")))
+H = os.path.dirname(os.path.abspath(__file__)); from place import OX, OY, RAW
+X0, Y1 = OX - 950, OY + 650; load = lambda n: json.load(open(os.path.join(RAW, n + ".json")))
 def tile(t): i, j = t; a = height("dsm_05m", (X0 + i * 400, Y1 - (j + 1) * 400, X0 + (i + 1) * 400, Y1 - j * 400)); return t, a[:800, :800]
 if __name__ == "__main__":
     D = np.full((3200, 4800), np.nan)
@@ -21,4 +22,4 @@ if __name__ == "__main__":
     D[nd.binary_dilation(np.array(m) > 0, iterations=4)] = 0
     S = nd.gaussian_filter(np.clip(D, 0, 25), 2.0); peak = (S == nd.maximum_filter(S, 13)) & (S > 2.2); top = nd.maximum_filter(D, 7); ys, xs = np.nonzero(peak)
     T = [[round(float(x / 2 - 950), 1), round(float(y / 2 - 650), 1), round(float(min(top[y, x], 24)), 1)] for y, x in zip(ys, xs) if top[y, x] > 3]
-    json.dump(T, open(os.path.join(H, "raw", "trees.json"), "w")); h = np.array([t[2] for t in T]); print("bomen", len(T), "hoogte", np.percentile(h, [10, 50, 90]))
+    json.dump(T, open(os.path.join(RAW, "trees.json"), "w")); h = np.array([t[2] for t in T]); print("bomen", len(T), "hoogte", np.percentile(h, [10, 50, 90]))

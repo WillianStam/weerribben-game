@@ -9,6 +9,15 @@ const DECK_LOW := 0.9
 const FIT_UNDER := 2.0   # a bridge with a lower deck stops the boat
 const GATE_STEP := 60
 
+## The places you can sail. The first one is part of the game; the other is fetched when you go there.
+const PLACES := {"belt": {"name": "Belt-Schutsloot", "folder": "map"}, "giethoorn": {"name": "Giethoorn", "folder": "giethoorn", "files": ["map.json", "tiles.bin", "cover.bin", "nav.bin", "village.json", "village.bin", "ground.jpg", "minimap.png"], "size": 4840}}
+static var place := "belt"
+## Files that came over the internet: name -> bytes.
+static var cargo := {}
+## What to do after arriving, and what to take along from the scene before.
+static var errand: Array = []
+static var luggage := {}
+
 static var ready := false
 static var origin: Vector2
 static var size: Vector2
@@ -31,22 +40,62 @@ static var gates: Array = []    # p, d, half, i
 static var _near := {}
 
 
+static func home() -> bool:
+	return place == "belt"
+
+
+static func file(name: String) -> PackedByteArray:
+	if cargo.has(name) and not home(): return cargo[name]
+	return FileAccess.get_file_as_bytes("res://%s/%s" % [PLACES[place].folder, name])
+
+
+static func picture(name: String) -> Texture2D:
+	if home(): return load("res://map/" + name)
+	var img := Image.new()
+	if name.ends_with(".png"): img.load_png_from_buffer(file(name))
+	else: img.load_jpg_from_buffer(file(name))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+## Is the map of this place here, or does it still have to come?
+static func aboard(to: String) -> bool:
+	return to == "belt" or cargo.size() >= PLACES[to].files.size() or OS.get_environment("PLAATSEN") == "" and FileAccess.file_exists("res://%s/map.json" % PLACES[to].folder)
+
+
+## Forget everything about the old place. The scene has to be built again after this.
+static func go(to: String) -> void:
+	place = to
+	ready = false
+	houses = []
+	bridges = []
+	ramps = []
+	logs = []
+	trees = []
+	gates = []
+	route = PackedVector2Array()
+	circuit = PackedVector2Array()
+	village = {}
+	_near = {}
+	swell = 1.0
+
+
 static func setup() -> void:
 	if ready:
 		return
 	ready = true
-	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://map/map.json"))
+	var j: Dictionary = JSON.parse_string(file("map.json").get_string_from_utf8())
 	origin = Vector2(j.min[0], j.min[1])
 	size = Vector2(j.size[0], j.size[1])
 	cell = j.cell
 	image = Image.new()
-	image.load_png_from_buffer(FileAccess.get_file_as_bytes("res://map/tiles.bin"))
+	image.load_png_from_buffer(file("tiles.bin"))
 	image.convert(Image.FORMAT_RGBA8)
 	nx = image.get_width()
 	nz = image.get_height()
 	bytes = image.get_data()
 	land = Image.new()
-	land.load_png_from_buffer(FileAccess.get_file_as_bytes("res://map/cover.bin"))
+	land.load_png_from_buffer(file("cover.bin"))
 	land.convert(Image.FORMAT_RGBA8)
 	land_bytes = land.get_data()
 	houses = j.houses
@@ -66,7 +115,7 @@ static func setup() -> void:
 		_put("bridge", Vector2(b[0], b[1]), b, 6.0 + b[3] * 0.5)
 		if b[5] < FIT_UNDER:
 			_put("block", Vector2(b[0], b[1]), [b[0], b[1], b[2], b[4], b[3], b[5] - 0.35], 6.0 + b[3] * 0.5)
-	village = JSON.parse_string(FileAccess.get_file_as_string("res://map/village.json"))
+	village = JSON.parse_string(file("village.json").get_string_from_utf8())
 	for b in village.blocks:
 		_put("block", Vector2(b[0], b[1]), b, 4.0 + b[4] * 0.5)
 	for r in ramps:

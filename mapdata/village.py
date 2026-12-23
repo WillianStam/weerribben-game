@@ -6,9 +6,10 @@ from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 from shapes import *
 import people
-H = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(H, "..", "game", "map"); OX, OY = 200800, 520450; X0, Z0 = -950, -650
-load = lambda n: json.load(open(os.path.join(H, "raw", n + ".json"))); live = lambda fs: [f for f in fs if not f["properties"].get("eind_registratie")]
-S = np.load(os.path.join(H, "raw", "state.npz")); sd, c, hard, road, P = S["sd"], S["c"], S["hard"], S["road"], S["route"]; MAP = json.load(open(os.path.join(OUT, "map.json")))
+H = os.path.dirname(os.path.abspath(__file__)); from place import NAME, OX, OY, RAW as RAWDIR, OUT
+X0, Z0 = -950, -650
+load = lambda n: json.load(open(os.path.join(RAWDIR, n + ".json"))); live = lambda fs: [f for f in fs if not f["properties"].get("eind_registratie")]
+S = np.load(os.path.join(RAWDIR, "state.npz")); sd, c, hard, road, P = S["sd"], S["c"], S["hard"], S["road"], S["route"]; MAP = json.load(open(os.path.join(OUT, "map.json")))
 rng = np.random.default_rng(11); pick = lambda *a: a[rng.integers(len(a))]
 def at(a, x, z, cell): return float(nd.map_coordinates(a, [[(z - Z0) / cell], [(x - X0) / cell]], order=1, mode="nearest")[0])
 smooth = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(min(max((x - a) / (b - a), 0), 1))
@@ -20,7 +21,7 @@ BIG, SMALL = collections.defaultdict(Mesh), collections.defaultdict(Mesh); CH = 
 def chunk(D, x, z): return D[(math.floor(x / CH), math.floor(z / CH))]
 
 # ---------------------------------------------------------------- houses
-Image.MAX_IMAGE_PIXELS = None; AIR = Image.open(os.path.join(H, "raw", "photo25.jpg")); AIRPX = lambda x, z: ((x + OX - 199850) * 4, (521100 - (OY - z)) * 4)
+Image.MAX_IMAGE_PIXELS = None; AIR = Image.open(os.path.join(RAWDIR, "photo25.jpg")); AIRPX = lambda x, z: ((x + 950) * 4, (z + 650) * 4)
 def seen(ring):
     """Middle colour of a roof plane on the aerial photo, a little inside its edges."""
     q = [AIRPX(p[0], p[2]) for p in ring]; xs, ys = zip(*q); x0, y0 = int(min(xs)), int(min(ys)); w, h = int(max(xs)) - x0 + 2, int(max(ys)) - y0 + 2

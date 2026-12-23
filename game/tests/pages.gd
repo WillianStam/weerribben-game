@@ -28,6 +28,10 @@ func _run() -> void:
 			main._pause()
 		else: main._page(p)
 		await _shot(p)
+	if only.is_empty() or "reis" in only:
+		main.hud.menus.journey("Giethoorn")
+		main.hud.menus.travelled(0.6)
+		await _shot("reis")
 	if only.is_empty() or "foto" in only:
 		main.play(false)
 		main.boat.speed = 20.0
