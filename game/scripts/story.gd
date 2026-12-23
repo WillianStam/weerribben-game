@@ -1,14 +1,14 @@
 extends Node3D
-## From tourist to local in twelve jobs. What happens in each job stands in JOBS; the rest of this file plays them.
+## From tourist to local in twelve jobs, and five more in the snow. What happens in each job stands in JOBS; the rest of this file plays them.
 
 const Map = preload("res://scripts/map.gd")
 const Boat = preload("res://scripts/boat.gd")
 const World = preload("res://scripts/world.gd")
 const Person = preload("res://scripts/person.gd")
 const Rival = preload("res://scripts/rival.gd")
-const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "jij": "Jij"}
-const PARTS := ["De toerist", "Halve local", "De Gouden Fuik"]
-const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"]]
+const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "loes": "Loes van de Gemeente", "jij": "Jij"}
+const PARTS := ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen"]
+const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"]]
 
 ## at: where on the lap you start. way: 1 along, -1 against. Everything with three numbers is for one, two and three stars.
 const JOBS := [
@@ -48,6 +48,21 @@ const JOBS := [
 	{"part": 2, "name": "De Gouden Fuik", "goal": "Win het hele rondje", "type": "race", "mode": "boat", "kind": "boat", "at": 8, "metres": 3240, "rivals": [["rinus", 24.0, 2.4], ["siem", 22.6, -2.4]], "mood": "avond", "stars": [0, 3, 8], "unit": "voorsprong",
 		"before": [["wouter", "Dames en heren, de Gouden Fuik! Vandaag geldt de zes niet. Het doet me pijn, maar vandaag niet."], ["rinus", "Ik heb een grotere motor, een grotere boot en een grotere mond."], ["geert", "En hij heeft geen idee waar de boomstammen liggen. Ga, neef!"]],
 		"after": [["wouter", "De winnaar... is onze neef! Van Geert! Uit het dorp!"], ["jij", "Uit het dorp?"], ["truus", "Je hebt drie keer in de sloot gelegen en je hebt schulden bij mij. Dan ben je van hier."], ["rinus", "Mag ik... die frietmuur dan toch? Een kleintje?"], ["truus", "Eén frietje, Rinus. En je doet de afwas."], ["geert", "Het riet blijft. De zes hangt weer. En jij blijft ook, of niet?"], ["jij", "Ik heb mijn rolkoffer al in de sloot gegooid."]]},
+	{"part": 3, "early": true, "name": "Zonder stroom", "goal": "Vis de vijf accu's van Rinus op", "type": "trip", "mode": "boat", "kind": "boat", "at": 352, "spots": [396, 440, 486, 534, 580], "limit": 110.0, "mood": "winter", "stars": [110, 52, 41], "unit": "tijd", "hit": "Accu aan boord!",
+		"before": [["truus", "Neef! Heb je het gezien? Vierduizend lampjes. Zelf opgehangen. In het riet."], ["jij", "Ik zie niks."], ["truus", "Nee. Want toen ik de stekker erin deed, ging het hele dorp uit."], ["rinus", "Mijn elektrische waterfietsen hebben accu's! Hadden. Ze zijn gezonken. De fietsen. De accu's drijven nog, geloof ik."], ["geert", "Overmorgen is het kerst. Ga vissen, neef."]],
+		"after": [["jij", "Vijf accu's. En een waterfiets aan mijn schroef."], ["rinus", "Die mag je houden. Zie het als een cadeau. Met statiegeld."]]},
+	{"part": 3, "name": "Zonder vergunning", "goal": "Vaar acht sneeuwpoppen om", "type": "snow", "mode": "boat", "kind": "console", "at": 104, "need": 8, "limit": 90.0, "mood": "winter", "stars": [90, 40, 28], "unit": "tijd",
+		"before": [["loes", "Loes, van de Gemeente. Ik tel hier drieëntwintig bouwwerken zonder vergunning."], ["jij", "Dat zijn sneeuwpoppen."], ["loes", "Ze hebben een fundering, een gevel en een hoed. Ruim er acht op, dan krijgt Truus haar lampjesvergunning."], ["truus", "Vlak erlangs varen, met gas. Je boeggolf doet de rest. En niet in hun ogen kijken."]],
+		"after": [["loes", "Uitstekend. Formulier 12b, neemt u maar mee naar huis."], ["siem", "MIJN SNEEUWPOPPEN! IK HAD ZE NAMEN GEGEVEN!"], ["jij", "Sorry, Siem."], ["siem", "Die ene was jij."]]},
+	{"part": 3, "name": "Kerstpakketten", "goal": "Gooi bij zes huizen een pakket op de kant", "type": "deliver", "mode": "boat", "kind": "boat", "at": 190, "spots": [206, 226, 246, 266, 286, 306], "limit": 75.0, "mood": "winter", "stars": [75, 34, 24], "unit": "tijd", "gift": "Kerstpakket!", "thanks": ["Alweer paling!", "Een kaars! Die brandt!", "Is dit van vorig jaar?", "Au! Vrolijk kerstfeest!", "Mijn sneeuwschep!", "Een sok. Eén sok."],
+		"before": [["geert", "Iedereen zit in het donker. Dus krijgt iedereen een pakket: een kaars, een worst en een paling."], ["jij", "In die volgorde?"], ["geert", "Van boven naar onder. Gooi ze maar op de kant. De paling vindt zijn eigen weg wel."]],
+		"after": [["truus", "Zes pakketten, zes keer gescholden. Ze zijn weer in de kerststemming."], ["wouter", "STOP! Er is een piek gestolen! Van de grote boom! Goud! Glimmend! En er voer net een boot heel hard langs!"]]},
+	{"part": 3, "name": "Kerstdienst", "goal": "Blijf 65 seconden uit handen van de politie", "type": "chase", "mode": "boat", "kind": "boat", "at": 160, "limit": 65.0, "force": [2, 4], "mood": "winter", "stars": [0, 2500, 6000], "unit": "punten",
+		"before": [["jij", "Weer ik?!"], ["wouter", "U vaart altijd weg als ik kom. Dat is verdacht."], ["jij", "U komt altijd met vijf boten!"], ["geert", "Praten kan met kerst. Varen, neef! Omgevallen sneeuwpoppen leiden ze af."]],
+		"after": [["loes", "Brigadier? Er zit iets glimmends in het nest van die ijsvogel."], ["wouter", "Dat is... de piek. De ijsvogel heeft hem gestolen."], ["wouter", "Vogel! In naam der wet en der pieken!"], ["geert", "Hij heeft een advocaat, Wouter. Laat maar."]]},
+	{"part": 3, "name": "Het licht aan", "goal": "Sluit in het hele dorp de lampjes aan", "type": "trip", "mode": "boat", "kind": "boat", "at": 96, "spots": [112, 140, 168, 198, 228, 258, 288, 310], "limit": 110.0, "mood": "kerstnacht", "lights": true, "stars": [110, 50, 39], "unit": "tijd", "hit": "Licht aan!",
+		"before": [["truus", "Kerstavond. Vijf accu's, acht kastjes, een neef. Vaar het dorp door en steek overal de stekker erin."], ["jij", "En als het weer knalt?"], ["truus", "Dan hebben we vuurwerk. Dat is volgende week pas, maar goed."], ["geert", "Het is aardedonker, neef. Vaar op de ringen. En op je gevoel. Nee, op de ringen."]],
+		"after": [["truus", "Kijk nou. Kijk nou toch."], ["loes", "Dit is ver boven de toegestane hoeveelheid lampjes. Prachtig is het."], ["wouter", "Ik zie iedereen veel te hard varen en ik doe niks. Vrolijk kerstfeest."], ["rinus", "Ik heb voor iedereen een bon voor een gratis waterfiets. Uit het water halen moet je zelf doen."], ["siem", "IK HEB EEN NIEUWE SNEEUWPOP GEMAAKT. HIJ HEEFT EEN ROLKOFFER."], ["geert", "Zie je, neef? Hier hoef je niks te zijn. Alleen op tijd voor het eten."], ["jij", "Wat eten we?"], ["geert", "Paling."]]},
 ]
 const COLUMN := "
 shader_type spatial;
@@ -122,11 +137,17 @@ func next_job() -> int:
 
 
 func open(i: int) -> bool:
-	return i == 0 or done.has(i - 1) or done.has(i)
+	return may(i, done)
+
+
+## The winter jobs may be played around Christmas without finishing the rest first.
+static func may(i: int, finished_: Dictionary) -> bool:
+	return i == 0 or finished_.has(i - 1) or finished_.has(i) or JOBS[i].has("early") and World.december()
 
 
 func clear() -> void:
 	now = -1
+	if job.has("lights"): main.world.lights(1.0)
 	job = {}
 	running = false
 	_ring.visible = false
@@ -199,7 +220,22 @@ func target():
 		var n := Map.route.size()
 		return Map.route[(job.at + int(job.metres / 4.0)) % n]
 	if job.type == "score" and job.mode == "boat": return _ramp()
+	if job.type == "snow": return _snowman()
 	return _spots[count] if count < _spots.size() else null
+
+
+func _snowman():
+	var n := Map.route.size()
+	var me := Map.nearest_route(main.boat.pos, main.route_at)
+	var best = null
+	var least := n
+	for m in main.world.winter.men:
+		if m.fall > 0.0: continue
+		var ahead := posmod(Map.nearest_route(m.p) - me + 1, n)
+		if ahead < least:
+			least = ahead
+			best = m.p
+	return best
 
 
 ## The first ramp ahead along the lap, so you know where the points are.
@@ -235,7 +271,9 @@ func step(dt: float) -> void:
 				if count >= _spots.size():
 					_win()
 					return
-				main.hud.say("%d van %d" % [count, _spots.size()])
+				if job.has("lights"): main.world.lights(float(count) / _spots.size())
+				if job.has("hit"): main.hud.say(job.hit, "%d van %d" % [count, _spots.size()])
+				elif job.type != "deliver": main.hud.say("%d van %d" % [count, _spots.size()])
 		"race":
 			var i := Map.nearest_route(boat.pos, _last)
 			_mine += angle_difference(_last * TAU / Map.route.size(), i * TAU / Map.route.size()) / TAU * Map.route.size() * 4.0
@@ -271,7 +309,7 @@ func step(dt: float) -> void:
 			if count >= job.need and not main.life.fisher.busy:
 				_win()
 				return
-		"pass":
+		"pass", "snow":
 			if count >= job.need:
 				_win()
 				return
@@ -288,14 +326,18 @@ func note(what: String) -> void:
 	elif what == "langs" and job.type == "pass":
 		count += 1
 		main.hud.say("Folder %d van %d" % [count, job.need])
+	elif what == "pop" and job.type == "snow":
+		count += 1
+		main.hud.say("Sneeuwpop %d van %d" % [count, job.need])
 	elif what == "gepakt": _lose("Gepakt!")
 
 
 func _throw(c: Dictionary) -> void:
 	c.got = true
-	var n := World.add(self, World.box(0.42, 0.20, 0.24), World.material(Color(0.58, 0.34, 0.14)), Vector3.ZERO)
+	var n := World.add(self, World.box(0.42, 0.20, 0.24), World.material(Color(0.78, 0.14, 0.12) if job.has("gift") else Color(0.58, 0.34, 0.14)), Vector3.ZERO)
 	_throws.append({"node": n, "from": Vector3(main.boat.pos.x, main.boat.y + 1.2, main.boat.pos.y), "to": c.node.position + Vector3(0, 1.1, 0), "t": 0.0})
-	main.hud.say("Krentenbrood!", "\"%s\"" % ["Dank je! Au!", "Nog warm!", "Mijn raam!", "Goeie worp!", "Heb je ook boter?"][count % 5])
+	var words: Array = job.get("thanks", ["Dank je! Au!", "Nog warm!", "Mijn raam!", "Goeie worp!", "Heb je ook boter?"])
+	main.hud.say(job.get("gift", "Krentenbrood!"), "\"%s\"" % words[count % words.size()])
 
 
 func _win() -> void:
@@ -322,6 +364,7 @@ func line() -> String:
 	match job.type:
 		"trip", "deliver": return "%d / %d" % [count, _spots.size()]
 		"poles": return "Palen %d / %d" % [mini(count, job.need), job.need] if count < job.need else "Schud Siem af"
+		"snow": return "Poppen %d / %d" % [count, job.need]
 		"pass": return "Folders %d / %d" % [count, job.need]
 		"race": return "Plek %d van %d" % [_place, rivals.size() + 1]
 		"score": return "Doel %d" % (job.stars[0] if main.score < job.stars[0] else job.stars[1] if main.score < job.stars[1] else job.stars[2])

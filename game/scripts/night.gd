@@ -66,6 +66,8 @@ void vertex() {
 }
 void fragment() { ALBEDO = vec3(0.012, 0.014, 0.022); }
 "
+## Where the lanterns stand: point of the lap, side, place.
+var quay: Array = []
 var _glow: ShaderMaterial
 var _flies: ShaderMaterial
 var _bats: ShaderMaterial
@@ -114,7 +116,9 @@ func _quay() -> Array:
 				if Vector2(b[0], b[1]).distance_to(p) < b[3] * 0.5 + 4.0: free = false
 			for h in Map.near(p, "house"):
 				if Vector2(h[0], h[1]).distance_to(p) < minf(h[3], h[4]) * 0.5: free = false
-			if free: out.append(Vector3(p.x, maxf(Map.ground(p), 0.2), p.y))
+			if free:
+				out.append(Vector3(p.x, maxf(Map.ground(p), 0.2), p.y))
+				quay.append([i, side, out[-1]])
 			break
 	var post := MultiMesh.new()
 	post.transform_format = MultiMesh.TRANSFORM_3D
@@ -194,6 +198,10 @@ func set_dark(how: float, deep: bool) -> void:
 	_flies.set_shader_parameter("power", how)
 	_swarm.visible = how > 0.5
 	_flock.visible = deep
+
+
+func power(part: float) -> void:
+	_glow.set_shader_parameter("power", part)
 
 
 func update(t: float, me: Vector2) -> void:

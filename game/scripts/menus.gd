@@ -207,6 +207,10 @@ func _paper(r: Rect2) -> VBoxContainer:
 
 
 func _segments(into: Container, items: Array, on: String, size: int, action: Callable) -> void:
+	if items.size() > 5:
+		_segments(into, items.slice(0, 3), on, size, action)
+		_segments(into, items.slice(3), on, size, action)
+		return
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	into.add_child(row)
@@ -239,7 +243,7 @@ func ready_page(what: String, d: Dictionary) -> void:
 	_open(what, 0.0)
 	_back("home")
 	_title(d.title)
-	var r := _side((640.0 if d.has("levels") else 560.0) if tall else 0.0)
+	var r := _side((640.0 if d.has("levels") or d.has("moods") else 560.0) if tall else 0.0)
 	var v := _paper(r)
 	var wide := r.size.x - 48
 	if d.has("boards"): _segments(v, d.boards, d.board, 19, func(k): choose_board.emit(k))
@@ -336,7 +340,7 @@ func story(done: Dictionary, next: int, rank: String, stars: int) -> void:
 			grid.add_theme_constant_override("h_separation", 14)
 			grid.add_theme_constant_override("v_separation", 12)
 			v.add_child(grid)
-		var may: bool = i == 0 or done.has(i - 1) or done.has(i)
+		var may: bool = Story.may(i, done)
 		var b := Look.button("", Look.ORANGE if i == next and not done.has(i) else (Look.PAPER if may else Color(0.30, 0.34, 0.33)))
 		b.custom_minimum_size = Vector2((view.x - 2 * m.x) / grid.columns - (0 if tall else 7), 92)
 		b.disabled = not may

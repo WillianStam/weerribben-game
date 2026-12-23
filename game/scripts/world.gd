@@ -399,11 +399,13 @@ const MOODS := {
 		"sun": Vector3(-38, 150, 0), "light": Color(0.52, 0.66, 0.95), "power": 0.62, "ambient": Color(0.34, 0.46, 0.72), "fill": 0.62, "fog": Color(0.10, 0.15, 0.25), "thick": 0.0050, "lamp": 7.0},
 	"mist": {"low": Color(0.90, 0.88, 0.82), "middle": Color(0.80, 0.83, 0.84), "high": Color(0.55, 0.66, 0.76), "cloud": Color(0.98, 0.96, 0.92), "glow": Color(1.0, 0.86, 0.62), "bank": Color(0.20, 0.23, 0.18), "stars": 0.0, "lit": 0.25,
 		"sun": Vector3(-16, 105, 0), "light": Color(1.0, 0.90, 0.74), "power": 0.95, "ambient": Color(0.80, 0.83, 0.86), "fill": 0.86, "fog": Color(0.86, 0.85, 0.80), "thick": 0.0125, "lamp": 0.0},
+	"kerstnacht": {"low": Color(0.20, 0.24, 0.40), "middle": Color(0.07, 0.12, 0.27), "high": Color(0.02, 0.04, 0.13), "cloud": Color(0.22, 0.27, 0.40), "glow": Color(0.70, 0.80, 1.0), "bank": Color(0.07, 0.09, 0.14), "stars": 1.0, "lit": 2.4,
+		"sun": Vector3(-42, 150, 0), "light": Color(0.58, 0.70, 1.0), "power": 0.55, "ambient": Color(0.36, 0.46, 0.76), "fill": 0.50, "fog": Color(0.13, 0.18, 0.31), "thick": 0.0046, "lamp": 5.0},
 	"winter": {"low": Color(0.98, 0.80, 0.70), "middle": Color(0.72, 0.78, 0.90), "high": Color(0.36, 0.52, 0.76), "cloud": Color(0.98, 0.94, 0.95), "glow": Color(1.0, 0.76, 0.52), "bank": Color(0.40, 0.43, 0.47), "stars": 0.0, "lit": 1.1,
 		"sun": Vector3(-20, 122, 0), "light": Color(1.0, 0.84, 0.70), "power": 1.05, "ambient": Color(0.68, 0.76, 0.94), "fill": 0.66, "fog": Color(0.86, 0.84, 0.90), "thick": 0.0050, "lamp": 0.0},
 }
 ## Snow on the land? Then this much.
-const SNOW := {"winter": 1.0}
+const SNOW := {"winter": 1.0, "kerstnacht": 1.0}
 var now := ""
 var winter: Node3D
 var _far_trees: Array = []
@@ -751,14 +753,28 @@ func mood(name: String) -> void:
 	_water.set_shader_parameter("bank", Vector3(m.bank.r, m.bank.g, m.bank.b))
 	_water.set_shader_parameter("sun", _sun.basis.z.normalized())
 	for h in _house_mats: h.set_shader_parameter("lit", m.lit)
-	night.set_dark({"nacht": 1.0, "avond": 0.6, "mist": 0.25, "winter": 0.45}.get(name, 0.0), name == "nacht")
+	night.set_dark({"nacht": 1.0, "avond": 0.6, "mist": 0.25, "winter": 0.45, "kerstnacht": 1.0}.get(name, 0.0), name == "nacht")
 	var white: float = SNOW.get(name, 0.0)
 	RenderingServer.global_shader_parameter_set("snow", white)
 	for q in _far_trees: q[0].albedo_color = q[1].lerp(Color(0.46, 0.49, 0.56), white * 0.75)
 	plants.winter(white)
 	winter.show_up(white > 0.0)
+	winter.dark(name == "kerstnacht")
 	lamp.visible = m.lamp > 0.0
 	lamp.light_energy = m.lamp
+
+
+## How much of the village has power: 0 nothing, 1 every lamp.
+func lights(part: float) -> void:
+	for h in _house_mats: h.set_shader_parameter("lit", MOODS[now].lit * part)
+	night.power(part)
+	winter.lights(part)
+
+
+## Around Christmas the game shows itself in the snow.
+static func december() -> bool:
+	var d := Time.get_date_dict_from_system()
+	return d.month == 12 and d.day >= 6 or d.month == 1 and d.day <= 6
 
 
 ## Square ring of cells around the centre. The hole is a bit too small, so rings overlap.

@@ -29,12 +29,38 @@ void fragment() {
 	ALPHA = (1.0 - smoothstep(0.35, 1.0, r)) * shine * 0.9;
 }
 "
+## Coloured bulbs on a string. Custom data: colour, and the point of the lap: they come on from the start of the village.
+const BULBS := "
+shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+uniform float reach = 1000.0;
+uniform float power = 0.5;
+uniform float t = 0.0;
+varying vec3 paint;
+varying float on;
+void vertex() {
+	vec3 mid = MODEL_MATRIX[3].xyz;
+	float far = length(CAMERA_POSITION_WORLD - mid);
+	paint = INSTANCE_CUSTOM.rgb;
+	on = smoothstep(0.0, 3.0, reach - INSTANCE_CUSTOM.a) * clamp(1.3 - far / 190.0, 0.0, 1.0) * (0.85 + 0.15 * sin(t * 2.0 + mid.x * 3.0));
+	float size = 0.95 + far * 0.010;
+	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(mid + (INV_VIEW_MATRIX[0].xyz * VERTEX.x + INV_VIEW_MATRIX[1].xyz * VERTEX.y) * size, 1.0);
+}
+void fragment() {
+	float r = length(UV - 0.5) * 2.0;
+	ALBEDO = (paint * pow(max(0.0, 1.0 - r), 2.0) * 0.8 * power + mix(paint, vec3(1.0), 0.45) * smoothstep(0.24, 0.12, r) * (0.4 + power)) * on;
+}
+"
+const PAINT := [Color(1.0, 0.22, 0.14), Color(1.0, 0.72, 0.22), Color(0.25, 0.55, 1.0), Color(0.30, 0.95, 0.35), Color(1.0, 0.35, 0.75)]
 ## Points of the lap where they stand.
 const MEN := [16, 30, 44, 74, 118, 135, 152, 170, 186, 212, 224, 244, 268, 296, 326, 344, 392, 662, 676, 690, 716, 734, 762, 790]
 const TREES := [58, 104, 126, 144, 166, 192, 206, 232, 250, 276, 304, 334, 360, 700, 770, 806]
 signal toppled(left: int)
 var men: Array = []       # {node, p, fall, way}
 var _snow: ShaderMaterial
+var _lamps: Array = []
+var _bulbs: ShaderMaterial
+var _bright := 2.2
 var _ready_ := false
 
 
@@ -83,9 +109,83 @@ func _build() -> void:
 					if c.resource_name.begins_with("l") or c.resource_name == "gold":
 						c.emission_enabled = true
 						c.emission = c.albedo_color
-						c.emission_energy_multiplier = 2.2
+						if not c in _lamps: _lamps.append(c)
 		if is_man: men.append({"node": m, "p": p, "fall": 0.0, "base": m.basis, "way": Vector3(-to.y, 0, to.x).normalized()})
+	_strings()
 	men = men.filter(func(q): return q.node != null)
+
+
+## Poles beside the canal with strings of bulbs between them.
+func _strings() -> void:
+	var quay: Array = get_parent().night.quay
+	var at := []
+	var extra := []
+	var poles := []
+	var wire := SurfaceTool.new()
+	wire.begin(Mesh.PRIMITIVE_LINES)
+	# Along both banks, and now and then across the water: [from, to, height, sag].
+	var spans := []
+	for side in [-1.0, 1.0]:
+		var row := quay.filter(func(q): return q[1] == side)
+		for k in row.size() - 1:
+			if row[k][2].distance_to(row[k + 1][2]) < 62.0: spans.append([row[k], row[k + 1], 2.85, 0.95])
+	var since := 0
+	for k in quay.size() - 1:
+		since += 1
+		var mid: Vector3 = (quay[k][2] + quay[k + 1][2]) * 0.5
+		if since < 3 or quay[k][1] == quay[k + 1][1] or quay[k][2].distance_to(quay[k + 1][2]) > 34.0: continue
+		if Map.bridges.any(func(b): return Vector2(b[0], b[1]).distance_to(Vector2(mid.x, mid.z)) < 16.0): continue
+		spans.append([quay[k], quay[k + 1], 5.6, 1.1])
+		since = 0
+	for k in spans.size():
+		var a: Vector3 = spans[k][0][2]
+		var b: Vector3 = spans[k][1][2]
+		var high: float = spans[k][2]
+		for q in [a, b]: poles.append(Transform3D(Basis.from_scale(Vector3(1, high / 2.85, 1)), q + Vector3(0, high * 0.5, 0)))
+		var n := int(a.distance_to(b) / 1.0)
+		var old := a + Vector3(0, high, 0)
+		for i in range(1, n + 1):
+			var f := float(i) / n
+			var p := a.lerp(b, f) + Vector3(0, high - 4.0 * f * (1.0 - f) * spans[k][3], 0)
+			wire.add_vertex(old)
+			wire.add_vertex(p)
+			old = p
+			if i == n: continue
+			at.append(Transform3D(Basis(), p - Vector3(0, 0.07, 0)))
+			var c: Color = PAINT[(i + k) % PAINT.size()]
+			extra.append(Color(c.r, c.g, c.b, lerpf(spans[k][0][0], spans[k][1][0], f)))
+	_bulbs = ShaderMaterial.new()
+	_bulbs.shader = Shader.new()
+	_bulbs.shader.code = BULBS
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE
+	var dark_ := StandardMaterial3D.new()
+	dark_.albedo_color = Color(0.10, 0.12, 0.11)
+	var post := CylinderMesh.new()
+	post.top_radius = 0.045
+	post.bottom_radius = 0.06
+	post.height = 2.9
+	post.radial_segments = 6
+	post.rings = 1
+	for set_ in [[quad, _bulbs, at], [post, dark_, poles]]:
+		var many := MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.use_custom_data = set_[0] == quad
+		many.mesh = set_[0]
+		many.instance_count = set_[2].size()
+		for i in set_[2].size():
+			many.set_instance_transform(i, set_[2][i])
+			if many.use_custom_data: many.set_instance_custom_data(i, extra[i])
+		var n := MultiMeshInstance3D.new()
+		n.multimesh = many
+		n.material_override = set_[1]
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(n)
+	var line := MeshInstance3D.new()
+	line.mesh = wire.commit()
+	line.material_override = dark_
+	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(line)
 
 
 ## A free place on the bank close to a point of the lap.
@@ -121,10 +221,23 @@ func show_up(yes: bool) -> void:
 		m.node.basis = m.base
 
 
+func dark(yes: bool) -> void:
+	_bright = 5.0 if yes else 2.2
+	if _bulbs: _bulbs.set_shader_parameter("power", 1.0 if yes else 0.35)
+	lights(1.0)
+
+
+func lights(part: float) -> void:
+	for c in _lamps: c.emission_energy_multiplier = _bright * part
+	if _bulbs: _bulbs.set_shader_parameter("reach", 96.0 + 224.0 * part if part < 1.0 else 9999.0)
+	if _bulbs and part <= 0.0: _bulbs.set_shader_parameter("reach", 0.0)
+
+
 func update(boat, dt: float) -> void:
 	if not visible: return
 	var way: Vector2 = Vector2(-sin(boat.vel_yaw), -cos(boat.vel_yaw)) * boat.speed
 	_snow.set_shader_parameter("t", boat.time)
+	_bulbs.set_shader_parameter("t", boat.time)
 	_snow.set_shader_parameter("me", Vector3(boat.pos.x, 5.0, boat.pos.y))
 	_snow.set_shader_parameter("speed", Vector3(way.x, 0, way.y))
 	for m in men:

@@ -63,7 +63,7 @@ var prizes: Node3D
 var game := "vrij"
 var paint := 0
 ## Time of day for sailing around freely.
-var mood := "winter" if _december() else "dag"
+var mood := "winter" if World.december() else "dag"
 ## Per level of the chase: longest time and stars.
 var jacht_times := {}
 var jacht_medals := {}
@@ -398,7 +398,7 @@ func _page(page: String) -> void:
 	var type: Dictionary = Boat.TYPES[kind]
 	var boats: Array = Boat.TYPES.keys().map(func(k): return [k, Boat.TYPES[k].name])
 	var bars := [["Snelheid", type.bars[0]], ["Sturen", type.bars[1]], ["Drift", type.bars[2]]]
-	world.mood(mood if page == "vrij" else Pursuit.LEVELS[pursuit.level].mood if page == "jacht" else "winter" if _december() and page != "race" else "dag")
+	world.mood(mood if page == "vrij" else Pursuit.LEVELS[pursuit.level].mood if page == "jacht" else "winter" if World.december() and page != "race" else "dag")
 	prizes.save()
 	prizes.new_day()
 	match page:
@@ -408,7 +408,7 @@ func _page(page: String) -> void:
 		"race":
 			m.ready_page("race", {"title": "Tijdrace", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Vaar het hele rondje, van poort naar poort. Je snelste race vaart als geest met je mee.", "record": "Record " + _best_text() if best > 0.0 else "", "start": "Start", "begin": "race"})
 		"vrij":
-			m.ready_page("vrij", {"title": "Vrij varen", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Geen klok. Wel politie, een boze visser en vrienden op een vlot die een puntgolf maken.", "moods": [["dag", "Dag"], ["avond", "Avond"], ["nacht", "Nacht"], ["mist", "Mist"], ["winter", "Winter"]], "mood": mood, "record": "", "start": "Varen", "begin": "vrij"})
+			m.ready_page("vrij", {"title": "Vrij varen", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Geen klok. Wel politie, een boze visser en vrienden op een vlot die een puntgolf maken.", "moods": [["dag", "Dag"], ["avond", "Avond"], ["nacht", "Nacht"], ["mist", "Mist"], ["winter", "Winter"], ["kerstnacht", "Kerstnacht"]], "mood": mood, "record": "", "start": "Varen", "begin": "vrij"})
 		"jacht":
 			var lv: Dictionary = Pursuit.LEVELS[pursuit.level]
 			var had: float = jacht_times.get(pursuit.level, 0.0)
@@ -451,6 +451,8 @@ func play_job(i: int, talk := true) -> void:
 	game = "story"
 	story.prepare(i)
 	world.mood(j.get("mood", "dag"))
+	if world.winter.visible: world.winter.show_up(true)
+	if j.has("lights"): world.lights(0.0)
 	racing = false
 	started = false
 	menu_open = true
@@ -468,12 +470,6 @@ func play_job(i: int, talk := true) -> void:
 
 func _chase_stars() -> int:
 	return jacht_medals.values().reduce(func(a, b): return a + b, 0)
-
-
-## Around Christmas the game shows itself in the snow.
-static func _december() -> bool:
-	var d := Time.get_date_dict_from_system()
-	return d.month == 12 and d.day >= 6 or d.month == 1 and d.day <= 6
 
 
 ## The next level opens with two stars in the one before.

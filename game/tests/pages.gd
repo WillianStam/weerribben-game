@@ -21,7 +21,7 @@ func _run() -> void:
 	main.prizes.counts = {"eend": 6.0, "stam": 14.0, "bocht": 61.0, "km": 38.2, "langs": 30.0, "combo": 5.0}
 	main.prizes.day_count = 3.0
 	var only := OS.get_cmdline_user_args()
-	for p in ["home", "race", "jacht", "plank", "schuur", "verhaal", "prijzen", "kaart", "pauze", "radio", "opties"]:
+	for p in ["home", "race", "vrij", "jacht", "plank", "schuur", "verhaal", "prijzen", "kaart", "pauze", "radio", "opties"]:
 		if not only.is_empty() and not p in only: continue
 		if p == "pauze":
 			main.play(false)

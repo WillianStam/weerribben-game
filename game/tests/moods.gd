@@ -75,6 +75,18 @@ func _run() -> void:
 				main._process(DT)
 				await process_frame
 			await _shot("blokkade")
+	if only.is_empty() or "kerstnacht" in only:
+		main.play_job(16, false)
+		main.countdown = 0.0
+		main.story.go()
+		await _go(126, 40)
+		await _shot("kerst_uit")
+		main.world.lights(1.0)
+		await _go(126, 40)
+		await _shot("kerst_aan")
+		await _go(236, 40)
+		await _shot("kerst_aan2")
+		main.story.clear()
 	if only.is_empty() or "spuiterij" in only:
 		for q in [["dorp", 1], ["nacht", 2], ["wraak", 3]]:
 			main.pursuit.level = q[0]

@@ -49,6 +49,7 @@ func setup(world: Node3D) -> void:
 	main.world.winter.toppled.connect(func(left):
 		if not main.started: return
 		main.prizes.add("pop")
+		if main.game == "story": main.story.note("pop")
 		main._on_event("Sneeuwpop om!", 150)
 		main.sound.one("splash", 1.5, 0.5)
 		if main.pursuit.on: main.pursuit.distract(2.0)

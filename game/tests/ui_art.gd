@@ -13,6 +13,7 @@ const FACES := {
 	"rinus": ["tourist", {0: Color(0.88, 0.52, 0.32), 1: Color(0.92, 0.35, 0.62), 2: Color(0.95, 0.94, 0.90), 4: Color(0.92, 0.76, 0.32), 5: Color(0.95, 0.93, 0.86), 6: Color(0.75, 0.20, 0.42)}, Color(0.45, 0.72, 0.88), Vector3(-0.08, -0.25, 0.08)],
 	"wouter": ["officer", {0: Color(0.80, 0.56, 0.44), 1: Color(0.10, 0.16, 0.32), 2: Color(0.07, 0.09, 0.15), 3: Color(0.06, 0.06, 0.07), 4: Color(0.42, 0.24, 0.12), 8: Color(0.90, 0.74, 0.20)}, Color(0.62, 0.70, 0.84), Vector3(0.0, -0.2, 0.0)],
 	"siem": ["fisher", {0: Color(0.68, 0.45, 0.33), 1: Color(0.42, 0.44, 0.40), 2: Color(0.22, 0.30, 0.20), 4: Color(0.62, 0.60, 0.57), 5: Color(0.80, 0.68, 0.42)}, Color(0.52, 0.58, 0.40), Vector3(0.08, -0.3, -0.06)],
+	"loes": ["woman", {0: Color(0.74, 0.54, 0.44), 1: Color(0.14, 0.20, 0.36), 2: Color(0.20, 0.22, 0.28), 4: Color(0.30, 0.30, 0.33)}, Color(0.80, 0.86, 0.94), Vector3(0.10, -0.2, 0.0)],
 	"jij": ["man", {0: Color(0.80, 0.57, 0.43), 1: Color(0.95, 0.52, 0.12), 2: Color(0.25, 0.30, 0.42), 4: Color(0.36, 0.21, 0.11)}, Color(0.60, 0.80, 0.78), Vector3(0.0, 0.22, 0.0)],
 }
 var main: Node
@@ -36,8 +37,8 @@ func _face(name: String) -> void:
 	env.environment.background_color = d[2]
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color(0.75, 0.80, 0.90)
-	env.environment.ambient_light_energy = 0.42
-	env.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.environment.ambient_light_energy = 0.62
+	env.environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.environment.tonemap_exposure = 1.0
 	v.add_child(env)
 	var sun := DirectionalLight3D.new()
@@ -59,6 +60,7 @@ func _face(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := v.get_texture().get_image()
 	img.resize(256, 256, Image.INTERPOLATE_LANCZOS)
+	img.adjust_bcs(1.0, 0.92, 0.80)
 	img.save_jpg("res://ui/%s.jpg" % name, 0.88)
 	v.queue_free()
 
@@ -116,6 +118,7 @@ func _run() -> void:
 		root.add_child(main)
 		main.set_process(false)
 		main._choose("boat", "boat")
+		main.mood = "dag"
 		main.play(false)
 		var p := _start(118)
 		await _go(p, 40)
