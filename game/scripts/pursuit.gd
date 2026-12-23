@@ -8,6 +8,7 @@ const Nav = preload("res://scripts/nav.gd")
 const Hunter = preload("res://scripts/hunter.gd")
 const World = preload("res://scripts/world.gd")
 const Crew = preload("res://scripts/crew.gd")
+const Boarder = preload("res://scripts/boarder.gd")
 const STEP := 28.0
 ## Patrol boats and jet skis for each number of stars.
 const FORCE := [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [3, 2]]
@@ -100,6 +101,8 @@ var _star_t := 0.0
 var _world: Node3D
 var level := "dorp"
 var sheds: Node3D
+## Wouter, when he is on your boat.
+var wouter: Node3D
 
 
 func setup(new_main: Node, world: Node3D) -> void:
@@ -125,6 +128,10 @@ func setup(new_main: Node, world: Node3D) -> void:
 	_pool_light = World.add(self, flat, world._shader(POOL), Vector3.ZERO)
 	for m in [_beam, _pool_light]: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_show_heli(false)
+	wouter = Boarder.new()
+	add_child(wouter)
+	wouter.setup(main)
+	wouter.gone.connect(_overboard)
 	sheds = Shed.new()
 	add_child(sheds)
 	sheds.setup()
@@ -158,6 +165,8 @@ func start(from := 1, top := 5) -> void:
 	_next_block = 14.0
 	_next_rope = 9.0
 	dropped = 0
+	wouter.stop()
+	wouter.thrown = 0
 	heli.away = 0.0
 	sheds.reset()
 	sheds.visible = true
@@ -168,6 +177,7 @@ func start(from := 1, top := 5) -> void:
 
 func stop() -> void:
 	on = false
+	if wouter: wouter.stop()
 	if sheds: sheds.visible = false
 	for u in units: _drop(u)
 	units.clear()
@@ -553,9 +563,21 @@ func step(dt: float) -> void:
 		else:
 			distract(3.8)
 			main.hud.say("Oeh! Aah!", "De politie kijkt omhoog")
+	if wouter.step(dt, boat):
+		main.hud.say("Motor uit!", "\"Zo. En nu de papieren.\"")
+		grip = 1.0
 	if grip >= 1.0:
 		on = false
 		over.emit(true)
+
+
+## Everyone stops to fish him out of the water.
+func _overboard() -> void:
+	points += 400
+	main._on_event("Wouter overboord!", 400)
+	main.prizes.add("wouter")
+	grip = 0.0
+	distract(3.2)
 
 
 ## Another colour: they are looking for a boat that is no longer there.
@@ -615,6 +637,11 @@ func _units(dt: float, boat) -> void:
 			main.sound.one("thud", 1.1, 0.8)
 			grip += 0.03
 			if u.ski and boat.speed > 18.0: u.hit(0.8)
+		# Long enough side by side: he comes over.
+		if gap < 5.2 and not u.ski and grip > 0.30 and time > 12.0 and stars >= 2 and wouter.state == "" and wouter.rest <= 0.0 and boat.y < 1.0 and main.mode == "boat" and boat.immune <= 0.0:
+			wouter.leap(u.pos)
+			grip = 0.15
+			u.dazed = 2.6
 	# Slow and close is what gets you caught.
 	var slow := 1.0 - smoothstep(9.0, 19.0, boat.speed)
 	if near > 0.0 and boat.immune <= 0.0: grip += dt * minf(near, 2.0) * (0.03 + 0.28 * slow) * lerpf(0.2, 1.0, smoothstep(3.0, 14.0, time))   # time to get going
@@ -723,6 +750,7 @@ func around(me: Vector2) -> Array:
 
 func update(dt: float, t: float, me: Vector3) -> void:
 	if on: sheds.update(t, Vector2(me.x, me.z))
+	wouter.update(dt, t)
 	for u in units:
 		u.update(dt, t, me, 200.0)
 		if u.block:

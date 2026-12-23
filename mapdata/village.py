@@ -94,6 +94,9 @@ def house(h, raw, i):
         if ground and not barn and L > 1.6 and (best is None or sc < best[0]): best = (sc, len(W) - 1)
     shutters = old and home and name != "plaat" and rng.random() < .75; D_ = chunk(SMALL, x, z)
     trim = pick((.13, .30, .19), (.13, .30, .19), (.12, .20, .32), (.40, .10, .09)) if home else (.16, .30, .20)
+    leaf_ = [(.24, .50, .36), (.30, .46, .66), (.72, .24, .19), (.90, .72, .30), (.50, .64, .62), (.86, .85, .80), (.24, .50, .36), (.62, .40, .26)][(i * 5 + 2) % 8]   # the colour of the front door
+    top_ = tuple(min(1., c * 1.16) for c in brick)
+    def lintel(pane, s0, s1, y): pane(s0 - .10, s1 + .10, y, y + .21, top_, LINTEL, .02)
     for k, (r, out, u, o, L, ground, barn) in enumerate(W):
         shed = not home; m.poly(r, out, (pick((.15, .13, .11), (.11, .12, .12)) if barn else (.20, .16, .12) if name != "plaat" or i % 3 else (.20, .28, .22)) if shed or barn else brick, TAR if shed or barn else BRICK, V(0, 1, 0))
         ring = [(np.dot(p - o, u), p[1] - base) for p in r[0]]
@@ -104,14 +107,15 @@ def house(h, raw, i):
                     if (ay > py) != (by > py) and px < (bx - ax_) * (py - ay) / (by - ay) + ax_: ins = not ins
                 if not ins: return False
             return True
-        def pane(s0, s1, y0, y1, col, kd, off=.035): p = lambda s, y: o + u * s + V(0, y, 0) + out * off; m.quad([p(s0, y0), p(s1, y0), p(s1, y1), p(s0, y1)], out, col, kd, [(0, 0), (1, 0), (1, 1), (0, 1)])
+        def pane(s0, s1, y0, y1, col, kd, off=.035): p = lambda s, y: o + u * s + V(0, y, 0) + out * off; m.quad([p(s0, y0), p(s1, y0), p(s1, y1), p(s0, y1)], out, col, kd, [(0, 0), (1, 0), (1, 1), (0, 1)] if kd != LINTEL else None)
         door = best and best[1] == k; w = 1.15 if old else 1.5; cols = int(L / (2.7 if not barn else 4.5)); 
         if shed: cols = min(cols, 1)
         for j in range(max(cols, 1 if door else 0)):
             s = L * (j + .5) / max(cols, 1); isdoor = door and j == max(cols, 1) // 2
             if ground and isdoor and fits(s - .5, s + .5, 0, 2.15, .1):
-                tall = 2.55 if home and fits(s - .5, s + .5, 0, 2.55, .1) else 2.15; pane(s - .5, s + .5, 0, tall, trim, DOOR)
+                tall = 2.55 if home and fits(s - .5, s + .5, 0, 2.55, .1) else 2.15; pane(s - .5, s + .5, 0, tall, leaf_ if home else trim, DOOR)
                 if home:
+                    if fits(s - .6, s + .6, 0, tall + .22, .04): lintel(pane, s - .5, s + .5, tall)
                     f0 = o + u * s + out * .5; D_.box(f0 + V(0, .06, 0), (1.5, .14, .9), (.55, .53, .50), STONE, [u, V(0, 1, 0), out], "y"); lamp_ = o + u * (s + .82) + out * .12; D_.box(lamp_ + V(0, 1.95, 0), (.16, .26, .18), (.95, .82, .50), PLAIN, [u, V(0, 1, 0), out]); D_.box(lamp_ + V(0, 2.11, 0), (.22, .06, .24), DARK, PLAIN, [u, V(0, 1, 0), out]); DOORS.append((f0, out, i)); WREATHS.append([round(float(q), 2) for q in (*(o + u * s + out * .09 + V(0, 1.55, 0)), math.atan2(-out[0], -out[2]))])
                     # A letter box beside the path, and with one in three a bench against the wall.
                     lb = f0 + out * 1.5 + u * 1.05; D_.box(lb + V(0, .50, 0), (.07, 1.0, .07), DARK, PLAIN, [u, V(0, 1, 0), out]); D_.box(lb + V(0, 1.10, 0), (.26, .30, .38), [(.16, .30, .22), (.52, .13, .10), (.14, .20, .34)][i % 3], PLAIN, [u, V(0, 1, 0), out])
@@ -124,12 +128,13 @@ def house(h, raw, i):
             elif ground and not (shed and k % 3) and fits(s - w / 2, s + w / 2, .85, 2.2):
                 pane(s - w / 2, s + w / 2, .85, 2.2, (.90, .89, .85) if not barn else (.16, .14, .12), WINDOW)
                 if home and not barn:
+                    if fits(s - w / 2 - .1, s + w / 2 + .1, .85, 2.42, .04): lintel(pane, s - w / 2, s + w / 2, 2.2)
                     D_.box(o + u * s + V(0, .80, 0) + out * .07, (w + .16, .08, .16), (.58, .56, .52), PLAIN, [u, V(0, 1, 0), out], "z")
                     if shutters and L / max(cols, 1) > w + 1.15:
                         for t in (-1, 1):
                             c_ = s + t * (w / 2 + .32)
                             if fits(c_ - .27, c_ + .27, .85, 2.2, .04): pane(c_ - .27, c_ + .27, .84, 2.21, trim, SHUTTER, .06)
-            if home and fits(s - .5, s + .5, 3.35, 4.5): pane(s - .5, s + .5, 3.35, 4.5, (.90, .89, .85), WINDOW)
+            if home and fits(s - .5, s + .5, 3.35, 4.5): pane(s - .5, s + .5, 3.35, 4.5, (.90, .89, .85), WINDOW); lintel(pane, s - .5, s + .5, 4.5) if fits(s - .6, s + .6, 3.35, 4.72, .04) and not barn else 0; D_.box(o + u * s + V(0, 3.31, 0) + out * .06, (1.12, .07, .13), (.58, .56, .52), PLAIN, [u, V(0, 1, 0), out], 'z')
         if home and cols % 2 == 0 and fits(L / 2 - .5, L / 2 + .5, 3.35, 4.5) and L < 9: pane(L / 2 - .5, L / 2 + .5, 3.35, 4.5, (.90, .89, .85), WINDOW)
     if home and name != "plaat" and top > 5:
         hi = whole[whole[:, 1] > whole[:, 1].max() - .25]; t = hi[np.argmax((hi[:, [0, 2]] - mid[[0, 2]]) @ ax)]; t = t + (V(mid[0], t[1], mid[2]) - t) * .22; m.box(t + V(0, .25, 0), (.62, 1.5, .62), brick, BRICK, [V(ax[0], 0, ax[1]), V(0, 1, 0), V(-ax[1], 0, ax[0])]); m.box(t + V(0, 1.03, 0), (.74, .10, .74), (.30, .28, .26)); SMOKE.append([round(float(q), 1) for q in t + V(0, 1.35, 0)])
@@ -350,7 +355,7 @@ for f0, out, i in DOORS:
     wall = f0 - out * .5; A_ = [sd_, V(0, 1, 0), out]; g_ = land(f0[0], f0[2]); r_ = grng.random()
     if r_ < .45:                                                           # wheelie bins
         for t in range(1 + int(r_ * 5)): c_ = wall + sd_ * (1.75 + t * .68) + out * .42; m.box(V(c_[0], g_ + .52, c_[2]), (.52, .95, .58), ((.16, .18, .19), (.13, .26, .16), (.14, .24, .38))[t % 3], PLAIN, A_); m.box(V(c_[0], g_ + 1.03, c_[2]) + out * .03, (.56, .08, .66), ((.10, .11, .12), (.10, .20, .12), (.72, .42, .10))[t % 3], PLAIN, A_)
-    elif r_ < .8: c_ = wall + sd_ * 2.5 + out * .30; m.box(V(c_[0], g_ + .62, c_[2]), (1.9, 1.2, .5), (.52, .40, .27), LOGS, A_); m.box(V(c_[0], g_ + 1.27, c_[2]), (2.1, .06, .66), (.20, .17, .13), PLAIN, A_)
+    elif r_ < .8: c_ = wall + sd_ * 2.5 + out * .30; m.box(V(c_[0], g_ + .33, c_[2]), (1.9, .62, .5), (.52, .40, .27), LOGS, A_); m.box(V(c_[0], g_ + .67, c_[2]), (2.1, .06, .66), (.20, .17, .13), PLAIN, A_)
 print("voordeuren", len(DOORS), "tuinpadstukken", lanes)
 for h in homes:
     x0, z0, yaw, w, l = h[:5]; u, v = np.array([math.sin(yaw), math.cos(yaw)]), np.array([math.cos(yaw), -math.sin(yaw)]); C0 = np.array([x0, z0]); wet = -np.array([water(x0 + 2, z0) - water(x0 - 2, z0), water(x0, z0 + 2) - water(x0, z0 - 2)]); wet = wet / max(np.hypot(*wet), 1e-6); far = water(x0, z0)

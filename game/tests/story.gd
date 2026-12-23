@@ -41,7 +41,7 @@ func job(i: int) -> Dictionary:
 			if k % 150 == 100: boat.jump()
 			if boat.airborne and k % 20 == 0: main._trick(["left", "right", "up"][k / 20 % 3])
 		else:
-			p.drive(boat, DT, "hop" if j.type == "score" and k % 600 < 420 and not _near_ramp(boat) else "clean")
+			p.drive(boat, DT, "weave" if main.pursuit.wouter.state == "on" else "hop" if j.type == "score" and k % 600 < 420 and not _near_ramp(boat) else "clean")
 			var g: Dictionary = main.pursuit._gate
 			if not g.is_empty() and not g.has("passed") and boat.pos.distance_to(g.p) < 45.0: _aim(g.open + g.d * 3.0)
 			if j.type == "sneak":

@@ -369,6 +369,14 @@ void fragment() {
 		vec2 id = floor(b);
 		float r = length(fract(b) - 0.5) * (1.0 + 0.3 * fract(sin(dot(id, vec2(12.99, 78.23))) * 437.5));
 		c = mix(paint * (0.8 + 0.35 * sin(r * 45.0) * 0.4 + 0.3 * fract(id.x * 0.37 + id.y * 0.71)), vec3(0.03, 0.022, 0.015), smoothstep(0.40, 0.48, r));
+	} else if (kind == 16) {
+		// Petals: shrivelled and brown on the bush in winter.
+		c = mix(paint, vec3(0.17, 0.11, 0.06), snow);
+	} else if (kind == 17) {
+		// Bricks on end above a window or a door.
+		float show = clamp(1.4 - f.x * 26.0, 0.0, 1.0);
+		float id = floor(UV.x / 0.075);
+		c *= mix(1.0, (0.82 + 0.36 * fract(sin(id * 12.99) * 437.5)) * mix(1.35, 1.0, step(0.14, fract(UV.x / 0.075))), show);
 	} else if (kind == 10) {
 		// Clipped leaves: small lights and darks, softer further away.
 		vec3 q = place * 1.9;
@@ -421,7 +429,7 @@ const Winter = preload("res://scripts/winter.gd")
 ## Times of the day. bank: what the shore looks like in the water.
 const MOODS := {
 	"dag": {"low": Color(0.97, 0.80, 0.60), "middle": Color(0.55, 0.72, 0.84), "high": Color(0.20, 0.42, 0.68), "cloud": Color(1.0, 0.95, 0.88), "glow": Color(1.0, 0.72, 0.40), "bank": Color(0.10, 0.14, 0.05), "stars": 0.0, "lit": 0.0,
-		"sun": Vector3(-36, -46, 0), "light": Color(1.0, 0.86, 0.66), "power": 0.98, "ambient": Color(0.70, 0.76, 0.84), "fill": 0.78, "fog": Color(0.88, 0.80, 0.70), "thick": 0.0032, "lamp": 0.0},
+		"sun": Vector3(-36, -46, 0), "light": Color(1.0, 0.86, 0.66), "power": 0.98, "ambient": Color(0.70, 0.76, 0.84), "fill": 0.92, "fog": Color(0.88, 0.80, 0.70), "thick": 0.0032, "lamp": 0.0},
 	"avond": {"low": Color(1.0, 0.52, 0.24), "middle": Color(0.80, 0.52, 0.56), "high": Color(0.24, 0.26, 0.50), "cloud": Color(1.0, 0.66, 0.48), "glow": Color(1.0, 0.50, 0.20), "bank": Color(0.07, 0.06, 0.03), "stars": 0.12, "lit": 0.75,
 		"sun": Vector3(-13, -72, 0), "light": Color(1.0, 0.62, 0.34), "power": 1.15, "ambient": Color(0.66, 0.58, 0.72), "fill": 0.66, "fog": Color(0.92, 0.60, 0.44), "thick": 0.0042, "lamp": 0.0},
 	"nacht": {"low": Color(0.13, 0.20, 0.32), "middle": Color(0.05, 0.10, 0.21), "high": Color(0.015, 0.035, 0.10), "cloud": Color(0.17, 0.22, 0.32), "glow": Color(0.62, 0.74, 0.95), "bank": Color(0.010, 0.018, 0.020), "stars": 1.0, "lit": 2.2,

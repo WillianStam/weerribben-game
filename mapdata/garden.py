@@ -1,35 +1,35 @@
 """Small things for gardens and land, low in triangles. They stand on y = 0 and face -z; a segment of hedge or fence runs 1 m along z."""
 import math
 import numpy as np
-from shapes import Mesh, V, PLAIN, PLANKS, THATCH
-LEAF = 10; WHITE, WOOD, DARK = (.88, .87, .82), (.46, .38, .28), (.20, .17, .13)
+from shapes import Mesh, V, PLAIN, PLANKS, THATCH, BLOOM
+LEAF = 10; PETAL = BLOOM * 10 / 255; WHITE, WOOD, DARK = (.88, .87, .82), (.46, .38, .28), (.20, .17, .13)
 def turn(p, a): c, s = math.cos(a), math.sin(a); return V(p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c)
 def leafy(m, c, r, col, seg=7, rows=4): m.ball(c, r, col, seg, rows, a=LEAF * 10 / 255)
 def hydrangea(col, n=13):
     m = Mesh(); rng = np.random.default_rng(n); leafy(m, (0, .38, 0), (.52, .42, .52), (.26, .40, .18), 8, 4)
     for i in range(n):
-        a = i * 2.4; h = .22 + .62 * ((i * 7) % n) / n; r = .50 * math.sqrt(max(0, 1 - ((h - .38) / .46) ** 2)); m.ball((math.cos(a) * r, h, math.sin(a) * r), .135, V(*col) * rng.uniform(.82, 1.1), 5, 3)
+        a = i * 2.4; h = .22 + .62 * ((i * 7) % n) / n; r = .50 * math.sqrt(max(0, 1 - ((h - .38) / .46) ** 2)); m.ball((math.cos(a) * r, h, math.sin(a) * r), .135, V(*col) * rng.uniform(.82, 1.1), 5, 3, a=PETAL)
     return m
 def rose():
     m = Mesh(); leafy(m, (0, .36, 0), (.36, .38, .36), (.22, .36, .15), 7, 4)
-    for i in range(10): a = i * 2.4; h = .25 + .5 * ((i * 3) % 10) / 10; r = .36 * math.sqrt(max(0, 1 - ((h - .36) / .42) ** 2)); m.ball((math.cos(a) * r, h, math.sin(a) * r), .065, (.82, .16, .20) if i % 3 else (.93, .62, .58), 5, 3)
+    for i in range(10): a = i * 2.4; h = .25 + .5 * ((i * 3) % 10) / 10; r = .36 * math.sqrt(max(0, 1 - ((h - .36) / .42) ** 2)); m.ball((math.cos(a) * r, h, math.sin(a) * r), .065, (.82, .16, .20) if i % 3 else (.93, .62, .58), 5, 3, a=PETAL)
     return m
 def lavender():
     m = Mesh(); leafy(m, (0, .14, 0), (.40, .18, .40), (.42, .48, .34), 7, 3)
-    for i in range(22): a = i * 2.4; r = .36 * math.sqrt((i + .5) / 22); b = V(math.cos(a) * r, .2, math.sin(a) * r); m.bar(b, b * V(1.35, 1, 1.35) + V(0, .34, 0), .05, (.46, .36, .66) if i % 2 else (.55, .44, .74))
+    for i in range(22): a = i * 2.4; r = .36 * math.sqrt((i + .5) / 22); b = V(math.cos(a) * r, .2, math.sin(a) * r); m.bar(b, b * V(1.35, 1, 1.35) + V(0, .34, 0), .05, (.46, .36, .66) if i % 2 else (.55, .44, .74), BLOOM)
     return m
-def hedge(): m = Mesh(); m.box((0, .62, 0), (.62, 1.26, 1.04), (.24, .36, .15), LEAF, None, "y"); return m
-def low(): m = Mesh(); m.box((0, .24, 0), (.36, .50, 1.03), (.20, .33, .13), LEAF, None, "y"); return m
+def hedge(): m = Mesh(); m.box((0, .62, 0), (.62, 1.26, 1.04), (.32, .46, .20), LEAF, None, "y"); return m
+def low(): m = Mesh(); m.box((0, .24, 0), (.36, .50, 1.03), (.28, .43, .18), LEAF, None, "y"); return m
 def picket():
     m = Mesh()
     for y in (.28, .66): m.box((.03, y, 0), (.03, .07, 1.02), WHITE, PLAIN, None, "zZ")
     for k in range(6): z = -.417 + k / 6; m.box((0, .44, z), (.025, .84, .085), WHITE, PLAIN, None, "yY"); m.quad([(-.012, .86, z - .042), (-.012, .86, z + .042), (-.012, .93, z), (-.012, .93, z)], V(-1, 0, 0), WHITE)
     m.box((.04, .45, -.5), (.09, 1.0, .09), WHITE); return m
 def picket_far(): m = Mesh(); m.box((0, .28, 0), (.03, .10, 1.02), WHITE, PLAIN, None, "zZy"); m.box((0, .68, 0), (.03, .34, 1.02), (.70, .72, .62), PLAIN, None, "zZy"); return m
-def ball(): m = Mesh(); m.tube([(0, 0, 0), (0, .3, 0)], [.17, .22], (.60, .36, .25), 8); leafy(m, (0, .68, 0), .42, (.20, .34, .14), 9, 6); return m
+def ball(): m = Mesh(); m.tube([(0, 0, 0), (0, .3, 0)], [.17, .22], (.60, .36, .25), 8); leafy(m, (0, .68, 0), .42, (.28, .44, .19), 9, 6); return m
 def pot():
     m = Mesh(); m.tube([(0, 0, 0), (0, .34, 0), (0, .36, 0)], [.17, .25, .25], (.62, .36, .24), 9); leafy(m, (0, .42, 0), (.28, .16, .28), (.26, .42, .16), 7, 3)
-    for i in range(11): a = i * 2.4; r = .27 * math.sqrt((i + .5) / 11); m.ball((math.cos(a) * r, .55 - r * .3, math.sin(a) * r), .07, (.88, .20, .24) if i % 3 else (.95, .55, .60), 5, 3)
+    for i in range(11): a = i * 2.4; r = .27 * math.sqrt((i + .5) / 11); m.ball((math.cos(a) * r, .55 - r * .3, math.sin(a) * r), .07, (.88, .20, .24) if i % 3 else (.95, .55, .60), 5, 3, a=PETAL)
     return m
 def terrace():
     m = Mesh(); m.box((0, .03, 0), (3.4, .06, 3.0), (.62, .60, .56), PLANKS, None, "y"); m.tube([(0, .05, 0), (0, 2.35, 0)], [.03, .03], WOOD, 6); m.tube([(0, .74, 0), (0, .79, 0)], [.62, .62], WOOD, 12)

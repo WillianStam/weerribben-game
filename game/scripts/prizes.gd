@@ -28,6 +28,7 @@ const MEDALS := [
 	["plons", 25, "Zwemdiploma A", "Klap of plons 25 keer"],
 	["klok", 1, "Klokkenluider", "Laat de klok van Beulake luiden, op de Wijde"],
 	["touw", 10, "Touwtjespringer", "Spring 10 keer over het touw van de politie"],
+	["wouter", 10, "Badmuts voor Wouter", "Gooi Wouter 10 keer van je boot"],
 	["bezorgd", 25, "Zwarte markt", "Bezorg 25 keer paling in Smokkel"],
 	["km", 100, "Honderd kilometer", "Vaar bij elkaar 100 kilometer"],
 ]

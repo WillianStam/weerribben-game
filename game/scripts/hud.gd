@@ -396,7 +396,16 @@ func _draw_heat() -> void:
 		var full: bool = i < _heat[0]
 		var beat: float = 1.0 + 0.12 * sin(Time.get_ticks_msec() * 0.012 + i) * float(full and _heat[1] > 0.4)
 		Look.star(heat, Vector2(40 + i * 60, 28), 21.0 * beat, full)
-	if _heat[1] > 0.01:
+	if _heat.size() > 3:
+		# Somebody on board: how loose he stands, and under it the time you have left.
+		var box := Rect2(10, 58, 300, 26)
+		heat.draw_style_box(_style(Color(INK, 0.85), 11, 0), box.grow(4))
+		heat.draw_style_box(_style(Color(0.45, 0.80, 0.25), 11, 0), Rect2(box.position, Vector2(maxf(box.size.x * minf(_heat[2], 1.0), 22), 26)))
+		var red: float = fmod(Time.get_ticks_msec() * 0.001, 0.5)
+		heat.draw_style_box(_style(Color(0.95, 0.20, 0.14).lerp(Color(1.0, 0.75, 0.2), red), 4, 0), Rect2(10, 91, maxf(300.0 * _heat[3], 8.0), 8))
+		heat.draw_string_outline(_font, Vector2(10, 80), "SLINGER HEM ERAF", HORIZONTAL_ALIGNMENT_CENTER, 300, 22, 8, INK)
+		heat.draw_string(_font, Vector2(10, 80), "SLINGER HEM ERAF", HORIZONTAL_ALIGNMENT_CENTER, 300, 22, CREAM)
+	elif _heat[1] > 0.01:
 		var bar := Rect2(30, 58, 260, 14)
 		heat.draw_style_box(_style(Color(INK, 0.75), 7, 0), bar.grow(3))
 		heat.draw_style_box(_style(Color(1.0, 0.75, 0.2).lerp(Color(0.95, 0.15, 0.12), _heat[1]), 7, 0), Rect2(bar.position, Vector2(maxf(bar.size.x * _heat[1], 14), 14)))

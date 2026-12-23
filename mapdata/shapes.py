@@ -1,7 +1,7 @@
 """Small mesh kit: triangles with a position, normal, uv (metres), colour and a surface kind that the village shader knows."""
 import math
 import numpy as np
-PLAIN, BRICK, THATCH, TILES, WINDOW, DOOR, TAR, PLANKS, SHEET, STONE, LEAF, CLINKER, SHUTTER, SOLAR, GATE, LOGS = range(16)
+PLAIN, BRICK, THATCH, TILES, WINDOW, DOOR, TAR, PLANKS, SHEET, STONE, LEAF, CLINKER, SHUTTER, SOLAR, GATE, LOGS, BLOOM, LINTEL = range(18)
 V = lambda *a: np.array(a, float)
 unit = lambda v: v / max(np.linalg.norm(v), 1e-9)
 def area2(p): x, y = p[:, 0], p[:, 1]; return float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))

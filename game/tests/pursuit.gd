@@ -41,7 +41,9 @@ func chase(limp: float, seconds: float, item := "", top := 5, from := 1) -> Dict
 	var clock := Time.get_ticks_usec()
 	var steps := 0
 	for i in int(seconds * 60):
-		p.drive(main.boat, DT)
+		var on: bool = main.pursuit.wouter.state == "on"
+		if on: r.boarded = r.get("boarded", 0) + DT
+		p.drive(main.boat, DT, "weave" if on and limp == 0.0 else "clean")
 		# Aim for the gap in a blockade.
 		var g: Dictionary = main.pursuit._gate
 		if not g.is_empty() and not g.has("passed") and main.boat.pos.distance_to(g.p) < 45.0:
@@ -75,6 +77,7 @@ func chase(limp: float, seconds: float, item := "", top := 5, from := 1) -> Dict
 	r.time = main.pursuit.time
 	r.points = int(main.pursuit.points)
 	r.spins = main.pursuit.spins
+	r.thrown = main.pursuit.wouter.thrown
 	r.blocks = main.pursuit.blocks_passed
 	r.drops = main.pursuit.dropped
 	r.end = main.pursuit.on
@@ -100,6 +103,26 @@ func _run() -> void:
 		var c := chase(0.0, 60.0, it, 3, 2)
 		print("      %s: " % it, c)
 		check(c.used > 0, "%s werkt" % it)
+	# Wouter on board: swing him off, or he finds the key.
+	for style in ["weave", "clean"]:
+		main.play_chase()
+		main.countdown = 0.0
+		main.pursuit.start(2, 2)
+		main.pursuit.time = 20.0
+		var w = main.pursuit.wouter
+		w.leap(main.boat.pos + Vector2(3, 0))
+		var p := Pilot.new()
+		p.at = main.route_at
+		var sec := 0.0
+		while sec < 15.0 and w.aboard() and main.pursuit.on:
+			p.drive(main.boat, DT, style)
+			if style == "clean": main.boat.steer = clampf(main.boat.steer, -0.3, 0.3)
+			main.boat.step(DT)
+			main.pursuit.step(DT)
+			main.pursuit.update(DT, sec, Vector3(main.boat.pos.x, 1, main.boat.pos.y))
+			sec += DT
+		print("      Wouter aan boord, %s: %.1f s, eraf %d, spel loopt %s" % [style, sec, w.thrown, main.pursuit.on])
+		check(w.thrown == 1 if style == "weave" else not main.pursuit.on or w.thrown == 1, "Wouter aan boord: %s" % style)
 	print("KLAAR achtervolging, fouten: ", bad)
 	if keep.is_empty(): DirAccess.remove_absolute(ProjectSettings.globalize_path("user://best.cfg"))
 	else: FileAccess.open("user://best.cfg", FileAccess.WRITE).store_buffer(keep)
