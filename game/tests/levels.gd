@@ -40,7 +40,7 @@ func chase(limp: float, seconds: float, item := "", top := 5, from := 1) -> Dict
 	var clock := Time.get_ticks_usec()
 	var steps := 0
 	for i in int(seconds * 60):
-		p.drive(main.boat, DT)
+		p.drive(main.boat, DT, "weave" if main.pursuit.wouter.state == "on" else "clean")
 		# Aim for the gap in a blockade.
 		var g: Dictionary = main.pursuit._gate
 		if not g.is_empty() and not g.has("passed") and main.boat.pos.distance_to(g.p) < 45.0:

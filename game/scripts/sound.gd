@@ -1,8 +1,8 @@
 extends Node
 ## All sound. Loops follow the boat; short sounds are played by name. The files come from sound/make_sounds.py.
 
-const LOOPS := ["motor_boat", "motor_punter", "motor_console", "motor_moeras", "water", "wind", "slide", "reeds", "marsh", "siren"]
-const SHORT := ["splash", "plop", "thud", "whoosh", "point", "bank", "gate", "beep", "go", "finish", "click", "quack", "klok", "boe"]
+const LOOPS := ["motor_boat", "motor_punter", "motor_console", "motor_moeras", "water", "wind", "slide", "reeds", "marsh", "siren", "regen"]
+const SHORT := ["splash", "plop", "thud", "whoosh", "point", "bank", "gate", "beep", "go", "finish", "click", "quack", "klok", "boe", "donder"]
 
 var players := {}
 var level := {}
@@ -70,6 +70,9 @@ func update(dt: float, boat, kind: String, board: bool, driving: bool, waiting: 
 			want["slide"] = 0.85 * smoothstep(0.12, 0.7, absf(boat.slip)) * minf(run * 1.3, 1.0)
 			if boat.in_reeds:
 				want["reeds"] = 0.9 * minf(run * 1.5, 1.0)
+	if extra.get("regen", 0.0) > 0.0 and not away:
+		want["regen"] = extra.regen
+		want["marsh"] = 0.0
 	if driving and not away and extra.has("siren"):
 		want["siren"] = extra.siren
 	for n in LOOPS:

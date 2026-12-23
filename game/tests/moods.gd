@@ -41,7 +41,7 @@ func _run() -> void:
 	main.set_process(false)
 	var only := OS.get_cmdline_user_args()
 	main._choose("boat", "boat")
-	for m in ["dag", "avond", "nacht", "mist", "winter"]:
+	for m in ["dag", "avond", "nacht", "mist", "storm", "winter"]:
 		if not only.is_empty() and not m in only: continue
 		main.mood = m
 		main.play(false)
@@ -49,6 +49,14 @@ func _run() -> void:
 		await _shot(m)
 		await _go(210, 40)
 		await _shot(m + "2")
+		if m == "storm":
+			for q in [490, 60]:
+				await _go(q, 40)
+				var f := Boat.dir(main.boat.yaw)
+				main.world.storm.strike(main.boat.pos + f * 170.0 + f.orthogonal() * 40.0, Vector3(main.boat.pos.x, 2, main.boat.pos.y))
+				main._process(0.03)
+				await process_frame
+				await _shot("bliksem%d" % q)
 		if m == "winter":
 			var w = main.world.winter
 			var i := 0

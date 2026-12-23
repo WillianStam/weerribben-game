@@ -93,3 +93,8 @@ if __name__ == "__main__":
     t = t_(1.7); u = t / 1.7; f0 = np.interp(u, [0, .18, .55, .85, 1], [118, 132, 168, 142, 104]) * (1 + .012 * np.sin(2 * np.pi * 6 * t)); ph = 2 * np.pi * np.cumsum(f0) / SR; op = np.interp(u, [0, .2, .4, .8, 1], [0, .15, 1, .9, .3]); x = np.zeros(len(t))
     for k in range(1, 26): f = k * f0; x += np.sin(k * ph + k * k * .7) * (np.exp(-((f - 260) / 130) ** 2) * (1.1 - .6 * op) + op * (1.2 * np.exp(-((f - (330 + 170 * op)) / 150) ** 2) + .6 * np.exp(-((f - 900) / 220) ** 2) + .16 * np.exp(-((f - 2300) / 500) ** 2)))
     save("boe", fade(np.tanh(1.5 * x / np.abs(x).max()) * np.interp(u, [0, .07, .75, 1], [0, 1, .85, 0]) * (1 + .18 * np.sin(2 * np.pi * 29 * t) * op), 0.05), 0.75)
+    # Rain on water and reed, and thunder: a crack, then rolling that comes and goes.
+    drops = np.zeros(int(3.2 * SR)); drops[rng.integers(0, len(drops), 900)] = rng.normal(0, 1, 900)
+    save("regen", 0.8 * noise(3.2, 700, 7000, 0.7) * (1 + 0.15 * noise(3.2, 0.5, 3, 0)) + 0.5 * norm(around(drops, burst(0.02, 1500, 7000, 0.0005, 240, 0.3))), 0.5)
+    t = t_(5.5); roll = sum(a * np.exp(-((t - c) / w) ** 2) for c, w, a in ((.12, .22, 1.), (.75, .35, .75), (1.6, .5, .6), (2.7, .6, .35), (3.9, .7, .2)))
+    save("donder", fade(np.tanh(2.0 * (noise(5.5, 40, 200, 1.4)[:len(t)] / 2.8 + noise(5.5, 180, 900, 1.0)[:len(t)] / 3.4) * roll) + 0.5 * burst(5.5, 300, 4000, 0.002, 9, 1.0)[:len(t)], 0.5), 0.95)

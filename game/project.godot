@@ -24,6 +24,10 @@ snow={
 "type": "float",
 "value": 0.0
 }
+wet={
+"type": "float",
+"value": 0.0
+}
 
 [rendering]
 renderer/rendering_method="gl_compatibility"

@@ -34,7 +34,7 @@ var _pop := 0.0
 
 
 func _ready() -> void:
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)   # it is in the tree already: without the offsets it would stay 0 by 0
 	mouse_filter = MOUSE_FILTER_IGNORE
 	_shade = ColorRect.new()
 	_shade.set_anchors_preset(PRESET_FULL_RECT)
@@ -324,7 +324,7 @@ func _scroll(r: Rect2) -> VBoxContainer:
 
 
 func story(done: Dictionary, next: int, rank: String, stars: int) -> void:
-	_open("verhaal", 0.62)
+	_open("verhaal", 0.66)
 	_back("home")
 	_title("Van toerist naar local", "%s, %d van %d sterren" % [rank, stars, Story.JOBS.size() * 3])
 	var m := margins()
@@ -332,11 +332,23 @@ func story(done: Dictionary, next: int, rank: String, stars: int) -> void:
 	var v := _scroll(Rect2(m.x, top, view.x - 2 * m.x, view.y - top - (40 if tall else 14)))
 	var part := -1
 	var grid: GridContainer
+	var here: Button
 	for i in Story.JOBS.size():
 		var j: Dictionary = Story.JOBS[i]
 		if j.part != part:
 			part = j.part
-			v.add_child(Look.label("%d. %s" % [part + 1, Story.PARTS[part]], 32, Look.GOLD, true, 8))
+			# The part of the story, and how much of it you have.
+			var got := 0
+			var of := 0
+			for k in Story.JOBS.size():
+				if Story.JOBS[k].part == part:
+					of += 3
+					got += done.get(k, 0)
+			var head := HBoxContainer.new()
+			head.add_theme_constant_override("separation", 14)
+			head.add_child(Look.label("%d. %s" % [part + 1, Story.PARTS[part]], 32, Look.GOLD, true, 8))
+			head.add_child(Look.label("%d / %d" % [got, of], 22, Color(Look.CREAM, 0.75), true, 6))
+			v.add_child(head)
 			grid = GridContainer.new()
 			grid.columns = 1 if tall else 2
 			grid.add_theme_constant_override("h_separation", 14)
@@ -344,12 +356,23 @@ func story(done: Dictionary, next: int, rank: String, stars: int) -> void:
 			v.add_child(grid)
 		var may: bool = Story.may(i, done)
 		var b := Look.button("", Look.ORANGE if i == next and not done.has(i) else (Look.PAPER if may else Color(0.30, 0.34, 0.33)))
-		b.custom_minimum_size = Vector2((view.x - 2 * m.x) / grid.columns - (0 if tall else 7), 92)
+		b.custom_minimum_size = Vector2((view.x - 2 * m.x) / grid.columns - (0 if tall else 7), 100)
 		b.disabled = not may
+		if i == next: here = b
+		# Who you do it for.
+		var who := "geert"
+		for q in j.before:
+			if q[0] != "jij":
+				who = q[0]
+				break
+		var face: Texture2D = load("res://ui/%s.jpg" % who)
 		b.draw.connect(func():
 			var ink := Look.INK if may else Color(Look.CREAM, 0.6)
-			b.draw_string(Look.big(), Vector2(20, 38), "%d  %s" % [i + 1, j.name], HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 170, 27, ink)
-			b.draw_string(Look.body(), Vector2(20, 66), j.goal if may else "Nog op slot", HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 170, 18, Color(ink, 0.85))
+			var box := Rect2(10, 9, 76, 76)
+			b.draw_rect(box.grow(3), Look.WOOD if may else Color(0.12, 0.15, 0.15))
+			b.draw_texture_rect(face, box, false, Color.WHITE if may else Color(0.16, 0.20, 0.20))
+			b.draw_string(Look.big(), Vector2(104, 42), "%d  %s" % [i + 1, j.name], HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 250, 27, ink)
+			b.draw_string(Look.body(), Vector2(104, 70), j.goal if may else "Nog op slot", HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 120 - (134 if may else 60), 18, Color(ink, 0.85))
 			if may:
 				for k in 3: Look.star(b, Vector2(b.size.x - 122 + k * 40, 42), 15, k < done.get(i, 0))
 			else: Look.icon(b, "slot", Vector2(b.size.x - 50, 42), 1.1, ink))
@@ -357,7 +380,7 @@ func story(done: Dictionary, next: int, rank: String, stars: int) -> void:
 		grid.add_child(b)
 	# Bring the next job into view.
 	await get_tree().process_frame
-	if page == "verhaal" and is_instance_valid(panel) and panel is ScrollContainer: panel.scroll_vertical = int(maxf(0.0, (next / (1 if tall else 2)) * 104.0 - 120.0))
+	if page == "verhaal" and is_instance_valid(panel) and panel is ScrollContainer and is_instance_valid(here): panel.scroll_vertical = int(maxf(0.0, here.global_position.y - v.global_position.y - 130.0))
 
 
 ## A conversation. after: called when the last line has been read or everything is skipped.
@@ -536,7 +559,7 @@ func stamp() -> void:
 # --- Radio, options ----------------------------------------------------------
 
 func radio(stations: Array, total: int, now: int) -> void:
-	_open("radio", 0.62)
+	_open("radio", 0.66)
 	_back("home")
 	_title("Radio", "%d punten verzameld" % total)
 	var m := margins()
@@ -564,7 +587,7 @@ func radio(stations: Array, total: int, now: int) -> void:
 
 ## The cabinet: job of the day, ducks, medals.
 func prizes(p) -> void:
-	_open("prijzen", 0.62)
+	_open("prijzen", 0.66)
 	_back("home")
 	_title("Prijzenkast", "%d van de %d medailles" % [p.medals(), p.MEDALS.size()])
 	var m := margins()
@@ -630,7 +653,7 @@ func prizes(p) -> void:
 
 ## The whole area: where you are, the lap, the mills, and a circle around every place where a duck floats about.
 func chart(p, me: Vector2, yaw: float, marks: Array, back: Callable) -> void:
-	_open("kaart", 0.72)
+	_open("kaart", 0.62)
 	var m := margins()
 	var b := Look.button("", Look.INK)
 	b.draw.connect(func(): Look.icon(b, "terug", b.size * 0.5 - Vector2(2, 3), 1.0, Look.CREAM))
@@ -688,7 +711,7 @@ func _progress(on: Control, r: Rect2, k: float, colour: Color) -> void:
 
 
 func options(values: Dictionary, from := "home") -> void:
-	_open("opties", 0.62)
+	_open("opties", 0.40)
 	_back(from)
 	_title("Opties")
 	var m := margins()

@@ -48,8 +48,8 @@ void fragment() {
 }
 "
 const HELP := {
-	"boat": "Duim halverwege: flauwe bocht. Duim onderin: scherpe bocht\nBeide duimen tegelijk: springen\nSwipe na een schans voor een trick\nTweede duim erbij houden: remmen\n\nVaar strak en vloeiend: dat geeft flow en snelheid",
-	"board": "Duim halverwege: rustig naar buiten. Duim onderin: hard snijden\nBeide duimen tegelijk op de golf of schans: hoger springen\nSwipe in de lucht voor een trick\n\nLand netjes: dan trekt je maat harder",
+	"boat": "Duim halverwege: flauwe bocht\nDuim onderin: scherpe bocht\nBeide duimen tegelijk: springen\nSwipe na een schans voor een trick\nTweede duim erbij houden: remmen\nVaar strak en vloeiend: dat geeft flow en snelheid",
+	"board": "Duim halverwege: rustig naar buiten\nDuim onderin: hard snijden\nBeide duimen op de golf of schans: hoger springen\nSwipe in de lucht voor een trick\nLand netjes: dan trekt je maat harder",
 }
 const ROPE_BITS := 12
 
@@ -166,6 +166,10 @@ func _ready() -> void:
 	pursuit = Pursuit.new()
 	add_child(pursuit)
 	pursuit.setup(self, world)
+	world.storm.struck.connect(func(_at): pursuit.struck())
+	world.thunder.connect(func():
+		var r: Array = world.storm.rumble()
+		sound.one("donder", r[0], r[1]))
 	pursuit.over.connect(_caught)
 	pursuit.raised.connect(func(n):
 		hud.say("%d sterren" % n if n > 1 else "Eén ster", ["", "", "Er komt een boot bij", "Waterscooters en blokkades", "Daar is de helikopter", "Alles wat ze hebben"][n])
@@ -493,7 +497,7 @@ func _page(page: String) -> void:
 		"race":
 			m.ready_page("race", {"title": "Tijdrace", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "levels": TRACKS.keys().map(func(k): return [k, TRACKS[k].name]), "level": lap, "medals": _race_stars(best), "goal": TRACKS[lap].say + (" Je snelste race vaart als geest met je mee.\n\nTwee sterren onder %s, drie onder %s." % [Hud.clock(_race_goal(2)), Hud.clock(_race_goal(3))]), "record": "Record " + _best_text() if best > 0.0 else "", "start": "Start", "begin": "race"})
 		"vrij":
-			m.ready_page("vrij", {"title": "Vrij varen", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Geen klok. Wel politie, een boze visser en vrienden op een vlot die een puntgolf maken.", "moods": [["dag", "Dag"], ["avond", "Avond"], ["nacht", "Nacht"], ["mist", "Mist"], ["winter", "Winter"], ["kerstnacht", "Kerstnacht"]], "mood": mood, "record": "", "start": "Varen", "begin": "vrij"})
+			m.ready_page("vrij", {"title": "Vrij varen", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Geen klok. Wel politie, een boze visser en vrienden op een vlot die een puntgolf maken.", "moods": [["dag", "Dag"], ["avond", "Avond"], ["nacht", "Nacht"], ["mist", "Mist"], ["storm", "Onweer"], ["winter", "Winter"], ["kerstnacht", "Kerstnacht"]], "mood": mood, "record": "", "start": "Varen", "begin": "vrij"})
 		"jacht":
 			var lv: Dictionary = Pursuit.LEVELS[pursuit.level]
 			var had: float = jacht_times.get(pursuit.level, 0.0)

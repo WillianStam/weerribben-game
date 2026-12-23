@@ -7,6 +7,7 @@ const Plants = preload("res://scripts/plants.gd")
 
 const LOOKUP := "
 global uniform float snow;   // 0 none, 1 everything white
+global uniform float wet;    // 0 dry, 1 a thunderstorm: higher waves, rain on the water
 uniform sampler2D tiles : filter_linear, repeat_disable;
 uniform vec4 area;
 uniform float t = 0.0;
@@ -14,7 +15,7 @@ vec4 tile(vec2 p) { return textureLod(tiles, (p - area.xy) / area.zw, 0.0); }
 float metres(float v) { return (v * 255.0 - 128.0) / 8.0; }
 float wave(vec2 p, float d) {
 	float amp = 0.45 + 1.15 * clamp(-d / 16.0, 0.0, 1.0);
-	return amp * (0.10 * sin(p.x * 0.35 + t * 1.3) + 0.08 * sin(p.y * 0.45 - t * 1.7 + p.x * 0.1));
+	return (1.0 + 0.9 * wet) * amp * (0.10 * sin(p.x * 0.35 + t * 1.3) + 0.08 * sin(p.y * 0.45 - t * 1.7 + p.x * 0.1));
 }
 float firm(vec4 q) { return 1.0 - smoothstep(0.03, 0.2, q.a); }
 float ground(vec2 p) {
@@ -60,7 +61,8 @@ void fragment() {
 const SKY := "
 shader_type sky;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
-uniform vec3 low; uniform vec3 middle; uniform vec3 high; uniform vec3 cloud; uniform vec3 glow; uniform float stars = 0.0;
+uniform vec3 low; uniform vec3 middle; uniform vec3 high; uniform vec3 cloud; uniform vec3 glow; uniform float stars = 0.0; uniform float flash = 0.0;
+global uniform float wet;
 void sky() {
 	float h = max(EYEDIR.y, 0.0);
 	vec3 c = mix(low, middle, smoothstep(0.0, 0.22, h));
@@ -75,12 +77,12 @@ void sky() {
 	if (EYEDIR.y > 0.01) {
 		vec2 p = EYEDIR.xz / (EYEDIR.y + 0.18) * 0.16;
 		float n = texture(noise, p).r * 0.62 + texture(noise, p * 2.7 + 0.3).r * 0.38;
-		float m = smoothstep(0.50, 0.70, n) * smoothstep(0.02, 0.16, h);
+		float m = smoothstep(0.50 - 0.28 * wet, 0.70 - 0.16 * wet, n) * smoothstep(0.02, 0.16, h);
 		c = mix(c, mix(cloud * vec3(0.78, 0.715, 0.75), cloud, smoothstep(0.52, 0.72, n)), m * mix(0.85, 0.35, stars));
 	}
 	float s = max(dot(EYEDIR, LIGHT0_DIRECTION), 0.0);
-	c += glow * (smoothstep(0.9993, 0.9997, s) * 5.0 + pow(s, 900.0) * 2.0 + pow(s, 14.0) * 0.28);
-	COLOR = c;
+	c += glow * (smoothstep(0.9993, 0.9997, s) * 5.0 + pow(s, 900.0) * 2.0 + pow(s, 14.0) * 0.28) * (1.0 - wet);
+	COLOR = c * (1.0 + 0.55 * flash) + vec3(0.03, 0.04, 0.08) * flash;
 }
 "
 
@@ -89,7 +91,14 @@ shader_type spatial;
 " + LOOKUP + "
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform sampler2D ripples : hint_normal, repeat_enable, filter_linear_mipmap;
-uniform vec3 low; uniform vec3 middle; uniform vec3 high; uniform vec3 glow; uniform vec3 bank; uniform vec3 sun;
+uniform vec3 low; uniform vec3 middle; uniform vec3 high; uniform vec3 glow; uniform vec3 bank; uniform vec3 sun; uniform float flash = 0.0;
+// Rings of raindrops: a few layers of cells, each with its own moment.
+vec2 drops(vec2 p) {
+	vec2 id = floor(p); vec2 q = fract(p) - 0.5;
+	float r1 = fract(sin(dot(id, vec2(12.99, 78.23))) * 437.5); float r2 = fract(r1 * 91.7);
+	float a = fract(t * 1.3 + r1); q -= (vec2(r2, fract(r2 * 37.0)) - 0.5) * 0.5;
+	float l = length(q); return q / max(l, 0.01) * sin((l - a * 0.42) * 60.0) * smoothstep(0.09, 0.0, abs(l - a * 0.42)) * (1.0 - a);
+}
 varying vec3 w;
 void vertex() {
 	w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -104,6 +113,7 @@ void fragment() {
 	vec2 b = texture(ripples, w.xz * 0.115 - vec2(t * 0.021, t * 0.010)).xy - 0.5;
 	float rough = (0.5 + 0.4 * open) * (1.0 - far * 0.7);
 	vec3 n = normalize(vec3((a.x + b.x * 0.7) * rough, 1.0, (a.y + b.y * 0.7) * rough));
+	if (wet > 0.0 && far < 0.5) { vec2 g = (drops(w.xz * 1.6) + drops(w.xz * 2.7 + 5.3)) * wet * (1.0 - far * 2.0); n = normalize(n + vec3(g.x, 0.0, g.y) * 0.42); }
 	vec3 view = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 r = reflect(-view, n);
 	float h = max(r.y, 0.0);
@@ -125,8 +135,11 @@ void fragment() {
 	float ice = snow * smoothstep(-1.9, -0.7, d + (foam_n - 0.5) * 2.4) * smoothstep(0.36, 0.44, texture(noise, w.xz * 0.8).r + 0.2 * smoothstep(-1.2, 0.0, d));
 	deep = mix(deep, vec3(0.50, 0.58, 0.64) * (0.75 + 0.5 * texture(noise, w.xz * 1.7).r), ice);
 	fres *= 1.0 - 0.75 * ice;
-	ALBEDO = mix(deep, vec3(0.80, 0.80, 0.72), foam);
-	EMISSION = sky * fres * (1.0 - foam) * 0.85;
+	ALBEDO = mix(deep, vec3(0.80, 0.80, 0.72), max(foam, wet * open * smoothstep(0.66, 0.80, texture(noise, w.xz * vec2(0.16, 0.05) + t * 0.035).r + 0.25 * wave(w.xz, d)) * 0.42));
+	// White horses on open water in a storm.
+	float crest = wet * open * smoothstep(0.66, 0.80, texture(noise, w.xz * vec2(0.16, 0.05) + t * 0.035).r + 0.25 * wave(w.xz, d));
+	foam = max(foam, crest * 0.42);
+	EMISSION = sky * fres * (1.0 - foam) * 0.85 * (1.0 + 0.6 * flash);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ROUGHNESS = 0.16 + 0.25 * far;
 	SPECULAR = 0.30;
@@ -195,9 +208,13 @@ void fragment() {
 	c = mix(c, vec3(0.55, 0.60, 0.69) * (0.80 + 0.20 * big + 0.16 * mid + 0.10 * fine), clamp(snow * lies, 0.0, 1.0));
 	// Shadows of the clouds drift over the land.
 	c *= 1.0 - 0.34 * smoothstep(0.50, 0.66, texture(noise, w.xz * 0.0028 + vec2(TIME * 0.0035, TIME * 0.0015)).r);
+	// Wet: darker, and puddles on roads and paths.
+	c *= 1.0 - 0.30 * wet;
+	float puddle = wet * max(path, 1.0 - smoothstep(-0.35, -0.05, road)) * step(0.0, d) * smoothstep(0.46, 0.56, texture(noise, w.xz * 0.23).r);
+	c = mix(c, vec3(0.10, 0.125, 0.15), puddle * 0.75);
 	ALBEDO = c;
-	ROUGHNESS = 0.95;
-	SPECULAR = 0.12;
+	ROUGHNESS = mix(0.95, 0.12, puddle);
+	SPECULAR = 0.12 + 0.4 * puddle;
 }
 "
 
@@ -225,6 +242,7 @@ const LEAF := "
 shader_type spatial;
 render_mode cull_disabled;
 global uniform float snow;
+global uniform float wet;
 uniform sampler2D leaves : source_color, filter_linear_mipmap, repeat_disable;
 uniform float t = 0.0;
 varying float own;
@@ -232,7 +250,7 @@ void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
 	own = 0.86 + 0.28 * fract(sin(dot(root.xz, vec2(12.99, 78.23))) * 437.5);
 	float gust = sin(t * 1.1 + root.x * 0.2 + VERTEX.y) + 0.5 * sin(t * 2.7 + VERTEX.x * 2.0 + VERTEX.z * 1.7);
-	VERTEX += vec3(0.035, 0.012, 0.025) * gust * smoothstep(1.5, 4.0, VERTEX.y);
+	VERTEX += vec3(0.035, 0.012, 0.025) * (1.0 + 2.6 * wet) * gust * smoothstep(1.5, 4.0, VERTEX.y);
 }
 void fragment() {
 	vec4 c = texture(leaves, UV);
@@ -256,6 +274,7 @@ render_mode cull_disabled;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform float lit = 0.0;
 global uniform float snow;
+global uniform float wet;
 varying flat int kind;
 varying vec3 paint;
 varying vec3 place;
@@ -386,6 +405,12 @@ void fragment() {
 		NORMAL = normalize(NORMAL + vec3(leaf - 0.5, 0.5 - leaf, 0.2) * near * 1.2);
 		shine = 0.08;
 	}
+	if (wet > 0.0 && kind != 4) {
+		c *= 1.0 - 0.28 * wet;
+		float up = clamp((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, 0.0, 1.0);
+		rough = mix(rough, 0.35, wet * up);
+		shine = mix(shine, 0.5, wet * up);
+	}
 	if (snow > 0.0) {
 		// On roofs, sills, hedges and jetties; thinner where people walk.
 		float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
@@ -425,6 +450,7 @@ const People = preload("res://scripts/people.gd")
 const Night = preload("res://scripts/night.gd")
 const Smoke = preload("res://scripts/smoke.gd")
 const Winter = preload("res://scripts/winter.gd")
+const Storm = preload("res://scripts/storm.gd")
 
 ## Times of the day. bank: what the shore looks like in the water.
 const MOODS := {
@@ -436,6 +462,8 @@ const MOODS := {
 		"sun": Vector3(-38, 150, 0), "light": Color(0.52, 0.66, 0.95), "power": 0.62, "ambient": Color(0.34, 0.46, 0.72), "fill": 0.62, "fog": Color(0.10, 0.15, 0.25), "thick": 0.0050, "lamp": 7.0},
 	"mist": {"low": Color(0.90, 0.88, 0.82), "middle": Color(0.80, 0.83, 0.84), "high": Color(0.55, 0.66, 0.76), "cloud": Color(0.98, 0.96, 0.92), "glow": Color(1.0, 0.86, 0.62), "bank": Color(0.20, 0.23, 0.18), "stars": 0.0, "lit": 0.25,
 		"sun": Vector3(-16, -50, 0), "light": Color(1.0, 0.90, 0.74), "power": 0.95, "ambient": Color(0.80, 0.83, 0.86), "fill": 0.86, "fog": Color(0.86, 0.85, 0.80), "thick": 0.0125, "lamp": 0.0},
+	"storm": {"low": Color(0.50, 0.54, 0.54), "middle": Color(0.30, 0.35, 0.40), "high": Color(0.15, 0.19, 0.25), "cloud": Color(0.36, 0.40, 0.45), "glow": Color(0.30, 0.34, 0.36), "bank": Color(0.05, 0.07, 0.04), "stars": 0.0, "lit": 0.8,
+		"sun": Vector3(-52, -46, 0), "light": Color(0.76, 0.84, 0.92), "power": 0.45, "ambient": Color(0.62, 0.70, 0.78), "fill": 0.74, "fog": Color(0.46, 0.51, 0.53), "thick": 0.0070, "lamp": 0.0},
 	"kerstnacht": {"low": Color(0.20, 0.24, 0.40), "middle": Color(0.07, 0.12, 0.27), "high": Color(0.02, 0.04, 0.13), "cloud": Color(0.22, 0.27, 0.40), "glow": Color(0.70, 0.80, 1.0), "bank": Color(0.07, 0.09, 0.14), "stars": 1.0, "lit": 2.4,
 		"sun": Vector3(-42, 150, 0), "light": Color(0.58, 0.70, 1.0), "power": 0.55, "ambient": Color(0.36, 0.46, 0.76), "fill": 0.50, "fog": Color(0.13, 0.18, 0.31), "thick": 0.0046, "lamp": 5.0},
 	"winter": {"low": Color(0.98, 0.80, 0.70), "middle": Color(0.72, 0.78, 0.90), "high": Color(0.36, 0.52, 0.76), "cloud": Color(0.98, 0.94, 0.95), "glow": Color(1.0, 0.76, 0.52), "bank": Color(0.40, 0.43, 0.47), "stars": 0.0, "lit": 1.1,
@@ -443,8 +471,11 @@ const MOODS := {
 }
 ## Snow on the land? Then this much.
 const SNOW := {"winter": 1.0, "kerstnacht": 1.0}
+## Time to play the thunder.
+signal thunder
 var now := ""
 var winter: Node3D
+var storm: Node3D
 var smoke: MultiMeshInstance3D
 var _env: Environment
 var _sun: DirectionalLight3D
@@ -482,6 +513,8 @@ func build() -> void:
 	_obstacles()
 	_gates()
 	_build_flecks()
+	storm = Storm.new()
+	add_child(storm)
 	lamp = SpotLight3D.new()
 	lamp.spot_range = 42.0
 	lamp.spot_angle = 30.0
@@ -543,6 +576,9 @@ func update(boat, trail: Array[Vector4], gate: int) -> void:
 	_draw_wake(boat, trail)
 	night.update(boat.time, boat.pos)
 	winter.update(boat, get_process_delta_time())
+	if storm.on:
+		if storm.update(boat, get_process_delta_time()): thunder.emit()
+		_flash(storm.flash)
 	if lamp.visible:
 		lamp.position = Vector3(boat.pos.x, boat.y + 1.7, boat.pos.y) + Vector3(way.x, 0, way.y) * 1.5
 		lamp.rotation = Vector3(-0.13, boat.yaw, 0)
@@ -798,15 +834,25 @@ func mood(name: String) -> void:
 	_water.set_shader_parameter("bank", Vector3(m.bank.r, m.bank.g, m.bank.b))
 	_water.set_shader_parameter("sun", _sun.basis.z.normalized())
 	for h in _house_mats: h.set_shader_parameter("lit", m.lit)
-	night.set_dark({"nacht": 1.0, "avond": 0.6, "mist": 0.25, "winter": 0.45, "kerstnacht": 1.0}.get(name, 0.0), name == "nacht")
+	night.set_dark({"nacht": 1.0, "avond": 0.6, "mist": 0.25, "winter": 0.45, "kerstnacht": 1.0, "storm": 0.55}.get(name, 0.0), name == "nacht")
 	var white: float = SNOW.get(name, 0.0)
 	RenderingServer.global_shader_parameter_set("snow", white)
 	plants.winter(white)
 	winter.show_up(white > 0.0)
+	RenderingServer.global_shader_parameter_set("wet", 1.0 if name == "storm" else 0.0)
+	storm.show_up(name == "storm")
+	_flash(0.0)
 	winter.dark(name == "kerstnacht")
 	smoke.dark({"nacht": 1.0, "kerstnacht": 0.9, "avond": 0.35}.get(name, 0.0))
 	lamp.visible = m.lamp > 0.0
 	lamp.light_energy = m.lamp
+
+
+## Lightning lights up land, sky and water.
+func _flash(k: float) -> void:
+	_env.ambient_light_energy = MOODS[now].fill + 0.55 * k
+	_sky_mat.set_shader_parameter("flash", k)
+	_water.set_shader_parameter("flash", k)
 
 
 ## 0 everything, 1 thinner reed and shorter shadows, 2 for old phones.

@@ -13,6 +13,7 @@ const PLANT := "
 shader_type spatial;
 render_mode cull_disabled, world_vertex_coords;
 global uniform float snow;
+global uniform float wet;
 uniform float t = 0.0;
 uniform vec4 track[6];
 uniform float height = 2.4;
@@ -26,6 +27,7 @@ void vertex() {
 	float h = clamp((VERTEX.y - root.y) / height, 0.0, 1.2);
 	// Waves of wind run over the reed.
 	float gust = sin(t * 1.3 + root.x * 0.16 + root.z * 0.11) * 0.6 + sin(t * 2.9 + root.x * 0.7 + root.z * 0.5) * 0.25;
+	gust = mix(gust, 1.6 + 1.1 * sin(t * 2.6 + root.x * 0.16 + root.z * 0.11) + 0.5 * sin(t * 5.3 + root.x * 0.7), wet);
 	VERTEX.xz += vec2(0.16, 0.09) * (gust + 0.6) * h * h * height * 0.5;
 	vec2 bend = vec2(0.0);
 	for (int i = 0; i < 6; i++) {

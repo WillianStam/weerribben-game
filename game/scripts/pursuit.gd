@@ -19,6 +19,7 @@ const LEVELS := {
 	"mist": {"name": "Mist", "at": 618, "mood": "mist", "from": 3, "times": [45.0, 90.0, 140.0], "goal": "Dichte mist en drie sterren. De blokkades zie je pas op het laatst. Gelukkig geldt dat ook voor jou."},
 	"wraak": {"name": "Wraak", "at": 8, "mood": "avond", "from": 5, "times": [30.0, 60.0, 110.0], "goal": "Wouter is er klaar mee. Alles wat vaart en vliegt komt achter je aan, vanaf de eerste seconde."},
 	"sneeuw": {"name": "Sneeuw", "free": true, "at": 160, "mood": "winter", "from": 2, "times": [45.0, 90.0, 150.0], "goal": "Kerstdienst. Wouter had vrij en is er toch. Vaar sneeuwpoppen om: elke pop leidt ze even af."},
+	"onweer": {"name": "Onweer", "free": true, "at": 330, "mood": "storm", "from": 2, "times": [45.0, 90.0, 150.0], "goal": "Windkracht acht op de Wijde. De golven zijn schansen en de helikopter blijft aan de grond. De bliksem kiest geen partij: soms raakt hij een politieboot."},
 	"smokkel": {"name": "Smokkel", "free": true, "drops": true, "at": 205, "mood": "avond", "from": 1, "times": [5, 10, 16], "goal": "Siem verkoopt paling zonder bon. Gooi bij elk adres een pakket op de kant, met de politie achter je aan. Elke klant houdt ze even op."},
 	"dienst": {"name": "Politie", "free": true, "cop": true, "at": 100, "mood": "dag", "from": 0, "times": [2, 4, 7], "goal": "Nu ben jij de politie. Blijf vlak achter een vluchter of ram hem tot hij stopt. Elke aanhouding geeft extra tijd."},
 }
@@ -571,6 +572,18 @@ func step(dt: float) -> void:
 		over.emit(true)
 
 
+## Lightning: now and then the radio of a patrol boat takes the blow.
+func struck() -> void:
+	if not on or _rng.randf() > 0.55: return
+	var near := units.filter(func(u): return not u.block and u.dazed <= 0.0 and u.pos.distance_to(main.boat.pos) < 70.0)
+	if near.is_empty(): return
+	var u = near[_rng.randi() % near.size()]
+	u.hit(1.2)
+	_burst(Vector3(u.pos.x, 2.0, u.pos.y))
+	points += 200
+	main._on_event("Kortsluiting bij de politie!", 200)
+
+
 ## Everyone stops to fish him out of the water.
 func _overboard() -> void:
 	points += 400
@@ -679,7 +692,7 @@ func _units(dt: float, boat) -> void:
 
 func _helicopter(dt: float, boat) -> void:
 	heli.away = maxf(0.0, heli.away - dt)
-	var want: bool = stars >= 4 and calm <= 0.0 and heli.away <= 0.0
+	var want: bool = stars >= 4 and main.world.now != "storm" and calm <= 0.0 and heli.away <= 0.0
 	if want and not heli.on:
 		heli.on = true
 		heli.pos = boat.pos - Boat.dir(boat.vel_yaw) * 130.0

@@ -146,9 +146,13 @@ static func ground(p: Vector2) -> float:
 
 
 ## Small waves in the ditches, larger ones on the open lake.
+## Height of the waves: 1 normally, more in a storm.
+static var swell := 1.0
+
+
 static func wave(p: Vector2, t: float, d := 99.0) -> float:
 	var amp := 0.45 + 1.15 * clampf(-(water_distance(p) if d > 90.0 else d) / 16.0, 0.0, 1.0)
-	return amp * (0.10 * sin(p.x * 0.35 + t * 1.3) + 0.08 * sin(p.y * 0.45 - t * 1.7 + p.x * 0.1))
+	return swell * amp * (0.10 * sin(p.x * 0.35 + t * 1.3) + 0.08 * sin(p.y * 0.45 - t * 1.7 + p.x * 0.1))
 
 
 static func ramp(p: Vector2) -> float:
