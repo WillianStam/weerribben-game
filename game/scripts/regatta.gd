@@ -9,8 +9,7 @@ const Traffic = preload("res://scripts/traffic.gd")
 const MID := Vector2(905, 405)
 const SIZE := Vector2(33, 72)
 const MANY := 8
-const FIRST := 920         # numbers for collisions: boats from here, buoys from 950
-const BUOY := 950
+const FIRST := 920         # numbers for collisions: boats from here
 const WIND := Vector2(0.86, 0.50)
 const SLALOM := 5
 const TIME := 45.0
@@ -47,7 +46,7 @@ func _buoy(p: Vector2, kind: String) -> void:
 	n.position = Vector3(p.x, 0, p.y)
 	n.rotation.y = p.x
 	World._until(n, 200.0)
-	buoys.append({"id": BUOY + buoys.size(), "p": p, "node": n, "shake": 0.0})
+	buoys.append({"p": p, "node": n, "shake": 0.0})
 
 
 func step(dt: float, clock: float, me: Vector2) -> void:
@@ -72,9 +71,18 @@ func blocks(me: Vector2) -> Array:
 	var out := []
 	for b in boats:
 		if b.pos.distance_squared_to(me) < 700.0: out.append([b.pos.x, b.pos.y, b.yaw, 1.7, 5.0, 5.0, b.id])
-	for b in buoys:
-		if b.p.distance_squared_to(me) < 200.0: out.append([b.p.x, b.p.y, 0.0, 0.5, 0.5, 1.9, b.id])
 	return out
+
+
+## A buoy gives way: it dances, you lose a little speed and nothing else. True when you have just hit one.
+func knock(boat) -> bool:
+	if boat.y > 1.9: return false
+	for b in buoys:
+		if b.shake > 0.3 or b.p.distance_squared_to(boat.pos) > 2.6: continue
+		b.shake = 1.0
+		boat.speed *= 0.88
+		return true
+	return false
 
 
 ## Did you just race close past one of them?
@@ -108,11 +116,6 @@ func next(me: Vector2):
 
 ## True when the number is one of ours.
 func hit(id: int, from: Vector2) -> String:
-	if id >= BUOY and id < BUOY + buoys.size():
-		var q: Dictionary = buoys[id - BUOY]
-		var fresh: bool = q.shake < 0.3
-		q.shake = 1.0
-		return "boei" if fresh else "-"
 	if id >= FIRST and id < FIRST + boats.size():
 		var b: Dictionary = boats[id - FIRST]
 		var fresh: bool = b.last > 1.5

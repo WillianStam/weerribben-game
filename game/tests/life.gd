@@ -191,6 +191,16 @@ func _run() -> void:
 		fake.pos = r.boats[k].pos + Vector2(4, 0)
 		r.look(fake)
 	check(won[0] == 1, "vijf zeilers rakelings: slalom geteld")
-	check(r.buoys.size() >= 14 and r.hit(950, Vector2.ZERO) == "boei", "%d boeien, en je kunt ertegenaan varen" % r.buoys.size())
+	var bump: Boat = Boat.new()
+	bump.place(r.buoys[3].p - Vector2(0, 12), Vector2(0, 1), 20.0)
+	var hurt := [0]
+	bump.crashed.connect(func(_w): hurt[0] += 1)
+	var danced := false
+	for k in 60:
+		bump.around = r.blocks(bump.pos)
+		bump.step(DT)
+		danced = r.knock(bump) or danced
+	var soft: bool = danced and hurt[0] == 0 and bump.speed > 14.0
+	check(r.buoys.size() >= 14 and soft, "%d boeien, en die geven mee" % r.buoys.size())
 	print("KLAAR leven, fouten: ", bad)
 	quit()

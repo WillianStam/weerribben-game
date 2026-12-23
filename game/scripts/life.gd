@@ -251,7 +251,12 @@ func step(dt: float, playing: bool) -> void:
 	if boat.pos.distance_to(Party.MID) < 60.0: around.append_array(party.blocks())
 	if police.visible and not police.busy and police.pos.distance_to(boat.pos) < 26.0: around.append([police.pos.x, police.pos.y, police.yaw, 2.2, 5.6, 1.9, 910])
 	around.append_array(regatta.blocks(boat.pos))
-	if playing: regatta.look(boat)
+	if playing:
+		regatta.look(boat)
+		if regatta.knock(boat):
+			main.sound.one("thud", 0.7, 0.6)
+			main.shake = maxf(main.shake, 0.3)
+			if main.hud._message <= 0.0: main.hud.say("Boei!", "De aalscholver kijkt je aan.")
 	around.append_array(main.pursuit.around(boat.pos))
 	boat.around = around
 	boat.bumps = party.bumps()
@@ -299,10 +304,7 @@ func _pass(b: Dictionary, k: Dictionary, boat) -> void:
 
 func touched(id: int, hard: bool) -> void:
 	var what: String = regatta.hit(id, main.boat.pos)
-	if what == "boei":
-		main.sound.one("thud", 0.7, 0.6)
-		main.hud.say("Boei!", "De aalscholver kijkt je aan.")
-	elif what == "zeiler":
+	if what == "zeiler":
 		main.sound.one("thud", 1.2, 0.5)
 		main.hud.say("Bots!", "\"%s\"" % SAILORS[_shout % SAILORS.size()])
 		_shout += 1
