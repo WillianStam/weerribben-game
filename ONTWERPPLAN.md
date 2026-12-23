@@ -190,6 +190,7 @@ Verzonnen en niet uit de kaart: de plek van molens, tjaskers, uitkijktoren, viss
 ### Ronde 14: icoon, laadscherm en overtredingen in vrij varen (staat online, wacht op jouw test)
 
 - **Icoon en laadscherm** uit het spel zelf: `game/tests/title_art.gd` maakt de figuren, `art/title.py` zet ze in een zonsondergang (`docs/start/`), `game/shell.html` is de laadpagina. Die verdwijnt pas als het spel echt beeld heeft.
+- **Eerste start:** de laadpagina houdt de reserveversies van de tekenprogramma's klein (zie `shell.html`). In een lege browser op de pc ging het opbouwen van 54 naar 14 seconden.
 - **Sneller laden:** het spelbestand ging van 20,7 naar ongeveer 11 MB (geluid en plaatjes ingepakt, modellen zonder dubbele gegevens, `mapdata/slim.py` voor de dorpen). Grote bestanden blijven op de telefoon staan onder een vingerafdruk (`art/stamp.py`, na elke export): alleen wat veranderd is wordt opnieuw opgehaald.
 - **Overtredingen in vrij varen:** Wouter kijkt met een zichtkegel om zich heen en vaart op breed water heen en weer. Stunts, over boten of bruggen springen, rakelings langs iemand, aanvaringen en fuiken tellen als hij het ziet. Eerst een waarschuwing, dan een achtervolging met sterren. Te hard langs zijn post is meteen raak. Afschudden levert punten op, gepakt kost 250 per ster; daarna vaar je gewoon verder. Test: `vrij.gd`, `life.gd`.
 

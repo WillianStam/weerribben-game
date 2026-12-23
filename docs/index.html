@@ -62,6 +62,19 @@ const PRINTS = {"index.wasm": "ff9a6dd12862", "index.pck": "88e656630ba3", "giet
 	};
 })();
 </script>
+<script>
+// The engine first builds a spare version of every surface with all kinds of light in it at once, about a second each, and
+// then the versions it really draws with. Nothing here ever has all of them, so the spare ones are built without: the first
+// start is many times quicker. The versions with a lamp (the boat at night, the workshop) are left alone.
+(() => {
+	const P = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype; if (!P) return;
+	const real = P.shaderSource, OFF = ['LIGHT_OMNI', 'LIGHT_SPOT', 'LIGHT_AREA', 'LIGHTMAP'];
+	P.shaderSource = function (shader, text) {
+		if (text.includes('DISABLE_LIGHT_OMNI') && !OFF.some(n => text.includes('#define DISABLE_' + n))) text = text.replace(/^#version[^\n]*\n/, all => all + OFF.concat('LIGHT_DIRECTIONAL', 'FOG').map(n => '#define DISABLE_' + n + '\n').join(''));
+		return real.call(this, shader, text);
+	};
+})();
+</script>
 <script src="index.js?p=c430d0e8fbfd"></script>
 <script>
 const engine = new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":11068524,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});
