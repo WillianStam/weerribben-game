@@ -852,6 +852,11 @@ func mood(name: String) -> void:
 	lamp.light_energy = m.lamp
 
 
+## The leaves of the trees, for a tree somewhere else.
+func leaf() -> Material:
+	return _leaf_mats[0] if not _leaf_mats.is_empty() else null
+
+
 ## Lightning lights up land, sky and water.
 func _flash(k: float) -> void:
 	_env.ambient_light_energy = MOODS[now].fill + 0.55 * k

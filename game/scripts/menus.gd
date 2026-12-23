@@ -10,6 +10,7 @@ signal go(page: String)            # another page
 signal choose(mode: String, kind: String)
 signal choose_board(board: String)
 signal choose_paint(index: int)
+signal choose_bench(what: String)   # in the shed: a boat, "board" or one of the boards
 signal choose_mood(mood: String)
 signal choose_place(which: String)
 signal choose_level(level: String)
@@ -316,11 +317,24 @@ func ready_page(what: String, d: Dictionary) -> void:
 func shed(d: Dictionary) -> void:
 	_open("schuur", 0.0)
 	_back("home")
-	_title("Schuur")
-	var r := _side(520.0 if tall else 0.0)
+	_title("Schuur", d.place)
+	var r := _side(570.0 if tall else 0.0)
 	var v := _paper(r)
 	var wide := r.size.x - 48
-	_segments(v, d.boats, d.kind, 21, func(k): choose.emit("boat", k))
+	_segments(v, d.boats, d.kind, 17, func(k): choose_bench.emit(k))
+	if not d.boards.is_empty():
+		_segments(v, d.boards, d.board, 17, func(k): choose_bench.emit(k))
+		v.add_child(Look.wrap(Look.label(d.info, 20, Look.INK, false), wide))
+		v.add_child(Look.label("Trucs", 28, Look.WOOD))
+		for t in d.tricks:
+			var row := HBoxContainer.new()
+			var what := Look.label(t[0], 21, Look.INK, false)
+			what.size_flags_horizontal = SIZE_EXPAND_FILL
+			row.add_child(what)
+			row.add_child(Look.label(t[1], 21, Look.WOOD))
+			v.add_child(row)
+		v.add_child(Look.wrap(Look.label(d.coming, 19, Look.WOOD, true), wide))
+		return
 	v.add_child(Look.wrap(Look.label(d.info, 20, Look.INK, false), wide))
 	_bars(v, d.bars, wide)
 	v.add_child(Look.label("Verf", 28, Look.WOOD))
@@ -343,6 +357,7 @@ func shed(d: Dictionary) -> void:
 		if p.need <= d.stars: _press(b, choose_paint.emit.bind(i))
 		grid.add_child(b)
 	v.add_child(Look.wrap(Look.label("%s. %s" % [d.paints[d.paint].name, d.hint], 19, Look.INK, false), wide))
+	v.add_child(Look.wrap(Look.label(d.coming, 19, Look.WOOD, true), wide))
 
 
 # --- Story -------------------------------------------------------------------

@@ -3,6 +3,7 @@ extends Node3D
 
 const Map = preload("res://scripts/map.gd")
 const Boat = preload("res://scripts/boat.gd")
+const Workshop = preload("res://scripts/workshop.gd")
 const Rider = preload("res://scripts/rider.gd")
 const World = preload("res://scripts/world.gd")
 const Sound = preload("res://scripts/sound.gd")
@@ -140,6 +141,9 @@ var pull_away := 0.0
 var punch := 0.0
 var roof := 0.0
 var graze := 0.0
+var workshop := Workshop.new()
+## In the shed: not a boat on the trestles but a plank.
+var bench := false
 var crowd := 0.0
 var _boosting := false
 var last_speed := 0.0
@@ -256,6 +260,9 @@ func _ready() -> void:
 	m.choose.connect(_choose)
 	m.choose_board.connect(_choose_board)
 	m.choose_paint.connect(_choose_paint)
+	m.choose_bench.connect(_choose_bench)
+	add_child(workshop)
+	workshop.setup(world.leaf())
 	m.choose_level.connect(func(k):
 		if m.page == "race":
 			lap = k
@@ -520,7 +527,20 @@ func _choose_board(new_board: String) -> void:
 	_choose("board", kind)
 
 
+## In the shed: another boat, or one of the planks.
+func _choose_bench(what: String) -> void:
+	bench = Rider.BOARDS.has(what) or what == "board"
+	if not bench:
+		_choose("boat", what)
+		return
+	if what != "board":
+		plank = what
+		_keep("last", "board", what)
+	_page("schuur")
+
+
 func _choose_paint(i: int) -> void:
+	workshop.sprayed(PAINTS[i].show if i > 0 else Color(0.13, 0.50, 0.46))
 	paint = i
 	_keep("last", "paint", i)
 	_choose("boat", kind)
@@ -574,9 +594,13 @@ func _page(page: String) -> void:
 	var sorts: Array = Boat.TYPES.keys().filter(func(k): return page != "plank" or k != "moeras")
 	var boats: Array = sorts.map(func(k): return [k, Boat.TYPES[k].name, Boat.TYPES[k].get("need", 0) > story.total()])
 	var bars := [["Snelheid", type.bars[0]], ["Sturen", type.bars[1]], ["Drift", type.bars[2]]]
-	world.mood(mood if page == "vrij" else Pursuit.LEVELS[pursuit.level].mood if page == "jacht" else "winter" if World.december() and page != "race" else "dag")
+	world.mood(mood if page == "vrij" else Pursuit.LEVELS[pursuit.level].mood if page == "jacht" else "winter" if World.december() and page not in ["race", "schuur"] else "dag")
 	prizes.save()
 	prizes.new_day()
+	if page == "schuur":
+		workshop.face(world._sun.basis.z)
+		workshop.show_up("plank" if bench else kind, plank if bench else kind, story.total(), func(to, file): return _model(to, file, 0.0))
+	else: workshop.leave()
 	match page:
 		"home":
 			var i: int = story.next_job()
@@ -595,7 +619,7 @@ func _page(page: String) -> void:
 		"plank":
 			m.ready_page("plank", {"title": "Achter de boot", "mode": "board", "boats": boats, "kind": kind, "boards": Rider.BOARDS.keys().map(func(k): return [k, Rider.BOARDS[k].name]), "board": plank, "info": Rider.BOARDS[plank].info + " Je maat vaart de " + type.name.to_lower() + ".", "bars": [["Snelheid", type.bars[0]], ["Hekgolf", (type.wake - 0.25) / 0.35]], "goal": "Zwaai over de hekgolf, spring en veeg in de lucht voor tricks. Je hebt 90 seconden.", "record": "Record " + _best_text() if best > 0.0 else "", "start": "Trickrun", "begin": "run"})
 		"schuur":
-			m.shed({"boats": boats, "kind": kind, "info": type.info, "bars": bars, "paints": PAINTS, "paint": paint, "stars": story.total(), "hint": "Meer kleuren krijg je met sterren uit het verhaal." + ("" if story.total() >= Boat.TYPES.moeras.need else " De %s komt bij %d sterren." % [Boat.TYPES.moeras.name.to_lower(), Boat.TYPES.moeras.need])})
+			m.shed({"boats": boats + [["board", "Plank"]], "kind": "board" if bench else kind, "place": Workshop.NAMES[workshop.place], "coming": Workshop.coming(workshop.place, story.total()), "boards": Rider.BOARDS.keys().map(func(k): return [k, Rider.BOARDS[k].name]) if bench else [], "board": plank, "tricks": Rider.BOARDS[plank].tricks.values().map(func(t): return [t[0], "+%d" % t[2]]), "info": Rider.BOARDS[plank].info if bench else type.info, "bars": bars, "paints": PAINTS, "paint": paint, "stars": story.total(), "hint": "Meer kleuren krijg je met sterren uit het verhaal." + ("" if story.total() >= Boat.TYPES.moeras.need else " De %s komt bij %d sterren." % [Boat.TYPES.moeras.name.to_lower(), Boat.TYPES.moeras.need])})
 		"verhaal":
 			m.story(story.done, story.next_job(), story.rank(), story.total())
 		"radio":
@@ -1261,6 +1285,8 @@ func _process(dt: float) -> void:
 	_move_crew(dt, fast, floating)
 	if board:
 		_place_tow()
+	if workshop.on and not menu_open: workshop.leave()
+	workshop.update(dt)
 	life.update(dt)
 	prizes.update(boat.time, boat.pos, not board)
 	var eye := Vector3(boat.pos.x, boat.y + 1.0, boat.pos.y)
@@ -1294,6 +1320,9 @@ func _process(dt: float) -> void:
 		cam.position = mid + Vector3(sin(shot.turn) * cos(shot.high), sin(shot.high), cos(shot.turn) * cos(shot.high)) * float(shot.far)
 		cam.position.y = maxf(cam.position.y, 0.6)
 		cam.look_at(mid)
+		arrow.visible = false
+	elif menu_open and workshop.on:
+		workshop.view(cam, portrait)
 		arrow.visible = false
 	elif menu_open:
 		# Walk around the boat while choosing; the menu covers the other half of the screen.

@@ -1,0 +1,245 @@
+extends Node3D
+## Where you tinker with your boat: a clearing in the wood for the planks, an old boathouse for the wooden boats
+## and a real dealer for the fast ones. High above the map, only there while the page of the shed is open.
+## The stars of the story bring four more things to every place.
+
+const Look = preload("res://scripts/look.gd")
+const PLACE_OF := {"plank": "werk_bos", "boat": "werk_schuur", "punter": "werk_schuur", "console": "werk_zaak", "moeras": "werk_zaak"}
+const NAMES := {"werk_bos": "Plekje in het bos", "werk_schuur": "De botenschuur", "werk_zaak": "Jachtwerf De Wijde"}
+const NEED := [4, 12, 25, 45]
+const NEW := {
+	"werk_bos": ["een vuurtje", "een zeil tegen de regen", "bier en een stoel", "lampjes"],
+	"werk_schuur": ["een radio", "een kachel", "een koelkast", "lampjes en bekers"],
+	"werk_zaak": ["motoren op een rij", "een rode loper", "een bank en koffie", "vlaggetjes en bekers"],
+}
+## Upside down: how high and how far along it lies on the trestles.
+const FLIP := {"boat": [1.52, -0.25], "punter": [1.44, 0.0]}
+const AT := Vector3(0, 400, 0)
+
+var _leaf: Material
+var on := false
+var place := ""
+var stand := Node3D.new()      # what you are working on
+var _places := {}
+var _what := ""
+var _motor: Node3D
+var _puff := CPUParticles3D.new()
+var _turn := 0.0
+var _pop := 1.0
+var _glow := OmniLight3D.new()
+
+
+func setup(leaf: Material) -> void:
+	_leaf = leaf
+	position = AT
+	visible = false
+	add_child(stand)
+	_glow.omni_range = 11.0
+	_glow.position = Vector3(0.6, 3.4, 0)
+	add_child(_glow)
+	_puff.emitting = false
+	_puff.one_shot = true
+	_puff.amount = 46
+	_puff.lifetime = 0.9
+	_puff.explosiveness = 0.8
+	_puff.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_puff.emission_box_extents = Vector3(0.8, 0.3, 2.0)
+	_puff.direction = Vector3(0.6, 1, 0)
+	_puff.spread = 60.0
+	_puff.initial_velocity_min = 0.4
+	_puff.initial_velocity_max = 1.6
+	_puff.gravity = Vector3(0, 0.3, 0)
+	var ball := SphereMesh.new()
+	ball.radius = 0.13
+	ball.height = 0.26
+	ball.radial_segments = 8
+	ball.rings = 4
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	ball.material = m
+	_puff.mesh = ball
+	var thin := Curve.new()
+	thin.add_point(Vector2(0, 0.5))
+	thin.add_point(Vector2(0.3, 1.0))
+	thin.add_point(Vector2(1, 0.0))
+	_puff.scale_amount_curve = thin
+	_puff.position = Vector3(0.3, 1.2, 0)
+	add_child(_puff)
+
+
+static func level(stars: int) -> int:
+	return NEED.filter(func(n): return stars >= n).size()
+
+
+## What the next stars bring to this place.
+static func coming(where: String, stars: int) -> String:
+	var k := level(stars)
+	return "Nog %d sterren: %s." % [NEED[k] - stars, NEW[where][k]] if k < NEED.size() else "Mooier wordt het hier niet."
+
+
+## The open side towards the sun, a little from the left.
+func face(sun: Vector3) -> void:
+	rotation.y = atan2(-sun.z, sun.x) - 0.55
+
+
+## what: plank, or the kind of boat. build: gives the painted model as a child of the node you hand it.
+func show_up(what: String, file: String, stars: int, build: Callable) -> void:
+	on = true
+	place = PLACE_OF[what]
+	if not _places.has(place): _places[place] = _build(place)
+	for k in _places:
+		_places[k].visible = k == place
+		for c in _places[k].find_children("extra*", "", true, false): c.visible = int(str(c.name).trim_prefix("extra")) <= level(stars)
+	_glow.visible = place != "werk_bos"
+	_glow.light_color = Color(1.0, 0.86, 0.62) if place == "werk_schuur" else Color(1.0, 0.98, 0.94)
+	_glow.light_energy = 2.6 if place == "werk_schuur" else 0.9
+	if _what != file: _pop = 0.0
+	_what = file
+	for c in stand.get_children():
+		stand.remove_child(c)
+		c.queue_free()
+	stand.transform = Transform3D.IDENTITY
+	_motor = null
+	var m: Node3D = build.call(stand, file)
+	m.position = Vector3.ZERO
+	if FLIP.has(what):
+		# On its head on the trestles; the motor hangs on its own stand beside it.
+		m.rotation.z = PI
+		m.position = Vector3(0, FLIP[what][0], FLIP[what][1])
+		for c in m.find_children("flag", "", true, false): c.visible = false
+		var motor := m.find_child("motor", true, false) as Node3D
+		if motor:
+			motor.get_parent().remove_child(motor)
+			motor.owner = null
+			stand.add_child(motor)
+			motor.transform = Transform3D(Basis(Vector3.UP, -PI * 0.5 + 0.35), Vector3(1.55, 1.15, 3.05))
+			_motor = motor
+			_rack(motor.position)
+	elif what == "plank":
+		m.position = Vector3(0, 0.76, 0)
+		m.rotation.y = 0.12
+	else:
+		m.position = Vector3(0, 1.0 if what == "console" else 0.88, 0.0)
+
+
+## Two posts and a beam to hang the motor on.
+func _rack(at: Vector3) -> void:
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.40, 0.28, 0.18)
+	for d in [[Vector3(0, -0.02, -0.02), Vector3(0.10, 0.26, 0.60)], [Vector3(0, -0.60, -0.30), Vector3(0.08, 1.12, 0.08)], [Vector3(0, -0.60, 0.30), Vector3(0.08, 1.12, 0.08)], [Vector3(-0.1, -1.10, -0.30), Vector3(0.70, 0.07, 0.09)], [Vector3(-0.1, -1.10, 0.30), Vector3(0.70, 0.07, 0.09)]]:
+		var b := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = d[1]
+		box.material = wood
+		b.mesh = box
+		b.position = at + (d[0] + Vector3(-0.10, 0, 0)).rotated(Vector3.UP, 0.35)
+		b.rotation.y = 0.35
+		stand.add_child(b)
+
+
+## A cloud of paint in the new colour.
+func sprayed(c: Color) -> void:
+	_pop = 0.0
+	_puff.color = Color(c.lightened(0.12), 0.75)
+	_puff.restart()
+	_puff.emitting = true
+
+
+func leave() -> void:
+	on = false
+	visible = false
+
+
+func update(dt: float) -> void:
+	visible = on
+	if not on: return
+	_pop = minf(1.0, _pop + dt * 2.6)
+	stand.scale = Vector3.ONE * (1.0 + 0.07 * sin(_pop * PI) * (1.0 - _pop))
+	var p: Node3D = _places[place]
+	var fire: Node3D = p.get_meta("fire") if p.has_meta("fire") else null
+	_turn += dt
+	if fire:
+		fire.visible = p.find_child("extra1", true, false).visible
+		fire.light_energy = 1.3 + 0.35 * sin(_turn * 11.0) + 0.25 * sin(_turn * 17.3)
+
+
+## Where the camera stands: on the open side, swaying a little.
+func view(cam: Camera3D, tall: bool) -> void:
+	var a := 0.30 * sin(_turn * 0.32)
+	var far: float = {"werk_bos": 5.4, "werk_schuur": 8.6, "werk_zaak": 9.6}[place] * ((1.25 if place == "werk_bos" else 1.6) if tall else 1.0)
+	var mid := AT + Vector3(0, 0.95 if place == "werk_bos" else 1.45 if place == "werk_schuur" else 1.6, 0)
+	cam.fov = 50.0
+	cam.h_offset = 0.0 if tall else far * 0.29
+	cam.v_offset = -far * 0.17 if tall else 0.0
+	var up := far * 0.17 if tall else 0.0
+	cam.position = mid + Vector3(0, up, 0) + Vector3(cos(a) * far, 1.3 if place == "werk_bos" else 0.75 if place == "werk_schuur" else 1.0, sin(a) * far).rotated(Vector3.UP, rotation.y)
+	cam.look_at(mid)
+
+
+func _build(where: String) -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	n.add_child(load("res://models/%s.glb" % where).instantiate())
+	var ground := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = 90.0
+	disc.bottom_radius = 90.0
+	disc.height = 0.1
+	disc.radial_segments = 40
+	disc.rings = 1
+	var g := StandardMaterial3D.new()
+	g.albedo_color = Color(0.20, 0.30, 0.11) if where != "werk_zaak" else Color(0.19, 0.19, 0.20)
+	g.roughness = 1.0
+	disc.material = g
+	ground.mesh = disc
+	ground.position.y = -0.08 if where == "werk_bos" else -0.20
+	n.add_child(ground)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var trees: Array = {"werk_bos": [26, 5.5, 15.0], "werk_schuur": [16, 9.0, 22.0], "werk_zaak": [12, 14.0, 26.0]}[where]
+	var alder := load("res://models/alder.glb")
+	for i in trees[0]:
+		# In a half circle behind the place, never between you and the boat.
+		var a := lerpf(0.58, 1.42, (i + rng.randf_range(0.1, 0.9)) / trees[0]) * PI
+		var r: float = lerpf(trees[1], trees[2], pow(rng.randf(), 0.8))
+		var t: Node3D = alder.instantiate()
+		t.position = Vector3(cos(a) * r, -0.1, sin(a) * r)
+		t.rotation.y = rng.randf() * TAU
+		t.scale = Vector3.ONE * rng.randf_range(0.85, 1.35)
+		for q in t.find_children("leaves", "MeshInstance3D", true, false): q.material_override = _leaf
+		n.add_child(t)
+	if where == "werk_zaak":
+		for s in ["JACHTWERF DE WIJDE"]:
+			var word := _word(s, 88, Color(1, 1, 1))
+			word.position = Vector3(3.62, 3.96, -0.9)
+			n.add_child(word)
+		var price := _word("PRIJS\nop aanvraag", 26, Look.INK)
+		price.position = Vector3(2.30, 1.13, 2.6)
+		n.add_child(price)
+	elif where == "werk_schuur":
+		var word := _word("NIET AANKOMEN", 40, Color(0.95, 0.90, 0.78))
+		word.position = Vector3(-2.60, 2.45, 1.75)
+		n.add_child(word)
+	else:
+		var fire := OmniLight3D.new()
+		fire.light_color = Color(1.0, 0.55, 0.2)
+		fire.omni_range = 5.0
+		fire.position = Vector3(-0.2, 0.6, 3.0)
+		n.add_child(fire)
+		n.set_meta("fire", fire)
+	return n
+
+
+func _word(text: String, size: int, c: Color) -> Label3D:
+	var w := Label3D.new()
+	w.text = text
+	w.font = Look.big()
+	w.font_size = size
+	w.outline_size = 0
+	w.pixel_size = 0.0036
+	w.modulate = c
+	w.double_sided = false
+	w.rotation.y = PI * 0.5
+	return w

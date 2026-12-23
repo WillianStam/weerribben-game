@@ -141,14 +141,20 @@ Verzonnen en niet uit de kaart: de plek van molens, tjaskers, uitkijktoren, viss
 - **Snelheidsgevoel** komt uit de camera en de randen van het beeld, niet uit een hogere snelheid.
 - Tests: `ronde.gd`, `escape.gd`, `dodger.gd`; beelden met `ronde_look.gd` en `stam_look.gd`.
 
+### Ronde 8: de schuur (staat online, wacht op jouw test)
+
+- **Drie plekken** (`game/scripts/workshop.gd`): planken in het bos, roeiboot en punter op hun kop in de botenschuur, consoleboot en moerasboot in de botenzaak.
+- **Kleur** zie je meteen op de boot, met een wolk verf. De motor hangt ernaast op een rek.
+- **Elke plek groeit mee** bij 4, 12, 25 en 45 sterren uit het verhaal, bijvoorbeeld met een vuurtje, een kachel of een rode loper.
+- Test: `schuur.gd`; beelden met `schuur_look.gd`.
+
 ### Hierna, in deze volgorde
 
-1. **Schuur die meegroeit:** met een plank sleutel je in het bos, de roeiboot ligt op zijn kop bij een botenschuur, de consoleboot staat bij een botenzaak. Hoe verder je bent, hoe beter de plek.
-2. **Dorp waarheidsgetrouwer.**
-3. **Biertje weggooien** tijdens een sprong over een brug, met bonuspunten als je er ook een truc bij doet.
-4. **Natuurkaart:** dieren spotten en verzamelen, zoals zwanen, eenden, ijsvogels en otters.
-5. **Nieuwe muziek via Suno.**
-6. **Beulakerwijde** als eigen vaargebied, met de toren. Tot die tijd staat de toren alleen in verhaaldeel zeven.
+1. **Dorp waarheidsgetrouwer.**
+2. **Biertje weggooien** tijdens een sprong over een brug, met bonuspunten als je er ook een truc bij doet.
+3. **Natuurkaart:** dieren spotten en verzamelen, zoals zwanen, eenden, ijsvogels en otters.
+4. **Nieuwe muziek via Suno.**
+5. **Beulakerwijde** als eigen vaargebied, met de toren. Tot die tijd staat de toren alleen in verhaaldeel zeven.
 
 ## Hoe de boten verschillen
 
