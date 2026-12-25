@@ -348,14 +348,34 @@ func _lily(yellow: bool) -> ArrayMesh:
 ## Adds the nearest missing block and drops blocks far behind. True when it added one.
 var _full := Vector2.INF      # everything stood here already
 func grow(p: Vector2) -> bool:
+	var start := Time.get_ticks_usec()
+	# Blocks where hardly anything stands go several to a picture.
+	while _step(p, start):
+		if Time.get_ticks_usec() - start > SHORT: return true
+	return false
+
+
+## One thing: a few rows, or putting a block down, or clearing away what is far behind.
+func _step(p: Vector2, start: int) -> bool:
 	if not _job.is_empty():
-		_rows(_job, ROWS)
 		if _job.j >= int(CHUNK / 2.0):
 			_chunks[_job.key] = _finish(_job)
 			_wake(_job.key)
 			_job = {}
+			_tidy = true
+			return true
+		_job.far = minf(_job.far, ((_job.corner as Vector2) + Vector2.ONE * CHUNK * 0.5).distance_to(p))
+		_some(_job, start)
 		return true
 	if p.distance_squared_to(_full) < 9.0: return false
+	if _tidy:
+		_tidy = false
+		var here := Vector2i(floori(p.x / CHUNK), floori(p.y / CHUNK))
+		for k in _chunks.keys():
+			if maxi(absi(k.x - here.x), absi(k.y - here.y)) > (5 if k.z == REED else 4):
+				if _chunks[k]: _chunks[k].queue_free()
+				_chunks.erase(k)
+		return true
 	var c := Vector2i(floori(p.x / CHUNK), floori(p.y / CHUNK))
 	var best := Vector3i.ZERO
 	var len := INF
@@ -370,16 +390,9 @@ func grow(p: Vector2) -> bool:
 	if len == INF:
 		_full = p
 		return false
-	# Half a block now and the other half in the next picture: a phone would drop one for a whole block at once.
 	_job = _open(best)
-	# Unless it is nearly under the bow already.
-	_rows(_job, ROWS if len > 72.0 else 99)
-	if _job.j >= int(CHUNK / 2.0): return grow(p)
-	for k in _chunks.keys():
-		if maxi(absi(k.x - c.x), absi(k.y - c.y)) > (5 if k.z == REED else 4):
-			if _chunks[k]:
-				_chunks[k].queue_free()
-			_chunks.erase(k)
+	_job.far = len
+	_some(_job, start)
 	return true
 
 
@@ -394,8 +407,20 @@ func _block(key: Vector3i) -> Node3D:
 	return _finish(job)
 
 
-const ROWS := 7
+## Row by row for as long as there is time in this picture: a phone would drop one for a whole block at once.
+## The closer it is, the more haste; nearly under the bow it has to be there.
+func _some(job: Dictionary, start: int) -> void:
+	var haste: float = job.far / VIEW[job.key.z]
+	var end := start + (LONG if haste > 0.9 else LONG * 2 if haste > 0.6 else 99000)
+	while job.j < int(CHUNK / 2.0) and Time.get_ticks_usec() < end: _rows(job, 1)
+
+
 var _job := {}
+## Something was added: next picture the ones far behind can go.
+var _tidy := false
+## Microseconds per picture.
+const SHORT := 700
+const LONG := 1600
 
 
 func _open(key: Vector3i) -> Dictionary:

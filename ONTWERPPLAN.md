@@ -428,3 +428,9 @@ De kern van het idee, en hij zat er nog niet in: je hing altijd zelf aan het tou
   - "De fuik van Siem" en "Foldertje erbij" hadden geen pijl. Nu wijst hij naar de volgende fuikpaal, en naar de plek vlak naast de volgende boot.
   - Ligt het doel achter je of om de hoek, dan wijst de pijl langs het water in plaats van over het land.
   - Tegen een wachtende politieboot bleef je plakken tot je "vastgelopen" was. Nu glijdt je boeg erlangs.
+
+## Ronde 33: optimalisatie
+
+- Riet en gras voor je uit werden in twee vaste happen per blok geplant. Nu met een tijdsbudget per beeld (`plants.gd`: SHORT, LONG), en meer haast naarmate het dichterbij is. Ergste piek van 6,1 naar 2,3 ms. Nagebootst op een vier keer zo trage telefoon staat alles nog op tijd.
+- Bekeken en zo gelaten: nummer van de radio klaarzetten (4 tot 10 ms, eens per drie minuten), boten met mensen maken (0,6 ms per boot).
+- Meetscript: `deeltjes.gd`, per onderdeel gemiddeld en ergste, en of het riet op tijd staat.
