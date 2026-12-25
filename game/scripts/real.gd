@@ -32,6 +32,7 @@ func setup() -> void:
 				World.add(n, World.cyl(0.045, 2.5, 0.045), post, Vector3(wide * 0.5 - 0.08, 1.25, 0))
 				World.add(n, World.box(wide + 0.06, 0.50, 0.03), white, Vector3(0, 2.28, 0))
 				World.add(n, World.box(wide, 0.44, 0.05), blue, Vector3(0, 2.28, 0))
+				World.melt(n)
 				for s in [1.0, -1.0]:
 					var w := Label3D.new()
 					w.text = q[4]

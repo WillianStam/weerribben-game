@@ -202,10 +202,19 @@ func _set_count(what: String, now: float) -> void:
 			_wait = maxf(_wait, 1.8)   # first let the message of the moment itself be read
 
 
+var _metres := 0.0
 func step(dt: float, boat) -> void:
-	add("km", boat.speed * dt / 1000.0)
+	# Ten metres at a time: counting costs more than it seems.
+	_metres += boat.speed * dt
+	if _metres > 10.0:
+		add("km", _metres / 1000.0)
+		_metres = 0.0
+	var at: Array = spots
+	var got: Dictionary = here
 	for i in _nodes.size():
-		if here.has(i) or boat.pos.distance_squared_to(spots[i]) > 14.0: continue
+		if got.has(i) or boat.pos.distance_squared_to(at[i]) > 14.0: continue
+		_nodes[i].visible = false
+		_near.erase(i)
 		here[i] = true
 		add(thing())
 		found.emit(here.size())
@@ -229,11 +238,19 @@ func save() -> void:
 	cfg.save(SAVE)
 
 
+var _beat := 11
+var _near: Array[int] = []
 func update(t: float, me: Vector2, show_them: bool) -> void:
-	for i in _nodes.size():
+	_beat += 1
+	if _beat % 12 == 0:
+		var at: Array = spots
+		var got: Dictionary = here
+		_near.clear()
+		for i in _nodes.size():
+			_nodes[i].visible = show_them and not got.has(i) and me.distance_squared_to(at[i]) < 70000.0
+			if _nodes[i].visible: _near.append(i)
+	for i in _near:
 		var n: Node3D = _nodes[i]
-		n.visible = show_them and not here.has(i) and me.distance_squared_to(spots[i]) < 70000.0
-		if not n.visible: continue
 		n.position.y = 0.02 + 0.07 * sin(t * 1.7 + i)
 		n.rotation = Vector3(0.05 * sin(t * 1.3 + i), t * 0.25 + i, 0.08 * sin(t * 1.9 + i))
 
@@ -241,6 +258,8 @@ func update(t: float, me: Vector2, show_them: bool) -> void:
 ## The nearest ducks that are still out there, for the little map.
 func near(me: Vector2, far: float) -> Array:
 	var out := []
+	var at: Array = spots
+	var got: Dictionary = here
 	for i in _nodes.size():
-		if not here.has(i) and me.distance_to(spots[i]) < far: out.append(spots[i])
+		if me.distance_squared_to(at[i]) < far * far and not got.has(i): out.append(at[i])
 	return out

@@ -43,20 +43,21 @@ func _run() -> void:
 			if is_instance_valid(n): _call(n, "_physics_process", [DT])
 		for n in draws:
 			if is_instance_valid(n): _call(n, "_process", [DT])
-		# What is inside those, once more by itself.
-		var l = main.life
-		_call(l, "step", [DT, true])
-		_call(l, "update", [DT])
-		for sub in [l.traffic, l.birds, l.party, l.regatta, l.nature, l.passage, main.world.people, main.world.bridges, main.world.plants, main.world.night]:
-			if sub == null: continue
-			for f in ["step", "update"]:
-				if not sub.has_method(f): continue
-				var info: Array = sub.get_method_list().filter(func(m): return m.name == f)
-				var args := []
-				for a in info[0].args:
-					args.append(Vector3(main.boat.pos.x, 1.0, main.boat.pos.y) if a.type == TYPE_VECTOR3 else {"dt": DT, "clock": l.clock, "t": l.clock, "time": main.boat.time, "me": main.boat.pos, "at": main.boat.pos, "pos": main.boat.pos, "boat": main.boat, "p": main.boat.pos}.get(a.name, null))
-				if null in args: missing[sub.get_script().resource_path.get_file() + "." + f + str(info[0].args.map(func(a): return a.name))] = true
-				else: _call(sub, f, args)
+		if not "kort" in OS.get_cmdline_user_args():
+			# What is inside those, once more by itself.
+			var l = main.life
+			_call(l, "step", [DT, true])
+			_call(l, "update", [DT])
+			for sub in [l.traffic, l.birds, l.party, l.regatta, l.nature, l.passage, main.world.people, main.world.bridges, main.world.plants, main.world.night]:
+				if sub == null: continue
+				for f in ["step", "update"]:
+					if not sub.has_method(f): continue
+					var info: Array = sub.get_method_list().filter(func(m): return m.name == f)
+					var args := []
+					for a in info[0].args:
+						args.append(Vector3(main.boat.pos.x, 1.0, main.boat.pos.y) if a.type == TYPE_VECTOR3 else {"dt": DT, "clock": l.clock, "t": l.clock, "time": main.boat.time, "me": main.boat.pos, "at": main.boat.pos, "pos": main.boat.pos, "boat": main.boat, "p": main.boat.pos}.get(a.name, null))
+					if null in args: missing[sub.get_script().resource_path.get_file() + "." + f + str(info[0].args.map(func(a): return a.name))] = true
+					else: _call(sub, f, args)
 		if i % 30 == 0: await process_frame
 	var rows := time.keys()
 	rows.sort_custom(func(a, b): return time[a][0] > time[b][0])

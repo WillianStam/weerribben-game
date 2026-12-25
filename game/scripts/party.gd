@@ -2,6 +2,7 @@ extends Node3D
 ## Friends on a raft on the lake. Two of them sail round it in opposite directions; where they pass, their waves
 ## pile up into a peak. Come close and you get 45 seconds to score off those waves.
 
+const Craft = preload("res://scripts/craft.gd")
 const Map = preload("res://scripts/map.gd")
 const Boat = preload("res://scripts/boat.gd")
 const Crew = preload("res://scripts/crew.gd")
@@ -57,10 +58,13 @@ func setup(noise: Texture2D) -> void:
 		_raft.add_child(who)
 		who.wear(d[0], {1: d[3], 2: d[3].darkened(0.3) if d[0] == "swimmer" else Color(0.25, 0.32, 0.45), 4: [Color(0.40, 0.24, 0.12), Color(0.68, 0.52, 0.30)][_friends.size() % 2]})
 		_friends.append([who, d[1], d[2]])
+	var flags := Node3D.new()
+	add_child(flags)
 	for i in 2:
 		var kind := "boat" if i == 0 else "console"
 		var m: Node3D = load("res://models/%s.glb" % kind).instantiate()
 		add_child(m)
+		Craft.slim(m)
 		var c := Crew.new()
 		m.add_child(c)
 		c.helm(kind, m, "skipper", {1: Color(0.20, 0.38, 0.62) if i == 0 else Color(0.32, 0.48, 0.22), 5: Color(0.15, 0.35, 0.60) if i == 0 else Color(0.80, 0.70, 0.20), 4: Color(0.62, 0.46, 0.26) if i == 0 else Color(0.18, 0.12, 0.08)})
@@ -82,8 +86,9 @@ func setup(noise: Texture2D) -> void:
 		# Two flags show where the wave comes.
 		for side in [-1.0, 1.0]:
 			var q: Vector2 = at + (at - MID).normalized().orthogonal() * side * 5.5
-			World.add(self, World.cyl(0.05, 2.6), World.material(Color(0.95, 0.95, 0.92)), Vector3(q.x, 0.9, q.y))
-			World.add(self, World.box(0.8, 0.5, 0.03), World.material(Color(1.0, 0.42, 0.06), 0.3), Vector3(q.x + 0.4, 1.95, q.y))
+			World.add(flags, World.cyl(0.05, 2.6), World.material(Color(0.95, 0.95, 0.92)), Vector3(q.x, 0.9, q.y))
+			World.add(flags, World.box(0.8, 0.5, 0.03), World.material(Color(1.0, 0.45, 0.10)), Vector3(q.x + 0.4, 1.95, q.y))
+	World.melt(flags)
 
 
 func active() -> bool:

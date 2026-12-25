@@ -124,8 +124,11 @@ func arrive() -> void:
 	_scan = 0.0
 
 
+var _beat := 0
 func update(boat, t: float, dt: float) -> void:
 	_scan -= dt
+	_beat += 1
+	var all := _scan <= 0.0
 	if _scan <= 0.0:
 		_scan = 0.4
 		_live = groups.filter(func(g): return g.at.distance_to(boat.pos) < NEAR or not g.calm)
@@ -157,7 +160,12 @@ func update(boat, t: float, dt: float) -> void:
 			g.t += dt
 			if g.t > 9.0 and far > NEAR:
 				g.calm = true
+				_beat = 3
 				continue
+		# Bobbing far away: every fourth picture is enough. They keep their place in the row.
+		if g.calm and far > 45.0 and not all and _beat % 4:
+			for b in g.birds: _used[b.kind] = mini(_used[b.kind] + 1, _multi[b.kind].instance_count)
+			continue
 		for b in g.birds:
 			var fly := 0.0
 			var beat: float = b.phase

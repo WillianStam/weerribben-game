@@ -615,6 +615,7 @@ func _model(holder: Node3D, file: String, height: float) -> Node3D:
 	m.set_meta("model", true)
 	holder.add_child(m)
 	if Craft.BOATS.has(file) and paint > 0: Craft.paint(m, file, PAINTS[paint].show)
+	if Craft.BOATS.has(file): Craft.slim(m, file)
 	return m
 
 

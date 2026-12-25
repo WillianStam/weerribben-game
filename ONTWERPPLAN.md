@@ -301,3 +301,9 @@ Gespeeld als nieuwe speler, in de webversie. Wat er mis was en wat er is gedaan:
 3. **Je wist niet wat je kon doen.** Er zijn altijd drie klusjes tegelijk (`CHORES` in `prizes.gd`, `chores.gd`): op het beginscherm, bij het wegvaren, bij pauze en even als er een verder komt. Klaar is 1000 punten en een nieuwe. Medaille: Klusjesman.
 4. **Te veel tekst in beeld.** De naam van een radionummer staat er zes tellen; alleen gesproken tekst blijft staan. De pijl hangt lager, zodat hij niet door meldingen loopt.
 - Beelden: `ronde18_look.gd`. Rekenwerk per script: `cpu.gd`. Tekenopdrachten per model: `pieces.gd`.
+
+### Optimalisatie na ronde 18
+
+- **Rekenwerk per beeld** van gemiddeld 2,8 naar 1,9 ms op de pc: wat ver weg is (wandelaars, vogels, boten, hengelaars, politie) beweegt om de paar beelden in plaats van elk beeld, en planten, prijzen en teksten worden alleen nagelopen als er iets kan veranderen.
+- **Tekenopdrachten** bij het dorp van 537 naar 412, op de Wijde van 349 naar 200. `World.melt` maakt van losse blokjes (schansen, scheve wilgen, palen, borden) een geheel met de kleur in de hoeken; `Craft.slim` doet dat met de effen kleuren van een boot. De verflaag en de vlag blijven los.
+- Meten: `cpu.gd -- belt kort`, `cost.gd -- 130 400`. Kijken of het gelijk blijft: `slim_look.gd`, `melt_look.gd`.

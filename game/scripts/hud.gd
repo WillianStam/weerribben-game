@@ -409,6 +409,8 @@ func set_sound(is_on: bool) -> void:
 
 
 ## s: everything the dials need this frame.
+var _split_ink := Color.BLACK
+var _dial_shows := []
 func update(dt: float, s: Dictionary) -> void:
 	praise.pin = s.pin
 	praise.danger = s.danger
@@ -432,7 +434,10 @@ func update(dt: float, s: Dictionary) -> void:
 	labels.time.text = s.clock
 	labels.best.text = s.record
 	labels.split.text = "" if is_nan(s.split) else "%+.1f s" % s.split
-	labels.split.add_theme_color_override("font_color", Color(0.62, 0.95, 0.66) if s.split < 0.0 else Color(1.0, 0.72, 0.50))
+	var ink := Color(0.62, 0.95, 0.66) if s.split < 0.0 else Color(1.0, 0.72, 0.50)
+	if ink != _split_ink:
+		_split_ink = ink
+		labels.split.add_theme_color_override("font_color", ink)
 	_ghost = s.ghost
 	_dots = s.dots
 	_cones = s.get("cones", [])
@@ -469,7 +474,10 @@ func update(dt: float, s: Dictionary) -> void:
 	m.set_shader_parameter("at", (_boat - Map.origin) / Map.size)
 	m.set_shader_parameter("turn", _yaw)
 	m.set_shader_parameter("span", Vector2(330, 330) / Map.size)
-	dial.queue_redraw()
+	var shows := [roundi(_speed), roundi(_flow * 90.0), _boost, _chase, _progress, s_line]
+	if shows != _dial_shows:
+		_dial_shows = shows
+		dial.queue_redraw()
 	mini_mark.queue_redraw()
 
 

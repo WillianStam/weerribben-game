@@ -231,6 +231,7 @@ func _face(want: float, dt: float) -> void:
 	_turn = lerpf(_turn, clampf(-angle_difference(was, yaw) / maxf(dt, 0.001) * 0.6, -1.0, 1.0), 1.0 - exp(-8.0 * dt))
 
 
+var _beat := 0
 func update(dt: float, t: float, me: Vector3, sight: float) -> void:
 	var far := pos.distance_to(Vector2(me.x, me.z))
 	visible = far < sight
@@ -240,8 +241,12 @@ func update(dt: float, t: float, me: Vector3, sight: float) -> void:
 	body.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, -0.28 * _turn * quick) * Basis(Vector3.RIGHT, 0.09 * quick)
 	var local := body.transform.affine_inverse() * me
 	var to := atan2(-local.x, -local.z)
-	if crew: crew.helm_pose(dt, {"steer": _turn, "speed": quick, "angry": (busy or holding > 0.0) and far < 45.0, "back": 0.0 if busy else clampf(to, -0.9, 0.9) * float(far < 50.0)}.merged(act, true))
-	if mate:
+	# Far away the people on board move at a third of the pace of the picture.
+	_beat += 1
+	var turn_: bool = far < 45.0 or _beat % 3 == 0
+	if far >= 45.0: dt *= 3.0
+	if crew and turn_: crew.helm_pose(dt, {"steer": _turn, "speed": quick, "angry": (busy or holding > 0.0) and far < 45.0, "back": 0.0 if busy else clampf(to, -0.9, 0.9) * float(far < 50.0)}.merged(act, true))
+	if mate and turn_:
 		var stop_sign := (busy and far < 60.0) or holding > 0.0
 		var gun := not busy and holding <= 0.0 and far < 80.0 and _away <= 0.0
 		var side := clampf(to, -1.6, 1.6)

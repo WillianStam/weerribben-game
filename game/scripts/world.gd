@@ -685,6 +685,53 @@ static func material(c: Color, glow := 0.0) -> StandardMaterial3D:
 	return m
 
 
+## Something built from loose blocks that never move against each other: one mesh with the colours in the corners. Every
+## loose block was a separate thing to draw, and once more for its shadow. What glows or has a picture stays apart by material.
+static func melt(n: Node3D) -> void:
+	var tools := {}
+	for g in n.find_children("*", "MeshInstance3D", true, false):
+		var mat := g.material_override as StandardMaterial3D
+		if not mat or not g.visible or g.get_child_count() or g.get_script(): continue
+		var plain := not mat.emission_enabled and not mat.albedo_texture and mat.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and mat.metallic < 0.3
+		var key = 0 if plain else mat
+		if not tools.has(key): tools[key] = [SurfaceTool.new(), PackedColorArray(), 0]
+		var at: Transform3D = g.transform
+		var up: Node = g.get_parent()
+		while up != n:
+			at = up.transform * at
+			up = up.get_parent()
+		for i in g.mesh.get_surface_count():
+			tools[key][0].append_from(g.mesh, i, at)
+			var part := PackedColorArray()
+			part.resize((g.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+			part.fill(mat.albedo_color)
+			tools[key][1].append_array(part)
+		g.get_parent().remove_child(g)
+		g.queue_free()
+	if tools.is_empty(): return
+	var one := ArrayMesh.new()
+	for key in tools:
+		var a: Array = tools[key][0].commit_to_arrays()
+		a[Mesh.ARRAY_TANGENT] = null
+		if key is int:
+			a[Mesh.ARRAY_COLOR] = tools[key][1]
+			a[Mesh.ARRAY_TEX_UV] = null
+		else: a[Mesh.ARRAY_COLOR] = null
+		one.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		if not _blocks:
+			_blocks = StandardMaterial3D.new()
+			_blocks.vertex_color_use_as_albedo = true
+			_blocks.vertex_color_is_srgb = true
+			_blocks.roughness = 0.8
+		one.surface_set_material(one.get_surface_count() - 1, _blocks if key is int else key)
+	var m := MeshInstance3D.new()
+	m.mesh = one
+	n.add_child(m)
+
+
+static var _blocks: StandardMaterial3D
+
+
 ## Soft round billboard for spray and reed fluff.
 static func puff(size: float, c: Color) -> QuadMesh:
 	var g := Gradient.new()
@@ -1192,15 +1239,20 @@ func ramp(r: Dictionary, kind: int) -> Node3D:
 		else:
 			for z in [-2.8, -1.0, 0.8]:
 				for x in [-1.25, 1.25]: add(n, cyl(0.12, 3.6), wood[2], Vector3(x, 0.55 - 0.18 * z * 0.5, z), Vector3(0.05 * x, 0, 0.06 * z))
+	melt(n)
 	return n
 
 
 ## A willow that fell half over and went on growing: roots on the bank, a worn back you can sail up, shoots straight up on the land side.
+var _willows := {}
 func _willow(r: Dictionary) -> Node3D:
 	var n := Node3D.new()
 	n.position = Vector3(r.p.x, 0, r.p.y)
 	n.rotation.y = atan2(-r.d.x, -r.d.y)
 	add_child(n)
+	if _willows.has(r.side):
+		for m in _willows[r.side].get_children(): n.add_child(m.duplicate())
+		return n
 	var bark := material(Color(0.34, 0.27, 0.19))
 	var worn := material(Color(0.46, 0.36, 0.25))
 	var leaf := [material(Color(0.24, 0.36, 0.11)), material(Color(0.32, 0.43, 0.15)), material(Color(0.19, 0.30, 0.09))]
@@ -1231,6 +1283,8 @@ func _willow(r: Dictionary) -> Node3D:
 			ball.radial_segments = 8
 			ball.rings = 5
 			add(n, ball, leaf[(k + m) % 3], Vector3(land * (1.05 + 0.25 * m), y0 + high * (0.75 + 0.22 * m), z + 0.25 * sin(k * 4.0 + m)))
+	melt(n)
+	_willows[land] = n
 	return n
 
 
@@ -1282,6 +1336,7 @@ func _gates() -> void:
 		add(n, ball, orange, Vector3(0, 0.3, 0))
 		add(n, cyl(0.05, 3.0), material(Color(0.95, 0.95, 0.92)), Vector3(0, 2.0, 0))
 		add(n, box(0.9, 0.55, 0.03), orange, Vector3(0.45, 3.2, 0))
+		melt(n)
 
 
 ## Puts the rows of poles at the start and the finish of a race.
@@ -1311,5 +1366,6 @@ func _goal() -> Node3D:
 			add(row, cyl(0.10, 0.3), tip, at + Vector3(side * 0.08, 1.55, 0), rot)
 			if k > 0:
 				add(row, box(0.025, 0.025, 1.5), pole, at + Vector3(-side * 0.1, 0.1, 0.75))
+		melt(row)
 	_until(goal, 200.0)
 	return goal

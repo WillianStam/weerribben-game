@@ -36,5 +36,8 @@ func _run() -> void:
 			for n in kinds[k]: n.visible = true
 			rows.append([all[0] - d[0], all[1] - d[1], k])
 		rows.sort_custom(func(x, y): return x[0] > y[0])
+		for r in rows.slice(0, 6): print("   %7d %4d  %s" % r)
+		rows.sort_custom(func(x, y): return x[1] > y[1])
+		print("   meeste opdrachten:")
 		for r in rows.slice(0, 14): print("   %7d %4d  %s" % r)
 	quit()

@@ -220,3 +220,80 @@ static func _strokes(g: MeshInstance3D, part: String, c: Color) -> void:
 			else: fresh.albedo_texture = null
 		_greys[old] = fresh.albedo_texture
 		g.set_surface_override_material(i, fresh)
+
+
+static var _slimmed := {}
+static var _plain := {}
+## Every colour of a boat was a separate thing to draw, twice with its shadow. All plain colours of a part go into one
+## mesh with the colour in the corners; wood with a picture on it stays as it is, and so does the coat of paint.
+## kind: whose coat must stay apart to be painted later; empty for boats that keep their colour.
+static func slim(m: Node3D, kind := "") -> void:
+	var coat: String = BOATS[kind].coat if BOATS.has(kind) and BOATS[kind].coat is String else ""
+	for g in m.find_children("*", "MeshInstance3D", true, false):
+		# What lies on board has no shadow of its own that anybody would miss.
+		if g.get_aabb().get_longest_axis_size() < 0.7: g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# The flag gets its own waving colours, one for every surface.
+		if g.mesh.get_surface_count() < 2 or str(g.name).begins_with("flag") or str(g.get_parent().name).begins_with("flag"): continue
+		var key := [g.mesh.get_rid(), coat]
+		if not _slimmed.has(key): _slimmed[key] = _one(g.mesh, coat)
+		var made: Array = _slimmed[key]
+		var over := {}
+		for i in made[1].size():
+			var had: Material = g.get_surface_override_material(made[1][i])
+			if had: over[i] = had
+		for i in g.mesh.get_surface_count(): g.set_surface_override_material(i, null)
+		g.mesh = made[0]
+		for i in over: g.set_surface_override_material(i, over[i])
+
+
+## [the new mesh, which old surfaces come first in it, the old mesh]
+static func _one(old: Mesh, coat: String) -> Array:
+	var keep := []
+	var groups := {}
+	for i in old.get_surface_count():
+		var mat := old.surface_get_material(i) as StandardMaterial3D
+		if not mat or mat.resource_name == coat or mat.albedo_texture or mat.normal_texture or mat.emission_enabled or mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+			keep.append(i)
+			continue
+		var sort := [mat.metallic > 0.4, mat.roughness < 0.4, mat.cull_mode]
+		if not groups.has(sort): groups[sort] = []
+		groups[sort].append(i)
+	var fresh := ArrayMesh.new()
+	for i in keep:
+		fresh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, old.surface_get_arrays(i))
+		fresh.surface_set_material(fresh.get_surface_count() - 1, old.surface_get_material(i))
+	for sort in groups:
+		var at := PackedVector3Array()
+		var up := PackedVector3Array()
+		var ink := PackedColorArray()
+		var order := PackedInt32Array()
+		for i in groups[sort]:
+			var a: Array = old.surface_get_arrays(i)
+			var mat: StandardMaterial3D = old.surface_get_material(i)
+			var c := mat.albedo_color
+			var base := at.size()
+			at.append_array(a[Mesh.ARRAY_VERTEX])
+			up.append_array(a[Mesh.ARRAY_NORMAL])
+			var own = a[Mesh.ARRAY_COLOR] if mat.vertex_color_use_as_albedo else null
+			for k in a[Mesh.ARRAY_VERTEX].size(): ink.append(c * own[k].linear_to_srgb() if own else c)
+			if a[Mesh.ARRAY_INDEX]:
+				for k in a[Mesh.ARRAY_INDEX]: order.append(base + k)
+			else:
+				for k in a[Mesh.ARRAY_VERTEX].size(): order.append(base + k)
+		var all := []
+		all.resize(Mesh.ARRAY_MAX)
+		all[Mesh.ARRAY_VERTEX] = at
+		all[Mesh.ARRAY_NORMAL] = up
+		all[Mesh.ARRAY_COLOR] = ink
+		all[Mesh.ARRAY_INDEX] = order
+		fresh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all)
+		if not _plain.has(sort):
+			var p := StandardMaterial3D.new()
+			p.vertex_color_use_as_albedo = true
+			p.vertex_color_is_srgb = true
+			p.metallic = 0.7 if sort[0] else 0.0
+			p.roughness = 0.22 if sort[1] else 0.62
+			p.cull_mode = sort[2]
+			_plain[sort] = p
+		fresh.surface_set_material(fresh.get_surface_count() - 1, _plain[sort])
+	return [fresh, keep, old]

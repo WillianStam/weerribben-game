@@ -346,7 +346,9 @@ func _lily(yellow: bool) -> ArrayMesh:
 # --- Blocks ------------------------------------------------------------------
 
 ## Adds the nearest missing block and drops blocks far behind. True when it added one.
+var _full := Vector2.INF      # everything stood here already
 func grow(p: Vector2) -> bool:
+	if p.distance_squared_to(_full) < 9.0: return false
 	var c := Vector2i(floori(p.x / CHUNK), floori(p.y / CHUNK))
 	var best := Vector3i.ZERO
 	var len := INF
@@ -359,6 +361,7 @@ func grow(p: Vector2) -> bool:
 					len = d
 					best = Vector3i(i, j, kind)
 	if len == INF:
+		_full = p
 		return false
 	_chunks[best] = _block(best)
 	_wake(best)

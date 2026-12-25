@@ -109,7 +109,15 @@ func reset() -> void:
 
 
 ## birds: the families of birds.gd. boat has a place, a speed and a direction.
+var _beat := 0
+var _saved := 0.0
 func step(dt: float, boat, birds: Array) -> void:
+	# Looking around four times as rarely sees just as much.
+	_beat += 1
+	_saved += dt
+	if _beat % 4: return
+	dt = _saved
+	_saved = 0.0
 	_hush = maxf(0.0, _hush - dt)
 	var ahead := Vector2(-sin(boat.vel_yaw), -cos(boat.vel_yaw))
 	for g in birds:

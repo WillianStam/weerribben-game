@@ -180,10 +180,21 @@ signal cross(at: Vector3, guest: bool)
 var _quiet := 0.0
 
 
+var _beat := 0
 func update(around: Vector2, t: float, dt: float, speed := 0.0) -> void:
 	_quiet = maxf(0.0, _quiet - dt)
 	_mat.set_shader_parameter("t", t)
-	for f in folk:
+	_beat += 1
+	var every := dt
+	for n in folk.size():
+		var f: Dictionary = folk[n]
+		dt = every
+		# Looking for a place to turn up is a lot of work: in turns as well.
+		if f.edge < 0 and dt > 0.0 and (_beat + n) % 10: continue
+		# Whoever is far away takes a step only every third picture, in turns: nobody sees that.
+		if f.edge >= 0 and around.distance_squared_to(Vector2(f.at.x, f.at.z)) > 3000.0:
+			if (_beat + n) % 3: continue
+			dt *= 3.0
 		if f.has("lead") and _follow(f, around, speed, dt): continue
 		if f.edge < 0 or around.distance_to(Vector2(f.at.x, f.at.z)) > FAR:
 			if not _spawn(f, around, 95.0):

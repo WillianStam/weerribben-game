@@ -82,6 +82,7 @@ func _spot(i: int, least: float, most: float, room: float) -> Vector2:
 	return Vector2.INF
 
 
+var _beat := 0
 func update(me: Vector2, speed: float, t: float, dt: float) -> void:
 	_wind += dt * (1.0 + 0.25 * sin(t * 0.21))
 	for m in mills:
@@ -89,6 +90,9 @@ func update(me: Vector2, speed: float, t: float, dt: float) -> void:
 	for a in anglers:
 		var gap: float = me.distance_to(a.p)
 		if gap > 90.0: continue
+		# From a distance their arms move every fourth picture.
+		_beat += 1
+		if gap > 35.0 and a.cross <= 0.0 and _beat % 4: continue
 		# Racing past chases the fish away: they get up and shake a fist.
 		if gap < 11.0 and speed > 13.0:
 			if a.cross <= 0.0: chased.emit(a.node.position + Vector3(0, 2.1, 0))

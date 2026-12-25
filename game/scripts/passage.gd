@@ -55,6 +55,7 @@ func _sign(p: Vector2, way: Vector2, text: String) -> void:
 	for s in [-1.0, 1.0]: World.add(n, World.cyl(0.06, 3.4, 0.06), pole, Vector3(s * (wide * 0.5 - 0.2), 1.7, 0))
 	World.add(n, World.box(wide + 0.10, 0.94, 0.05), World.material(Color(0.95, 0.95, 0.94)), Vector3(0, 3.0, 0))
 	World.add(n, World.box(wide, 0.84, 0.08), World.material(Color(0.05, 0.16, 0.46)), Vector3(0, 3.0, 0))
+	World.melt(n)
 	var w := Label3D.new()
 	w.text = text
 	w.font = Look.big()

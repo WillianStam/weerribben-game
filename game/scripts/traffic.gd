@@ -115,8 +115,16 @@ func spot(b: Dictionary, t: float) -> Array:
 	return [p + Vector2(-d.y, d.x) * off * c, atan2(-d.x, -d.y) + spin]
 
 
+var _beat := 0
 func step(dt: float, clock: float, me: Vector2) -> void:
+	_beat += 1
+	var every := dt
 	for b in boats:
+		dt = every
+		# Out of sight they catch up every fourth picture.
+		if b.pos != Vector2.ZERO and b.pos.distance_squared_to(me) > 40000.0:
+			if (_beat + b.id) % 4: continue
+			dt *= 4.0
 		var q := spot(b, clock)
 		# Upside down in the water it goes nowhere; afterwards it catches up with itself.
 		b.push = b.hold - q[0] if b.has("hold") else b.push.lerp(Vector2.ZERO, 1.0 - exp(-0.35 * dt))
