@@ -307,3 +307,14 @@ Gespeeld als nieuwe speler, in de webversie. Wat er mis was en wat er is gedaan:
 - **Rekenwerk per beeld** van gemiddeld 2,8 naar 1,9 ms op de pc: wat ver weg is (wandelaars, vogels, boten, hengelaars, politie) beweegt om de paar beelden in plaats van elk beeld, en planten, prijzen en teksten worden alleen nagelopen als er iets kan veranderen.
 - **Tekenopdrachten** bij het dorp van 537 naar 412, op de Wijde van 349 naar 200. `World.melt` maakt van losse blokjes (schansen, scheve wilgen, palen, borden) een geheel met de kleur in de hoeken; `Craft.slim` doet dat met de effen kleuren van een boot. De verflaag en de vlag blijven los.
 - Meten: `cpu.gd -- belt kort`, `cost.gd -- 130 400`. Kijken of het gelijk blijft: `slim_look.gd`, `melt_look.gd`.
+
+## Ronde 19: een vriend achter je boot
+
+De kern van het idee, en hij zat er nog niet in: je hing altijd zelf aan het touw, nooit een vriend.
+
+- **`mate.gd`:** bij vrij varen ligt er onderweg iemand met een plank in het water te zwaaien (oranje stip op het kaartje). Vaar je er rustig langs, dan pakt die het touw. Vijf vrienden met verzonnen bijnamen, elk met een eigen plank of band.
+- **Zwiepen:** het touw is een echte lijn. In een bocht slingert je vriend naar buiten; schiet hij hard genoeg over je hekgolf, dan springt hij en doet een truc. Ook van schansen en over boomstammen.
+- **Vallen is jouw schuld:** stuur recht zolang hij in de lucht hangt. Trek je aan het touw, dan mislukt de draai. Ook de kant, een steiger of een andere boot is raak. Even over het gras mag.
+- **Ophalen:** wie eraf ligt, haal je weer op. Elke 250 meter zonder val levert steeds meer op. Komt de politie, dan laat hij los.
+- Camera verder naar achteren en mee onder bruggen door. Twee klusjes en twee medailles erbij (Sleepdienst, Zwieper).
+- Test: `maat.gd` (ook `-- beeld`); beelden: `maat_look.gd` (ook `-- staand`).

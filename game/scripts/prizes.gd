@@ -43,6 +43,8 @@ const MEDALS := [
 	["wouter", 10, "Badmuts voor Wouter", "Gooi Wouter 10 keer van je boot"],
 	["bezorgd", 25, "Zwarte markt", "Bezorg 25 keer paling in Smokkel"],
 	["km", 100, "Honderd kilometer", "Vaar bij elkaar 100 kilometer"],
+	["sleep", 50, "Sleepdienst", "Sleep vrienden bij elkaar 5 kilometer achter je boot"],
+	["vriend", 40, "Zwieper", "Laat vrienden 40 trucs doen achter je boot"],
 	["klus", 25, "Klusjesman", "Maak 25 klusjes af"],
 	["vrij_los", 3, "Publieke vijand", "Haal bij vrij varen 3 keer iets uit onder de neus van Wouter en ontsnap"],
 ]
@@ -57,6 +59,7 @@ const CHORES := [
 	["stam", 2, "Spring over een boomstam", "Spring %d keer over een boomstam"], ["soort_dag", 2, "Spot een bijzonder dier", "Spot %d bijzondere dieren"], ["fles", 1, "Gooi in een sprong je flesje weg", "Gooi %d keer in een sprong je flesje weg"],
 	["km", 3, "Vaar een kilometer", "Vaar %d kilometer"], ["hengel", 1, "Stoor een hengelaar", "Stoor %d hengelaars"], ["plons", 2, "Klap of plons een keer", "Klap of plons %d keer"],
 	["hap", 1, "Haal bitterballen bij De Natte Hap", "Haal %d keer bitterballen"], ["over", 1, "Spring over een varende boot", "Spring over %d varende boten"],
+	["sleep", 4, "Sleep een vriend 100 meter achter je boot", "Sleep een vriend %d00 meter achter je boot"], ["vriend", 2, "Laat een vriend achter je boot een truc doen", "Laat vrienden %d trucs doen achter je boot"],
 ]
 const CHORE_POINTS := 1000
 const MEDAL_POINTS := 1500
