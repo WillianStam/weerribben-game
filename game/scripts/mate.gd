@@ -10,6 +10,7 @@ const World = preload("res://scripts/world.gd")
 const Crew = preload("res://scripts/crew.gd")
 const Line = preload("res://scripts/line.gd")
 const Feest = preload("res://scripts/feest.gd")
+const Album = preload("res://scripts/album.gd")
 
 const ROPE := 7.5
 ## Close enough and slow enough to catch the rope.
@@ -46,6 +47,8 @@ var _t := 0.0
 var _rest := 4.0
 ## How often you sailed on: after every time it takes longer before somebody else asks.
 var _passed := 0
+## One photo for every time you pull somebody along.
+var _shot := false
 var _beat := 0.0
 var _was := Vector2.ZERO
 var _was_y := 0.0
@@ -151,6 +154,14 @@ func step(dt: float, boat, may: bool) -> void:
 		"fly": _fly(dt)
 
 
+## In the middle of a trick, seen from the back of the boat, where the one with the camera sits.
+func _photo(boat) -> void:
+	_shot = true
+	var from: Vector3 = main.body.global_transform * ((boat.type.tow as Vector3) + Vector3(0.55, 1.0, 0.2))
+	main.sound.one("click", 0.7)
+	main.hud.album.take(from, Vector3(pos.x, y + 0.8, pos.y), 31.0, Album.PLANK[_rng.randi() % Album.PLANK.size()] % name_())
+
+
 func _look(dt: float, boat) -> void:
 	_rest -= dt
 	if _rest > 0.0 or main.life.guests.state == "wait": return
@@ -189,6 +200,7 @@ func _drift(dt: float, boat) -> void:
 			main.hud.say("Te hard!", "%s kan het touw niet pakken" % name_())
 		return
 	state = "tow"
+	_shot = false
 	_passed = 0
 	_t = 0.0
 	metres = 0.0
@@ -257,6 +269,7 @@ func _ride(dt: float, boat) -> void:
 	var before := y
 	if _air:
 		_air_t += dt
+		if not _shot and _turned > 0.3 and metres > 40.0: _photo(boat)
 		_turned += dt / _air_all * (1.25 - 0.75 * smoothstep(0.55, 0.95, absf(boat.steer)))
 		_vy -= Boat.GRAVITY * dt
 		y += _vy * dt

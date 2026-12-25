@@ -7,6 +7,7 @@ const Map = preload("res://scripts/map.gd")
 const Boat = preload("res://scripts/boat.gd")
 const Person = preload("res://scripts/person.gd")
 const Feest = preload("res://scripts/feest.gd")
+const Album = preload("res://scripts/album.gd")
 const Snack = preload("res://scripts/snack.gd")
 
 const NEAR := 6.5
@@ -64,6 +65,10 @@ var _wish_t := 0.0
 var _done := 0.0
 var _spin := 0.0
 var _was_yaw := 0.0
+var _asks := 0
+var _shot := false
+var _smile := 0.0
+var _from_there := Vector3.INF
 ## How often you sailed on: then they ask less.
 var _passed := 0
 var _rng := RandomNumberGenerator.new()
@@ -92,6 +97,7 @@ func setup(new_main: Node) -> void:
 func reset() -> void:
 	_clear()
 	_rest = 14.0
+	if main.game == "vrij": main.hud.album.warm(Vector3(main.boat.pos.x, 1.0, main.boat.pos.y))
 	_passed = 0
 	_left = Vector2.INF
 
@@ -206,6 +212,8 @@ func board() -> void:
 	_t = 0.0
 	fun = 0.0
 	_passed = 0
+	_asks = 0
+	_shot = false
 	_wish = -1
 	_wish_t = 9.0
 	_choose()
@@ -242,7 +250,9 @@ func _want(dt: float, boat, chased: bool) -> void:
 	_wish_t -= dt
 	if _wish < 0:
 		if _wish_t > 0.0 or chased or to.distance_to(boat.pos) < 80.0: return
-		_wish = _rng.randi() % WISH.size()
+		# The second thing they want is a photo, if there is none yet.
+		_wish = 3 if _asks == 1 and not _shot else _rng.randi() % WISH.size()
+		_asks += 1
 		# No reeds in a village, and no standing still for who lies still already.
 		if _wish == 4 and not range(12).any(func(i): return Map.reeds(boat.pos + Vector2.from_angle(i * TAU / 6.0) * (12.0 if i < 6 else 30.0))): _wish = 0
 		if _wish == 3 and (boat.speed < 6.0 or main.life.mate.state == "tow"): _wish = 1
@@ -267,11 +277,38 @@ func _want(dt: float, boat, chased: bool) -> void:
 			_was_yaw = boat.yaw
 			_done = absf(_spin) / 5.6
 	if _done < 1.0: return
+	if _wish == 3: _photo(boat)
 	_wish = -1
 	_wish_t = 14.0
 	fun = minf(1.0, fun + 0.25)
 	main._on_event("Goede schipper", 250)
 	main.hud.labels.sub.text = GLAD[_rng.randi() % GLAD.size()]
+
+
+## Everybody on it, seen from the bow, from wherever there is water to stand on.
+func _photo(boat) -> void:
+	_shot = true
+	_up = 1.6
+	_smile = 1.6
+	_from_there = Vector3.INF
+	var here := Vector2(boat.pos)
+	var far := 5.6 if main.kind in ["boat", "rubber", "zwaan", "ski"] else 6.8
+	var best := Boat.dir(boat.yaw)
+	for a in [0.5, -0.5, 0.25, -0.25, 0.85, -0.85]:
+		var way := Boat.dir(boat.yaw).rotated(a)
+		if Map.water_distance(here + way * far) < -0.4:
+			best = way
+			break
+	var p := here + best * far
+	main.sound.one("click", 0.7)
+	_from_there = Vector3(p.x, 2.1, p.y)
+
+
+## They have turned round and their arms are up.
+func _click() -> void:
+	var from := _from_there
+	_from_there = Vector3.INF
+	main.hud.album.take(from, main.body.global_position + Vector3(0, 0.95, 0), 40.0, Album.BOARD[_rng.randi() % Album.BOARD.size()])
 
 
 ## Something happened that is worth a scream.
@@ -326,6 +363,8 @@ func update(dt: float, boat) -> void:
 	visible = state != ""
 	if state == "": return
 	_up = maxf(0.0, _up - dt)
+	_smile = maxf(0.0, _smile - dt)
+	if _smile < 1.0 and _from_there != Vector3.INF and state == "on": _click()
 	var t: float = boat.time
 	if state == "wait":
 		var side: Vector2 = Map.to_bank(at).orthogonal()
@@ -378,6 +417,9 @@ func _leap(who: Person, dt: float) -> void:
 func _sit(who: Person, s: Array, i: int, t: float, dt: float, boat, fast: float) -> void:
 	var seat: Vector3 = s[0]
 	var yaw: float = s[1]
+	# For a photo everybody turns to the bow.
+	var flip := _smile > 0.0 and absf(yaw) > 2.0
+	if flip: yaw = 0.35 if i % 2 == 0 else -0.35
 	var b := Basis(Vector3.UP, yaw)
 	var drop: float = s[2] + 0.07 - seat.y
 	var ph := t * 1.0 + i * 2.3
@@ -399,6 +441,10 @@ func _sit(who: Person, s: Array, i: int, t: float, dt: float, boat, fast: float)
 	if main.kind == "ski":
 		p.hl = seat + Vector3(-0.17, 0.32, -0.36)
 		p.hr = seat + Vector3(0.17, 0.32, -0.36)
+	if flip:
+		# Feet under the bench: in front of them there is only the bow.
+		p.fl = seat + b * Vector3(-wide, maxf(drop, -0.30), -0.10)
+		p.fr = seat + b * Vector3(wide, maxf(drop, -0.30), -0.06)
 	if _up > 0.0 or boat.airborne:
 		p.hl = seat + b * Vector3(-0.34 + 0.06 * sin(t * 13.0 + i), 1.10, -0.10)
 		p.hr = seat + b * Vector3(0.34 + 0.06 * sin(t * 12.0 + i), 1.12, -0.10)

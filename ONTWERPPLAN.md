@@ -334,3 +334,10 @@ De kern van het idee, en hij zat er nog niet in: je hing altijd zelf aan het tou
 - **Minder druk:** wie begint krijgt 40 seconden om rond te kijken voor de politie zich ermee bemoeit, na een achtervolging een minuut rust. Vaar je vrienden voorbij, dan vragen ze steeds minder vaak.
 - Prestaties: passagiers bewegen om en om, een volle boot kost een vijfde minder. Meten: `cpu.gd -- belt kort vol`, `cost.gd -- 400 vol`.
 - Tests: `stemmen.gd`, `gasten.gd`; beelden: `eerste_look.gd` (de eerste drie minuten, elke tien seconden een plaatje).
+
+## Ronde 22: het fotoalbum
+
+- **`album.gd`:** vragen vrienden "Stop even, een foto!", dan draait iedereen zich om, gaan de armen omhoog en maakt een tweede camera een echte foto vanaf de boeg. Vliegt je vriend achter de boot door de lucht, dan komt er een foto vanaf de achterbank. Hij schuift als afdruk in beeld.
+- **Album in het hoofdmenu:** de laatste 24, met een onderschrift, datum en plaats. Delen gaat via het gewone deelvenster van de telefoon, weggooien vraagt eerst of je het zeker weet. Foto's uit de fotostand komen er ook in. Alles blijft op de telefoon.
+- Prestaties: de camera staat klaar vanaf de start en de afdruk is het beeld van die camera zelf (5 ms). Teruglezen en bewaren (13 ms) gebeurt pas als je langzaam vaart, pauzeert of het spel weglegt.
+- Test: `album.gd` (met venster, ook `-- staand`).

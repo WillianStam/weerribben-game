@@ -28,6 +28,7 @@ func _ready() -> void:
 		l.outline_modulate = Color(0.55, 0.08, 0.05)
 		l.visible = false
 		add_child(l)
+		l.layers = 1 << 9   # not on photos, see album.gd
 		_pool.append([l, 0.0, Vector3.ZERO, null])
 
 

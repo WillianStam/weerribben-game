@@ -108,6 +108,8 @@ var heat: Control
 var _hiding: Array = [0, 0.0]
 var _zone: Array = []
 var goal: Label
+## Prints of what just happened.
+var album: Control
 var chores: Control
 var labels := {}
 var rush: ColorRect
@@ -239,6 +241,8 @@ func build() -> void:
 	radio_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	play_ui.add_child(radio_name)
 	play_ui.add_child(radio_words)
+	album = preload("res://scripts/album.gd").new()
+	play_ui.add_child(album)
 	chores = Chores.new()
 	play_ui.add_child(chores)
 	praise = Praise.new()
@@ -339,6 +343,8 @@ func layout(s: Vector2, is_tall: bool) -> void:
 	use_button.position = Vector2(s.x * 0.5 - 56, dial.position.y - 128) if tall else Vector2(dial.position.x + dial.size.x + 18, s.y - my - 112)
 	gas_button.size = Vector2(104, 84)
 	gas_button.position = dial.position + Vector2(-116, 0)
+	album.size = Vector2(240 if is_tall else 300, 220 if is_tall else 260)
+	album.position = Vector2(mx, s.y * 0.335 if is_tall else s.y - 330.0)
 	chores.size = Vector2(390, 150)
 	chores.position = Vector2(s.x - mx - 390, my + d + 12)
 	menus.tall = tall

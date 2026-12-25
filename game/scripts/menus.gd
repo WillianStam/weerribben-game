@@ -214,14 +214,14 @@ func home(s: Dictionary) -> void:
 	_card(Rect2(0, y, half, high), "plank", "Achter de boot", "Trickrun van 90 s", Color(0.62, 0.26, 0.20), go.emit.bind("plank"))
 	_card(Rect2(half + gap, y, half, high), "vrij", "Vrij varen", "Zoek het zelf uit", Color(0.28, 0.42, 0.20), go.emit.bind("vrij"))
 	y += high + gap
-	gap = 9.0
-	var part := (w - 4 * gap) / 5.0
+	gap = 8.0
+	var part := (w - 5 * gap) / 6.0
 	var i := 0
-	for d in [["boot", "Schuur", "schuur"], ["beker", "Prijzen", "prijzen"], ["salto", "Trucs", "trucs"], ["radio", "Radio", "radio"], ["tandwiel", "Opties", "opties"]]:
+	for d in [["boot", "Schuur", "schuur"], ["beker", "Prijzen", "prijzen"], ["salto", "Trucs", "trucs"], ["radio", "Radio", "radio"], ["foto", "Album", "album"], ["tandwiel", "Opties", "opties"]]:
 		var b := Look.button("", Look.WOOD)
 		b.draw.connect(func():
 			Look.icon(b, d[0], Vector2(b.size.x * 0.5, b.size.y * 0.33), 0.86, Look.CREAM)
-			b.draw_string(Look.big(), Vector2(0, b.size.y - 17), d[1], HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 20, Look.CREAM))
+			b.draw_string(Look.big(), Vector2(0, b.size.y - 17), d[1], HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 18, Look.CREAM))
 		_press(b, go.emit.bind(d[2]))
 		panel.add_child(b)
 		b.position = Vector2(i * (part + gap), y)
@@ -1000,6 +1000,73 @@ func stamp() -> void:
 	logo.draw.connect(_logo.bind(logo))
 	_put(logo, Rect2(margins().x, view.y - margins().y - (150 if tall else 104), 520, 150))
 	logo.scale = Vector2.ONE * 0.72
+
+
+## The album: prints on the wall, newest first.
+func album(a, share: Callable) -> void:
+	_open("album", LIST)
+	_back("home")
+	var n: int = a.photos.size()
+	_title("Fotoalbum", "Neem vrienden mee, dan komen er foto's" if n == 0 else "Tik er een aan. Alleen jij hebt ze, op deze telefoon")
+	var m := margins()
+	var top := m.y + 104
+	var wide := view.x - 2 * m.x
+	if n == 0:
+		var c := Control.new()
+		c.mouse_filter = MOUSE_FILTER_IGNORE
+		c.draw.connect(func():
+			if tall: a.print_on(c, null, c.size * Vector2(0.5, 0.34), c.size.x * 0.7, -0.04, "Hier kom jij.")
+			else:
+				for i in 3: a.print_on(c, null, Vector2(c.size.x * (0.5 + (i - 1) * 0.27), c.size.y * 0.42), minf(c.size.x * 0.25, 330.0), (i - 1) * 0.09, ["Nog leeg.", "Hier ook.", "Hier kom jij."][i]))
+		_put(c, Rect2(m.x, top, wide, view.y - top))
+		return
+	var v := _scroll(Rect2(m.x, top, wide, view.y - top - (40 if tall else 14)))
+	var grid := GridContainer.new()
+	grid.columns = 2 if tall else 4
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	v.add_child(grid)
+	var w := (wide - 10 * (grid.columns - 1)) / grid.columns
+	for i in n:
+		var b := Button.new()
+		b.flat = true
+		b.focus_mode = FOCUS_NONE
+		b.mouse_filter = MOUSE_FILTER_PASS
+		b.custom_minimum_size = Vector2(w, w * 0.98)
+		b.draw.connect(func(): a.print_on(b, a.texture(i), b.size * 0.5, w * 0.84, [-0.03, 0.02, 0.035, -0.015, 0.01][i % 5], a.photos[i].say))
+		_press(b, _hold.bind(a, i, share))
+		grid.add_child(b)
+
+
+## One print in your hand.
+func _hold(a, i: int, share: Callable) -> void:
+	_open("album", LIST)
+	_back("album")
+	var m := margins()
+	var t: Texture2D = a.texture(i, true)
+	var c := Control.new()
+	c.mouse_filter = MOUSE_FILTER_IGNORE
+	var room := Rect2(m.x, m.y + (100 if tall else 0), view.x - 2 * m.x, view.y - 2 * m.y - (260 if tall else 0))
+	var w := minf(room.size.x * (0.92 if tall else 0.62), room.size.y / 1.02)
+	c.draw.connect(func(): a.print_on(c, t, Vector2(c.size.x * (0.5 if tall else 0.46), c.size.y * 0.5), w, -0.015, a.photos[i].say, a.photos[i].day))
+	_put(c, room)
+	var high := 84.0
+	var x := m.x if tall else view.x - m.x - 210.0
+	var y := view.y - m.y - high - (50 if tall else 0)
+	var each := (view.x - 2 * m.x - 14) * 0.5 if tall else 210.0
+	var give := Look.button("Delen", Look.ORANGE)
+	_press(give, func(): share.call(a.image(i)))
+	_put(give, Rect2(x, y if tall else y - high - 14, each, high))
+	var gone := Look.button("Weggooien", Look.WOOD)
+	var sure := [false]
+	_press(gone, func():
+		if not sure[0]:
+			sure[0] = true
+			gone.text = "Echt weg?"
+			return
+		a.remove(i)
+		album(a, share))
+	_put(gone, Rect2(x + (each + 14 if tall else 0.0), y, each, high))
 
 
 # --- Radio, options ----------------------------------------------------------

@@ -987,6 +987,9 @@ func _page(page: String) -> void:
 			m.nature(prizes)
 		"kaart":
 			_chart(_page.bind("prijzen"))
+		"album":
+			hud.album.settle()
+			m.album(hud.album, _share)
 		"lessen": m.lessons(Lesson.LIST, lesson.known)
 		"opties":
 			m.options(options)
@@ -1201,6 +1204,7 @@ func play(race: bool) -> void:
 
 
 func _main_menu() -> void:
+	hud.album.settle()
 	scene.stop()
 	lesson.stop()
 	resting = false
@@ -1241,6 +1245,7 @@ func _best_text() -> String:
 
 
 func _pause() -> void:
+	hud.album.settle()
 	if not started:
 		return
 	_paused()
@@ -1289,6 +1294,14 @@ func _snap() -> void:
 	sound.one("click", 0.7)
 	_photo()
 	if not img: return
+	_share(img)
+	# The album gets it without the name of the game across it.
+	hud.album.take(cam.global_position, cam.global_position - cam.global_basis.z * 5.0, cam.fov * (0.7 if hud.tall else 1.0), "Zelf gemaakt.")
+	for i in 3: await get_tree().process_frame
+	hud.album.settle()
+
+
+func _share(img: Image) -> void:
 	if OS.has_feature("web"):
 		# The phone's own share sheet, with "save picture" in it; otherwise an ordinary download.
 		JavaScriptBridge.eval("(()=>{const b=Uint8Array.from(atob('%s'),c=>c.charCodeAt(0)),f=new File([b],'weerribben.jpg',{type:'image/jpeg'});const save=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()};if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(e=>{if(e.name!='AbortError')save()});else save()})()" % Marshalls.raw_to_base64(img.save_jpg_to_buffer(0.92)), true)
@@ -1867,6 +1880,7 @@ func _show(dt: float) -> void:
 	if workshop.on and not menu_open: workshop.leave()
 	workshop.update(dt)
 	life.update(dt)
+	if absf(boat.speed) < 5.0 and hud.album.waiting(): hud.album.settle()
 	if course.on and not started: course.work(boat.pos, 7.0)
 	if menu_open:
 		# In the menu nobody sails between you and the camera.
@@ -2537,6 +2551,7 @@ func _build_boat() -> void:
 		m.albedo_color = [Color(0.07, 0.10, 0.10), Color(1.0, 0.56, 0.10)][k]
 		World.add(arrow, st.commit(), m, Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	beam = World.add(self, World.cyl(1.5, 16.0, 1.5), world._shader(BEAM), Vector3.ZERO)
+	for n in [arrow, beam]: preload("res://scripts/album.gd").aside(n)
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	beam.visible = false
 
