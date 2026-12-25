@@ -286,3 +286,8 @@ Zomers op het water bij Belt-Schutsloot. Met vrienden in een simpel bootje, iema
 - **Volgorde als de kaart opnieuw moet:** `build.py`, `village.py`, `slim.py`, `riet.py`, `unplug.py`, `build_nav.py`.
 - **Trucs** (`showoff.gd`): je eigen poppetje doet alles voor, met de boot en op de vier planken: enkel, dubbel, driedubbel, acht combo's en de basis. Een klein telefoontje laat zien wat je duim doet. Test: `trucs_look.gd`.
 
+### Deel 5: nieuw icoon en laadscherm
+
+- Icoon, boot en lucht zijn getekend met ChatGPT, in de stijl van de personages. `art/title.py` snijdt ze op maat en tekent het riet en de naam; de bronnen staan in `blender/figuren/start` (niet in git).
+- **Laadscherm** (`game/shell.html`): de boot springt over de golven, landt met een plons, en het riet schiet voorbij. Er bewegen alleen verschuivingen, want die lopen door terwijl de telefoon het spel opbouwt.
+- Een iPhone houdt het oude icoon vast. Voor het nieuwe moet je het spel een keer opnieuw op je beginscherm zetten.
