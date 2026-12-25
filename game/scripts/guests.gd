@@ -1,0 +1,351 @@
+extends Node3D
+## Friends on the bank who want to come along, while you sail around freely. Lie still beside them and they hop in, sit on
+## the benches, lean into the bends and throw their arms up in a jump. Bring them where they want to go: the more there was
+## to laugh about on the way, the more it is worth. A flat old boat full of people, that is what the lake is for.
+
+const Map = preload("res://scripts/map.gd")
+const Boat = preload("res://scripts/boat.gd")
+const Person = preload("res://scripts/person.gd")
+const Feest = preload("res://scripts/feest.gd")
+const Snack = preload("res://scripts/snack.gd")
+
+const NEAR := 6.5
+const STILL := 5.0
+## Per boat: where they sit, which way they look (0: forward, PI: at you), how high the floor is.
+const SEATS := {
+	"boat": [[Vector3(-0.38, 0.39, -0.30), 0.0, 0.07], [Vector3(0.38, 0.39, -0.30), 0.0, 0.07], [Vector3(0, 0.58, -1.50), PI, 0.07]],
+	"fluister": [[Vector3(-0.48, 0.37, 0.0), -PI * 0.5, 0.06], [Vector3(0.48, 0.37, 0.35), PI * 0.5, 0.06], [Vector3(-0.48, 0.37, 0.95), -PI * 0.5, 0.06]],
+	"punter": [[Vector3(0, 0.56, -0.95), PI, 0.24], [Vector3(0, 0.53, -0.10), PI, 0.22]],
+	"zwaan": [[Vector3(0, 0.47, -0.32), PI, 0.08]],
+	"visser": [[Vector3(-0.45, 0.36, -0.35), -PI * 0.5, 0.06], [Vector3(0.45, 0.42, 0.30), PI * 0.5, 0.06]],
+	"console": [[Vector3(-0.42, 0.63, -1.62), PI, 0.22], [Vector3(0.42, 0.63, -1.62), PI, 0.22], [Vector3(0, 0.42, -0.95), 0.0, 0.18]],
+	"rubber": [[Vector3(-0.32, 0.44, 0.30), 0.0, 0.05], [Vector3(0.32, 0.44, 0.30), 0.0, 0.05], [Vector3(0, 0.38, -0.95), PI, 0.05]],
+	"sloep": [[Vector3(-0.42, 0.64, -0.90), PI, 0.10], [Vector3(0.42, 0.64, -0.90), PI, 0.10]],
+	"moeras": [[Vector3(0, 0.29, -1.05), PI, 0.0], [Vector3(-0.45, 0.37, -0.60), 0.0, -0.05]],
+	"ton": [[Vector3(-0.62, 0.36, -0.55), -0.9, 0.36], [Vector3(0.62, 0.36, -0.75), 0.9, 0.36], [Vector3(0, 0.36, -1.60), PI, 0.36], [Vector3(-0.62, 0.36, 0.65), -1.2, 0.36]],
+	"speed": [[Vector3(-0.38, 0.41, 0.46), 0.0, 0.08], [Vector3(0, 0.79, 1.78), 0.0, 0.57]],
+	"ski": [[Vector3(0, 0.86, 0.90), 0.0, 0.28]],
+}
+const LOOKS := [
+	["eyes", "crop", "sleeves", "palms", "shorts", "calves", "feet"], ["shades", "long", "bare", "palms", "shorts", "calves", "feet"], ["eyes", "krul", "sleeves", "palms", "shorts", "calves", "sneakers"],
+	["shades", "straw", "hair", "sleeves", "palms", "shorts", "calves", "feet"], ["eyes", "staart", "bare", "palms", "shorts", "calves", "feet"], ["eyes", "beard", "cap", "hair", "bare", "palms", "shorts", "calves", "feet"],
+]
+const ASK := ["Hé! Mag ik mee?", "Heb je nog plek?", "Hierheen!", "Taxi!", "Wij hebben bitterballen!"]
+const IN := ["\"Schuif eens op!\"", "\"Waar is het bier?\"", "\"Is dit ding verzekerd?\"", "\"Ik zit vooraan!\""]
+const WHEE := ["WOEHOE!", "Nog een keer!", "Mijn haar!", "Mijn bier!", "Hahaha!", "Handjes omhoog!"]
+const OW := ["\"Mijn bier!\"", "\"Kijk dan uit!\"", "\"Ik word zeeziek!\"", "\"Wie heeft jou leren varen?\""]
+const BYE := ["\"Topschipper!\"", "\"Zelfde tijd morgen?\"", "\"Ik loop terug, hoor.\"", "\"Vijf sterren!\""]
+
+var main: Node
+## "" nobody, "wait" on the bank, "in" hopping in, "on" on board, "out" hopping off.
+var state := ""
+var at := Vector2.ZERO
+var to := Vector2.ZERO
+var where := ""
+var fun := 0.0
+var _who: Array[Person] = []
+var _t := 0.0
+var _still := 0.0
+var _rest := 25.0
+var _quays: Array = []
+var _asked := false
+var _said := 0.0
+var _up := 0.0
+var _lean := 0.0
+var _from: Array = []
+var _model: Node3D
+var _left := Vector2.INF
+var _rng := RandomNumberGenerator.new()
+
+
+func setup(new_main: Node) -> void:
+	main = new_main
+	_rng.randomize()
+	visible = false
+	for i in range(8, Map.route.size() - 4, 4):
+		var p: Vector2 = Map.route[i]
+		var half := -Map.water_distance(p)
+		if half < 2.2 or half > 9.0: continue
+		var d := (Map.route[i + 2] - Map.route[i - 2]).normalized()
+		for side in [Vector2(-d.y, d.x), Vector2(d.y, -d.x)]:
+			var q: Vector2 = p + side * (half + 0.9)
+			var w := Map.water_distance(q)
+			if w < 0.4 or w > 2.5 or Map.cover(q, 0) > 0.08 or Map.cover(p + side * (half - 0.8), 0) > 0.1: continue
+			if Map.near(q, "house").any(func(h): return Vector2(h[0], h[1]).distance_to(q) < maxf(h[3], h[4]) * 0.5 + 1.8): continue
+			if Map.near(q, "bridge").any(func(b): return Vector2(b[0], b[1]).distance_to(q) < 9.0): continue
+			if not _quays.is_empty() and q.distance_to(_quays[-1]) < 24.0: continue
+			_quays.append(q)
+			break
+
+
+func reset() -> void:
+	_clear()
+	_rest = 14.0
+	_left = Vector2.INF
+
+
+func _clear() -> void:
+	for w in _who:
+		if is_instance_valid(w): w.queue_free()
+	_who.clear()
+	state = ""
+	visible = false
+	_t = 0.0
+
+
+func seats() -> Array: return SEATS.get(main.kind, []) if not main.duty.aboard else []
+
+
+## So many friends on the bank at this place.
+func appear(where_: Vector2, many := -1) -> void:
+	_clear()
+	at = where_
+	var room := seats().size()
+	if room == 0: return
+	if many < 0: many = _rng.randi_range(mini(2, room), room)
+	var first := _rng.randi()
+	for i in mini(many, room):
+		var who := Person.new()
+		add_child(who)
+		var n: int = (first + i) % LOOKS.size()
+		var skin: Color = Feest.SKINS[(first / 7 + i * 3) % 5]
+		who.wear("feest", {0: skin, 1: Feest.TINTS[(first + i * 2) % 6] if LOOKS[n].has("sleeves") else skin, 2: Feest.TINTS[(first + i * 2 + 3) % 6], 3: Color(0.9, 0.88, 0.84), 4: Feest.HAIRS[(first / 3 + i * 2) % 5], 5: Feest.TINTS[(first + i + 4) % 6]}, false, LOOKS[n], (first + i) % 4)
+		who.visibility_range_end = 120.0
+		_who.append(who)
+	state = "wait"
+	_asked = false
+	_still = 0.0
+
+
+## boat: yours. may: sailing around freely. chased: somebody is after you; whoever is on board thinks that is wonderful.
+func step(dt: float, boat, may: bool, chased: bool) -> void:
+	_t += dt
+	_said = maxf(0.0, _said - dt)
+	if state in ["in", "on"] and (not is_instance_valid(_model) or not _model.is_inside_tree()):
+		_clear()
+		_rest = 20.0
+	if not may:
+		if state != "": _clear()
+		_rest = 10.0
+		return
+	match state:
+		"":
+			_rest -= dt
+			if _rest <= 0.0 and not chased:
+				_rest = 1.0
+				_look(boat)
+		"wait": _wait(dt, boat, chased)
+		"in":
+			if _t > 0.7:
+				state = "on"
+				_t = 0.0
+		"on": _ride(dt, boat, chased)
+		"out":
+			if _t > 1.1:
+				_clear()
+				_rest = 30.0
+
+
+func _look(boat) -> void:
+	var ahead := Boat.dir(boat.vel_yaw)
+	var best := Vector2.INF
+	var len := 140.0
+	for q in _quays:
+		var d: float = q.distance_to(boat.pos)
+		if d > 45.0 and d < len and (q - boat.pos).dot(ahead) > d * 0.3 and q.distance_to(_left) > 120.0:
+			len = d
+			best = q
+	if best != Vector2.INF: appear(best)
+
+
+func _wait(dt: float, boat, chased: bool) -> void:
+	var d := at.distance_to(boat.pos)
+	if d > 170.0:
+		_left = at
+		_clear()
+		_rest = 8.0
+		return
+	if d < 45.0 and not _asked:
+		_asked = true
+		main.hud.say("%s mee" % ("Een vriend wil" if _who.size() == 1 else "%d vrienden willen" % _who.size()), "Leg rustig bij ze aan")
+		main.life.shout.call_out(ASK[_rng.randi() % ASK.size()], Vector3(at.x, Map.ground(at) + 2.3, at.y))
+	if d > 60.0: _asked = false
+	if chased or d > NEAR + minf(boat.type.get("half", 1.0), 1.5) or absf(boat.speed) > STILL or boat.airborne:
+		_still = 0.0
+		return
+	_still += dt
+	if _still > 0.35: board()
+
+
+## All aboard.
+func board() -> void:
+	_model = null
+	for c in main.body.get_children():
+		if c.has_meta("model") and c is Node3D: _model = c
+	if not _model: return
+	_from.clear()
+	for w in _who:
+		var g := w.global_transform
+		w.get_parent().remove_child(w)
+		_model.add_child(w)
+		_from.append(_model.global_transform.affine_inverse() * g)
+	state = "in"
+	_t = 0.0
+	fun = 0.0
+	_choose()
+	main.course.begin(to)
+	main.sound.one("thud", 1.3, 0.5)
+	main.hud.say("Iedereen zit!" if _who.size() > 1 else "Aan boord!", "Naar %s. %s" % [where, IN[_rng.randi() % IN.size()]])
+
+
+func _choose() -> void:
+	var list := []
+	if Map.place == "belt": list.append([Feest.MID + Vector2(0.0, 13.0), "het grote vlot"])
+	list.append([Snack.at, "De Natte Hap"])
+	var far := Vector2.INF
+	for k in 30:
+		var q: Vector2 = _quays[_rng.randi() % _quays.size()]
+		var d := q.distance_to(main.boat.pos)
+		if d > 220.0 and d < 520.0: far = q
+	if far != Vector2.INF: list.append([far, "een feestje aan de kant"])
+	list = list.filter(func(q): return (q[0] as Vector2).distance_to(main.boat.pos) > 120.0)
+	var pick: Array = list[_rng.randi() % list.size()] if not list.is_empty() else [Snack.at, "De Natte Hap"]
+	to = pick[0]
+	where = pick[1]
+
+
+func _ride(dt: float, boat, chased: bool) -> void:
+	fun = maxf(0.0, fun - 0.006 * dt)
+	if chased: fun = minf(1.0, fun + 0.02 * dt)
+	if to.distance_to(boat.pos) < (24.0 if where == "het grote vlot" else 15.0) and absf(boat.speed) < STILL: land()
+
+
+## Something happened that is worth a scream.
+func cheer(points: int) -> void:
+	if state != "on": return
+	fun = minf(1.0, fun + points / 2500.0)
+	if points >= 100: _up = 1.3
+	if points >= 150 and _said <= 0.0:
+		_said = 4.0
+		main.life.shout.call_out(WHEE[_rng.randi() % WHEE.size()], main.body.global_position + Vector3(0, 2.2, 0))
+
+
+func bump() -> void:
+	if state != "on": return
+	fun *= 0.4
+	main.hud.labels.sub.text = OW[_rng.randi() % OW.size()]
+
+
+## Everybody off.
+func land() -> void:
+	var n := _who.size()
+	var points := roundi(n * (150.0 + 450.0 * fun) / 10.0) * 10
+	_from.clear()
+	for w in _who:
+		var g := w.global_transform
+		w.get_parent().remove_child(w)
+		add_child(w)
+		w.global_transform = g
+		_from.append(g)
+	state = "out"
+	_t = 0.0
+	if main.course.on and main.course.goal.distance_to(to) < 30.0: main.course.stop()
+	main.prizes.add("gast", n)
+	main._on_event("Afgezet: %d %s" % [n, "vriend" if n == 1 else "vrienden"], points)
+	main.hud.labels.sub.text = BYE[_rng.randi() % BYE.size()]
+	main.sound.one("bank", 1.0, 0.8)
+	_left = to
+
+
+## One line for the corner of the screen, or nothing.
+func line() -> String:
+	return "Naar %s   Sfeer %d%%" % [where, roundi(fun * 100.0)] if state in ["in", "on"] else ""
+
+
+func dots() -> Array:
+	if state == "wait": return [[at, Color(1.0, 0.55, 0.13), 6.0]]
+	return [[to, Color(1.0, 0.55, 0.13), 6.0]] if state == "on" else []
+
+
+func update(dt: float, boat) -> void:
+	visible = state != ""
+	if state == "": return
+	_up = maxf(0.0, _up - dt)
+	var t: float = boat.time
+	if state == "wait":
+		var side: Vector2 = Map.to_bank(at).orthogonal()
+		var close := at.distance_to(boat.pos) < 70.0
+		for i in _who.size():
+			var p := at + side * (i - (_who.size() - 1) * 0.5) * 0.85
+			var me: Vector2 = boat.pos - p
+			_who[i].transform = Transform3D(Basis(Vector3.UP, atan2(-me.x, -me.y)), Vector3(p.x, maxf(Map.ground(p), 0.12), p.y))
+			var ph := t * 9.0 + i * 1.8
+			var hop := 0.06 * maxf(0.0, sin(ph * 0.7)) if close else 0.0
+			_who[i].pose({"hip": Vector3(0, 0.93 + hop, 0), "fl": Vector3(-0.12, 0.08 + hop, 0), "fr": Vector3(0.12, 0.08 + hop, 0), "hl": Vector3(-0.30, 0.86, -0.06) if i % 2 == 0 or not close else Vector3(-0.40 + 0.14 * sin(ph), 1.85, -0.1),
+				"hr": Vector3(0.40 + 0.14 * sin(ph), 1.85, -0.1) if close else Vector3(0.30, 0.86, -0.06)}, dt, 10.0)
+		return
+	if state == "out":
+		var goal := Vector3(to.x, 0.5, to.y)
+		if where == "het grote vlot": goal = Vector3(Feest.MID.x, 0.45, Feest.MID.y)
+		elif where != "De Natte Hap": goal.y = maxf(Map.ground(to), 0.12)
+		for i in _who.size():
+			var f := clampf((_t - i * 0.12) / 0.75, 0.0, 1.0)
+			var a: Transform3D = _from[i]
+			var p := a.origin.lerp(goal + Vector3((i - 1) * 0.9, 0, 0), f) + Vector3(0, 5.0 * f * (1.0 - f), 0)
+			_who[i].global_transform = Transform3D(Basis(Vector3.UP, atan2(a.origin.x - goal.x, a.origin.z - goal.z)), p)
+			_leap(_who[i], dt)
+		return
+	if not is_instance_valid(_model): return
+	var list := seats()
+	var fast := clampf(boat.speed / 24.0, 0.0, 1.0)
+	_lean = lerpf(_lean, clampf(boat.steer * 0.7 + boat.slip * 0.7, -1.0, 1.0) * (0.3 + 0.7 * fast), 1.0 - exp(-6.0 * dt))
+	for i in mini(_who.size(), list.size()):
+		var s: Array = list[i]
+		if state == "in" and _t < 0.65:
+			var f := clampf((_t - i * 0.08) / 0.5, 0.0, 1.0)
+			var a: Transform3D = _from[i]
+			_who[i].transform = Transform3D(a.basis.slerp(Basis.IDENTITY, f), a.origin.lerp((s[0] as Vector3) - Vector3(0, 0.5, 0), f) + Vector3(0, 3.2 * f * (1.0 - f), 0))
+			_leap(_who[i], dt)
+			continue
+		_who[i].transform = Transform3D.IDENTITY
+		_sit(_who[i], s, i, t, dt, boat, fast)
+
+
+func _leap(who: Person, dt: float) -> void:
+	who.pose({"hip": Vector3(0, 0.95, 0), "turn": Vector3.ZERO, "bend": Vector3(-0.3, 0, 0), "hl": Vector3(-0.5, 1.7, -0.3), "hr": Vector3(0.5, 1.7, -0.3), "fl": Vector3(-0.2, 0.35, 0.25), "fr": Vector3(0.2, 0.25, -0.2)}, dt, 16.0)
+
+
+func _sit(who: Person, s: Array, i: int, t: float, dt: float, boat, fast: float) -> void:
+	var seat: Vector3 = s[0]
+	var yaw: float = s[1]
+	var b := Basis(Vector3.UP, yaw)
+	var drop: float = s[2] + 0.07 - seat.y
+	var ph := t * 1.0 + i * 2.3
+	var wide := 0.36 if main.kind == "ski" else 0.13
+	var flat := drop > -0.12
+	var air := 0.12 if boat.airborne else 0.0
+	# Everybody falls to the outside of the bend together, whichever way they look.
+	var over := b.inverse() * Vector3(-_lean * 0.32, 0, 0)
+	var p := {}
+	p.hip = seat + Vector3(-0.05 * _lean, 0.105 + air + 0.008 * sin(t * 27.0 + i) * fast, 0)
+	p.turn = Vector3(0.06 + over.z, yaw, -over.x)
+	p.bend = Vector3(-0.08 - over.z * 0.5, 0, over.x * 0.5)
+	p.look = Vector3(0.05, 0.35 * sin(ph * 0.45), 0)
+	p.knee = b * Vector3(0, 0.7, -0.7)
+	p.fl = seat + b * Vector3(-wide, drop, 0.05 if main.kind == "ski" else -0.60 if flat else -0.42)
+	p.fr = seat + b * Vector3(wide, drop, 0.05 if main.kind == "ski" else -0.55 if flat else -0.38)
+	p.hl = seat + b * Vector3(-0.20, 0.22, -0.34)
+	p.hr = seat + b * Vector3(0.20, 0.22, -0.34)
+	if main.kind == "ski":
+		p.hl = seat + Vector3(-0.17, 0.32, -0.36)
+		p.hr = seat + Vector3(0.17, 0.32, -0.36)
+	if _up > 0.0 or boat.airborne:
+		p.hl = seat + b * Vector3(-0.34 + 0.06 * sin(t * 13.0 + i), 1.10, -0.10)
+		p.hr = seat + b * Vector3(0.34 + 0.06 * sin(t * 12.0 + i), 1.12, -0.10)
+	elif absf(_lean) > 0.45:
+		# Quick, hold on to something.
+		p.hl = seat + b * Vector3(-0.42, 0.05, -0.05)
+	elif fmod(ph, 7.0) < 1.6:
+		p.hr = seat + b * Vector3(0.10, 0.70, -0.26)
+	who.pose(p, dt, 12.0)
+	who.blow(fast, 0.0, dt)

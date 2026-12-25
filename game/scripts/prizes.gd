@@ -45,6 +45,7 @@ const MEDALS := [
 	["km", 100, "Honderd kilometer", "Vaar bij elkaar 100 kilometer"],
 	["sleep", 50, "Sleepdienst", "Sleep vrienden bij elkaar 5 kilometer achter je boot"],
 	["vriend", 40, "Zwieper", "Laat vrienden 40 trucs doen achter je boot"],
+	["gast", 30, "Veerdienst", "Zet 30 vrienden af waar ze heen willen"],
 	["klus", 25, "Klusjesman", "Maak 25 klusjes af"],
 	["vrij_los", 3, "Publieke vijand", "Haal bij vrij varen 3 keer iets uit onder de neus van Wouter en ontsnap"],
 ]
@@ -60,6 +61,7 @@ const CHORES := [
 	["km", 3, "Vaar een kilometer", "Vaar %d kilometer"], ["hengel", 1, "Stoor een hengelaar", "Stoor %d hengelaars"], ["plons", 2, "Klap of plons een keer", "Klap of plons %d keer"],
 	["hap", 1, "Haal bitterballen bij De Natte Hap", "Haal %d keer bitterballen"], ["over", 1, "Spring over een varende boot", "Spring over %d varende boten"],
 	["sleep", 4, "Sleep een vriend 100 meter achter je boot", "Sleep een vriend %d00 meter achter je boot"], ["vriend", 2, "Laat een vriend achter je boot een truc doen", "Laat vrienden %d trucs doen achter je boot"],
+	["gast", 2, "Zet een vriend af waar die heen wil", "Zet %d vrienden af waar ze heen willen"],
 ]
 const CHORE_POINTS := 1000
 const MEDAL_POINTS := 1500

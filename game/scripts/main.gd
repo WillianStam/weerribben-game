@@ -964,7 +964,7 @@ func _page(page: String) -> void:
 			waters = "belt"
 			if not _mood_open(mood): mood = "dag"
 			world.mood(mood)
-			m.ready_page("vrij", {"title": "Vrij varen", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Je begint thuis, in Belt-Schutsloot. Vaar zelf naar de Beulakerwijde en Giethoorn. Onderweg liggen vrienden met een plank in het water: vaar er rustig langs, dan gaan ze mee." + _next_mood(), "moods": MOODS.map(func(q): return [q[0], q[1], not _mood_open(q[0])]), "mood": mood, "record": "", "start": "Varen", "begin": "vrij"})
+			m.ready_page("vrij", {"title": "Vrij varen", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Je begint thuis, in Belt-Schutsloot. Zie je vrienden zwaaien, op de kant of in het water? Neem ze mee." + _next_mood(), "moods": MOODS.map(func(q): return [q[0], q[1], not _mood_open(q[0])]), "mood": mood, "record": "", "start": "Varen", "begin": "vrij"})
 		"jacht":
 			var lv: Dictionary = Pursuit.LEVELS[pursuit.level]
 			var had: float = jacht_times.get(pursuit.level, 0.0)
@@ -1689,7 +1689,8 @@ func _physics_process(dt: float) -> void:
 			if course.step(dt, boat.pos):
 				course.stop()
 				sound.one("bank", 1.0, 0.8)
-				hud.say("Je bent er!", "Tik op het kaartje voor een nieuwe pin")
+				if life.guests.state == "on": hud.say("Je bent er!", "Leg rustig aan, dan stapt iedereen uit")
+				else: hud.say("Je bent er!", "Tik op het kaartje voor een nieuwe pin")
 		if not started: return
 		_watch(dt)
 		_shortcut(dt)
@@ -2004,7 +2005,7 @@ func _show(dt: float) -> void:
 		if Map.swell > 1.0: want.y = maxf(want.y, Map.wave(Vector2(want.x, want.z), boat.time) + 1.1)
 		cam.position = cam.position.lerp(want, 1.0 - exp(-8.0 * dt))
 		var gaze := fwd if board else Boat.dir(lerp_angle(boat.vel_yaw, boat.yaw, 0.35))
-		var ahead := 6.0 if board else lerpf(6.0, 9.0, rush) - 6.5 * towing
+		var ahead := 6.0 if board else lerpf(6.0, 9.0, rush) - (6.5 if portrait else 10.0) * towing
 		cam.look_at(Vector3(boat.pos.x + gaze.x * ahead, boat.y * 0.7 + 1.15, boat.pos.y + gaze.y * ahead))
 		var fov: float = (70.0 if portrait else 57.0) + (19.0 if portrait else 24.0) * rush + (8.0 * smoothstep(21.0, 31.0, pace) + 3.0 * graze + 5.0 * roof if not board else 0.0) + (9.0 if boat.boost > 0.0 else 0.0)
 		cam.fov = minf(lerpf(cam.fov, fov, 1.0 - exp(-3.5 * dt)) + 22.0 * punch * punch * dt * alive, 104.0)
@@ -2062,7 +2063,7 @@ func _show(dt: float) -> void:
 	hud.update(dt, {
 		"way": Map.way if racing or countdown > 0.0 else course.line if game == "vrij" and course.on else PackedVector2Array(), "boat": boat, "speed": boat.tow_speed if board else boat.speed, "score": score + int(pursuit.points) + (duty.points if duty.on else 0), "pending": pending, "combo": combo, "clock": clock,
 		"cones": pursuit.cones() if pursuit.on else life.cones(), "anchor": ("Je ligt stil en ze zoeken je. Tik om te varen" if pursuit.on else "Je ligt stil. Tik om te varen") if mode == "boat" and boat.anchored else "",
-		"record": "Record " + _best_text() if racing and best > 0.0 else "", "show_next": (racing or arrow.visible or beam.visible) and not board, "goal": story.line() if game == "story" else "Aangehouden %d" % duty.count if duty.on else "Bezorgd %d" % pursuit.dropped if not pursuit.drop.is_empty() else "Afgeschud %d van %d" % [pursuit.shakes, Pursuit.NEED] if game == "jacht" and pursuit.on else life.mate.line(), "heat": [pursuit.stars, pursuit.grip, pursuit.wouter.swing, pursuit.wouter.left / 9.0] if pursuit.on and pursuit.wouter.aboard() else [pursuit.stars, pursuit.grip] if pursuit.on else [-1, duty.grip] if duty.on else [], "pin": pin if started and not menu_open else {}, "danger": smoothstep(0.30, 1.0, pursuit.grip) if pursuit.on and calm_eyes() else 0.0, "chase": [pursuit.rising(), pursuit.shakes, Pursuit.NEED], "hiding": pursuit.hiding(), "zone": [pursuit.known, 16.0 + minf(pursuit.unseen, 9.0) * 5.0] if pursuit.on and pursuit.hiding()[0] == 1 else [], "item": pursuit.item if pursuit.on else "", "touches": controls.touches.values(),
+		"record": "Record " + _best_text() if racing and best > 0.0 else "", "show_next": (racing or arrow.visible or beam.visible) and not board, "goal": story.line() if game == "story" else "Aangehouden %d" % duty.count if duty.on else "Bezorgd %d" % pursuit.dropped if not pursuit.drop.is_empty() else "Afgeschud %d van %d" % [pursuit.shakes, Pursuit.NEED] if game == "jacht" and pursuit.on else " · ".join([life.guests.line(), life.mate.line()].filter(func(q): return q != "")), "heat": [pursuit.stars, pursuit.grip, pursuit.wouter.swing, pursuit.wouter.left / 9.0] if pursuit.on and pursuit.wouter.aboard() else [pursuit.stars, pursuit.grip] if pursuit.on else [-1, duty.grip] if duty.on else [], "pin": pin if started and not menu_open else {}, "danger": smoothstep(0.30, 1.0, pursuit.grip) if pursuit.on and calm_eyes() else 0.0, "chase": [pursuit.rising(), pursuit.shakes, Pursuit.NEED], "hiding": pursuit.hiding(), "zone": [pursuit.known, 16.0 + minf(pursuit.unseen, 9.0) * 5.0] if pursuit.on and pursuit.hiding()[0] == 1 else [], "item": pursuit.item if pursuit.on else "", "touches": controls.touches.values(),
 		"blur": 0.0 if board or step_ >= 2 or menu_open else clampf(smoothstep(0.35, 1.0, fast) * 0.7 + 0.35 * punch + 0.25 * graze + 0.3 * roof * fast, 0.0, 1.0) * minf(options.schudden, 1.0),
 		"rush": clampf(smoothstep(0.40, 1.0, fast) * 0.75 + 0.3 * punch + (0.45 if boat.boost > 0.0 else 0.0), 0.0, 1.0) if started else 0.0,
 		"split": split if racing else NAN, "ghost": Vector2(ghost.position.x, ghost.position.z) if ghost.visible else null,
@@ -2290,6 +2291,7 @@ func _on_crash(reason: String) -> void:
 	var over := Vector3(ahead.y, 0, -ahead.x) * (-10.0 if head else randf_range(4.0, 8.0))
 	if not menu_open: doll.throw(crew.who, Vector3(ahead.x * fast_ + aside.x, 4.9 if head else randf_range(4.2, 5.6), ahead.y * fast_ + aside.y), over + Vector3(0, randf_range(-5.0, 5.0) * (0.3 if head else 1.0), 0), 1.75 if head else Doll.FLY)
 	shake = 0.62
+	life.guests.bump()
 	prizes.add("plons")
 	if game == "story": story.note("klap")
 	if reason == "Plons!":

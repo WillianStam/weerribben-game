@@ -2,6 +2,7 @@ extends Node3D
 ## Everything alive on the water, and what happens between them and you.
 
 const Mate = preload("res://scripts/mate.gd")
+const Guests = preload("res://scripts/guests.gd")
 const Map = preload("res://scripts/map.gd")
 const Boat = preload("res://scripts/boat.gd")
 const Traffic = preload("res://scripts/traffic.gd")
@@ -57,6 +58,8 @@ var feest: Node3D
 var police: Node3D
 ## Somebody with a board who wants to come along.
 var mate: Node3D
+## Friends on the bank who want a lift.
+var guests: Node3D
 var fisher: Node3D
 var poles: Array = []   # {p, shake, node}
 var _post := -1
@@ -190,6 +193,9 @@ func setup(world: Node3D) -> void:
 	mate = Mate.new()
 	add_child(mate)
 	mate.setup(main)
+	guests = Guests.new()
+	add_child(guests)
+	guests.setup(main)
 	police = Chase.new()
 	add_child(police)
 	police.build("politie", "officer", {1: Color(0.08, 0.13, 0.26), 2: Color(0.07, 0.09, 0.15), 3: Color(0.06, 0.06, 0.07), 4: Color(0.30, 0.20, 0.12), 8: Color(0.85, 0.70, 0.20)})
@@ -218,7 +224,7 @@ func setup(world: Node3D) -> void:
 	_build_poles()
 	_build_signs()
 	for n in get_children():
-		if n not in [traffic, birds, party, feest, mate, police, fisher, regatta, shout]:
+		if n not in [traffic, birds, party, feest, mate, guests, police, fisher, regatta, shout]:
 			World._until(n, 130.0)
 			if n is GeometryInstance3D: n.visibility_range_end = 130.0
 	var puff := World.puff(5.0, Color(1, 1, 1, 0.95))
@@ -302,6 +308,7 @@ func arrive() -> void:
 	beulake.show_up(Map.place == "beulaker" or Map.home() and main.game == "story" and int(main.story.job.get("part", 0)) == 6)
 	_crumbs.clear()
 	mate.reset()
+	guests.reset()
 	_calm = 6.0
 	_post = -1
 	_watched = false
@@ -348,6 +355,7 @@ func step(dt: float, playing: bool) -> void:
 	regatta.step(dt, clock, boat.pos)
 	party.step(dt, clock, boat.pos, playing and _free() and not main.pursuit.on)
 	feest.step(dt, boat, playing and _free() and not main.pursuit.on)
+	if playing: guests.step(dt, boat, _free() and not main.duty.on, main.pursuit.on or police.busy)
 	if playing: mate.step(dt, boat, _free() and not main.pursuit.on and not main.duty.on)
 	_quack = maxf(0.0, _quack - dt)
 	if main.mode != "boat":
@@ -654,6 +662,7 @@ func _party_over(points: int, good: bool) -> void:
 
 
 func scored(points: int) -> void:
+	guests.cheer(points)
 	if party.active(): party.points += points
 
 
@@ -670,6 +679,7 @@ func update(dt: float) -> void:
 	real.update(dt, boat.pos, 1.4 if main.world.now == "storm" else 0.0)
 	party.update(dt, boat.time, me)
 	mate.update(dt, main.boat)
+	guests.update(dt, main.boat)
 	feest.update(dt, boat.time, me)
 	regatta.update(dt, boat.time, me)
 	beulake.update(dt, boat.time)
@@ -713,6 +723,7 @@ func dots() -> Array:
 	out.append_array(main.story.dots())
 	out.append_array(main.duty.dots())
 	out.append_array(mate.dots())
+	out.append_array(guests.dots())
 	for p in main.prizes.near(main.boat.pos, 150.0): out.append([p, Color(1.0, 0.85, 0.15), 4.5])
 	if fisher.busy: out.append([fisher.pos, Color(0.45, 0.80, 0.35), 6.0])
 	if main.boat.pos.distance_to(Snack.at) < 160.0: out.append([Snack.at, Color(0.95, 0.30, 0.22), 5.5])

@@ -318,3 +318,11 @@ De kern van het idee, en hij zat er nog niet in: je hing altijd zelf aan het tou
 - **Ophalen:** wie eraf ligt, haal je weer op. Elke 250 meter zonder val levert steeds meer op. Komt de politie, dan laat hij los.
 - Camera verder naar achteren en mee onder bruggen door. Twee klusjes en twee medailles erbij (Sleepdienst, Zwieper).
 - Test: `maat.gd` (ook `-- beeld`); beelden: `maat_look.gd` (ook `-- staand`).
+
+## Ronde 20: de boot vol
+
+- **`guests.gd`:** bij vrij varen staan er vrienden op de kant te zwaaien. Leg er stil naast en ze springen aan boord, op de bankjes van je eigen boot (alle twaalf hebben eigen zitplekken, een tot vier).
+- Ze willen naar het grote vlot, De Natte Hap of een feestje verderop. De pin en de pijl gaan vanzelf die kant op.
+- **Sfeer:** ze hangen mee in de bocht, gooien bij een sprong hun armen omhoog en roepen. Hoe meer er te lachen viel, hoe meer het afzetten oplevert; een klap kost sfeer. Een achtervolging vinden ze prachtig.
+- Samen met ronde 19: een boot vol en iemand op de plank erachter kan tegelijk.
+- Klusje en medaille Veerdienst. Test: `gasten.gd` (ook `-- beeld`); beelden: `drukte_look.gd` (ook `-- staand`).
