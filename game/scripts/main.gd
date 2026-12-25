@@ -1165,7 +1165,10 @@ func _off() -> void:
 	menu_open = false
 	started = true
 	race_time = 0.0
-	hud.hint = 5.0
+	# Where to put your thumbs: the first few times. After that you know, and it is only in the way.
+	var known: float = prizes.counts.get("uitleg_" + mode, 0.0)
+	hud.hint = 5.0 if known < HINTS else 0.0
+	if known < HINTS: prizes.add("uitleg_" + mode)
 
 
 func to_start() -> void:
@@ -2167,8 +2170,13 @@ func calm_eyes() -> bool:
 	return pursuit.calm <= 0.0 and started and countdown <= 0.0
 
 
+const HINTS := 4.0
+
+
 ## The pin over the goal: on the screen, or at the edge of it.
 var _pin_low := 158.0
+## Right behind you it stays on the side where it was.
+var _pin_side := 1.0
 ## What you won during a job of the story: medals, animals, stations. Told when it is over.
 var held: Array = []
 func _pin(spot: Vector2) -> Dictionary:
@@ -2185,6 +2193,11 @@ func _pin(spot: Vector2) -> Dictionary:
 	if not seen:
 		var k := minf(room.size.x * 0.5 / maxf(absf(way.x), 0.001), room.size.y * 0.5 / maxf(absf(way.y), 0.001))
 		q = room.get_center() + way * k
+		# Behind you is not on top of you: beside the boat, on the side where you turn.
+		if absf(way.x) > 0.18: _pin_side = signf(way.x)
+		if absf(q.x - mid.x) < 250.0 and q.y > mid.y: q.x = mid.x + 250.0 * _pin_side
+		# A fresh photo lies in the corner: the pointer goes beside it.
+		if hud.album.visible and Rect2(hud.album.position, hud.album.size).grow_individual(20, 90, 40, 30).has_point(q): q.x = hud.album.position.x + hud.album.size.x + 62.0
 	elif hud.goal.text != "" and absf(q.x - mid.x) < 330.0:
 		# Not through the line at the top.
 		var line: Rect2 = hud.goal.get_global_rect()

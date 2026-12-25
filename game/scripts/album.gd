@@ -82,11 +82,13 @@ func _notification(what: int) -> void:
 
 
 ## One picture from this place, looking at that place. It shows at once; it goes into the album when there is time (settle).
-func take(from: Vector3, at: Vector3, fov: float, say: String) -> void:
+## near: whatever is closer than this is left out, like the reeds that the photographer pushes aside.
+func take(from: Vector3, at: Vector3, fov: float, say: String, near := 0.05) -> void:
 	if DisplayServer.get_name() == "headless": return
 	settle()
 	ready_up()
 	_eye.fov = fov
+	_eye.near = near
 	_eye.look_at_from_position(from, at)
 	_room.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_fresh = say

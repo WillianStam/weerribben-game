@@ -444,7 +444,7 @@ func _look_out(dt: float, boat) -> void:
 		if reed < least:
 			least = reed
 			from = _animal.at + way * 4.6
-	main.hud.album.take(Vector3(from.x, n.position.y + 1.7, from.y), n.position + Vector3(0, 0.7, 0), 32.0, "Een %s. Echt waar." % _animal.kind)
+	main.hud.album.take(Vector3(from.x, n.position.y + 1.7, from.y), n.position + Vector3(0, 0.7, 0), 32.0, "Een %s. Echt waar." % _animal.kind, 3.4)
 	main.sound.one("click", 0.7)
 	main._on_event("Gezien: een %s" % _animal.kind, 400)
 	_next()

@@ -462,6 +462,8 @@ func update(dt: float, s: Dictionary) -> void:
 	heat.visible = not _heat.is_empty()
 	heat.queue_redraw()
 	goal.text = s.goal
+	# The big card says the same thing.
+	goal.modulate.a = move_toward(goal.modulate.a, 0.0 if praise.busy() else 1.0, 5.0 * dt)
 	if _item != s.item:
 		_item = s.item
 		use_button.queue_redraw()

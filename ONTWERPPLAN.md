@@ -397,3 +397,12 @@ De kern van het idee, en hij zat er nog niet in: je hing altijd zelf aan het tou
 - De dag eindigt niet meer met een cijfer, maar met een kampvuur aan de waterkant. Je zit er met zijn vijven omheen, de boot ligt ernaast. Wat ze zeggen gaat over jouw dag: het bommetje, de bui, de botsingen. Een tik gaat naar de volgende zin. Daarna komen de foto's op tafel, met die van het vuur erbij.
 - Het spel zoekt zelf een droge, open plek in de buurt (`vuur.gd`, test `vuur.gd`).
 - Nieuw geluid: knetterend hout, uit `sound/make_sounds.py`.
+
+## Ronde 29: scherper kijken
+
+- De fotograaf staat nergens meer achter een muur, in de snackbar of in het riet. De patatfoto werd soms van achter de toonbank genomen.
+- Voor de foto van een dier gaat het riet vlak voor de lens opzij.
+- Ligt je doel achter je, dan staat de wijzer naast je boot in plaats van eroverheen, en nooit over een verse foto.
+- De doelregel bovenin wijkt zolang de grote kaart hetzelfde zegt.
+- De duimen-uitleg komt alleen de eerste vier keer.
+- Test: `kiekje.gd`.

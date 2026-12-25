@@ -325,6 +325,18 @@ func _want(dt: float, boat, chased: bool) -> void:
 	if main.game == "story": main.story.note("wens")
 
 
+## How much stands between the boat and somebody with a camera over there: 0 is a clear view.
+func _hidden(here: Vector2, eye: Vector2) -> float:
+	var bad := 0.0 if Map.water_distance(eye) < -0.4 else 10.0
+	for k in range(2, 6):
+		var q := here.lerp(eye, k / 5.0)
+		if q.distance_to(Snack.at) < 4.6: bad += 12.0
+		if Map.reeds(q): bad += 3.0
+		if (Map.near(q, "house") + Map.near(q, "block")).any(func(h): return Vector2(h[0], h[1]).distance_to(q) < minf(h[3], h[4]) * 0.5 + 0.8): bad += 12.0
+	for b in main.life.traffic.near(eye, 4.0): bad += 6.0
+	return bad
+
+
 ## Everybody on it, seen from the bow, from wherever there is water to stand on.
 func _photo(boat) -> void:
 	_shot = true
@@ -333,12 +345,15 @@ func _photo(boat) -> void:
 	_from_there = Vector3.INF
 	var here := Vector2(boat.pos)
 	var far := 5.6 if main.kind in ["boat", "rubber", "zwaan", "ski"] else 6.8
+	# Rather from the bow, but not through a wall or from behind the counter of the chip shop.
 	var best := Boat.dir(boat.yaw)
-	for a in [0.5, -0.5, 0.25, -0.25, 0.85, -0.85]:
+	var least := INF
+	for a in [0.5, -0.5, 0.25, -0.25, 0.85, -0.85, 1.3, -1.3, 1.9, -1.9, 2.6]:
 		var way := Boat.dir(boat.yaw).rotated(a)
-		if Map.water_distance(here + way * far) < -0.4:
+		var bad: float = absf(a) + _hidden(here, here + way * far)
+		if bad < least:
+			least = bad
 			best = way
-			break
 	var p := here + best * far
 	main.sound.one("click", 0.7)
 	_from_there = Vector3(p.x, 2.1, p.y)
