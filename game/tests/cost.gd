@@ -13,7 +13,14 @@ func _run() -> void:
 	main.play(false)
 	main.world.mood("dag")
 	for a in OS.get_cmdline_user_args():
+		if a == "vol": continue
 		await _go(int(a), 40)
+		if "vol" in OS.get_cmdline_user_args():
+			print("leeg: ", await _count())
+			_full()
+			for i in 30:
+				main.life.step(DT, true)
+				main._process(DT)
 		var all: Array = await _count()
 		print("plek ", a, ": ", all)
 		main.world._sun.shadow_enabled = false

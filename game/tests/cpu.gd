@@ -1,5 +1,5 @@
 extends "res://tests/moods.gd"
-## What the scripts cost: average and worst time per picture of every script, while sailing. -s tests/cpu.gd [-- giethoorn]
+## What the scripts cost: average and worst time per picture of every script, while sailing. -s tests/cpu.gd [-- giethoorn] [vol: a full boat and a friend on a plank]
 var time := {}
 var missing := {}
 
@@ -34,6 +34,7 @@ func _run() -> void:
 		n.set_physics_process(false)
 		n.set_process(false)
 	time.clear()
+	if "vol" in OS.get_cmdline_user_args(): _full()
 	var p := Pilot.new()
 	p.at = 100
 	var frames := 900

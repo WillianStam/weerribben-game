@@ -123,3 +123,12 @@ func _run() -> void:
 		await _go(108, 50)
 		await _shot("verhaal2")
 	quit()
+
+
+## The heaviest there is: a boat full of friends and one more on a plank behind it.
+func _full() -> void:
+	var ahead := Vector2(-sin(main.boat.yaw), -cos(main.boat.yaw))
+	main.life.guests.appear(main.boat.pos + Vector2(3, 0), 3)
+	main.life.guests.board()
+	main.life.mate.appear(main.boat.pos - ahead * 8.0, 0)
+	main.life.mate.state = "tow"

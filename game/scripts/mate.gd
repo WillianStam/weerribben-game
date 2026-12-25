@@ -44,6 +44,8 @@ var _v := Vector2.ZERO
 var _vy := 0.0
 var _t := 0.0
 var _rest := 4.0
+## How often you sailed on: after every time it takes longer before somebody else asks.
+var _passed := 0
 var _beat := 0.0
 var _was := Vector2.ZERO
 var _was_y := 0.0
@@ -96,7 +98,8 @@ func name_() -> String: return FRIENDS[who].name
 func reset() -> void:
 	state = ""
 	visible = false
-	_rest = 0.5
+	_rest = 6.0
+	_passed = 0
 	_left = Vector2.INF
 	falls = 0
 
@@ -139,7 +142,7 @@ func step(dt: float, boat, may: bool) -> void:
 			state = ""
 			visible = false
 		elif state == "fly": _fly(dt)
-		_rest = 8.0
+		_rest = maxf(_rest, 15.0)
 		return
 	match state:
 		"": _look(dt, boat)
@@ -150,7 +153,7 @@ func step(dt: float, boat, may: bool) -> void:
 
 func _look(dt: float, boat) -> void:
 	_rest -= dt
-	if _rest > 0.0: return
+	if _rest > 0.0 or main.life.guests.state == "wait": return
 	_rest = 1.0
 	var ahead := Boat.dir(boat.vel_yaw)
 	var best := Vector2.INF
@@ -171,7 +174,8 @@ func _drift(dt: float, boat) -> void:
 		_left = pos
 		state = ""
 		visible = false
-		_rest = 3.0
+		_passed = mini(_passed + 1, 4)
+		_rest = 20.0 * _passed
 		return
 	if d < 45.0 and not _asked:
 		_asked = true
@@ -185,6 +189,7 @@ func _drift(dt: float, boat) -> void:
 			main.hud.say("Te hard!", "%s kan het touw niet pakken" % name_())
 		return
 	state = "tow"
+	_passed = 0
 	_t = 0.0
 	metres = 0.0
 	_far = 0

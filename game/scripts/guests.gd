@@ -30,9 +30,12 @@ const LOOKS := [
 	["eyes", "crop", "sleeves", "palms", "shorts", "calves", "feet"], ["shades", "long", "bare", "palms", "shorts", "calves", "feet"], ["eyes", "krul", "sleeves", "palms", "shorts", "calves", "sneakers"],
 	["shades", "straw", "hair", "sleeves", "palms", "shorts", "calves", "feet"], ["eyes", "staart", "bare", "palms", "shorts", "calves", "feet"], ["eyes", "beard", "cap", "hair", "bare", "palms", "shorts", "calves", "feet"],
 ]
-const ASK := ["Hé! Mag ik mee?", "Heb je nog plek?", "Hierheen!", "Taxi!", "Wij hebben bitterballen!"]
+const ASK := ["Hé! Mag ik mee?", "Heb je nog plek?", "Hierheen!", "Hallo, veerman!", "Wij hebben bitterballen!"]
 const IN := ["\"Schuif eens op!\"", "\"Waar is het bier?\"", "\"Is dit ding verzekerd?\"", "\"Ik zit vooraan!\""]
 const WHEE := ["WOEHOE!", "Nog een keer!", "Mijn haar!", "Mijn bier!", "Hahaha!", "Handjes omhoog!"]
+## What they want on the way, in the order of _does: a jump, a drift, full speed, standing still, reeds, a round turn.
+const WISH := ["Spring eens!", "Doe eens een drift!", "Vol gas!", "Stop even, een foto!", "Door het riet!", "Maak eens een rondje!"]
+const GLAD := ["\"Dat bedoel ik!\"", "\"Nu mag ik nooit meer lopen!\"", "\"Die zet ik op internet!\"", "\"Mijn moeder mag dit niet weten!\""]
 const OW := ["\"Mijn bier!\"", "\"Kijk dan uit!\"", "\"Ik word zeeziek!\"", "\"Wie heeft jou leren varen?\""]
 const BYE := ["\"Topschipper!\"", "\"Zelfde tijd morgen?\"", "\"Ik loop terug, hoor.\"", "\"Vijf sterren!\""]
 
@@ -55,6 +58,14 @@ var _lean := 0.0
 var _from: Array = []
 var _model: Node3D
 var _left := Vector2.INF
+var _beat := 0
+var _wish := -1
+var _wish_t := 0.0
+var _done := 0.0
+var _spin := 0.0
+var _was_yaw := 0.0
+## How often you sailed on: then they ask less.
+var _passed := 0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -81,6 +92,7 @@ func setup(new_main: Node) -> void:
 func reset() -> void:
 	_clear()
 	_rest = 14.0
+	_passed = 0
 	_left = Vector2.INF
 
 
@@ -131,7 +143,7 @@ func step(dt: float, boat, may: bool, chased: bool) -> void:
 	match state:
 		"":
 			_rest -= dt
-			if _rest <= 0.0 and not chased:
+			if _rest <= 0.0 and not chased and main.life.mate.state != "wait":
 				_rest = 1.0
 				_look(boat)
 		"wait": _wait(dt, boat, chased)
@@ -163,7 +175,8 @@ func _wait(dt: float, boat, chased: bool) -> void:
 	if d > 170.0:
 		_left = at
 		_clear()
-		_rest = 8.0
+		_passed = mini(_passed + 1, 4)
+		_rest = 20.0 * _passed
 		return
 	if d < 45.0 and not _asked:
 		_asked = true
@@ -192,6 +205,9 @@ func board() -> void:
 	state = "in"
 	_t = 0.0
 	fun = 0.0
+	_passed = 0
+	_wish = -1
+	_wish_t = 9.0
 	_choose()
 	main.course.begin(to)
 	main.sound.one("thud", 1.3, 0.5)
@@ -217,7 +233,45 @@ func _choose() -> void:
 func _ride(dt: float, boat, chased: bool) -> void:
 	fun = maxf(0.0, fun - 0.006 * dt)
 	if chased: fun = minf(1.0, fun + 0.02 * dt)
+	_want(dt, boat, chased)
 	if to.distance_to(boat.pos) < (24.0 if where == "het grote vlot" else 15.0) and absf(boat.speed) < STILL: land()
+
+
+## Now and then somebody wants something. No harm if you do not.
+func _want(dt: float, boat, chased: bool) -> void:
+	_wish_t -= dt
+	if _wish < 0:
+		if _wish_t > 0.0 or chased or to.distance_to(boat.pos) < 80.0: return
+		_wish = _rng.randi() % WISH.size()
+		# No reeds in a village, and no standing still for who lies still already.
+		if _wish == 4 and not range(12).any(func(i): return Map.reeds(boat.pos + Vector2.from_angle(i * TAU / 6.0) * (12.0 if i < 6 else 30.0))): _wish = 0
+		if _wish == 3 and (boat.speed < 6.0 or main.life.mate.state == "tow"): _wish = 1
+		_wish_t = 24.0
+		_done = 0.0
+		_spin = 0.0
+		_was_yaw = boat.yaw
+		main.life.shout.call_out(WISH[_wish], main.body.global_position + Vector3(0, 3.9 if main.hud.play_ui.size.y > main.hud.play_ui.size.x else 2.2, 0))
+		return
+	if _wish_t <= 0.0 or chased:
+		_wish = -1
+		_wish_t = 12.0
+		return
+	match _wish:
+		0: _done = 1.0 if boat.airborne else 0.0
+		1: _done += dt / 0.7 if absf(boat.slip) > (0.15 if boat.type.grip > 9.0 else 0.25) and boat.speed > 7.0 else 0.0
+		2: _done = _done + dt / 2.5 if boat.speed > boat.type.cruise * 0.92 else 0.0
+		3: _done = _done + dt / 1.6 if absf(boat.speed) < 1.5 else 0.0
+		4: _done += dt / 0.8 if boat.in_reeds else 0.0
+		5:
+			_spin = _spin * (1.0 - 0.05 * dt) + angle_difference(_was_yaw, boat.yaw)
+			_was_yaw = boat.yaw
+			_done = absf(_spin) / 5.6
+	if _done < 1.0: return
+	_wish = -1
+	_wish_t = 14.0
+	fun = minf(1.0, fun + 0.25)
+	main._on_event("Goede schipper", 250)
+	main.hud.labels.sub.text = GLAD[_rng.randi() % GLAD.size()]
 
 
 ## Something happened that is worth a scream.
@@ -259,6 +313,7 @@ func land() -> void:
 
 ## One line for the corner of the screen, or nothing.
 func line() -> String:
+	if state == "on" and _wish >= 0: return "Wens: %s   Sfeer %d%%" % [WISH[_wish], roundi(fun * 100.0)]
 	return "Naar %s   Sfeer %d%%" % [where, roundi(fun * 100.0)] if state in ["in", "on"] else ""
 
 
@@ -299,8 +354,13 @@ func update(dt: float, boat) -> void:
 	var list := seats()
 	var fast := clampf(boat.speed / 24.0, 0.0, 1.0)
 	_lean = lerpf(_lean, clampf(boat.steer * 0.7 + boat.slip * 0.7, -1.0, 1.0) * (0.3 + 0.7 * fast), 1.0 - exp(-6.0 * dt))
+	_beat += 1
 	for i in mini(_who.size(), list.size()):
 		var s: Array = list[i]
+		# Once they sit, half of them move in one picture and the other half in the next: nobody sees it, the phone feels it.
+		if state == "on" and _t > 0.5 and _who.size() > 1:
+			if (_beat + i) % 2 == 0: _sit(_who[i], s, i, t, dt * 2.0, boat, fast)
+			continue
 		if state == "in" and _t < 0.65:
 			var f := clampf((_t - i * 0.08) / 0.5, 0.0, 1.0)
 			var a: Transform3D = _from[i]

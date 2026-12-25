@@ -71,6 +71,7 @@ func _run() -> void:
 		await process_frame
 		check(g.state == "" and g.get_child_count() == 0, "%s: en weg zijn ze" % kind)
 	if not look:
+		await _wishes()
 		main._choose("boat", "boat")
 		main.play(false)
 		main.set_physics_process(false)
@@ -94,6 +95,46 @@ func _run() -> void:
 		check(g.state == "", "andere boot gekozen: niemand blijft achter")
 	print("KLAAR gasten, fouten: %d" % bad)
 	quit()
+
+## Every wish can be granted, and only by doing it.
+func _wishes() -> void:
+	main._choose("boat", "boat")
+	await _go(430, 4)
+	var g = main.life.guests
+	g.appear(main.boat.pos + Vector2(3, 0), 3)
+	g.board()
+	await _still(50)
+	for w in 6:
+		g.fun = 0.2
+		g._wish = w
+		g._wish_t = 24.0
+		g._done = 0.0
+		g._spin = 0.0
+		g._was_yaw = main.boat.yaw
+		_calm()
+		main.boat.speed = 8.0
+		main.boat.steer = 0.0
+		main.boat.slip = 0.0
+		g._want(DT, main.boat, false)
+		var early: bool = g._wish < 0
+		for i in 200:
+			match w:
+				0: main.boat.airborne = true
+				1: main.boat.slip = 0.5
+				2: main.boat.speed = 20.0
+				3: main.boat.speed = 0.0
+				4: main.boat.in_reeds = true
+				5: main.boat.yaw += 0.035
+			g._want(DT, main.boat, false)
+			if g._wish < 0: break
+		main.boat.airborne = false
+		main.boat.in_reeds = false
+		check(not early and g._wish < 0 and g.fun > 0.4, "wens %s" % g.WISH[w])
+	g._wish = 0
+	g._wish_t = 0.1
+	for i in 20: g._want(DT, main.boat, false)
+	check(g._wish < 0 and g.state == "on", "wens niet gedaan: niks aan de hand")
+
 
 func _view(name: String, p: Vector2, far: float) -> void:
 	main.hud.visible = false

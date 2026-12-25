@@ -326,3 +326,11 @@ De kern van het idee, en hij zat er nog niet in: je hing altijd zelf aan het tou
 - **Sfeer:** ze hangen mee in de bocht, gooien bij een sprong hun armen omhoog en roepen. Hoe meer er te lachen viel, hoe meer het afzetten oplevert; een klap kost sfeer. Een achtervolging vinden ze prachtig.
 - Samen met ronde 19: een boot vol en iemand op de plank erachter kan tegelijk.
 - Klusje en medaille Veerdienst. Test: `gasten.gd` (ook `-- beeld`); beelden: `drukte_look.gd` (ook `-- staand`).
+
+## Ronde 21: je hoort ze, en ze willen wat
+
+- **Stemmen:** elk Nederlands ballonnetje heeft een stem (`sound/make_voices.py`, vrije CC0-stemmen, omhoog geduwd tot een roep, met wat echo van de overkant). De zinnen komen uit de scripts zelf; `make_voices.py kies` laat elke nieuwe zin door vier stemmen inspreken en kiest wie een spraakherkenner het best verstaat. Verder weg klinkt zachter, nooit meer dan twee tegelijk.
+- **Wensen:** passagiers vragen onderweg iets: springen, driften, vol gas, stoppen voor een foto, door het riet, een rondje. Doen geeft sfeer en 250 punten; niet doen kost niets.
+- **Minder druk:** wie begint krijgt 40 seconden om rond te kijken voor de politie zich ermee bemoeit, na een achtervolging een minuut rust. Vaar je vrienden voorbij, dan vragen ze steeds minder vaak.
+- Prestaties: passagiers bewegen om en om, een volle boot kost een vijfde minder. Meten: `cpu.gd -- belt kort vol`, `cost.gd -- 400 vol`.
+- Tests: `stemmen.gd`, `gasten.gd`; beelden: `eerste_look.gd` (de eerste drie minuten, elke tien seconden een plaatje).

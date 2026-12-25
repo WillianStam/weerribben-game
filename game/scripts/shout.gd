@@ -12,6 +12,8 @@ const TEXT := {
 }
 var _pool: Array = []   # [label, seconds left, place, follows]
 var _turn := 0
+## What makes the sound of it: call_out(text, volume).
+var voice: Node
 
 
 func _ready() -> void:
@@ -38,6 +40,8 @@ func call_out(who: String, at: Vector3, follows = null) -> void:
 	_turn += 1
 	p[0].text = TEXT[who][(_turn * 7 + randi() % 3) % TEXT[who].size()] if TEXT.has(who) else who
 	p[1] = 1.7
+	var cam := get_viewport().get_camera_3d() if voice else null
+	if cam: voice.call_out(p[0].text, clampf(1.15 - cam.global_position.distance_to(at) / 48.0, 0.0, 0.9))
 	p[2] = at
 	p[3] = follows
 

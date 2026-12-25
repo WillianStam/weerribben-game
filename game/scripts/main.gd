@@ -2093,6 +2093,10 @@ func _pin(spot: Vector2) -> Dictionary:
 	if not seen:
 		var k := minf(room.size.x * 0.5 / maxf(absf(way.x), 0.001), room.size.y * 0.5 / maxf(absf(way.y), 0.001))
 		q = room.get_center() + way * k
+	elif hud.goal.text != "" and absf(q.x - mid.x) < 330.0:
+		# Not through the line at the top.
+		var line: Rect2 = hud.goal.get_global_rect()
+		q.y = maxf(q.y, line.position.y + 158.0)
 	return {"at": q, "seen": seen, "way": way, "far": int(boat.pos.distance_to(spot))}
 
 

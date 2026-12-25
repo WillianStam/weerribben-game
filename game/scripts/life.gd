@@ -145,6 +145,7 @@ func setup(world: Node3D) -> void:
 		elif Nature.KINDS[kind].has("many"): main._on_event(name_, Nature.AGAIN))
 	nature.scared.connect(func(kind): main.hud.say("Weg is hij!", "%s: vaar rustiger" % Nature.KINDS[kind].name))
 	shout = Shout.new()
+	shout.voice = main.sound
 	add_child(shout)
 	world.people.cross.connect(func(at, guest):
 		if main.started: shout.call_out("gast" if guest else "kant", at))
@@ -309,7 +310,8 @@ func arrive() -> void:
 	_crumbs.clear()
 	mate.reset()
 	guests.reset()
-	_calm = 6.0
+	# Sailing about freely you get to look around first.
+	_calm = 40.0 if main.game == "vrij" else 6.0
 	_post = -1
 	_watched = false
 	rap = 0.0
@@ -589,14 +591,14 @@ func _wanted(stars: int) -> void:
 
 ## Shaken off: back to sailing about.
 func loose() -> void:
-	_calm = 25.0
+	_calm = 60.0
 	rap = 0.0
 	_post = -1
 
 
 ## Caught: Wouter comes alongside, you pay, and off you go again.
 func nabbed(stars: int, at: Vector2, way: float) -> void:
-	_calm = 25.0
+	_calm = 60.0
 	rap = 0.0
 	var fine: int = mini(main.score, FINE * maxi(stars, 1))
 	main.hud.say("Aangehouden!", "Boete: %d punten. \"En nu rustig aan.\"" % fine if fine > 0 else "\"Geen cent op zak? Dan een waarschuwing.\"")

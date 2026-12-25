@@ -7,6 +7,10 @@ const SHORT := ["splash", "plop", "thud", "whoosh", "point", "bank", "gate", "be
 var players := {}
 var level := {}
 var on := true
+## What people shout, by the letters of the line. Made by sound/make_voices.py from the lines in the scripts.
+var _calls := {}
+var _mouth: Array[AudioStreamPlayer] = []
+var _loud := [0.0, 0.0]
 ## Loops from outside, like the siren: name -> loudness.
 var extra := {}
 
@@ -28,6 +32,37 @@ func _ready() -> void:
 		players[n] = p
 
 
+## What stays of a line in the name of its file.
+static func slug(text: String) -> String:
+	var out := ""
+	for c in text.to_lower():
+		if (c >= "a" and c <= "z") or (c >= "0" and c <= "9"): out += c
+	return out
+
+
+## Somebody shouts this, if there is a voice for it. Two at a time at most; the loudest stay.
+func call_out(text: String, volume: float) -> bool:
+	if not on or volume < 0.06: return false
+	var s := slug(text)
+	if not _calls.has(s):
+		var f := "res://sounds/roep_%s.ogg" % s
+		_calls[s] = load(f) if ResourceLoader.exists(f) else null
+	if _calls[s] == null: return false
+	if _mouth.is_empty():
+		for i in 2:
+			var p := AudioStreamPlayer.new()
+			add_child(p)
+			_mouth.append(p)
+	var i := 0 if not _mouth[0].playing or (_mouth[1].playing and _loud[0] <= _loud[1]) else 1
+	if _mouth[i].playing and _loud[i] > volume: return false
+	_loud[i] = volume
+	_mouth[i].stream = _calls[s]
+	_mouth[i].pitch_scale = randf_range(0.93, 1.09)
+	_mouth[i].volume_db = linear_to_db(volume)
+	_mouth[i].play()
+	return true
+
+
 func switch(new_on: bool) -> void:
 	on = new_on
 	if not on:
@@ -36,6 +71,7 @@ func switch(new_on: bool) -> void:
 
 ## Silence at once, without waiting for a next frame.
 func hush() -> void:
+	for p in _mouth: p.stop()
 	for n in players:
 		players[n].stop()
 		if level.has(n):
