@@ -67,6 +67,8 @@ var _done := 0.0
 var _spin := 0.0
 var _was_yaw := 0.0
 var _asks := 0
+## What it says under the next photo, when it should be something in particular.
+var caption := ""
 var _shot := false
 var _smile := 0.0
 var _from_there := Vector3.INF
@@ -112,6 +114,10 @@ func _clear() -> void:
 	_t = 0.0
 
 
+## Somebody else decides who stands where: the story, or the day.
+func _led() -> bool: return main.game == "story" or main.day.on
+
+
 func seats() -> Array: return SEATS.get(main.kind, []) if not main.duty.aboard else []
 
 
@@ -150,7 +156,7 @@ func step(dt: float, boat, may: bool, chased: bool) -> void:
 	match state:
 		"":
 			_rest -= dt
-			if main.game == "story": return
+			if _led(): return
 			if _rest <= 0.0 and not chased and main.life.mate.state != "wait":
 				_rest = 1.0
 				_look(boat)
@@ -180,7 +186,7 @@ func _look(boat) -> void:
 
 func _wait(dt: float, boat, chased: bool) -> void:
 	var d := at.distance_to(boat.pos)
-	if d > 170.0 and main.game != "story":
+	if d > 170.0 and not _led():
 		_left = at
 		_clear()
 		_passed = mini(_passed + 1, 4)
@@ -224,6 +230,10 @@ func board() -> void:
 		where = main.story.job.get("where", "")
 		if main.story.job.type == "wish": _wish_t = 3.0
 		else: main.course.begin(to)
+	elif main.day.on:
+		to = main.day.place()
+		where = ""
+		main.course.stop()
 	else:
 		_choose()
 		main.course.begin(to)
@@ -252,9 +262,9 @@ func _ride(dt: float, boat, chased: bool) -> void:
 	if chased: fun = minf(1.0, fun + 0.02 * dt)
 	_want(dt, boat, chased)
 	# At the raft there is all the room in the world: turning in slowly is good enough.
-	var raft := where == "het grote vlot"
+	var raft: bool = where == "het grote vlot" or main.day.on
 	if to.distance_to(boat.pos) < (24.0 if raft else 15.0) and absf(boat.speed) < (8.0 if raft else STILL):
-		if main.game != "story" or main.story.may_land(): land()
+		if not _led() or (main.day.may_land() if main.day.on else main.story.may_land()): land()
 
 
 ## Now and then somebody wants something. No harm if you do not.
@@ -300,6 +310,7 @@ func _want(dt: float, boat, chased: bool) -> void:
 	fun = minf(1.0, fun + 0.25)
 	main._on_event("Goede schipper", 250)
 	main.hud.labels.sub.text = GLAD[_rng.randi() % GLAD.size()]
+	main.day.wish()
 	if main.game == "story": main.story.note("wens")
 
 
@@ -326,7 +337,8 @@ func _photo(boat) -> void:
 func _click() -> void:
 	var from := _from_there
 	_from_there = Vector3.INF
-	main.hud.album.take(from, main.body.global_position + Vector3(0, 0.95, 0), 40.0, Album.BOARD[_rng.randi() % Album.BOARD.size()])
+	main.hud.album.take(from, main.body.global_position + Vector3(0, 0.95, 0), 40.0, caption if caption != "" else Album.BOARD[_rng.randi() % Album.BOARD.size()])
+	caption = ""
 
 
 ## Something happened that is worth a scream.
@@ -342,6 +354,7 @@ func cheer(points: int) -> void:
 func bump() -> void:
 	if state != "on": return
 	fun *= 0.6
+	main.day.bump()
 	main.hud.labels.sub.text = OW[_rng.randi() % OW.size()]
 
 
@@ -366,6 +379,7 @@ func land() -> void:
 	main.sound.one("bank", 1.0, 0.8)
 	_left = to
 	if main.game == "story": main.story.home(glad)
+	elif main.day.on: main.day.done()
 
 
 ## One line for the corner of the screen, or nothing.

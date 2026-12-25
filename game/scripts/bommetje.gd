@@ -83,10 +83,10 @@ func setup(new_main: Node) -> void:
 	_box.add_child(_end)
 
 
-## The button is there as long as you lie still beside the raft.
+## The button is there as long as you hang around beside the raft, slowly.
 func offer(dt: float) -> void:
 	if on: return
-	var near: bool = Map.place == "belt" and main.started and main.game == "vrij" and main.mode == "boat" and main.countdown <= 0.0 and not main.pursuit.on and absf(main.boat.speed) < 2.5 and main.boat.pos.distance_to(Feest.MID) < 17.0
+	var near: bool = Map.place == "belt" and main.started and main.game == "vrij" and main.mode == "boat" and main.countdown <= 0.0 and not main.pursuit.on and absf(main.boat.speed) < 7.5 and main.boat.pos.distance_to(Feest.MID) < 26.0
 	_near = _near + dt if near else 0.0
 	_ask.visible = _near > 0.6
 	if _ask.visible:
@@ -145,6 +145,7 @@ func leave() -> void:
 	if best > 0.0:
 		main._on_event("Bommetje: %.1f m" % best, int(best * 10.0) * 10)
 		main.boat.flow = 1.0
+		main.day.jumped(best)
 
 
 func _next() -> void:

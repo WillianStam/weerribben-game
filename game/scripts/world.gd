@@ -70,6 +70,8 @@ shader_type sky;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform vec3 low; uniform vec3 middle; uniform vec3 high; uniform vec3 cloud; uniform vec3 glow; uniform float stars = 0.0; uniform float flash = 0.0;
 global uniform float wet;
+// Not the clock of the engine: a sky that uses it is worked out for all reflections again in every picture, also by day.
+global uniform float twinkle;
 void sky() {
 	float h = max(EYEDIR.y, 0.0);
 	vec3 c = mix(low, middle, smoothstep(0.0, 0.22, h));
@@ -79,7 +81,7 @@ void sky() {
 		vec2 id = floor(g);
 		float rnd = fract(sin(dot(id, vec2(12.99, 78.23))) * 4375.5);
 		vec2 q = fract(g) - 0.5 - 0.3 * vec2(sin(rnd * 40.0), cos(rnd * 70.0));
-		c += vec3(0.9, 0.95, 1.0) * stars * step(0.80, rnd) * smoothstep(0.10, 0.02, length(q)) * (0.5 + 0.5 * sin(TIME * 2.0 + rnd * 90.0)) * smoothstep(0.02, 0.2, h);
+		c += vec3(0.9, 0.95, 1.0) * stars * step(0.80, rnd) * smoothstep(0.10, 0.02, length(q)) * (0.5 + 0.5 * sin(twinkle * 2.0 + rnd * 90.0)) * smoothstep(0.02, 0.2, h);
 	}
 	if (EYEDIR.y > 0.01) {
 		vec2 p = EYEDIR.xz / (EYEDIR.y + 0.18) * 0.16;
@@ -498,6 +500,8 @@ const Wash = preload("res://scripts/wash.gd")
 
 ## Times of the day. bank: what the shore looks like in the water.
 const MOODS := {
+	"ochtend": {"low": Color(1.0, 0.84, 0.70), "middle": Color(0.68, 0.80, 0.88), "high": Color(0.32, 0.54, 0.76), "cloud": Color(1.0, 0.93, 0.90), "glow": Color(0.62, 0.46, 0.30), "bank": Color(0.12, 0.16, 0.09), "stars": 0.0, "lit": 0.10,
+		"sun": Vector3(-22, 24, 0), "light": Color(1.0, 0.88, 0.74), "power": 0.92, "ambient": Color(0.74, 0.79, 0.88), "fill": 0.88, "fog": Color(0.93, 0.87, 0.82), "thick": 0.0062, "lamp": 0.0},
 	"dag": {"low": Color(0.97, 0.80, 0.60), "middle": Color(0.55, 0.72, 0.84), "high": Color(0.20, 0.42, 0.68), "cloud": Color(1.0, 0.95, 0.88), "glow": Color(1.0, 0.72, 0.40), "bank": Color(0.10, 0.14, 0.05), "stars": 0.0, "lit": 0.0,
 		"sun": Vector3(-36, -46, 0), "light": Color(1.0, 0.86, 0.66), "power": 0.98, "ambient": Color(0.70, 0.76, 0.84), "fill": 0.92, "fog": Color(0.88, 0.80, 0.70), "thick": 0.0032, "lamp": 0.0},
 	"avond": {"low": Color(1.0, 0.52, 0.24), "middle": Color(0.80, 0.52, 0.56), "high": Color(0.24, 0.26, 0.50), "cloud": Color(1.0, 0.66, 0.48), "glow": Color(1.0, 0.50, 0.20), "bank": Color(0.07, 0.06, 0.03), "stars": 0.12, "lit": 0.75,
@@ -518,6 +522,7 @@ const SNOW := {"winter": 1.0, "kerstnacht": 1.0}
 ## Time to play the thunder.
 signal thunder
 var now := ""
+var _between := false
 var winter: Node3D
 var storm: Node3D
 var smoke: MultiMeshInstance3D
@@ -598,6 +603,7 @@ func arrive(p: Vector2) -> void:
 
 ## Called every frame: moves water, plants and wake along with the boat.
 func update(boat, trail: Array[Vector4], gate: int) -> void:
+	if MOODS[now].stars > 0.0: RenderingServer.global_shader_parameter_set("twinkle", fmod(boat.time, 3600.0))
 	_water.set_shader_parameter("t", boat.time)
 	var way := Vector2(-sin(boat.vel_yaw), -cos(boat.vel_yaw))
 	_flecks.set_shader_parameter("t", boat.time)
@@ -893,7 +899,7 @@ func _sky() -> void:
 	var sky := Sky.new()
 	_sky_mat = _shader(SKY)
 	sky.sky_material = _sky_mat
-	sky.radiance_size = Sky.RADIANCE_SIZE_128
+	sky.radiance_size = Sky.RADIANCE_SIZE_64
 	_env.background_mode = Environment.BG_SKY
 	_env.sky = sky
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -914,7 +920,8 @@ func _sky() -> void:
 
 ## Sets the time of the day: see MOODS.
 func mood(name: String) -> void:
-	if name == now: return
+	if name == now and not _between: return
+	_between = false
 	now = name
 	var m: Dictionary = MOODS[name]
 	_sun.rotation_degrees = m.sun
@@ -946,6 +953,34 @@ func mood(name: String) -> void:
 	smoke.dark({"nacht": 1.0, "kerstnacht": 0.9, "avond": 0.35}.get(name, 0.0))
 	lamp.visible = m.lamp > 0.0
 	lamp.light_energy = m.lamp
+
+
+## Somewhere on the way from one time of the day to the next. k: 0 the first, 1 the second.
+func between(a: String, b: String, k: float) -> void:
+	if now != (a if k < 0.5 else b): mood(a if k < 0.5 else b)
+	_between = true
+	var p: Dictionary = MOODS[a]
+	var q: Dictionary = MOODS[b]
+	_sun.rotation_degrees = p.sun.lerp(q.sun, k)
+	_sun.light_color = p.light.lerp(q.light, k)
+	_sun.light_energy = lerpf(p.power, q.power, k)
+	_env.ambient_light_color = p.ambient.lerp(q.ambient, k)
+	_env.ambient_light_energy = lerpf(p.fill, q.fill, k)
+	_env.fog_light_color = p.fog.lerp(q.fog, k)
+	_env.fog_density = lerpf(p.thick, q.thick, k)
+	for n in ["low", "middle", "high", "cloud", "glow", "bank"]:
+		var c: Color = p[n].lerp(q[n], k)
+		var v := Vector3(c.r, c.g, c.b)
+		if n != "bank": _sky_mat.set_shader_parameter(n, v)
+		if n != "cloud": _water.set_shader_parameter(n, v)
+		if n in ["low", "middle"]: _wake_mat.set_shader_parameter(n, v)
+	_sky_mat.set_shader_parameter("stars", lerpf(p.stars, q.stars, k))
+	_water.set_shader_parameter("dusk", k if b == "avond" else 0.0)
+	_water.set_shader_parameter("sun", _sun.basis.z.normalized())
+	for h in _house_mats: h.set_shader_parameter("lit", lerpf(p.lit, q.lit, k))
+	if b == "avond":
+		night.set_dark(0.6 * k, false)
+		smoke.dark(0.35 * k)
 
 
 ## The leaves of the trees, for a tree somewhere else.

@@ -1,0 +1,140 @@
+extends "res://tests/moods.gd"
+## A whole day with the automatic skipper: all five parts, nothing left behind, the light goes from morning to evening,
+## and the page at the end. "beeld": pictures on the way (add "staand" for upright).
+var bad := 0
+func check(ok: bool, text: String) -> void:
+	if not ok: bad += 1
+	print("OK    " if ok else "FOUT  ", text)
+
+var look := false
+var shots := 0
+var ticks := 0
+## After a bump: a moment the other way, as anybody would.
+var _off := 0
+var _side := 1.0
+
+func _pic() -> void:
+	if not look: return
+	for i in 3: await process_frame
+	await _shot("dag%02d" % shots)
+	shots += 1
+
+func _aim(at: Vector2) -> void:
+	var to: Vector2 = at - main.boat.pos
+	main.boat.steer = clampf(-angle_difference(main.boat.vel_yaw, atan2(-to.x, -to.y)) * 2.4, -1.0, 1.0)
+
+## Where the line goes; slower in the corners and near the end.
+func _sail(slow := 26.0, near := 10.0) -> void:
+	var boat = main.boat
+	var at: Vector2 = main.day.place()
+	var d: float = boat.pos.distance_to(at)
+	if main.course.on and main.course.ready and d > 34.0:
+		var ahead: Vector2 = main.course.ahead(boat.pos)
+		_aim(ahead)
+		var to: Vector2 = ahead - boat.pos
+		boat.brake = boat.speed > 6.0 and absf(angle_difference(boat.vel_yaw, atan2(-to.x, -to.y))) > 0.75
+	else:
+		if d < 34.0: _aim(at)
+		# Braking works best with the rudder straight.
+		if d < near + 4.0: boat.steer = 0.0
+		boat.brake = d < slow and boat.speed > 7.0 or d < near or d >= 34.0
+
+## As in the game, but the skipper steers.
+func _tick() -> void:
+	if not main.started or not main.astray.is_empty():
+		main._physics_process(DT)
+		return
+	main.life.step(DT, true)
+	main.boat.step(DT)
+	main.prizes.step(DT, main.boat)
+	main.day.step(DT)
+	if main.course.step(DT, main.boat.pos): main.course.stop()
+	main.route_at = Map.nearest_route(main.boat.pos, main.route_at)
+	if main.combo > 0 and not main.boat.airborne:
+		main.combo_left -= DT
+		if main.combo_left <= 0.0: main._bank()
+
+func _run() -> void:
+	look = "beeld" in OS.get_cmdline_user_args()
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	if "staand" in OS.get_cmdline_user_args(): root.size = Vector2i(390, 844)
+	main.hud.album.folder = "user://proef_album"
+	main.hud.album.photos.clear()
+	await process_frame
+	main._page("vrij")
+	await _pic()
+	var days: float = main.prizes.counts.get("dag", 0.0)
+	main._begin("dag")
+	check(main.lesson.on and not main.day.on, "wie nog nooit voer, krijgt eerst de les")
+	main._main_menu()
+	main.play_day()
+	var day = main.day
+	main.boat.crashed.connect(func(_w):
+		if _off <= 0:
+			_off = 100
+			_side = -_side)
+	check(day.on and day.part == 0 and main.world.now == "ochtend", "de dag begint 's ochtends")
+	check(main.life.guests.state == "wait" and main.life.guests._who.size() == 3, "drie vrienden op de kant")
+	main.set_process(false)
+	main.set_physics_process(false)
+	var seen := -1
+	var limit := 60 * 420
+	var part_t := 0
+	var said := {}
+	while day.on and not day.over and ticks < limit:
+		ticks += 1
+		part_t += 1
+		if day.part != seen:
+			print("      %3d s  deel %d, uur %.2f, licht %s" % [ticks / 60, day.part, day.hour, main.world.now])
+			seen = day.part
+			part_t = 0
+		if main.bom.on:
+			var b = main.bom
+			if b.state == "sta" and b.t > 0.4: b.press()
+			elif b.state == "ren" and b._z > 5.35: b.press()
+			elif b.state == "lucht": b.held = b.t < 0.42 or b.t > 1.35
+			elif b.state == "nat" and b.t > 1.8: b.press()
+			elif b.state == "klaar": b.leave()
+		elif main.started:
+			match day.part:
+				0: _sail(26.0, 4.0)
+				1:
+					_sail(32.0, 0.0)
+					if main.life.mate.state in ["wait", "swim"] and main.boat.pos.distance_to(main.life.mate.pos) < 34.0: main.boat.brake = main.boat.speed > 7.0
+				2: _sail(30.0, 15.0)
+				3:
+					_sail(40.0, 12.0)
+					if main.bom._ask.visible: main.bom.begin()
+				4: _sail(28.0, 13.0)
+		if _off > 0 and main.started:
+			_off -= 1
+			main.boat.steer = _side
+			main.boat.brake = _off > 40 and main.boat.speed > 3.0
+		_tick()
+		if "log" in OS.get_cmdline_user_args() and ticks % 600 == 0: print("      ", ticks / 60, " near ", main.bom._near, " calm ", main.countdown, main.mode, main.game, main.pursuit.on, " ", main.boat.pos.round(), " v ", roundi(main.boat.speed), " baan ", main.course.on, main.course.ready, " doel ", day.place().round(), " g ", main.life.guests.state, " bom ", main.bom.on, main.bom._ask.visible)
+		if look and part_t % 6 == 0:
+			main._process(DT * 6.0)
+			await process_frame
+			if part_t in [90, 420, 900] or main.bom.on and main.bom.state == "nat" and not said.has("nat") or day.part == 4 and day._been and not said.has("foto"):
+				if main.bom.on: said.nat = 1
+				if day.part == 4 and day._been: said.foto = 1
+				await _pic()
+		elif not look and part_t % 15 == 0: main._process(DT * 15.0)
+	print("      %d s, %.0f m getrokken, bom %.1f, %d wensen, %d botsingen" % [ticks / 60, day.towed, day.splash, day.wishes, day.bumps])
+	check(day.part == 4 and day.towed >= 500.0 and day.splash > 0.0, "alle vijf de delen gedaan")
+	check(main.world.now == "avond" or day.hour > 0.7, "het is laat geworden")
+	for i in 130:
+		await create_timer(0.02).timeout
+		if main.menu_open: break
+	check(main.menu_open and main.hud.menus.page == "dagboek", "de foto's op tafel")
+	check(main.prizes.counts.get("dagcijfer", 0.0) >= 50.0 and main.prizes.counts.get("dag", 0.0) == days + 1.0, "cijfer bewaard: %s, %s" % [main.prizes.counts.get("dagcijfer", 0.0), main.prizes.counts.get("dag", 0.0)])
+	if look:
+		main.set_process(true)
+		await create_timer(2.6).timeout
+		await _pic()
+		print("      foto's: ", day.prints.map(func(q): return q.say))
+	main._main_menu()
+	check(not day.on and main.world.now == "avond" and main.life._calm <= 40.0, "terug in het menu is de dag voorbij (%s, %s, %s)" % [day.on, main.world.now, main.life._calm])
+	print("KLAAR dag, fouten: ", bad)
+	quit()

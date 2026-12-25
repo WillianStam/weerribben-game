@@ -557,7 +557,7 @@ func seen() -> bool:
 
 ## Something you did. Whether it is an offence depends on who is looking.
 func deed(what: String, points: int, trick: bool) -> void:
-	if _calm > 0.0 or not seen(): return
+	if _calm > 0.0 or main.day.on or not seen(): return
 	var bad := clampf(points / 500.0, 0.25, 0.9) if trick else 0.0
 	for k in DEEDS:
 		if what.begins_with(k):
@@ -567,7 +567,7 @@ func deed(what: String, points: int, trick: bool) -> void:
 
 
 func offence(bad: float, what: String) -> void:
-	if _calm > 0.0 or not seen(): return
+	if _calm > 0.0 or main.day.on or not seen(): return
 	rap += bad
 	main.sound.one("click", 1.8, 0.8)
 	if rap < 1.0:

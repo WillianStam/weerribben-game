@@ -7,6 +7,8 @@ const CELL := 4.0
 const WAYS := [Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1)]
 const REACH := 75      # steps
 const PER_TICK := 420
+## What lies in open water without being on the map: middle and half the size, with room to pass. The raft, the snack boat.
+const SOLID := {"belt": [[Vector2(1385, -325), Vector2(12.5, 7.0)], [Vector2(675, 630), Vector2(6.0, 6.0)]], "beulaker": [[Vector2(504, 599), Vector2(6.0, 6.0)]]}
 
 static var _bytes: PackedByteArray
 static var _of := ""
@@ -40,6 +42,20 @@ static func fetch() -> void:
 		nx = img.get_width()
 		nz = img.get_height()
 		_bytes = img.get_data()
+		for q in SOLID.get(_of, []): _block(q[0], q[1])
+
+
+## No way through here: not into these cells and not out of them.
+static func _block(mid: Vector2, half: Vector2) -> void:
+	var a := cell(mid - half)
+	var b := cell(mid + half)
+	for z in range(a / nx, b / nx + 1):
+		for x in range(a % nx, b % nx + 1):
+			var c := z * nx + x
+			_bytes[c * 4] = 0
+			for i in 8:
+				var n: int = c + WAYS[i].y * nx + WAYS[i].x
+				if n >= 0 and n < nx * nz: _bytes[n * 4] = _bytes[n * 4] & ~(1 << ((i + 4) % 8))
 
 
 static func cell(p: Vector2) -> int:

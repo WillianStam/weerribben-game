@@ -46,6 +46,7 @@ const MEDALS := [
 	["sleep", 50, "Sleepdienst", "Sleep vrienden bij elkaar 5 kilometer achter je boot"],
 	["vriend", 40, "Zwieper", "Laat vrienden 40 trucs doen achter je boot"],
 	["gast", 30, "Veerdienst", "Zet 30 vrienden af waar ze heen willen"],
+	["dag", 1, "Een hele dag", "Vaar een hele dag met je vrienden, van ochtend tot avondzon"],
 	["bom", 6, "Zwembad leeg", "Doe een bommetje van 6 meter hoog bij het grote vlot"],
 	["klus", 25, "Klusjesman", "Maak 25 klusjes af"],
 	["vrij_los", 3, "Publieke vijand", "Haal bij vrij varen 3 keer iets uit onder de neus van Wouter en ontsnap"],

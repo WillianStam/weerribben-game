@@ -163,7 +163,7 @@ func _photo(boat) -> void:
 
 
 func _look(dt: float, boat) -> void:
-	if main.game == "story": return
+	if main.game == "story" or main.day.on: return
 	_rest -= dt
 	if _rest > 0.0 or main.life.guests.state == "wait": return
 	_rest = 1.0
@@ -181,7 +181,7 @@ func _look(dt: float, boat) -> void:
 func _drift(dt: float, boat) -> void:
 	var d := pos.distance_to(boat.pos)
 	y = 0.0
-	if d > 150.0 and main.game != "story":
+	if d > 150.0 and main.game != "story" and not main.day.on:
 		if state == "swim": main.hud.say("%s zwemt wel naar huis" % name_(), "\"Lekker hoor. Fijne vriend.\"")
 		_left = pos
 		state = ""
@@ -211,6 +211,7 @@ func _drift(dt: float, boat) -> void:
 	_dry = 0.0
 	_since = 0.0
 	_vy = 0.0
+	if main.day.on: main.day.again()
 	main.sound.one("krat", 1.2, 0.6)
 	main.hud.say("%s hangt erachter!" % name_(), GO[_rng.randi() % GO.size()])
 
@@ -351,6 +352,7 @@ func fall(why: String) -> void:
 	state = "fly"
 	_t = 0.0
 	falls += 1
+	if main.day.on: main.day.again()
 	main.prizes.most("sleepver", int(metres))
 	_vy = 4.6
 	_v *= 0.55

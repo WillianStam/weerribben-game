@@ -28,6 +28,10 @@ wet={
 "type": "float",
 "value": 0.0
 }
+twinkle={
+"type": "float",
+"value": 0.0
+}
 
 [physics]
 common/physics_jitter_fix=0.0

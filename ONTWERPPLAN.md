@@ -358,3 +358,13 @@ De kern van het idee, en hij zat er nog niet in: je hing altijd zelf aan het tou
 - Test: `bommetje.gd` (ook `-- beeld`, `-- beeld staand`).
 - Vijf te korte opdrachten zijn langer (Kerstpakketten, Lichtjes op het water, Zand erover, Het terras waait weg, Glamping), met nieuwe tijden voor de sterren.
 - Bij het vlot telt aanleggen al onder de 8 m/s: insturen terwijl je afremt is genoeg.
+
+## Ronde 25: een dag op het water
+
+- **`dag.gd`:** bij Vrij varen kun je nu kiezen voor "Een hele dag": vrienden ophalen, iemand 500 meter trekken, patat bij De Natte Hap, een bommetje van het vlot en met de avondzon naar huis. Geen klok, geen politie, niets te verliezen.
+- Het licht schuift mee van ochtendnevel naar avondzon (`world.between`, in kleine stappen zodat de telefoon er niets van merkt).
+- Aan het eind liggen de foto's van die dag op tafel, met een cijfer en een zin van oma. Delen kan met een tik.
+- De routezoeker weet nu dat het vlot en de snackboot in het water liggen (`nav.gd`, SOLID).
+- Bij het vlot en de snackboot hoef je niet meer helemaal stil te liggen.
+- Test: `dag.gd` (ook `-- beeld`, `-- beeld staand`, `-- log`).
+- **Prestatie:** de hemel gebruikte de klok van de engine voor fonkelende sterren. Daardoor werden de spiegelingen van de lucht elk beeld opnieuw berekend, ook overdag. Nu een eigen klok die alleen 's nachts loopt: ongeveer 30% minder werk voor de grafische chip (0,71 naar 0,50 ms op de testcomputer). Nieuwe meting: `tests/gpu.gd`.

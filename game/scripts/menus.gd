@@ -212,7 +212,7 @@ func home(s: Dictionary) -> void:
 	_card(Rect2(half + gap, y, half, high), "race", "Tijdrace", "Zes banen", Look.TEAL, go.emit.bind("race"))
 	y += high + gap
 	_card(Rect2(0, y, half, high), "plank", "Achter de boot", "Trickrun van 90 s", Color(0.62, 0.26, 0.20), go.emit.bind("plank"))
-	_card(Rect2(half + gap, y, half, high), "vrij", "Vrij varen", "Zoek het zelf uit", Color(0.28, 0.42, 0.20), go.emit.bind("vrij"))
+	_card(Rect2(half + gap, y, half, high), "vrij", "Vrij varen", "Of een hele dag samen", Color(0.28, 0.42, 0.20), go.emit.bind("vrij"))
 	y += high + gap
 	gap = 8.0
 	var part := (w - 5 * gap) / 6.0
@@ -1067,6 +1067,62 @@ func _hold(a, i: int, share: Callable) -> void:
 		a.remove(i)
 		album(a, share))
 	_put(gone, Rect2(x + (each + 14 if tall else 0.0), y, each, high))
+
+
+## The end of a whole day: the prints on the table, and a mark. d: mark, best, rows, say, prints.
+func day(d: Dictionary, a, share: Callable, again: Callable, home_: Callable) -> void:
+	_open("dagboek", 0.5)
+	var m := margins()
+	var list: Array = d.prints.slice(0, 4)
+	var table := Control.new()
+	table.mouse_filter = MOUSE_FILTER_IGNORE
+	var left := Rect2(m.x, m.y, view.x - 2 * m.x, view.y * 0.46) if tall else Rect2(m.x, m.y, view.x * 0.53, view.y - 2 * m.y)
+	var clock := [0.0]
+	var shown := list.map(func(q): return a.texture(a.photos.find(q)))
+	table.draw.connect(func():
+		var n := maxi(list.size(), 1)
+		var wide := minf(table.size.x * (0.80 if n == 1 else 0.45), table.size.y * (0.86 if n == 1 else 0.72 if n == 2 else 0.41) / 0.78 * 0.80)
+		for i in n:
+			var k := clampf((clock[0] - 0.2 - i * 0.30) * 3.5, 0.0, 1.0)
+			if k <= 0.0: continue
+			var at := table.size * (Vector2(0.5, 0.5) if n == 1 else Vector2(0.27 + 0.46 * (i % 2), (0.5 if n == 2 else 0.26 + 0.48 * (i / 2)) + 0.02 * (i % 2)))
+			a.print_on(table, shown[i] if i < shown.size() else null, at - Vector2(0, 260.0 * pow(1.0 - k, 3.0)), wide, [-0.05, 0.035, 0.045, -0.03][i], list[i].say if i < list.size() else "Vandaag geen foto's."))
+	_put(table, left)
+	var fall := table.create_tween()
+	fall.tween_method(func(x):
+		clock[0] = x
+		table.queue_redraw(), 0.0, 2.2, 2.2)
+	var w := minf(view.x - 2 * m.x, 620.0) if tall else view.x * 0.47 - m.x - 24.0
+	var v := _paper(Rect2((view.x - w) * 0.5 if tall else view.x - m.x - w, left.end.y + 12 if tall else 40.0, w, 100))
+	var hold := panel
+	v.add_theme_constant_override("separation", 9)
+	var middle := func(l: Label):
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(Look.wrap(l, w - 48))
+	middle.call(Look.label("Een dag op het water", 34, Look.WOOD))
+	middle.call(Look.label(("%.1f" % d.mark).replace(".", ","), 76, Look.ORANGE))
+	middle.call(Look.label("Je mooiste dag tot nu toe!" if d.mark > d.best else ("Je mooiste dag was een %.1f" % d.best).replace(".", ","), 19, Look.INK, false))
+	middle.call(Look.label("\n".join(d.rows), 21, Look.INK, false))
+	middle.call(Look.label("\"%s\"  Oma" % d.say, 21, Look.WOOD, false))
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 10)
+	v.add_child(line)
+	for q in [["Delen", Look.ORANGE, func():
+			# The whole table goes on the picture, the buttons do not.
+			line.modulate.a = 0.0
+			for i in 2: await RenderingServer.frame_post_draw
+			var img := get_viewport().get_texture().get_image()
+			line.modulate.a = 1.0
+			if img: share.call(img)], ["Nog een dag", Look.TEAL, again], ["Klaar", Look.WOOD, home_]]:
+		var b := Look.button(q[0], q[1], 23)
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = 74
+		_press(b, q[2])
+		line.add_child(b)
+	await get_tree().process_frame
+	if is_instance_valid(hold):
+		hold.size = Vector2(w, 0)
+		if not tall: hold.position.y = maxf((view.y - hold.get_combined_minimum_size().y) * 0.5, 10.0)
 
 
 # --- Radio, options ----------------------------------------------------------
