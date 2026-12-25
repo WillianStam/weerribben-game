@@ -4,11 +4,12 @@ extends "res://tests/story.gd"
 
 
 func _run() -> void:
-	var jobs: Array = (OS.get_cmdline_user_args() + PackedStringArray(["2,3,7,9,14,16,18,21"]))[0].split(",")
+	var jobs: Array = (OS.get_cmdline_user_args() + PackedStringArray(["2,3,7,9,13,14,16,18,21"]))[0].split(",")
 	Map.go(preload("res://scripts/story.gd").JOBS[int(jobs[0])].get("place", "belt"))
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	main.set_process(false)
+	main.story.finished.connect(func(won, _s, _v, why): if not won: print("   verloren: ", why, " bij ", main.boat.pos, " politie ", main.life.police.pos, " na ", main.story.time))
 	for j in jobs:
 		main.play_job(int(j), false)
 		main.set_physics_process(false)
@@ -42,6 +43,7 @@ func _run() -> void:
 			main.life.nature.step(DT, boat, main.life.birds.groups)
 			boat.step(DT)
 			main.pursuit.step(DT)
+			if job.type == "snow": main.world.winter.update(boat, DT)
 			main.story.step(DT)
 			if main.course.on: main.course.step(DT, boat.pos)
 			main.route_at = Map.nearest_route(boat.pos, main.route_at)
@@ -58,8 +60,8 @@ func _run() -> void:
 				dry = 0.0
 				still = 0.0
 			if i % 300 == 0: await process_frame
-		# Races can be lost, and the snowmen stand on the bank: those ask for more than following the arrow.
-		if main.story.done.get(int(j), 0) == 0 and not job.type in ["race", "snow"] or lifts > 1 and job.type not in ["snow", "pass"]: bad += 1
+		# Races can be lost: those ask for more than following the arrow.
+		if main.story.done.get(int(j), 0) == 0 and job.type != "race" or lifts > 1 and job.type != "pass": bad += 1
 		var won: bool = main.story.done.get(int(j), 0) > 0
 		print("GROEN %2s %-9s %-28s %s na %3d s, pijl over land %2d%%, %d keer gered %s" % [j, job.type, job.name, "KLAAR  " if won else "nog bezig" if main.story.running else "mislukt", i / 60, 100 * wild / maxi(n, 1), lifts, where if lifts else ""])
 		main.hud.menus.close()

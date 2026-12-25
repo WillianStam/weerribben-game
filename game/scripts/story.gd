@@ -602,8 +602,16 @@ func _snowman():
 		var ahead := posmod(Map.nearest_route(m.p) - me + 1, n)
 		if ahead < least:
 			least = ahead
-			best = m.p
-	return best
+			best = m
+	if best == null: return null
+	# They stand on the bank: point at the water right in front of them, or you sail up the grass.
+	if not best.has("edge"):
+		var mid: Vector2 = Map.route[Map.nearest_route(best.p)]
+		best.edge = best.p
+		for k in 12:
+			if Map.water_distance(best.edge) < -0.5: break
+			best.edge = (best.edge as Vector2).move_toward(mid, 0.3)
+	return best.edge
 
 
 ## The first ramp ahead along the lap, so you know where the points are.
