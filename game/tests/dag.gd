@@ -8,6 +8,8 @@ func check(ok: bool, text: String) -> void:
 
 ## Which of the days; dag_bui.gd and dag_dier.gd are the other two.
 var sort := "vlot"
+## Dawdles in the race against the other boat, to lose it.
+var slow := false
 var look := false
 var shots := 0
 var ticks := 0
@@ -57,6 +59,8 @@ func _tick() -> void:
 	main.life.nature.step(DT, main.boat, main.life.birds.groups)
 	if main.course.step(DT, main.boat.pos): main.course.stop()
 	main.route_at = Map.nearest_route(main.boat.pos, main.route_at)
+	# Too long on the grass: helped back, as in the game.
+	if main.mode == "boat" and main.started: main._watch(DT)
 	if main.combo > 0 and not main.boat.airborne:
 		main.combo_left -= DT
 		if main.combo_left <= 0.0: main._bank()
@@ -91,6 +95,7 @@ func _run() -> void:
 	var part_t := 0
 	var said := {}
 	var same := true
+	var gaps := []
 	var crew: Array = day.group.duplicate()
 	var rode := 0
 	var aboard := 0
@@ -126,6 +131,12 @@ func _run() -> void:
 					if main.life.mate.state in ["wait", "swim"] and main.boat.pos.distance_to(main.life.mate.pos) < 34.0: main.boat.brake = main.boat.speed > 7.0
 				2: _sail(30.0, 15.0)
 				3 when sort == "bui": _sail(34.0, 8.0)
+				3 when sort == "twee":
+					_sail(0.0, 0.0)
+					if main.day.other.state == "binnen": main.boat.brake = main.boat.speed > 6.0
+					elif main.day.other.state == "vaart":
+						gaps.append(main.day.other.lead())
+						if slow: main.boat.brake = main.boat.speed > 19.0
 				3 when sort == "dier":
 					_sail(30.0, 0.0)
 					main.boat.brake = main.boat.brake or main.boat.speed > 12.0
@@ -142,21 +153,25 @@ func _run() -> void:
 		if look and part_t % 6 == 0:
 			main._process(DT * 6.0)
 			await process_frame
-			if day.riding and rode in [30, 31, 32, 33, 34, 35] or day.riding and fmod(day.ridden, 9.0) < 0.1 or part_t in [90, 420, 900] or main.bom.on and main.bom.state == "nat" and not said.has("nat") or day.part == 3 and part_t % 480 == 60 or day.part == 4 and day._been and not said.has("foto"):
+			if day.riding and rode in [30, 31, 32, 33, 34, 35] or day.riding and fmod(day.ridden, 9.0) < 0.1 or part_t in [90, 420, 900] or main.bom.on and main.bom.state == "nat" and not said.has("nat") or day.part == 3 and part_t % (240 if sort == "twee" else 480) == 60 or day.part == 4 and day._been and not said.has("foto"):
 				if main.bom.on: said.nat = 1
 				if day.part == 4 and day._been: said.foto = 1
 				await _pic()
 		elif not look and part_t % 15 == 0: main._process(DT * 15.0)
 	print("      %d s, %.0f m getrokken, bom %.1f, %d wensen, %d botsingen" % [ticks / 60, day.towed, day.splash, day.wishes, day.bumps])
-	check(day.part == 4 and day.towed >= 500.0 and (day.splash > 0.0 if sort == "vlot" else day.spotted), "alle vijf de delen gedaan")
+	check(day.part == 4 and day.towed >= 500.0 and (day.splash > 0.0 if sort == "vlot" else day.spotted or sort == "twee"), "alle vijf de delen gedaan")
 	check(rode > 44 * 60 and aboard > 40 * 60 and main.mode == "boat" and main.plank != "", "zelf %d s achter de boot, met vrienden aan boord (%d s), %d nagedaan" % [rode / 60, aboard / 60, day.tricks])
 	check(main.world.now == "avond" or day.hour > 0.7, "het is laat geworden")
+	if sort == "twee":
+		print("      race: %d s, voorsprong van %d tot %d m, %s" % [gaps.size() / 60, gaps.min(), gaps.max(), "gewonnen" if day.spotted else "verloren"])
+		check(day.spotted == (not slow), "wie doorvaart wint, wie treuzelt niet")
+		check(gaps.size() > 60 * 25 and gaps.size() < 60 * 110, "er is echt geracet")
 	check(same and day.swimmer not in crew, "de hele dag dezelfde vrienden %s, %d" % [crew, day.swimmer])
 	for i in 400:
 		await create_timer(0.02).timeout
 		main._physics_process(DT)
 		if main.fire.on: break
-	check(main.fire.on and main.fire._folk.size() == 5 and not main.started and main.menu_open, "met zijn vijven om het vuur")
+	check(main.fire.on and main.fire._folk.size() == (6 if sort == "twee" else 5) and not main.started and main.menu_open, "met zijn vijven om het vuur")
 	check(Map.water_distance(main.fire.at) > 2.0 and Map.water_distance(main.boat.pos) < -0.5, "vuur op het droge, boot in het water: %s, %s" % [Map.water_distance(main.fire.at), Map.water_distance(main.boat.pos)])
 	print("      ", main.fire._lines)
 	var beats := 0

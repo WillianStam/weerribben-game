@@ -21,6 +21,7 @@ const SORTS := {
 	"vlot": ["Zon", "Weerbericht: zon, en warm genoeg om te springen.", "Doe een bommetje van het grote vlot", "kneeboard"],
 	"bui": ["Een bui", "Weerbericht: zon, later kans op een bui.", "Een bui! Schuil met zijn allen onder de brug", "band"],
 	"dier": ["Mist", "Weerbericht: mist in de ochtend, daarna stil en helder. Goed weer om dieren te kijken.", "Zoek een %s en vaar er rustig langs", "wakeboard"],
+	"twee": ["Twee boten", "Weerbericht: mooi vaarweer. Een van je vrienden heeft vandaag een eigen boot bij zich.", "Wees eerder bij het vlot dan %s", "plank"],
 }
 ## What stands still long enough for a boat full of friends.
 const ANIMALS := ["ooievaar", "ree"]
@@ -57,6 +58,8 @@ var sort := "vlot"
 ## Who is there today, by their number in mate.gd: three in the boat and one in the water.
 var group: Array = [0, 1, 2]
 var swimmer := 3
+## And one with a boat, on some days.
+var other = preload("res://scripts/twee.gd").new()
 ## How hard it rains, 0 to 1, and whether you found a roof.
 var rain := 0.0
 var dry := false
@@ -91,6 +94,8 @@ func setup(new_main: Node) -> void:
 	word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_cloth.add_child(word)
 	main.hud.add_child(_cloth)
+	new_main.add_child(other)
+	other.over_line.connect(_in)
 
 
 func begin() -> void:
@@ -115,6 +120,7 @@ func begin() -> void:
 	five.shuffle()
 	group = five.slice(0, 3)
 	swimmer = five[3]
+	if sort == "twee": other.begin(main, five[4])
 	var album = main.hud.album
 	album.settle()
 	_had = album.photos.map(func(q): return q.file)
@@ -176,6 +182,7 @@ func _find() -> void:
 
 func stop() -> void:
 	main.fire.stop()
+	other.stop()
 	if not on: return
 	on = false
 	_cloth.visible = false
@@ -210,17 +217,19 @@ func _next() -> void:
 	var guests = main.life.guests
 	if part == 0: guests.appear(_home, 3)
 	if part == 1: main.life.mate.appear(_swim, swimmer)
+	if part == 3 and sort == "twee": other.ready_up()
 	if part == 3 and sort == "dier":
 		main.life.nature.reset()
 		_find()
 	guests.to = place()
-	guests.where = ["", "", "De Natte Hap", "het grote vlot" if sort == "vlot" else "", "huis"][part]
+	guests.where = ["", "", "De Natte Hap", "het grote vlot" if sort in ["vlot", "twee"] else "", "huis"][part]
 	main.hud.praise.praise(PARTS[part][0], _todo(), [Color(0.96, 0.62, 0.20), Look.TEAL, Look.ORANGE, Color(0.16, 0.52, 0.72), Color(0.86, 0.36, 0.24)][part], 24)
 	main.sound.one("finish" if part > 0 else "beep", 1.25, 0.5)
 
 
 func _todo() -> String:
 	if part != 3: return PARTS[part][1]
+	if sort == "twee": return SORTS[sort][2] % other.name_()
 	return SORTS[sort][2] % _animal.get("kind", "ooievaar") if sort == "dier" else SORTS[sort][2]
 
 
@@ -297,6 +306,7 @@ func step(dt: float) -> void:
 				if _still > 2.4: _eat()
 		3 when sort == "bui": _shower(dt, boat)
 		3 when sort == "dier": _look_out(dt, boat)
+		3 when sort == "twee": _match(dt)
 		3:
 			var d: float = boat.pos.distance_to(Feest.MID)
 			if d < 26.0: _been = true
@@ -420,6 +430,24 @@ func _shower(dt: float, boat) -> void:
 		_next()
 
 
+func _match(dt: float) -> void:
+	other.step(dt)
+	if other.state != "binnen" and _t < 300.0: return
+	_still += dt
+	if _still > 3.4 or other.state != "binnen": _next()
+
+
+func _in(won: bool) -> void:
+	_still = 0.0
+	spotted = won
+	if won:
+		main._on_event("Eerst bij het vlot", 600)
+		main.hud.labels.sub.text = "%s: \"Ik had wind tegen.\"" % other.name_()
+	else: main.hud.say("%s was eerder" % other.name_(), "\"Voor mij twee bolletjes!\"")
+	main.life.guests.caption = "Twee boten, één vlot."
+	main.life.guests._photo(main.boat)
+
+
 ## Somebody on the bank who does not mind being looked at.
 func _look_out(dt: float, boat) -> void:
 	if _animal.is_empty():
@@ -456,7 +484,7 @@ func _eat() -> void:
 	if mate.state != "": mate.reset()
 	main._on_event("Patat voor iedereen", 400)
 	_next()
-	main.hud.say("Dat ging erin!", "%s neemt er nog een en komt zwemmend %s" % [name, "naar het vlot" if sort == "vlot" else "achter jullie aan"])
+	main.hud.say("Dat ging erin!", "%s neemt er nog een en komt zwemmend %s" % [name, "naar het vlot" if sort in ["vlot", "twee"] else "achter jullie aan"])
 
 
 func _way() -> void:
@@ -486,14 +514,16 @@ func _light() -> void:
 
 func line() -> String:
 	if part < 0: return ""
+	if part == 3 and sort == "twee" and other.state == "vaart": return "%d m %s" % [absi(other.lead()), "voor" if other.lead() >= 0 else "achter"]
 	if riding: return "Achter de boot  nog %d s" % maxi(0, ceili(RIDE - ridden))
 	match part:
 		1: return "Achter de boot  %d / %d m" % [mini(int(towed / 10.0) * 10, TOW), TOW] if main.life.mate.state == "tow" else PARTS[1][1]
 	return _todo()
 
 
+## A day with your friends is never a fail.
 func mark() -> float:
-	return snappedf(clampf(5.0 + 0.5 * mini(wishes + tricks, 4) + minf(towed / 1000.0, 1.0) + 2.0 * maxf(minf(splash / 6.0, 1.0), 1.0 if spotted else 0.0) - 0.25 * mini(bumps, 8), 1.0, 10.0), 0.1)
+	return snappedf(clampf(5.0 + 0.5 * mini(wishes + tricks, 4) + minf(towed / 1000.0, 1.0) + 2.0 * maxf(minf(splash / 6.0, 1.0), 1.0 if spotted else 0.4 if sort == "twee" and part > 3 else 0.0) - 0.25 * mini(bumps, 8), 5.5, 10.0), 0.1)
 
 
 ## Everybody is home.
@@ -525,6 +555,7 @@ func _evening() -> void:
 	var looks: Array = group.map(func(n): return func(p): Mate.dress(p, n, true))
 	looks.insert(2, func(p): p.like(main.crew.who))
 	looks.append(func(p): Mate.dress(p, swimmer, true))
+	if sort == "twee": looks.append(func(p): Mate.dress(p, other.who, true))
 	if not main.fire.begin(main, main.boat.pos, looks, _talk(), _page):
 		_page()
 		return
@@ -543,6 +574,7 @@ func _talk() -> Array:
 	if splash > 0.0: out.append([n[0], "Een bommetje van %s meter. Daar praten ze volgend jaar nog over." % ("%.1f" % splash).replace(".", ",") if splash >= 4.0 else "Dat was geen bommetje. Dat was een theezakje."])
 	elif sort == "bui": out.append([n[0], "Met zijn allen onder één brug. Beter dan zon." if spotted else "Ik ben nog nat. Overal."])
 	elif sort == "dier" and spotted: out.append([n[0], "Die %s keek naar ons alsof wij de bezienswaardigheid waren." % _animal.kind])
+	if sort == "twee": out.append([other.name_(), "Wind tegen, zeg ik toch. De hele weg." if spotted else "Mijn ijs is op. Jij mag nog een keer."])
 	if bumps == 0: out.append([n[1], "Nergens tegenaan. Ben jij wel de schipper?"])
 	elif bumps >= 6: out.append([n[1], "%d keer ergens tegenaan. Ik heb meegeteld." % bumps])
 	elif tricks > 0: out.append([n[1], "Dat jij die truc in één keer had. Ik oefen al sinds mei."])
@@ -564,6 +596,7 @@ func _page() -> void:
 	if splash > 0.0: rows.append(("Bommetje van %.1f meter" % splash).replace(".", ","))
 	if sort == "bui": rows.append("Droog gebleven onder de brug" if spotted else "Kletsnat geworden")
 	if sort == "dier" and spotted: rows.append("Een %s gezien" % _animal.kind)
+	if sort == "twee": rows.append("%s bij het vlot dan %s" % ["Eerder" if spotted else "Later", other.name_()])
 	if tricks > 0: rows.append("%d %s van je vriend nagedaan" % [tricks, "truc" if tricks == 1 else "trucs"])
 	if wishes > 0: rows.append("%d %s vervuld" % [wishes, "wens" if wishes == 1 else "wensen"])
 	rows.append("Nergens tegenaan gevaren" if bumps == 0 else "%d keer ergens tegenaan" % bumps)

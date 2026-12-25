@@ -1951,6 +1951,7 @@ func _show(dt: float) -> void:
 	if absf(boat.speed) < 5.0 and hud.album.waiting(): hud.album.settle()
 	beside.update(dt)
 	fire.update(dt)
+	day.other.update(dt, boat.time, Vector3(boat.pos.x, boat.y + 1.0, boat.pos.y))
 	bom.offer(dt)
 	bom.update(dt)
 	if course.on and not started: course.work(boat.pos, 7.0)

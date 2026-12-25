@@ -8,9 +8,15 @@ var goal := 0.0
 var pace := 24.0
 var offset := 1.2
 var _v := 0.0
+var _keep := 0.0
+## How much faster they can go when you are in front.
+var _hard := 1.5
+var _pull := 0.10
 var _from := 0.0
 var _over := 0.0
 var name_ := ""
+## Its own way, a point every four metres, instead of the lap.
+var path := PackedVector2Array()
 
 
 ## Turns boat and skipper into something you can see through.
@@ -67,7 +73,25 @@ func line_up(index: int, metres: float, new_pace: float, side: float) -> void:
 	_place(0.0)
 
 
+func set_out(way: PackedVector2Array, new_pace: float, side: float) -> void:
+	path = way
+	at = 0.0
+	_from = 0.0
+	goal = (way.size() - 1) * 4.0 - 26.0
+	pace = new_pace
+	offset = 0.0
+	_keep = side
+	# Among friends it stays close until the last metre: one bump and you are second.
+	_hard = 4.5
+	_pull = 0.22
+	lift = 0.0
+	busy = true
+
+
 func _spot(s: float) -> Vector2:
+	if not path.is_empty():
+		var u := clampf(s / 4.0, 0.0, path.size() - 1.001)
+		return path[int(u)].lerp(path[int(u) + 1], u - int(u))
 	var n := Map.route.size()
 	var x := s / 4.0
 	var i := int(x)
@@ -91,9 +115,12 @@ func race(dt: float, mine: float) -> void:
 	var bend := absf(a.angle_to(b))
 	var want := pace * (1.0 - 0.38 * clampf(bend / 1.3, 0.0, 1.0))
 	# They wait for whoever is behind, but only push a little when you lead: a good lap has to pay.
-	want += clampf((mine - at + _from) * 0.10, -6.0, 1.5)
+	# On open water you want to see them: just in front most of the way, and there to be caught in the last part.
+	var aim := lerpf(22.0, -9.0, smoothstep(0.55, 0.95, at / goal)) if not path.is_empty() else 0.0
+	want += clampf((mine - at + _from + aim) * _pull, -6.0, _hard)
 	speed = move_toward(speed, want, 9.0 * dt)
 	at += speed * dt
+	if not path.is_empty(): offset = move_toward(offset, _keep, 0.8 * dt)
 	for l in Map.near(pos, "log"):
 		if lift <= 0.0 and Vector2(l[0], l[1]).distance_to(_spot(at + 5.0)) < 3.5: _v = 5.2
 	lift = maxf(0.0, lift + _v * dt)

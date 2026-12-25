@@ -5,10 +5,14 @@ extends RefCounted
 const Map = preload("res://scripts/map.gd")
 const Nav = preload("res://scripts/nav.gd")
 const NEAR := 13.0
+## So many piles of cells, by how long the way is; longer than the dearest step.
+const PILES := 64
 
 var on := false
 var goal := Vector2.ZERO
 var ready := false
+## Every spot on the water knows the way, not only the ones between you and the pin.
+var _all := false
 ## No way over the water from here: then straight on.
 var cut_off := false
 ## The next part of the way, for the little map.
@@ -16,10 +20,16 @@ var line := PackedVector2Array()
 var _steps := PackedInt32Array()
 ## For every cell the next one on the way.
 var _next := PackedInt32Array()
-var _list := PackedInt32Array()
+## Metres to the pin.
+var _metres := PackedFloat32Array()
+var _piles: Array[PackedInt32Array] = []
+var _dear := 0
+var _empty := 0
 var _at := 0
-## How hard it tries: 0 only where there is room, 1 everywhere, 2 also over a log or a low bridge.
+## How hard it tries: 0 over the water, 1 also over a log or a low bridge.
 var _try := 0
+## Which spot of the line the arrow points at.
+var _aim := 0
 var _wait := 0.0
 
 
@@ -36,6 +46,7 @@ func begin(to: Vector2) -> bool:
 
 func _start(c: int) -> void:
 	ready = false
+	_all = false
 	cut_off = false
 	line.clear()
 	_wait = 0.0
@@ -43,7 +54,13 @@ func _start(c: int) -> void:
 	_steps.fill(-1)
 	_steps[c] = 0
 	_next.resize(_steps.size())
-	_list = PackedInt32Array([c])
+	_metres.resize(_steps.size())
+	_metres[c] = 0.0
+	_piles.clear()
+	for i in PILES: _piles.append(PackedInt32Array())
+	_piles[0].append(c)
+	_dear = 0
+	_empty = 0
 	_at = 0
 
 
@@ -51,47 +68,71 @@ func stop() -> void:
 	on = false
 	ready = false
 	line.clear()
-	_list.clear()
+	_piles.clear()
 
 
 ## Works on for so many milliseconds. from: where the boat is.
 func work(from: Vector2, ms: float) -> void:
-	if not on or ready: return
+	if not on or _all: return
 	var end := Time.get_ticks_usec() + int(ms * 1000.0)
 	var links := Nav._bytes
 	var nx := Nav.nx
-	while _at < _list.size():
-		if Time.get_ticks_usec() > end: return
-		for k in mini(60, _list.size() - _at):
-			var c := _list[_at]
-			_at += 1
-			var d := _steps[c] + 1
+	while _empty < PILES:
+		if Time.get_ticks_usec() > end:
+			# As soon as it has reached the boat you can go; the rest comes while you sail.
+			if not ready:
+				var c := Nav.cell(from)
+				ready = _steps[c] >= 0 and _steps[c] <= _dear
+			return
+		var pile := _piles[_dear % PILES]
+		if _at >= pile.size():
+			_piles[_dear % PILES] = PackedInt32Array()
+			_dear += 1
+			_at = 0
+			_empty += 1
+			continue
+		_empty = 0
+		var stop_at := mini(_at + 60, pile.size())
+		var from_at := _at
+		_at = stop_at
+		for k in range(from_at, stop_at):
+			var c := pile[k]
+			# Found a shorter way here in the meantime.
+			if _steps[c] != _dear: continue
 			var l := links[c * 4]
 			for i in 8:
 				if l >> i & 1:
 					var way: Vector2i = Nav.WAYS[i]
 					var n := c + way.y * nx + way.x
-					# First only where there is room for a boat.
-					if _steps[n] < 0 and (_try > 0 or links[n * 4 + 3] >= 24):
-						_steps[n] = d
-						_next[n] = c
-						_list.append(n)
-			if _try == 2 and l != 255: _leap(c, d + 5)
-	if _cell(from) < 0 and _try < 2:
+					# Rather through the middle than along the bank, and through a narrow ditch only when it saves a lot.
+					var wide := links[n * 4 + 3]
+					_reach(n, c, (7 if i & 1 else 5) + (9 if wide < 24 else 4 if wide < 48 else 1 if wide < 80 else 0))
+			if _try == 1 and l != 255: _leap(c)
+	if _cell(from) < 0 and _try < 1:
 		_try += 1
 		_start(Nav.afloat(goal, 2))
 		return
 	ready = true
+	_all = true
 	cut_off = _cell(from) < 0
 
 
+func _reach(n: int, c: int, cost: int) -> void:
+	var d := _dear + cost
+	if _steps[n] >= 0 and _steps[n] <= d: return
+	_steps[n] = d
+	_next[n] = c
+	_metres[n] = _metres[c] + Nav.place(c).distance_to(Nav.place(n))
+	_piles[d % PILES].append(n)
+
+
 ## Over something that lies across the water: a cell a little further on, with water all the way.
-func _leap(c: int, d: int) -> void:
+func _leap(c: int) -> void:
 	var p := Nav.place(c)
 	for way in Nav.WAYS:
 		for k in range(2, 6):
 			var n: int = c + (way.y * Nav.nx + way.x) * k
-			if n < 0 or n >= _steps.size() or _steps[n] >= 0 or Nav._bytes[n * 4] == 0: continue
+			if n < 0 or n >= _steps.size() or Nav._bytes[n * 4] == 0 or _steps[n] >= 0 and _steps[n] <= _dear + k * 5 + 25: continue
 			var q := Nav.place(n)
 			var wet := true
 			for i in range(1, k * 2):
@@ -99,9 +140,7 @@ func _leap(c: int, d: int) -> void:
 					wet = false
 					break
 			if not wet: continue
-			_steps[n] = d
-			_next[n] = c
-			_list.append(n)
+			_reach(n, c, k * 5 + 25)
 			break
 
 
@@ -138,7 +177,7 @@ func trail(p: Vector2, most := 9999) -> PackedVector2Array:
 func left(p: Vector2) -> float:
 	if ready and not cut_off:
 		var c := _cell(p)
-		if c >= 0: return _steps[c] * Nav.CELL * 1.12
+		if c >= 0: return _metres[c]
 	return p.distance_to(goal)
 
 
@@ -149,10 +188,28 @@ func step(dt: float, p: Vector2) -> bool:
 	_wait -= dt
 	if ready and _wait <= 0.0:
 		_wait = 0.4
-		line = trail(p, 48)
+		var way := trail(p, 48)
+		# Off to where nobody has worked out the way yet: the old line will do for a moment.
+		if way.size() > 1 or _all: line = way
+		_look(p)
 	return p.distance_to(goal) < NEAR
 
 
+## The furthest spot, up to some thirty metres, that you can sail to in a straight line: never over the grass.
+func _look(p: Vector2) -> void:
+	_aim = mini(1, line.size() - 1)
+	for i in range(mini(7, line.size() - 1), 1, -1):
+		var n := ceili(p.distance_to(line[i]) / 3.0)
+		var free := true
+		for k in range(1, n):
+			if Map.water_distance(p.lerp(line[i], float(k) / n)) > -0.6:
+				free = false
+				break
+		if free:
+			_aim = i
+			return
+
+
 ## Where to point the arrow: a little further along the way.
-func ahead(p: Vector2) -> Vector2:
-	return line[mini(7, line.size() - 1)] if line.size() > 1 else goal
+func ahead(_p: Vector2) -> Vector2:
+	return line[clampi(_aim, 0, line.size() - 1)] if line.size() > 1 else goal

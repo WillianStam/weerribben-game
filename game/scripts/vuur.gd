@@ -53,6 +53,7 @@ void fragment() { float r = length(UV * 2.0 - 1.0); ALBEDO = vec3(1.0, 0.42, 0.1
 "
 ## Where everybody sits: with their backs to the water, seen from the land, so that nobody sits in front of the fire.
 const ROUND := [-0.35, 0.42, -1.12, 1.18, -1.85]
+const SIX := [-0.30, 0.32, -0.92, 0.94, -1.55, 1.58]
 const FAR := 1.55
 ## Seconds before the first one speaks, and per line after that.
 const BEFORE := 1.8
@@ -169,12 +170,12 @@ func begin(new_main: Node, near: Vector2, looks: Array, lines: Array, after: Cal
 	_light.position = Vector3(0, 0.95, 0)
 	add_child(_light)
 	var back := atan2(-out.x, -out.y)
-	for i in mini(looks.size(), ROUND.size()):
+	for i in mini(looks.size(), SIX.size()):
 		var who := Person.new()
 		add_child(who)
 		looks[i].call(who)
-		var a: float = back + ROUND[i]
-		who.position = Vector3(sin(a), 0, cos(a)) * FAR
+		var a: float = back + (SIX if looks.size() > ROUND.size() else ROUND)[i]
+		who.position = Vector3(sin(a), 0, cos(a)) * (FAR if looks.size() <= ROUND.size() else FAR + 0.22)
 		who.rotation.y = a
 		_folk.append(who)
 		var seat := World.add(self, World.box(0.62, 0.26, 0.24), wood, who.position + Vector3(0, 0.13, 0))

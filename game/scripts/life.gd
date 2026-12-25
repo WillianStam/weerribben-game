@@ -185,6 +185,8 @@ func setup(world: Node3D) -> void:
 	add_child(feest)
 	feest.setup()
 	feest.arrived.connect(func():
+		# After a race over the lake there is something else to say.
+		if main.day.on and main.day.sort == "twee": return
 		main.hud.say("Het grote vlot!", "Iedereen is er al. Leg rustig aan voor een bommetje.")
 		main._on_event("Vrienden!", 500)
 		main.cheer = 2.0)
@@ -729,6 +731,7 @@ func dots() -> Array:
 	if main.pursuit.on:
 		for p in main.pursuit.sheds.open(main.boat.pos): out.append([p, Color(0.95, 0.45, 0.80), 5.5])
 	out.append_array(main.story.dots())
+	out.append_array(main.day.other.dots())
 	out.append_array(main.duty.dots())
 	out.append_array(mate.dots())
 	out.append_array(guests.dots())

@@ -406,3 +406,11 @@ De kern van het idee, en hij zat er nog niet in: je hing altijd zelf aan het tou
 - De doelregel bovenin wijkt zolang de grote kaart hetzelfde zegt.
 - De duimen-uitleg komt alleen de eerste vier keer.
 - Test: `kiekje.gd`.
+
+## Ronde 30: twee boten
+
+- Een vierde soort dag: een van de vijf vrienden heeft zelf een boot. Hij ligt bij De Natte Hap te wachten, en dan is het wie het eerst bij het grote vlot is. Hij vaart over dezelfde lijn als de wegwijzer, blijft lang in beeld en is op het eind te pakken. Wie treuzelt, verliest, en de dag gaat gewoon door.
+- Hij zit 's avonds ook bij het vuur, met een smoes.
+- Medaille "De hele zomer": alle vier de soorten dagen beleefd.
+- `twee.gd`; `rival.gd` kan nu ook een eigen weg varen. Tests: `dag_twee.gd`, `dag_traag.gd`.
+- Wegwijzer: liep langs de wal en wees in bochten over het land. Nu gaat de weg liefst door het midden van het water (`course.gd`, stapels op kosten), wijst de pijl alleen naar een plek waar je recht heen kunt varen, en kun je weg zodra de weg vanaf je boot bekend is. Blind de pijl volgen, 120 ritten naar willekeurige plekken: 118 aangekomen, dat waren er 49. Test: `wegwijzer.gd`.

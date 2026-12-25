@@ -271,7 +271,9 @@ func _ride(dt: float, boat, chased: bool) -> void:
 	fun = maxf(0.0, fun - 0.006 * dt)
 	if chased: fun = minf(1.0, fun + 0.02 * dt)
 	if main.mode == "board": return
-	_want(dt, boat, chased)
+	# In a race against another boat they only shout.
+	if main.day.on and main.day.other.state in ["klaar", "vaart"]: _wish = -1
+	else: _want(dt, boat, chased)
 	# At the raft there is all the room in the world: turning in slowly is good enough.
 	var raft: bool = where == "het grote vlot" or main.day.on
 	if to.distance_to(boat.pos) < (24.0 if raft else 15.0) and absf(boat.speed) < (8.0 if raft else STILL):
