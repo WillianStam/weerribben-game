@@ -836,7 +836,7 @@ func _wave(dt: float, boat) -> void:
 	if not down or _shove > 0.0 or boat.immune > 0.0: return
 	var hit := 0
 	# The heavy console boat makes the biggest wave.
-	var reach: float = 8.0 + (2.0 + 2.5 * boat.skill if main.kind == "console" else 0.0)
+	var reach: float = 8.0 + (2.0 + 2.5 * boat.skill if main.like() == "console" else 0.0)
 	for u in units:
 		var gap: float = u.pos.distance_to(boat.pos)
 		if u.block or u.idle or gap > reach: continue
@@ -846,7 +846,7 @@ func _wave(dt: float, boat) -> void:
 		u.dazed = maxf(u.dazed, 1.4)
 		hit += 1
 	if hit == 0: return
-	_shove = 7.0 - (1.5 * boat.skill if main.kind == "console" else 0.0)
+	_shove = 7.0 - (1.5 * boat.skill if main.like() == "console" else 0.0)
 	grip = maxf(0.0, grip - 0.35)
 	points += 100 * hit
 	main._on_event("Natte politie!", 100 * hit)
@@ -869,6 +869,7 @@ func _units(dt: float, boat) -> void:
 	if main.world.now == "mist": eyes = 26.0      # in fog you may lose them on open water too
 	elif level == "meer" and time > 20.0: eyes = minf(eyes, 34.0)      # low sun on the water: they squint, and there is little else to hide behind
 	if unseen > 1.0: eyes *= 0.72
+	eyes *= boat.type.get("quiet", 1.0) if main.mode == "boat" else 1.0
 	# Two at a time; the others stay a little behind.
 	var line := units.filter(func(u): return not u.block and u.dazed <= 0.0)
 	line.sort_custom(func(a, b): return a.pos.distance_squared_to(boat.pos) < b.pos.distance_squared_to(boat.pos))
@@ -982,7 +983,7 @@ func _units(dt: float, boat) -> void:
 func hide_time() -> float:
 	var long := 5.0 if main.world.now in ["dag", "avond", "winter"] else 3.8
 	# Low and quiet: a punter is gone before you know it.
-	return long * (0.88 - 0.12 * main.boat.skill) if main.kind == "punter" else long
+	return long * (0.88 - 0.12 * main.boat.skill) if main.like() == "punter" else long
 
 
 ## How far along the next star is.

@@ -78,7 +78,7 @@ func _run() -> void:
 	# Afterwards your own boat is back, and the police leaves again.
 	check(main.duty.aboard, "je vaart de politieboot")
 	main._main_menu()
-	check(not main.duty.aboard and main.boat.type == main.Boat.TYPES.boat and main.duty.it == null, "daarna weer je eigen boot")
+	check(not main.duty.aboard and main.boat.type.name == main.Boat.TYPES.boat.name and main.duty.it == null, "daarna weer je eigen boot")
 	main._page("jacht")
 	check(main.duty.aboard, "op de pagina Politie ligt de politieboot klaar")
 	main.pursuit.level = "dorp"

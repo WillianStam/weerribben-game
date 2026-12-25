@@ -512,7 +512,7 @@ func step(dt: float) -> void:
 	match job.type:
 		"trip", "sneak", "deliver", "cargo":
 			var p: Vector2 = _spots[count]
-			if boat.pos.distance_to(p) < (7.0 if job.type == "deliver" else 5.5):
+			if boat.pos.distance_to(p) < (7.0 if job.type == "deliver" else 12.0 if job.get("mood", "") == "storm" else 5.5):      # you fly from roller to roller and cannot steer up there
 				if job.type == "deliver": _throw(_folk[count])
 				if job.has("props"): _props[count].visible = false
 				count += 1

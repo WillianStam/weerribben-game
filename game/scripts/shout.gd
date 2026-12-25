@@ -3,6 +3,10 @@ extends Node3D
 
 const TEXT := {
 	"kant": ["Rustig aan!", "Zes is zes!", "Mijn sloffen!", "Hé! Gek!", "Ik ken je oom!", "Kijk uit, joh!", "Mijn koffie!", "Asociaal!", "Ik bel Wouter!", "Doe normaal!"],
+	# Everybody comes to Giethoorn.
+	"gast": ["Sorry! Sorry!", "Wow! Amazing!", "Ist das hier Venedig?", "Achtung! Boot!", "Oh là là!", "Attention, le canard!", "Mamma mia!", "¡Más despacio!", "Slow down, please!", "Best holiday ever!", "Wo ist die Bremse?", "One more photo!", "Is this Giethoorn?", "Bravo!", "Sugoi!", "¡Qué bonito!"],
+	# Friends on the big raft.
+	"vlot": ["HÉÉÉ!", "Nog een keer!", "Bommetje!", "Die telt!", "Gooi maar los!", "Kom erbij!", "Wie heeft er ijs?", "Dat was een zes!"],
 	"boot": ["Hé!", "Idioot!", "Mijn lak!", "Golven!", "Ben jij gek?", "Mijn wijn!", "Kan het wat zachter?", "Ik heb voorrang!"],
 	"visser": ["Mijn vis!", "Weg zijn ze!", "Drie uur!", "Mijn dobber!"],
 }

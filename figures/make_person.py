@@ -152,6 +152,22 @@ for s, t, k, o in ((-1, TL, SL, OL), (1, TR, SR, OR)):
         w = 1.0 if part is not bf else .82; y = F[1] - .038
         part.loft([V(F[0], y, .045), V(F[0], y + .004, 0), V(F[0] + s * .006, y - .004, -.09), V(F[0] + s * .012, y - .010, -.165)], [(.038 * w, .036), (.043 * w, .042), (.050 * w, .034), (.044 * w, .024)], slot, o, 10)
         if part is not bf: part.loft([V(F[0], .012, .070), V(F[0] + s * .006, .012, -.09), V(F[0] + s * .012, .012, -.190)], [(.040, .012), (.054, .012), (.040, .012)], DARK if part is bo else LIGHT, o, 10)
+# ---------------------------------------------------------------- for whoever dresses up in the shed
+p = Part("krul"); skull(p, HAIR, -.05, .030, .012)
+import random as _r; _r.seed(3)
+for k in range(46):
+    a = _r.uniform(math.pi * .92, math.pi * 2.08) if k < 24 else _r.uniform(0, 2 * math.pi); z = _r.uniform(-.55, .45) if k < 24 else _r.uniform(.45, .98); q = math.sqrt(1 - z * z); p.ball((.142 * q * math.cos(a), 1.690 + .142 * z, .016 - .145 * q * math.sin(a)), (.044, .040, .044), HAIR, HEAD, 7, 5)
+p = Part("krulrand")
+for k in range(26): a = math.pi * (.98 + 1.04 * (k % 13) / 12); p.ball((.128 * math.cos(a), 1.575 + .062 * (k // 13) + .01 * (k % 2), .012 - .130 * math.sin(a)), (.036, .038, .036), HAIR, HEAD, 7, 5)
+p = Part("staart"); skull(p, HAIR, .10, .012, .006)
+R = [[V(.124 * math.cos(a), y, .012 - .125 * math.sin(a)) for a in np.linspace(math.pi * 1.02, math.pi * 1.98, 9)] for y in (1.60, 1.64, 1.68, 1.73)]; p.grid(R, HAIR, [(HEAD, HEAD, 0)] * 4, False, (False, False))
+p.ball((0, 1.700, .148), (.026, .026, .022), ACCENT, HEAD, 9, 6); p.loft([(0, 1.700, .150), (0, 1.690, .200), (0, 1.600, .235), (0, 1.480, .225), (0, 1.380, .200)], [.024, .040, .046, .036, .010], HAIR, [HEAD, (HEAD, TAIL, .3), (HEAD, TAIL, .7), TAIL, TAIL], 9)
+p = Part("snor")
+for s in (-1, 1): p.loft([(0, 1.611, -.133), (s * .034, 1.606, -.129), (s * .066, 1.592, -.112), (s * .086, 1.606, -.096)], [.014, .017, .011, .004], HAIR, HEAD, 7)
+p = Part("muts"); skull(p, CAP, .06, .020, .004); ring_stack(p, [(1.672, .128, .136, .004), (1.680, .136, .144, .004), (1.716, .137, .145, .004), (1.724, .128, .136, .004)], MESH, [(HEAD, HEAD, 0)] * 4, 18, 2.0, (False, False)); p.ball((0, 1.832, .004), (.036, .034, .036), MESH, HEAD, 10, 7)
+p = Part("schipper"); ring_stack(p, [(1.700, .122, .129, .004), (1.742, .125, .132, .004), (1.756, .156, .164, .000), (1.782, .160, .168, .004), (1.806, .120, .126, .008), (1.812, .02, .02, .008)], LIGHT, [(HEAD, HEAD, 0)] * 6, 18, 2.0); ring_stack(p, [(1.702, .1245, .1315, .004), (1.738, .1265, .1335, .004)], DARK, [(HEAD, HEAD, 0)] * 2, 18, 2.0, (False, False)); peak(p, DARK, 1.706, .060, .092, .022); p.ball((0, 1.752, -.158), (.026, .022, .010), CAP, HEAD, 9, 6)
+p = Part("slip")
+for s, t, k in ((-1, TL, SL), (1, TR, SR)): H, K = J[t], J[k]; Dn = V(0, -1, 0); p.loft([H + V(-s * .012, .005, 0), H + Dn * .05, H + Dn * .08], [(.082, .098), (.088, .098), (.080, .090)], LEGS, [(HIPS, t, .45), (HIPS, t, .7), (HIPS, t, .85)], 12, round_=(True, False)); p.loft([H + Dn * .04, H + Dn * .16, K - Dn * .10], [(.080, .090), (.074, .082), .060], SKIN, [(HIPS, t, .7), t, t], 12, round_=(False, False))
 # ---------------------------------------------------------------- things to wear
 body = lambda y: next((a + (b - a) * (y - y0) / (y1 - y0) for (y0, *a), (y1, *b) in zip([(r[0], *r[1:]) for r in TR_], TR_[1:]) if y0 <= y <= y1), None)
 TR_ = [(.95, .165, .122, 0), (1.02, .176, .134, -.008), (1.10, .180, .142, -.014), (1.19, .186, .138, -.010), (1.28, .200, .130, 0), (1.36, .205, .120, .004), (1.42, .178, .102, .006), (1.462, .112, .078, .008)]
@@ -170,6 +186,9 @@ ring = lambda y, o: [at(y, a, o) for a in np.linspace(0, 2 * math.pi, 18, False)
 p.grid([ring(y, o) for y, o in zip(Y, O)], ACCENT, [spine(y) for y in Y], True, (False, False))
 for y in (1.10, 1.25): p.grid([ring(y - .014, .041), ring(y - .012, .046), ring(y + .012, .046), ring(y + .014, .041)], DARK, [spine(y)] * 4, True, (False, False)); p.loft([at(y, H, .046), at(y, H, .056)], [(.022, .015)] * 2, LIGHT, CHEST, 8, round_=(False, False))
 p.loft([at(1.05, H, .034), at(1.24, H, .042), at(1.40, H, .030)], [(.006, .006)] * 3, DARK, CHEST, 5)
+p = Part("blok")  # the old kind: two blocks on your chest and a collar round your neck
+for s_ in (-1, 1): p.loft([at(1.10, H - s_ * .46, .030), at(1.20, H - s_ * .46, .040), at(1.34, H - s_ * .46, .040), at(1.41, H - s_ * .50, .030)], [(.052, .034), (.066, .042), (.066, .042), (.050, .032)], ACCENT, [spine(1.10), spine(1.20), CHEST, CHEST], 10, V(1, 0, 0)); p.loft([V(s_ * .085, 1.420, -.110), V(s_ * .125, 1.475, -.03), V(s_ * .105, 1.500, .055), V(0, 1.510, .095)], [.036, .042, .044, .046], ACCENT, CHEST, 9)
+p.grid([ring(y, o) for y, o in ((1.125, .012), (1.13, .017), (1.155, .017), (1.16, .012))], DARK, [spine(1.14)] * 4, True, (False, False)); p.loft([at(1.142, H, .018), at(1.142, H, .030)], [(.022, .015)] * 2, LIGHT, CHEST, 8, round_=(False, False))
 p = Part("stripes")  # reflective bands on an officer's jacket
 for y in (1.08, 1.27): p.grid([ring(y - .018, .008), ring(y + .018, .008)], LIGHT, [spine(y)] * 2, True, (False, False))
 p = Part("radio"); p.loft([at(1.33, H - .75, .012), at(1.40, H - .72, .016)], [(.018, .012)] * 2, DARK, CHEST, 6)

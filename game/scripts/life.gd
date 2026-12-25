@@ -7,6 +7,7 @@ const Traffic = preload("res://scripts/traffic.gd")
 const Chase = preload("res://scripts/chase.gd")
 const Birds = preload("res://scripts/birds.gd")
 const Party = preload("res://scripts/party.gd")
+const Feest = preload("res://scripts/feest.gd")
 const World = preload("res://scripts/world.gd")
 ## Places on the lap: where the police lies in wait, and where the fyke poles stand.
 ## Where the police lies in wait and where the fykes stand, per village.
@@ -51,6 +52,7 @@ var capsize := Capsize.new()
 var _wave_t := 0
 var birds: Node3D
 var party: Node3D
+var feest: Node3D
 var police: Node3D
 var fisher: Node3D
 var poles: Array = []   # {p, shake, node}
@@ -138,8 +140,8 @@ func setup(world: Node3D) -> void:
 	nature.scared.connect(func(kind): main.hud.say("Weg is hij!", "%s: vaar rustiger" % Nature.KINDS[kind].name))
 	shout = Shout.new()
 	add_child(shout)
-	world.people.cross.connect(func(at):
-		if main.started: shout.call_out("kant", at))
+	world.people.cross.connect(func(at, guest):
+		if main.started: shout.call_out("gast" if guest else "kant", at))
 	landmarks.chased.connect(func(at):
 		if not main.started: return
 		shout.call_out("visser", at)
@@ -167,6 +169,21 @@ func setup(world: Node3D) -> void:
 		main.hud.say("Puntgolf!", "Spring over de golf bij de vlaggen: haal %d punten" % Party.GOAL)
 		main.sound.one("go", 1.0, 0.7))
 	party.ended.connect(_party_over)
+	feest = Feest.new()
+	add_child(feest)
+	feest.setup()
+	feest.arrived.connect(func():
+		main.hud.say("Het grote vlot!", "Iedereen is er al. Leg rustig aan voor een drankje.")
+		main._on_event("Vrienden!", 500)
+		main.cheer = 2.0)
+	feest.moored.connect(func():
+		main.hud.say("Aangelegd!", ["\"Pak een blikje, ze liggen koud!\"", "\"Schoenen uit op het kleed!\"", "\"Jij bent van de worstjes!\"", "\"Waar bleef je nou?\""].pick_random())
+		main._on_event("Aangelegd bij het vlot", 400)
+		main.boat.flow = 1.0
+		main.cheer = 3.0
+		main.sound.one("krat", 1.0, 0.8))
+	feest.cheering.connect(func(at):
+		if main.started: shout.call_out("vlot", at))
 	police = Chase.new()
 	add_child(police)
 	police.build("politie", "officer", {1: Color(0.08, 0.13, 0.26), 2: Color(0.07, 0.09, 0.15), 3: Color(0.06, 0.06, 0.07), 4: Color(0.30, 0.20, 0.12), 8: Color(0.85, 0.70, 0.20)})
@@ -195,7 +212,7 @@ func setup(world: Node3D) -> void:
 	_build_poles()
 	_build_signs()
 	for n in get_children():
-		if n not in [traffic, birds, party, police, fisher, regatta, shout]:
+		if n not in [traffic, birds, party, feest, police, fisher, regatta, shout]:
 			World._until(n, 130.0)
 			if n is GeometryInstance3D: n.visibility_range_end = 130.0
 	var puff := World.puff(5.0, Color(1, 1, 1, 0.95))
@@ -286,6 +303,7 @@ func arrive() -> void:
 	police.holding = 0.0
 	fisher.rest(Vector2(-9999, -9999), 0.0)
 	party.reset()
+	feest.reset()
 	birds.arrive()
 	for g in birds.groups:
 		g.seen = false
@@ -322,6 +340,7 @@ func step(dt: float, playing: bool) -> void:
 	traffic.step(dt, clock, boat.pos)
 	regatta.step(dt, clock, boat.pos)
 	party.step(dt, clock, boat.pos, playing and _free() and not main.pursuit.on)
+	feest.step(dt, boat, playing and _free() and not main.pursuit.on)
 	_quack = maxf(0.0, _quack - dt)
 	if main.mode != "boat":
 		return
@@ -358,6 +377,7 @@ func step(dt: float, playing: bool) -> void:
 		if playing: _pass(b, k, boat)
 	if boat.pos.distance_to(Party.MID) < 60.0: around.append_array(party.blocks())
 	if police.visible and not police.busy and police.pos.distance_to(boat.pos) < 26.0: around.append([police.pos.x, police.pos.y, police.yaw, 2.2, 5.6, 1.9, 910])
+	around.append_array(feest.blocks(boat.pos))
 	around.append_array(regatta.blocks(boat.pos))
 	around.append_array(beulake.blocks(boat.pos))
 	around.append_array(snack.blocks(boat.pos))
@@ -541,6 +561,7 @@ func _wanted(stars: int) -> void:
 	var way: float = police.yaw
 	rap = 0.0
 	party.reset()
+	feest.reset()
 	fisher.stop()
 	main.pursuit.start(stars, 4)
 	# The first one is Wouter himself, from where he was lying.
@@ -640,6 +661,7 @@ func update(dt: float) -> void:
 	nature.update(boat.time, dt, boat.pos)
 	real.update(dt, boat.pos, 1.4 if main.world.now == "storm" else 0.0)
 	party.update(dt, boat.time, me)
+	feest.update(dt, boat.time, me)
 	regatta.update(dt, boat.time, me)
 	beulake.update(dt, boat.time)
 	shout.update(dt)

@@ -13,6 +13,7 @@ render_mode cull_disabled;
 uniform vec4 bones[48];
 uniform vec3 paint[10];
 uniform float plaid = 0.0;
+uniform int print = 0;
 varying vec3 rest;
 varying flat int slot;
 void vertex() {
@@ -37,6 +38,16 @@ void fragment() {
 		c = mix(c, vec3(0.62, 0.52, 0.30), 0.55 * max(thin.x, thin.y));
 	} else if (slot == 2) {
 		c *= 0.88 + 0.12 * sin(rest.y * 95.0) * sin((rest.x + rest.z) * 95.0);
+	}
+	// Swimming trunks and shirts: stripes, flowers, or flowers on the shirt.
+	if (print == 1 && slot == 2) c = mix(c, vec3(0.86, 0.84, 0.78), step(0.5, fract(rest.y * 19.0)));
+	else if ((print == 2 && slot == 2) || (print == 3 && slot == 1)) {
+		vec2 q = vec2(rest.x * 1.3 + rest.z, rest.y) * 15.0;
+		q.x += 0.5 * mod(floor(q.y), 2.0);
+		vec2 f = fract(q) - 0.5;
+		float r = length(f);
+		float leaf = 0.24 + 0.12 * cos(5.0 * atan(f.y, f.x) + floor(q.x) * 1.7);
+		c = mix(c, mix(vec3(0.90, 0.86, 0.76), vec3(0.86, 0.34, 0.10), step(r, 0.10)), step(r, leaf));
 	}
 	ALBEDO = c;
 	ROUGHNESS = slot == 7 ? 0.3 : 0.85;
@@ -106,9 +117,10 @@ static func _frame(along: Vector3, other: Vector3) -> Basis:
 
 
 ## One mesh for every set of parts, shared by everyone who wears it.
-static func _dress(outfit: String) -> ArrayMesh:
+static func _dress(outfit: String, parts := []) -> ArrayMesh:
 	if _meta.is_empty():
 		_load()
+	if not parts.is_empty(): outfit = "+".join(parts)
 	if _shared.has(outfit):
 		return _shared[outfit]
 	var v := PackedVector3Array()
@@ -116,7 +128,7 @@ static func _dress(outfit: String) -> ArrayMesh:
 	var uv := PackedVector2Array()
 	var uv2 := PackedVector2Array()
 	var ix := PackedInt32Array()
-	for part in BASE + OUTFITS[outfit]:
+	for part in BASE + (parts if not parts.is_empty() else OUTFITS[outfit]):
 		var h: Array = _meta.parts[part]
 		var at := int(h[0])
 		var m := int(h[1])
@@ -141,8 +153,8 @@ static func _dress(outfit: String) -> ArrayMesh:
 
 
 ## colours: slot number -> colour, for whatever differs from the standard ones.
-func wear(outfit: String, colours := {}, plaid := false) -> void:
-	mesh = _dress(outfit)
+func wear(outfit: String, colours := {}, plaid := false, parts := [], pattern := 0) -> void:
+	mesh = _dress(outfit, parts)
 	custom_aabb = AABB(Vector3(-1.6, -1.0, -1.6), Vector3(3.2, 3.6, 3.2))
 	_paint = ShaderMaterial.new()
 	_paint.shader = _code
@@ -153,6 +165,7 @@ func wear(outfit: String, colours := {}, plaid := false) -> void:
 		list.append(Vector3(c.r, c.g, c.b))
 	_paint.set_shader_parameter("paint", list)
 	_paint.set_shader_parameter("plaid", 1.0 if plaid else 0.0)
+	_paint.set_shader_parameter("print", pattern)
 	material_override = _paint
 	_bones.resize(48)
 	solve()

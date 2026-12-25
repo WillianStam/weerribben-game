@@ -12,6 +12,8 @@ const LOG_TOP := 0.7
 const DECK_LOW := 0.9
 ## Fallen trees over the water. Free height at places from -1 (left bank) to 1 (right bank), for the arch and the broken one.
 const TRUNK := [[[-1.0, 2.0], [-0.7, 2.42], [0.7, 2.42], [1.0, 2.0]], [[-1.0, 3.8], [-0.4, 3.4], [0.0, 2.75], [0.24, 2.1], [0.55, 1.0], [0.85, 0.0], [1.3, -0.6]]]
+## Bridges that stop most boats: whole metres of their middle -> height of the deck.
+static var low := {}
 const HEAD := 1.80        # how far whoever steers sticks out above the boat, ducking
 const FIT_UNDER := 2.0   # a bridge with a lower deck stops the boat
 const GATE_STEP := 60
@@ -151,9 +153,11 @@ static func setup() -> void:
 		ramps.append({"p": Vector2(r[0], r[1]), "d": Vector2(r[2], r[3]).normalized(), "cut": true})
 	for h in houses:
 		_put("house", Vector2(h[0], h[1]), h, 12.0 + h[4] * 0.5)
+	low = {}
 	for b in bridges:
 		_put("bridge", Vector2(b[0], b[1]), b, 6.0 + b[3] * 0.5)
 		if b[5] < FIT_UNDER:
+			low[Vector2i(int(b[0]), int(b[1]))] = b[5]
 			_put("block", Vector2(b[0], b[1]), [b[0], b[1], b[2], b[4], b[3], b[5] - 0.35], 6.0 + b[3] * 0.5)
 	village = JSON.parse_string(file("village.json").get_string_from_utf8())
 	for b in village.blocks:
@@ -333,6 +337,16 @@ static func roof(p: Vector2, way: Vector2) -> float:
 		if b[5] < FIT_UNDER or b[5] > 4.0 or not raised.is_empty() and raised.has(Vector2i(int(b[0]), int(b[1]))): continue
 		var rel := Vector2(b[0], b[1]) - p
 		if absf(rel.cross(way)) < b[3] * 0.5: most = maxf(most, 1.0 - smoothstep(b[4] * 0.5 + 2.0, b[4] * 0.5 + 10.0, absf(rel.dot(way) - 1.0)))
+	return most
+
+
+## The same for the low bridges that this boat just fits under: 1 is flat on your back.
+static func lying(p: Vector2, way: Vector2, high: float) -> float:
+	var most := 0.0
+	for b in near(p, "bridge"):
+		if b[5] >= FIT_UNDER or b[5] < high: continue
+		var rel := Vector2(b[0], b[1]) - p
+		if absf(rel.cross(way)) < b[3] * 0.5: most = maxf(most, 1.0 - smoothstep(b[4] * 0.5 + 2.5, b[4] * 0.5 + 8.0, absf(rel.dot(way) - 0.5)))
 	return most
 
 

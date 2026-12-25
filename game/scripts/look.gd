@@ -115,6 +115,41 @@ static func icon(on: Control, name: String, c: Vector2, k: float, ink: Color) ->
 			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-20, 4) * k, c + Vector2(20, 4) * k, c + Vector2(12, 16) * k, c + Vector2(-13, 16) * k]), ink)
 			on.draw_line(c + Vector2(-2, 2) * k, c + Vector2(-2, -18) * k, ink, w)
 			on.draw_colored_polygon(PackedVector2Array([c + Vector2(2, -17) * k, c + Vector2(15, 0) * k, c + Vector2(2, 0) * k]), ink)
+		"motor":
+			on.draw_style_box(plate(ink, int(5 * k), 0), Rect2(c + Vector2(-13, -19) * k, Vector2(24, 15) * k))
+			on.draw_line(c + Vector2(-2, -5) * k, c + Vector2(-2, 14) * k, ink, 7.0 * k)
+			on.draw_line(c + Vector2(-13, 14) * k, c + Vector2(9, 14) * k, ink, 5.0 * k)
+			on.draw_line(c + Vector2(10, -12) * k, c + Vector2(21, -8) * k, ink, 4.0 * k)
+		"boeg":
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-20, -9) * k, c + Vector2(4, -9) * k, c + Vector2(21, -15) * k, c + Vector2(6, 13) * k, c + Vector2(-20, 13) * k]), ink)
+			on.draw_circle(c + Vector2(6, -2) * k, 4.0 * k, Color(0, 0, 0, 0.35))
+		"achter":
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-14, 1) * k, c + Vector2(20, 1) * k, c + Vector2(20, 15) * k, c + Vector2(-10, 15) * k]), ink)
+			on.draw_line(c + Vector2(-9, 2) * k, c + Vector2(-13, -20) * k, ink, 4.0 * k)
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-13, -20) * k, c + Vector2(6, -14) * k, c + Vector2(-11, -7) * k]), ink)
+		"dak":
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-20, -4) * k, c + Vector2(0, -19) * k, c + Vector2(20, -4) * k]), ink)
+			for x in [-12, 12]: on.draw_line(c + Vector2(x, -4) * k, c + Vector2(x, 16) * k, ink, 4.0 * k)
+		"krat":
+			on.draw_rect(Rect2(c + Vector2(-17, -2) * k, Vector2(34, 17) * k), ink)
+			for x in [-11, 0, 11]: on.draw_line(c + Vector2(x, -2) * k, c + Vector2(x, -15) * k, ink, 6.0 * k)
+		"kwast":
+			on.draw_line(c + Vector2(15, -16) * k, c + Vector2(0, 1) * k, ink, 6.0 * k, true)
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-5, -6) * k, c + Vector2(6, 5) * k, c + Vector2(-4, 15) * k, c + Vector2(-17, 17) * k, c + Vector2(-13, 4) * k]), ink)
+		"haar":
+			on.draw_arc(c + Vector2(0, 2) * k, 12.0 * k, PI * 0.95, TAU * 1.025, 18, ink, 9.0 * k, true)
+			for x in [-13, 13]: on.draw_line(c + Vector2(x, 0) * k, c + Vector2(x * 1.15, 17) * k, ink, 7.0 * k)
+		"gezicht":
+			on.draw_arc(c, 16.0 * k, 0, TAU, 28, ink, 4.0 * k, true)
+			for x in [-6, 6]: on.draw_circle(c + Vector2(x, -4) * k, 2.8 * k, ink)
+			on.draw_arc(c + Vector2(0, 1) * k, 8.0 * k, 0.3, PI - 0.3, 12, ink, 3.5 * k, true)
+		"hoed":
+			on.draw_arc(c + Vector2(-3, 6) * k, 11.0 * k, PI, TAU, 16, ink, 11.0 * k, true)
+			on.draw_line(c + Vector2(-18, 6) * k, c + Vector2(22, 6) * k, ink, 5.0 * k)
+		"vest":
+			for x in [-1, 1]: on.draw_colored_polygon(PackedVector2Array([c + Vector2(2 * x, -4) * k, c + Vector2(6 * x, -17) * k, c + Vector2(14 * x, -15) * k, c + Vector2(16 * x, 16) * k, c + Vector2(2 * x, 16) * k]), ink)
+		"kleren":
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-14, -14) * k, c + Vector2(14, -14) * k, c + Vector2(18, 15) * k, c + Vector2(3, 15) * k, c + Vector2(0, -2) * k, c + Vector2(-3, 15) * k, c + Vector2(-18, 15) * k]), ink)
 		"oog":
 			var up_ := PackedVector2Array()
 			for i in 17: up_.append(c + Vector2(-19.0 + 38.0 * i / 16.0, -11.0 * sin(PI * i / 16.0)) * k)

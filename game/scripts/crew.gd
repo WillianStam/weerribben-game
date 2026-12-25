@@ -4,6 +4,7 @@ extends Node3D
 
 const Person = preload("res://scripts/person.gd")
 const World = preload("res://scripts/world.gd")
+const Dress = preload("res://scripts/dress.gd")
 const FLAG := "
 shader_type spatial;
 render_mode cull_disabled;
@@ -21,7 +22,16 @@ void fragment() { ALBEDO = paint; ROUGHNESS = 0.9; }
 "
 ## Where the motor hangs, where its tiller ends (from there), and how far it turns.
 const MOTOR := {"boat": [Vector3(0, 0.62, 2.03), Vector3(0, 0.27, -0.62), 0.50], "punter": [Vector3(0, 0.56, 2.93), Vector3(0, 0.25, -0.44), 0.42], "console": [Vector3(0, 0.86, 2.50), Vector3.ZERO, 0.42],
-	"politie": [Vector3(0, 0.72, 2.98), Vector3.ZERO, 0.42], "visser": [Vector3(0, 0.60, 2.68), Vector3(0, 0.26, -0.60), 0.50]}
+	"politie": [Vector3(0, 0.72, 2.98), Vector3.ZERO, 0.42], "visser": [Vector3(0, 0.60, 2.68), Vector3(0, 0.26, -0.60), 0.50],
+	"fluister": [Vector3(0, 0.52, 2.44), Vector3(0, 0.20, -0.44), 0.50], "rubber": [Vector3(0, 0.62, 2.02), Vector3(0, 0.28, -0.62), 0.50], "ton": [Vector3(0, 0.62, 2.17), Vector3(0, 0.26, -0.60), 0.50], "speed": [Vector3(0, 0.70, 2.92), Vector3.ZERO, 0.42], "zwaan": [Vector3(0, 0.56, 1.92), Vector3.ZERO, 0.42]}
+## Where you sit at the tiller, and how high the floor is.
+const SEAT := {"boat": [Vector3(0.44, 0.49, 1.20), 0.07], "visser": [Vector3(0.44, 0.49, 1.55), 0.07], "fluister": [Vector3(0.42, 0.43, 1.78), 0.07], "rubber": [Vector3(0.60, 0.56, 1.14), 0.06], "ton": [Vector3(0.44, 0.64, 1.27), 0.36]}
+## Standing at a wheel: its middle, which way is up on it, its axle, the floor, how big it is.
+const WHEEL := {"console": [Vector3(0, 1.12, 0.03), Vector3(0, 0.92, -0.39), Vector3(0, 0.39, 0.92), 0.30, 0.19], "politie": [Vector3(0, 1.14, 0.08), Vector3(0, 0.92, -0.39), Vector3(0, 0.39, 0.92), 0.22, 0.19],
+	"sloep": [Vector3(0.32, 1.05, 1.52), Vector3(0, 1, 0), Vector3(0, 0, 1), 0.105, 0.20]}
+
+## The floor to lie down on.
+const FLAT_ON := {"boat": 0.07, "ton": 0.36, "punter": 0.05, "console": 0.18, "ski": 0.62, "moeras": 0.05}
 
 var who: Person
 var kind := ""
@@ -45,6 +55,10 @@ var _side := 0.0
 func _figure(outfit: String, colours := {}, plaid := false) -> void:
 	who = Person.new()
 	add_child(who)
+	if outfit.begins_with("jij"):
+		var mine: Array = Dress.parts(outfit == "jij_nat")
+		who.wear(outfit, (mine[1] as Dictionary).merged(colours), mine[2], mine[0], mine[3])
+		return
 	who.wear(outfit, colours, plaid)
 
 
@@ -87,7 +101,8 @@ func helm(new_kind: String, model: Node3D, outfit := "skipper", colours := {}, p
 
 func ride(new_board: String) -> void:
 	board = new_board
-	_figure("rider", {2: Color(0.10, 0.38, 0.46), 3: Color(0.10, 0.10, 0.11)} if new_board != "kneeboard" else {2: Color(0.55, 0.16, 0.34)})
+	if not Dress.plain(): _figure("jij_nat")
+	else: _figure("rider", {2: Color(0.10, 0.38, 0.46), 3: Color(0.10, 0.10, 0.11)} if new_board != "kneeboard" else {2: Color(0.55, 0.16, 0.34)})
 	if board != "band":
 		bar = World.add(self, World.cyl(0.018, 0.48), World.material(Color(0.07, 0.07, 0.08)), Vector3.ZERO, Vector3(0, 0, PI * 0.5))
 
@@ -122,19 +137,21 @@ func helm_pose(dt: float, s: Dictionary, at_once := false) -> void:
 	var jig: float = 0.008 * sin(t * 31.0) * fast + 0.006 * sin(t * 1.9)
 	var p := {}
 	match kind:
-		"console", "politie":
+		"console", "politie", "sloep":
 			var turn := _steer * 1.9
-			var c := Vector3(0, 1.12, 0.03) if kind == "console" else Vector3(0, 1.14, 0.08)
-			var up := Vector3(0, 0.92, -0.39)
-			var foot := 0.30 if kind == "console" else 0.22
+			var w: Array = WHEEL[kind]
+			var c: Vector3 = w[0]
+			var up: Vector3 = w[1]
+			var foot: float = w[3]
+			var beside := Vector3(c.x, 0, c.z - 0.03)
 			if wheel:
-				wheel.basis = Basis(Vector3(0, 0.39, 0.92).normalized(), -turn)
+				wheel.basis = Basis((w[2] as Vector3).normalized(), -turn)
 			# The hands go along with the wheel until the arms run out.
 			var hold := clampf(turn, -0.95, 0.95)
 			var l := 2.75 - hold
 			var r := 0.40 - hold
-			p.hl = c + (Vector3.RIGHT * cos(l) + up * sin(l)) * 0.19
-			p.hr = c + (Vector3.RIGHT * cos(r) + up * sin(r)) * 0.19
+			p.hl = c + (Vector3.RIGHT * cos(l) + up * sin(l)) * w[4]
+			p.hr = c + (Vector3.RIGHT * cos(r) + up * sin(r)) * w[4]
 			p.pl = Vector3(0.45, -0.3, -1)
 			p.pr = Vector3(-0.45, -0.3, -1)
 			var push := 1.0 if boost else 0.0
@@ -144,14 +161,50 @@ func helm_pose(dt: float, s: Dictionary, at_once := false) -> void:
 					p.hr = Vector3(0.30, 1.28, -0.16)
 					p.pr = Vector3(0, -1, -0.3)
 			if cheer:
-				p.hr = Vector3(0.42, 1.98 + 0.05 * sin(t * 14.0), 0.35)
+				p.hr = beside + Vector3(0.42, 1.68 + foot + 0.05 * sin(t * 14.0), 0.35)
 			var crouch := 0.05 + 0.06 * fast + 0.05 * hard + 0.10 * air
-			p.hip = Vector3(0.07 * _steer, foot - 0.08 + 0.93 - crouch + dip * 0.9 + jig, 0.52 + 0.07 * push + 0.03 * fast)
+			p.hip = beside + Vector3(0.07 * _steer, foot - 0.08 + 0.93 - crouch + dip * 0.9 + jig, 0.52 + 0.07 * push + 0.03 * fast)
 			p.turn = Vector3(-0.10 - 0.10 * fast + 0.10 * push, 0.0, -0.16 * _steer - 0.12 * slip)
 			p.bend = Vector3(-0.06 + dip * 1.2, 0.10 * _steer + back * 0.7, -0.10 * _steer)
 			p.look = Vector3(0.10, -0.42 * _steer + back * 1.2, 0)
-			p.fl = Vector3(-0.19, foot, 0.36)
-			p.fr = Vector3(0.19, foot, 0.62)
+			p.fl = beside + Vector3(-0.19, foot, 0.36)
+			p.fr = beside + Vector3(0.19, foot, 0.62)
+		"speed":
+			# Low behind the wheel, one arm over the side when it goes well.
+			var turn := _steer * 1.7
+			var c := Vector3(0.36, 0.72, -0.20)
+			var up := Vector3(0, 0.94, -0.34)
+			if wheel: wheel.basis = Basis(Vector3(0, 0.34, 0.94).normalized(), -turn)
+			var hold := clampf(turn, -0.95, 0.95)
+			p.hl = c + (Vector3.RIGHT * cos(2.75 - hold) + up * sin(2.75 - hold)) * 0.17
+			p.hr = c + (Vector3.RIGHT * cos(0.40 - hold) + up * sin(0.40 - hold)) * 0.17
+			p.hip = Vector3(0.38 + 0.04 * _steer, 0.51 + 0.10 * air + maxf(dip, -0.06) * 0.7 + jig, 0.46)
+			p.turn = Vector3(-0.06 - 0.08 * fast, 0, -0.16 * _steer - 0.15 * slip)
+			p.bend = Vector3(-0.10 + dip * 1.3, 0.08 * _steer + back * 0.6, -0.10 * _steer)
+			p.look = Vector3(0.14, -0.42 * _steer + back * 1.2, 0)
+			p.fl = Vector3(0.24, 0.17, -0.12)
+			p.fr = Vector3(0.50, 0.17, -0.16)
+			p.knee = Vector3(0, 0.7, -0.7)
+			if boost or cheer: p.hr = Vector3(0.62, 1.62 + 0.05 * sin(t * 13.0), 0.25)
+			elif fmod(t, 8.0) > 5.5 and hard < 0.2:
+				p.hr = Vector3(0.98, 0.72, 0.42)
+				p.pr = Vector3(0, -1, 0)
+		"zwaan":
+			# On the bench of the swan, feet going round on the pedals although the engine does the work.
+			if wheel: wheel.rotation.y = -0.5 * _steer
+			var turn := Basis(Vector3.UP, -0.5 * _steer)
+			var way_ := Vector3(0, 0.62, -0.20)
+			p.hl = way_ + turn * Vector3(-0.20, 0.24, 0.14)
+			p.hr = way_ + turn * Vector3(0.20, 0.24, 0.14)
+			p.hip = Vector3(0.05 * _steer, 0.52 + 0.10 * air + maxf(dip, -0.06) * 0.7 + jig, 0.42)
+			p.turn = Vector3(-0.12 - 0.10 * fast, 0, -0.18 * _steer - 0.15 * slip)
+			p.bend = Vector3(-0.10 + dip * 1.3, 0, -0.10 * _steer)
+			p.look = Vector3(0.12, -0.42 * _steer + back * 1.2, 0)
+			var round_ := t * (2.0 + 13.0 * fast)
+			p.fl = Vector3(-0.26, 0.32 + 0.09 * sin(round_), -0.36 + 0.09 * cos(round_))
+			p.fr = Vector3(0.26, 0.32 - 0.09 * sin(round_), -0.36 - 0.09 * cos(round_))
+			p.knee = Vector3(0, 0.8, -0.6)
+			if boost or cheer: p.hr = Vector3(0.40, 1.68 + 0.05 * sin(t * 13.0), 0.20)
 		"moeras":
 			# High in the chair: left hand on the stick, right hand on the knee, on the horn or in the air.
 			if prop: prop.rotate_object_local(Vector3.BACK, dt * (9.0 + 34.0 * fast))
@@ -173,7 +226,7 @@ func helm_pose(dt: float, s: Dictionary, at_once := false) -> void:
 			elif air > 0.0: p.hr = seat + Vector3(0.56, 0.86, -0.10)
 			elif fmod(t, 9.0) > 8.2: p.hr = Vector3(0.36, 1.10, -0.02)
 			p.pr = Vector3(-0.6, -0.6, -0.4)
-		"politieski":
+		"politieski", "ski":
 			if wheel: wheel.rotation.y = -0.45 * _steer
 			var hop := 0.05 * fast * absf(sin(t * 9.0)) + 0.10 * air
 			p.hip = Vector3(0.10 * _steer, 0.90 + hop, 0.42 - 0.05 * fast)
@@ -214,15 +267,17 @@ func helm_pose(dt: float, s: Dictionary, at_once := false) -> void:
 			p.tr = -0.6
 		_:
 			# Sits on the aft bench, half turned to the tiller.
-			var seat := Vector3(0.44, 0.49, 1.20) if kind == "boat" else Vector3(0.44, 0.49, 1.55)
+			var place: Array = SEAT.get(kind, SEAT.visser)
+			var seat: Vector3 = place[0]
+			var low: float = maxf(-0.45, place[1] + 0.085 - seat.y)
 			p.hl = grip
 			p.pl = Vector3(0.1, -1, 0.1)
 			p.hip = seat + Vector3(0.07 * _steer, 0.10 * air + maxf(dip, -0.06) * 0.8 + jig, 0.0)
 			p.turn = Vector3(0.06 - 0.16 * fast, 0.42, -0.24 * _steer - 0.25 * slip)
 			p.bend = Vector3(-0.05 + dip * 1.6, -0.15, -0.12 * _steer)
 			p.look = Vector3(0.05, -0.30 - 0.45 * _steer + back * 1.2, 0)
-			p.fl = seat + Vector3(-0.30, -0.34 + 0.10 * air, -0.52)
-			p.fr = seat + Vector3(0.10, -0.34 + 0.14 * air, -0.50)
+			p.fl = seat + Vector3(-0.30, low + 0.10 * air, -0.52)
+			p.fr = seat + Vector3(0.10, low + 0.14 * air, -0.50)
 			p.knee = Vector3(0, 0.8, -0.6)
 			p.hr = seat + Vector3(0.24, 0.36, -0.36)
 			if kind == "visser" or s.get("angry", false):
@@ -240,10 +295,16 @@ func helm_pose(dt: float, s: Dictionary, at_once := false) -> void:
 	# Head down under a tree or a low bridge.
 	var duck: float = s.get("duck", 0.0)
 	if duck > 0.01:
-		p.hip = (p.hip as Vector3) - Vector3(0, (0.34 if kind in ["console", "punter", "politie"] else 0.10) * duck, 0)
+		p.hip = (p.hip as Vector3) - Vector3(0, (0.34 if kind in ["console", "punter", "politie", "sloep"] else 0.10) * duck, 0)
 		p.turn = (p.turn as Vector3) + Vector3(-0.30 * duck, 0, 0)
 		p.bend = (p.bend as Vector3) + Vector3(-0.45 * duck, 0, 0)
 		p.look = (p.look as Vector3) + Vector3(0.40 * duck, 0, 0)
+	# Under a bridge that is really too low: flat on your back in the bottom of the boat.
+	var flat: float = s.get("flat", 0.0)
+	if flat > 0.01:
+		var down := Vector3((p.hip as Vector3).x, FLAT_ON.get(kind, 0.10) + 0.17, (p.hip as Vector3).z - 0.35)
+		var want := {"hip": down, "turn": Vector3(1.32, 0, 0), "bend": Vector3(0.12, 0, 0), "look": Vector3(-0.35, 0, 0), "fl": down + Vector3(-0.13, -0.02, -0.80), "fr": down + Vector3(0.13, -0.02, -0.76), "hl": down + Vector3(-0.13, 0.22, 0.26), "hr": down + Vector3(0.13, 0.24, 0.30)}
+		for key in want: p[key] = (p[key] as Vector3).lerp(want[key], flat)
 	if at_once:
 		who.snap(p)
 	else:

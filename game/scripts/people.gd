@@ -60,7 +60,7 @@ func setup(j: Dictionary, meshes: Dictionary) -> void:
 		for i in p.size():
 			# Mostly where you can see them from the boat: along the lap.
 			var q := Vector2(p[i].x, p[i].z)
-			if q.distance_to(Map.route[Map.nearest_route(q)]) < 32.0:
+			if q.distance_to(Map.route[Map.nearest_route(q)]) < 32.0 or Map.place == "giethoorn" and i % 3 == 0 and Map.water_distance(q) < 14.0:
 				_spots.append([edges.size() - 1, i])
 	for n in j.nodes:
 		var out := []
@@ -72,7 +72,12 @@ func setup(j: Dictionary, meshes: Dictionary) -> void:
 	sh.code = CODE
 	_mat = ShaderMaterial.new()
 	_mat.shader = sh
-	for kind in [["walker0", 11], ["walker1", 7], ["walker2", 8], ["cyclist", 10]]:
+	var crowd := [["walker0", 11], ["walker1", 7], ["walker2", 8], ["cyclist", 10]]
+	# Giethoorn is full of visitors, from everywhere.
+	if Map.place == "giethoorn":
+		meshes = meshes.merged(_visitors())
+		crowd = [["walker0", 6], ["walker1", 5], ["walker2", 5], ["cyclist", 7], ["tour0", 20], ["tour1", 18], ["tour2", 13], ["tour3", 3]]
+	for kind in crowd:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true  # without this the colours of the mesh itself get lost
@@ -88,11 +93,65 @@ func setup(j: Dictionary, meshes: Dictionary) -> void:
 			mm.set_instance_color(i, Color.WHITE)
 			var bike: bool = kind[0] == "cyclist"
 			folk.append({"mm": mm, "i": i, "bike": bike, "edge": -1, "s": 0.0, "way": 1.0, "yaw": 0.0, "phase": _rng.randf() * TAU,
-				"speed": _rng.randf_range(3.6, 5.2) if bike else _rng.randf_range(1.0, 1.5), "coat": COATS[_rng.randi() % COATS.size()], "size": _rng.randf_range(0.93, 1.06), "at": Vector3(1e6, 0, 0), "angry": 0.0})
+				"speed": _rng.randf_range(3.6, 5.2) if bike else _rng.randf_range(1.0, 1.5), "coat": COATS[_rng.randi() % COATS.size()], "size": _rng.randf_range(0.93, 1.06), "at": Vector3(1e6, 0, 0), "angry": 0.0, "guest": kind[0].begins_with("tour")})
+	# Behind every umbrella walks a group, two by two.
+	var guides := folk.filter(func(f): return f.mm.mesh == meshes.get("tour3"))
+	var free := folk.filter(func(f): return f.guest and not guides.has(f))
+	for g in guides:
+		g.speed = 0.95
+		g.trail = []
+		for k in 9:
+			var f: Dictionary = free.pop_at((k * 7) % free.size())
+			f.lead = g
+			f.place = k
+
+
+## The four kinds of visitors, laid out like the village.
+func _visitors() -> Dictionary:
+	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://figures/tourists.json"))
+	var raw := Map.unpack(FileAccess.get_file_as_bytes("res://figures/tourists.bin"), int(j.size))
+	var out := {}
+	var at := 0
+	for h in j.meshes:
+		var n := int(h[3])
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = raw.slice(at, at + n * 12).to_vector3_array()
+		arr[Mesh.ARRAY_NORMAL] = raw.slice(at + n * 12, at + n * 24).to_vector3_array()
+		arr[Mesh.ARRAY_TEX_UV] = raw.slice(at + n * 24, at + n * 32).to_vector2_array()
+		arr[Mesh.ARRAY_COLOR] = raw.slice(at + n * 32, at + n * 48).to_color_array()
+		at += n * 48
+		out[h[0]] = ArrayMesh.new()
+		out[h[0]].add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return out
+
+
+## In the footsteps of the guide. True when there is a trail to follow.
+func _follow(f: Dictionary, around: Vector2, speed: float, dt: float) -> bool:
+	var trail: Array = f.lead.get("trail", [])
+	var back: int = 4 + (f.place / 2) * 3
+	if trail.size() <= back or f.lead.edge < 0: return false
+	var a: Vector3 = trail[-1 - back]
+	var b: Vector3 = trail[-back]
+	var d := b - a
+	var part: float = clampf((f.lead.at as Vector3).distance_to(trail[-1]) / STRIDE, 0.0, 1.0)
+	var yaw := atan2(-d.x, -d.z)
+	f.yaw = yaw if f.yaw == INF else lerp_angle(f.yaw, yaw, minf(1.0, dt * 4.0))
+	var right := Vector3(cos(f.yaw), 0, -sin(f.yaw))
+	var was: Vector3 = f.at
+	f.at = a.lerp(b, part) + right * (0.42 if f.place % 2 else -0.36)
+	f.phase = fmod(f.phase + minf(was.distance_to(f.at), 0.2) * 4.3, TAU)
+	f.edge = f.lead.edge
+	f.s = f.lead.s
+	_show(f, around, speed, dt, 0.0)
+	return true
+
+
+const STRIDE := 0.35
 
 
 func _spawn(f: Dictionary, around: Vector2, close: float) -> bool:
-	for k in 10:
+	for k in 24:
 		var s: Array = _spots[_rng.randi() % _spots.size()]
 		var p: Vector3 = edges[s[0]].p[s[1]]
 		var d := around.distance_to(Vector2(p.x, p.z))
@@ -117,7 +176,7 @@ func arrive(around: Vector2) -> void:
 
 
 ## Somebody on the bank shouts at you: where.
-signal cross(at: Vector3)
+signal cross(at: Vector3, guest: bool)
 var _quiet := 0.0
 
 
@@ -125,6 +184,7 @@ func update(around: Vector2, t: float, dt: float, speed := 0.0) -> void:
 	_quiet = maxf(0.0, _quiet - dt)
 	_mat.set_shader_parameter("t", t)
 	for f in folk:
+		if f.has("lead") and _follow(f, around, speed, dt): continue
 		if f.edge < 0 or around.distance_to(Vector2(f.at.x, f.at.z)) > FAR:
 			if not _spawn(f, around, 95.0):
 				f.edge = -1
@@ -163,18 +223,40 @@ func update(around: Vector2, t: float, dt: float, speed := 0.0) -> void:
 		var right := Vector3(cos(f.yaw), 0, -sin(f.yaw))
 		f.at = a.lerp(b, f.s - i) + right * (0.45 if f.bike else 0.3)
 		f.phase = fmod(f.phase + dt * pace * (1.5 if f.bike else 4.3), TAU)
-		var apart := around.distance_squared_to(Vector2(f.at.x, f.at.z))
-		var near: bool = not f.bike and apart < 330.0
-		# Racing past close by: two fists in the air.
-		if apart < 72.0 and speed > 16.0 and f.angry <= 0.0:
-			f.angry = 3.5
-			if _quiet <= 0.0:
-				_quiet = 2.2
-				cross.emit(f.at + Vector3(0, 2.1 * f.size, 0))
-		if f.angry > 0.0 and not f.bike: f.yaw = lerp_angle(f.yaw, atan2(f.at.x - around.x, f.at.z - around.y), minf(1.0, dt * 9.0))
-		var tilt := Basis(Vector3.RIGHT, atan2(d.y, Vector2(d.x, d.z).length()) if f.bike else 0.0)
-		f.mm.set_instance_transform(f.i, Transform3D((Basis(Vector3.UP, f.yaw) * tilt).scaled(Vector3.ONE * f.size), f.at + Vector3(0, 0.05, 0)))
-		f.mm.set_instance_custom_data(f.i, Color(f.coat.r, f.coat.g, f.coat.b, f.phase + (100.0 if f.angry > 0.0 and not f.bike else 50.0 if near else 0.0)))
+		if f.has("trail"):
+			# Just turned up somewhere: pretend to have walked there.
+			if f.trail.is_empty() or f.trail[-1].distance_to(f.at) > 3.0:
+				f.trail = []
+				var back := -d.normalized()
+				for k in 20: f.trail.append(f.at + back * STRIDE * (20 - k))
+				var i0 := i
+				var from: Vector3 = f.at
+				for k in 20:
+					# Along the path that was, not straight through a garden.
+					var next := i0 - int(f.way)
+					if next < 0 or next > last: break
+					from = from.move_toward(e.p[i0], STRIDE)
+					if from.distance_to(e.p[i0]) < 0.02: i0 = next
+					f.trail[19 - k] = from
+			elif f.trail[-1].distance_to(f.at) >= STRIDE:
+				f.trail.append(f.at)
+				if f.trail.size() > 40: f.trail.pop_front()
+		_show(f, around, speed, dt, atan2(d.y, Vector2(d.x, d.z).length()) if f.bike else 0.0)
+
+
+func _show(f: Dictionary, around: Vector2, speed: float, dt: float, slope: float) -> void:
+	var apart := around.distance_squared_to(Vector2(f.at.x, f.at.z))
+	var near: bool = not f.bike and apart < 330.0
+	# Racing past close by: two fists in the air.
+	if apart < 72.0 and speed > 16.0 and f.angry <= 0.0:
+		f.angry = 3.5
+		if _quiet <= 0.0:
+			_quiet = 2.2
+			cross.emit(f.at + Vector3(0, 2.1 * f.size, 0), f.guest)
+	if f.angry > 0.0 and not f.bike: f.yaw = lerp_angle(f.yaw, atan2(f.at.x - around.x, f.at.z - around.y), minf(1.0, dt * 9.0))
+	var tilt := Basis(Vector3.RIGHT, slope)
+	f.mm.set_instance_transform(f.i, Transform3D((Basis(Vector3.UP, f.yaw) * tilt).scaled(Vector3.ONE * f.size), f.at + Vector3(0, 0.05, 0)))
+	f.mm.set_instance_custom_data(f.i, Color(f.coat.r, f.coat.g, f.coat.b, f.phase + (100.0 if f.angry > 0.0 and not f.bike else 50.0 if near else 0.0)))
 
 
 const Map = preload("res://scripts/map.gd")

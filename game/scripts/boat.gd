@@ -12,12 +12,28 @@ signal touched(id: int, hard: bool)
 const TYPES := {
 	"boat": {"name": "Roeiboot", "info": "Licht en speels. Gooi hem dwars en scheer door de bocht.", "bars": [0.35, 0.95, 1.0],
 		"cruise": 18.0, "flow": 7.5, "accel": 9.5, "turn": 3.9, "quick": 13.0, "grip": 3.3, "lean": 0.34, "reeds": 0.82, "wake": 0.42, "tow": Vector3(0, 0.75, 2.1)},
+	"fluister": {"name": "Fluisterboot", "info": "Gehuurd voor een dag. Drie weken geleden. Je hoort hem niet komen.", "bars": [0.10, 0.65, 0.30], "need": 2,
+		"cruise": 15.5, "flow": 6.5, "accel": 6.5, "turn": 3.1, "quick": 9.5, "grip": 6.0, "lean": 0.14, "reeds": 0.80, "wake": 0.26, "quiet": 0.8, "tow": Vector3(0, 0.75, 2.5)},
 	"punter": {"name": "Punter", "info": "Lang en smal. Schuift nauwelijks en glijdt door het riet.", "bars": [0.5, 0.5, 0.1], "need": 4,
 		"cruise": 19.0, "flow": 8.5, "accel": 7.0, "turn": 2.5, "quick": 9.0, "grip": 10.0, "lean": 0.12, "reeds": 0.95, "wake": 0.34, "tow": Vector3(0, 0.75, 2.9)},
+	"zwaan": {"name": "De Zwaan", "info": "Een waterfiets waar iemand een motor in heeft gehangen. Draait om zijn eigen snavel.", "bars": [0.15, 1.0, 0.70], "need": 8,
+		"cruise": 15.8, "flow": 7.0, "accel": 9.5, "turn": 4.4, "quick": 14.0, "grip": 4.0, "lean": 0.22, "reeds": 0.80, "wake": 0.36, "tow": Vector3(0, 0.95, 2.0)},
+	"visser": {"name": "Vissersschuit", "info": "Stoer staal van een palingvisser. Trekt zich van riet weinig aan.", "bars": [0.45, 0.70, 0.45], "need": 11,
+		"cruise": 18.6, "flow": 8.0, "accel": 8.0, "turn": 3.2, "quick": 9.0, "grip": 5.5, "lean": 0.22, "reeds": 0.90, "wake": 0.46, "tow": Vector3(0, 0.85, 2.75)},
 	"console": {"name": "Consoleboot", "info": "Zwaar en snel. Stuur op tijd in, want hij schuift lang door.", "bars": [1.0, 0.65, 0.55], "need": 14,
 		"cruise": 24.0, "flow": 9.0, "accel": 7.5, "turn": 3.1, "quick": 7.0, "grip": 4.8, "lean": 0.42, "reeds": 0.74, "wake": 0.60, "tow": Vector3(0, 2.2, 1.6)},
+	"sloep": {"name": "Sloep", "info": "Teak, touw en een hoop gezelligheid. Duwt een flinke golf voor zich uit.", "bars": [0.30, 0.40, 0.20], "need": 17,
+		"cruise": 17.5, "flow": 7.5, "accel": 5.8, "turn": 2.7, "quick": 6.5, "grip": 7.5, "lean": 0.16, "reeds": 0.76, "wake": 0.58, "tow": Vector3(0, 1.1, 3.0)},
+	"rubber": {"name": "Rubberboot", "info": "Licht, vlug en vol lucht. Stuitert overal overheen.", "bars": [0.60, 1.0, 0.85], "need": 20,
+		"cruise": 20.5, "flow": 8.5, "accel": 11.0, "turn": 4.1, "quick": 14.0, "grip": 3.6, "lean": 0.36, "reeds": 0.86, "wake": 0.36, "tow": Vector3(0, 0.75, 2.2)},
+	"ton": {"name": "Tonnenvlot", "info": "Acht blauwe tonnen en een tuinstoel. Hier kan alles op.", "bars": [0.20, 0.40, 0.95], "need": 23,
+		"cruise": 16.8, "flow": 7.0, "accel": 6.5, "turn": 3.85, "quick": 9.5, "grip": 2.8, "lean": 0.08, "reeds": 0.72, "wake": 0.50, "tow": Vector3(0, 0.85, 2.3)},
+	"ski": {"name": "Waterscooter", "info": "Klein, fel en overal te horen.", "bars": [0.85, 1.0, 0.60], "need": 26,
+		"cruise": 22.8, "flow": 8.5, "accel": 12.0, "turn": 4.3, "quick": 15.0, "grip": 4.2, "lean": 0.48, "reeds": 0.70, "wake": 0.34, "tow": Vector3(0, 0.95, 1.6)},
 	"moeras": {"name": "Moerasboot", "info": "Propeller achterop. Vliegt over riet en gras, maar luistert half.", "bars": [0.8, 0.55, 1.0], "need": 30,
 		"cruise": 21.5, "flow": 8.5, "accel": 8.0, "turn": 4.2, "quick": 8.0, "grip": 2.6, "lean": 0.16, "reeds": 1.0, "land": 15.0, "wake": 0.24, "tow": Vector3(0, 2.4, 2.2)},
+	"speed": {"name": "Speedboot", "info": "Uit 1986. Wit leer, een streep, en geen rem.", "bars": [1.0, 0.45, 0.75], "need": 36,
+		"cruise": 26.0, "flow": 9.5, "accel": 8.5, "turn": 3.25, "quick": 9.5, "grip": 4.0, "lean": 0.34, "reeds": 0.70, "wake": 0.56, "tow": Vector3(0, 1.1, 2.5)},
 }
 const BOOST_SPEED := 6.0
 const LAND_SPEED := 8.0
@@ -324,12 +340,21 @@ func _check_trunks(before: Vector2) -> void:
 	elif speed > 13.0: event.emit("Onder de stam door", 60)
 
 
+## How high a bridge must be for this boat, with everybody flat on the floor.
+func high() -> float:
+	return type.get("high", 9.0)
+
+
 func _check_bridges() -> void:
 	var b := Map.bridge_at(pos)
 	if b.is_empty():
 		_bridge_done = []
 	elif b[5] > Map.FIT_UNDER and y > Map.DECK_LOW and y < b[5] - 0.5:
 		crash("Hoofd stoten!")
+	elif b[5] <= Map.FIT_UNDER and y < b[5] - 0.35:
+		if _bridge_done == b: return
+		_bridge_done = b
+		event.emit("Er net onderdoor", 200)
 	elif y >= b[5] - 0.35 and _bridge_done != b:
 		_bridge_done = b
 		event.emit("Over de brug", 400)
@@ -378,6 +403,8 @@ func _houses() -> void:
 			_over = h
 			if h.size() == 7 and h[6] >= 990: event.emit("Over de blokkade!", 500)
 			elif h.size() == 6: event.emit("Over een bootje" if h[3] > 1.75 and h[3] < 2.0 else "Over de steiger", 120)
+		var deck: float = Map.low.get(Vector2i(int(h[0]), int(h[1])), 0.0) if h.size() == 6 else 0.0
+		if deck > 0.0 and high() <= deck: continue      # you fit under this one
 		if absf(a) < ha and absf(b) < hb and y < (h[5] if h[5] is float else 4.5):
 			var out := u * signf(a) if ha - absf(a) < hb - absf(b) else v * signf(b)
 			if ha - absf(a) < hb - absf(b):
@@ -398,7 +425,7 @@ func _houses() -> void:
 			if h[5] is float and dir(vel_yaw).dot(out) > -0.6:
 				speed *= 0.97
 				continue
-			crash("Bonk!")
+			crash("Hier past hij niet onder!" if deck > 0.0 else "Bonk!")
 
 
 ## Only a safety net: main.gd turns you round before you get here.

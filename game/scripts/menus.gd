@@ -6,14 +6,18 @@ const Look = preload("res://scripts/look.gd")
 const Story = preload("res://scripts/story.gd")
 const Map = preload("res://scripts/map.gd")
 const Nature = preload("res://scripts/nature.gd")
+const Swipe = preload("res://scripts/swipe.gd")
+const Colours = preload("res://scripts/colours.gd")
 
 signal go(page: String)            # another page
 signal choose(mode: String, kind: String)
 signal choose_board(board: String)
-signal choose_paint(index: int)
-signal choose_bench(what: String)   # in the shed: a boat, "board" or one of the boards
+signal choose_tab(which: String)     # in the shed: boot, bouw, ik or plank
+signal choose_slot(which: String)
+signal choose_item(which: String)
+signal choose_colour(index: int)
+signal turn_stand(dx: float)
 signal choose_mood(mood: String)
-signal choose_place(which: String)
 signal choose_level(level: String)
 signal begin(what: String)         # race, vrij, jacht, run
 signal play_job(index: int)
@@ -255,25 +259,14 @@ func _paper(r: Rect2) -> VBoxContainer:
 	return v
 
 
-func _segments(into: Container, items: Array, on: String, size: int, action: Callable) -> void:
-	if items.size() > 5:
-		var half := ceili(items.size() / 2.0)
-		_segments(into, items.slice(0, half), on, size - 2 * (half - 3), action)
-		_segments(into, items.slice(half), on, size - 2 * (half - 3), action)
-		return
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	into.add_child(row)
-	for d in items:
-		var b := Look.button(d[1], Look.ORANGE if d[0] == on else Look.TEAL, size)
-		b.size_flags_horizontal = SIZE_EXPAND_FILL
-		b.custom_minimum_size.y = 62
-		if d.size() > 2 and d[2]:
-			b.text = ""
-			b.disabled = true
-			b.draw.connect(func(): Look.icon(b, "slot", b.size * 0.5 - Vector2(0, 4), 1.0, Color(Look.CREAM, 0.7)))
-		else: _press(b, action.bind(d[0]))
-		row.add_child(b)
+## One of these: swipe. What is still locked is not in the way here; in the shed you can look at it.
+func _choice(into: Container, items: Array, on: String, action: Callable, low := false) -> void:
+	var c := Swipe.make(items.filter(func(d): return d.size() < 3 or not d[2]).map(func(d): return [d[0], d[1], 0]), on, 30 if not low else 24)
+	if low: c.squeeze()
+	c.picked.connect(func(k):
+		clicked.emit()
+		action.call(k))
+	into.add_child(c)
 
 
 func _bars(into: Container, rows: Array, wide: float) -> void:
@@ -284,7 +277,12 @@ func _bars(into: Container, rows: Array, wide: float) -> void:
 		for i in rows.size():
 			c.draw_string(Look.body(), Vector2(0, i * 30.0 + 19), rows[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Look.INK)
 			c.draw_style_box(Look.plate(Color(Look.INK, 0.15), 7, 0), Rect2(112, i * 30.0 + 6, c.size.x - 112, 14))
-			c.draw_style_box(Look.plate(Look.TEAL, 7, 0), Rect2(112, i * 30.0 + 6, maxf((c.size.x - 112) * clampf(rows[i][1], 0.0, 1.0), 16), 14)))
+			var long := c.size.x - 112
+			var full: float = maxf(long * clampf(rows[i][1], 0.0, 1.0), 16)
+			# With parts on it: how much was won or lost against the bare boat.
+			var was: float = maxf(long * clampf(rows[i][2], 0.0, 1.0), 16) if rows[i].size() > 2 else full
+			c.draw_style_box(Look.plate(Color(0.40, 0.66, 0.22) if full > was + 2.0 else Color(0.80, 0.30, 0.16, 0.6), 7, 0), Rect2(112, i * 30.0 + 6, maxf(full, was), 14))
+			c.draw_style_box(Look.plate(Look.TEAL, 7, 0), Rect2(112, i * 30.0 + 6, minf(full, was), 14)))
 	into.add_child(c)
 
 
@@ -296,14 +294,12 @@ func ready_page(what: String, d: Dictionary) -> void:
 	var r := _side((640.0 if d.has("levels") or d.has("moods") else 560.0) if tall else 0.0)
 	var v := _paper(r)
 	var wide := r.size.x - 48
-	if d.has("boards"): _segments(v, d.boards, d.board, 19, func(k): choose_board.emit(k))
-	if not d.boats.is_empty(): _segments(v, d.boats, d.kind, 21, func(k): choose.emit(d.mode, k))
-	# Two rows of levels need the room of the text.
-	if not d.has("levels") and not d.has("places") or d.boats.is_empty(): v.add_child(Look.wrap(Look.label(d.info, 20, Look.INK, false), wide))
+	if d.has("levels"): _choice(v, d.levels, d.level, func(k): choose_level.emit(k))
+	if d.has("boards"): _choice(v, d.boards, d.board, func(k): choose_board.emit(k))
+	if not d.boats.is_empty(): _choice(v, d.boats, d.kind, func(k): choose.emit(d.mode, k))
+	if d.has("moods"): _choice(v, d.moods, d.mood, func(k): choose_mood.emit(k))
+	if not d.has("levels") or d.boats.is_empty(): v.add_child(Look.wrap(Look.label(d.info, 20, Look.INK, false), wide))
 	_bars(v, d.bars, wide)
-	if d.has("levels"): _segments(v, d.levels, d.level, 21, func(k): choose_level.emit(k))
-	if d.has("places"): _segments(v, d.places, d.place, 21, func(k): choose_place.emit(k))
-	if d.has("moods"): _segments(v, d.moods, d.mood, 21, func(k): choose_mood.emit(k))
 	var line := ColorRect.new()
 	line.color = Color(Look.WOOD, 0.35)
 	line.custom_minimum_size = Vector2(wide, 3)
@@ -324,51 +320,144 @@ func ready_page(what: String, d: Dictionary) -> void:
 	v.add_child(b)
 
 
-## The shed: boats and what colour they are.
+## The shed. One picture of the boat, or of you, and beside it one thing at a time. Turn it with your finger; tap one of
+## the rings on the boat to work on that spot.
+## d: tab, items, on, info, and depending on the tab bars, slots, slot, colours, colour, low, tricks, coming.
 func shed(d: Dictionary) -> void:
 	_open("schuur", 0.0)
+	_shade.mouse_filter = MOUSE_FILTER_IGNORE
+	var hands := Control.new()
+	hands.set_anchors_preset(PRESET_FULL_RECT)
+	hands.gui_input.connect(_turn_stand)
+	hands.draw.connect(_draw_rings.bind(hands))
+	_box.add_child(hands)
+	rings = {}
+	_hands = hands
 	_back("home")
 	_title("Schuur", d.place)
-	var r := _side(570.0 if tall else 0.0)
+	var r := _side(566.0 if tall else 0.0)
 	var v := _paper(r)
 	var wide := r.size.x - 48
-	_segments(v, d.boats, d.kind, 17, func(k): choose_bench.emit(k))
-	if not d.boards.is_empty():
-		_segments(v, d.boards, d.board, 17, func(k): choose_bench.emit(k))
-		v.add_child(Look.wrap(Look.label(d.info, 20, Look.INK, false), wide))
-		v.add_child(Look.label("Trucs", 28, Look.WOOD))
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 8)
+	v.add_child(tabs)
+	for t in [["boot", "Boot"], ["bouw", "Bouwen"], ["ik", "Ik"], ["plank", "Plank"]]:
+		var b := Look.button(t[1], Look.ORANGE if t[0] == d.tab else Look.WOOD, 22)
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = 60
+		_press(b, choose_tab.emit.bind(t[0]))
+		tabs.add_child(b)
+	if d.has("slots"):
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 6)
+		v.add_child(row)
+		for q in d.slots:
+			var b := Button.new()
+			b.flat = true
+			for look_ in ["normal", "hover", "pressed", "focus"]: b.add_theme_stylebox_override(look_, StyleBoxEmpty.new())
+			b.custom_minimum_size = Vector2((wide - 6.0 * (d.slots.size() - 1)) / d.slots.size(), 74)
+			var on: bool = q[0] == d.slot
+			b.draw.connect(func():
+				var c := Vector2(b.size.x * 0.5, 25)
+				b.draw_circle(c, 24, Look.TEAL if on else Color(Look.WOOD, 0.22))
+				Look.icon(b, q[2], c, 0.72, Look.CREAM if on else Look.WOOD)
+				b.draw_string(Look.body(), Vector2(-6, 70), q[1], HORIZONTAL_ALIGNMENT_CENTER, b.size.x + 12, 16, Look.INK if on else Color(Look.INK, 0.65)))
+			_press(b, choose_slot.emit.bind(q[0]))
+			row.add_child(b)
+	var pick := Swipe.make(d.items, d.on)
+	pick.picked.connect(func(k):
+		clicked.emit()
+		choose_item.emit(k))
+	v.add_child(pick)
+	var say := Look.wrap(Look.label(d.info, 20, Look.INK, false), wide)
+	say.custom_minimum_size.y = 52
+	v.add_child(say)
+	if d.has("colours"):
+		var paint_ := Colours.make(d.colours, d.colour, wide)
+		paint_.picked.connect(func(k):
+			clicked.emit()
+			choose_colour.emit(k))
+		v.add_child(paint_)
+	if d.has("bars"): _bars(v, d.bars, wide)
+	if d.has("low"): v.add_child(_height(d.low, wide))
+	# Upright there is less room: two tricks on a line.
+	if tall and d.has("tricks"):
+		var grid := GridContainer.new()
+		grid.columns = 2
+		v.add_child(grid)
 		for t in d.tricks:
-			var row := HBoxContainer.new()
-			var what := Look.label(t[0], 21, Look.INK, false)
-			what.size_flags_horizontal = SIZE_EXPAND_FILL
-			row.add_child(what)
-			row.add_child(Look.label(t[1], 21, Look.WOOD))
-			v.add_child(row)
-		v.add_child(Look.wrap(Look.label(d.coming, 19, Look.WOOD, true), wide))
-		return
-	v.add_child(Look.wrap(Look.label(d.info, 20, Look.INK, false), wide))
-	_bars(v, d.bars, wide)
-	v.add_child(Look.label("Verf", 28, Look.WOOD))
-	var grid := GridContainer.new()
-	grid.columns = 5
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
-	v.add_child(grid)
-	for i in d.paints.size():
-		var p: Dictionary = d.paints[i]
-		var b := Look.button("", p.show)
-		b.custom_minimum_size = Vector2((wide - 40) / 5.0, 74)
-		b.draw.connect(func():
-			if p.need > d.stars:
-				Look.icon(b, "slot", Vector2(b.size.x * 0.32, b.size.y * 0.5 - 4), 0.9, Look.CREAM)
-				b.draw_string_outline(Look.big(), Vector2(b.size.x * 0.52, b.size.y * 0.5 + 6), str(p.need), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 6, Look.INK)
-				b.draw_string(Look.big(), Vector2(b.size.x * 0.52, b.size.y * 0.5 + 6), str(p.need), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Look.GOLD)
-			elif i == d.paint:
-				b.draw_polyline(PackedVector2Array([b.size * 0.5 + Vector2(-14, -4), b.size * 0.5 + Vector2(-4, 8), b.size * 0.5 + Vector2(16, -16)]), Look.CREAM, 8.0, true))
-		if p.need <= d.stars: _press(b, choose_paint.emit.bind(i))
-		grid.add_child(b)
-	v.add_child(Look.wrap(Look.label("%s. %s" % [d.paints[d.paint].name, d.hint], 19, Look.INK, false), wide))
-	v.add_child(Look.wrap(Look.label(d.coming, 19, Look.WOOD, true), wide))
+			var one := Look.label("%s  %s" % t, 20, Look.INK, false)
+			one.custom_minimum_size.x = wide * 0.5
+			grid.add_child(one)
+		d.tricks = []
+	for t in d.get("tricks", []):
+		var row := HBoxContainer.new()
+		var what := Look.label(t[0], 21, Look.INK, false)
+		what.size_flags_horizontal = SIZE_EXPAND_FILL
+		row.add_child(what)
+		row.add_child(Look.label(t[1], 21, Look.WOOD))
+		v.add_child(row)
+	var room := Control.new()
+	room.size_flags_vertical = SIZE_EXPAND_FILL
+	v.add_child(room)
+	if d.coming != "" and not tall: v.add_child(Look.wrap(Look.label(d.coming, 18, Look.WOOD, true), wide))
+	if d.has("go"):
+		var b := Look.button(d.go, Look.ORANGE, 30)
+		b.custom_minimum_size.y = 72
+		_press(b, begin.emit.bind("vrij"))
+		v.add_child(b)
+
+
+## A little bridge, and whether you fit under the low ones.
+func _height(low: Array, wide: float) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(wide, 40)
+	c.draw.connect(func():
+		var ink := Look.TEAL if low[1] else Color(0.72, 0.20, 0.12)
+		var arch := PackedVector2Array()
+		for i in 13: arch.append(Vector2(8 + 48.0 * i / 12.0, 30 - 17.0 * sin(PI * i / 12.0)))
+		c.draw_polyline(arch, ink, 6.0, true)
+		c.draw_line(Vector2(0, 33), Vector2(64, 33), Color(ink, 0.5), 3.0)
+		c.draw_string(Look.body(), Vector2(80, 28), low[0], HORIZONTAL_ALIGNMENT_LEFT, wide - 80, 20, Look.INK))
+	return c
+
+
+## Where the parts go: slot -> [place on the screen, is there something on it]. main keeps it up to date.
+var rings := {}
+var ring := ""
+var _hands: Control
+var _spin_moved := 0.0
+
+
+func show_rings(list: Dictionary, on: String) -> void:
+	rings = list
+	ring = on
+	if page == "schuur" and is_instance_valid(_hands): _hands.queue_redraw()
+
+
+func _draw_rings(c: Control) -> void:
+	var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.005)
+	for k in rings:
+		var p: Vector2 = rings[k][0]
+		var on: bool = k == ring
+		c.draw_circle(p, 17.0 + (4.0 * beat if on else 0.0), Color(0, 0, 0, 0.28))
+		c.draw_arc(p, 15.0 + (4.0 * beat if on else 0.0), 0, TAU, 28, Look.ORANGE if on else Look.CREAM, 5.0, true)
+		if rings[k][1]: c.draw_circle(p, 6.0, Look.ORANGE if on else Look.CREAM)
+
+
+func _turn_stand(e: InputEvent) -> void:
+	if e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		_spin_moved += absf(e.relative.x)
+		turn_stand.emit(e.relative.x)
+	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed: _spin_moved = 0.0
+		elif _spin_moved < 12.0:
+			for k in rings:
+				if e.position.distance_to(rings[k][0]) < 40.0:
+					clicked.emit()
+					choose_slot.emit(k)
+					return
 
 
 # --- Story -------------------------------------------------------------------
@@ -1060,12 +1149,12 @@ func options(values: Dictionary, from := "home") -> void:
 	var hold2 := VBoxContainer.new()
 	hold2.size_flags_horizontal = SIZE_EXPAND_FILL
 	line2.add_child(hold2)
-	_segments(hold2, [["0", "Gewoon"], ["1", "Ver"], ["2", "Boven"], ["3", "Roer"]], str(int(values.kijk)), 20, func(k):
+	_choice(hold2, [["0", "Gewoon"], ["1", "Ver"], ["2", "Boven"], ["3", "Roer"]], str(int(values.kijk)), func(k):
 		setting.emit("kijk", float(k))
-		options(values, from))
-	_segments(hold, [["0", "Vanzelf"], ["1", "Mooi"], ["2", "Vlot"]], str(int(values.beeld)), 20, func(k):
+		options(values, from), true)
+	_choice(hold, [["0", "Vanzelf"], ["1", "Mooi"], ["2", "Vlot"]], str(int(values.beeld)), func(k):
 		setting.emit("beeld", float(k))
-		options(values, from))
+		options(values, from), true)
 	v.add_child(Look.wrap(Look.label("Kaart: Kadaster, AHN en Beeldmateriaal Nederland via PDOK. Huizen: 3DBAG (tudelft3d, 3DGI). Letters: Lilita One en Nunito (OFL). Zangstemmen: Piper, CC0. Alle personen en bedrijven in het spel zijn verzonnen.", 17, Color(Look.INK, 0.8), false), w - 48))
 
 

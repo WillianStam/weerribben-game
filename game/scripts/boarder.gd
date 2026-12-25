@@ -8,8 +8,7 @@ const Person = preload("res://scripts/person.gd")
 const World = preload("res://scripts/world.gd")
 ## Seconds before he finds the key.
 const PATIENCE := 9.0
-## Where he stands, in each boat.
-const SPOT := {"boat": Vector3(0, 0.42, -1.15), "punter": Vector3(0, 0.44, -1.9), "console": Vector3(0, 0.78, -1.75), "moeras": Vector3(0, 0.52, -1.75)}
+const Craft = preload("res://scripts/craft.gd")
 const TALK := ["\"Papieren graag!\"", "\"Waar zit hier het contact?\"", "\"Ik word zeeziek, meneer!\"", "\"Dit is een aanhouding!\""]
 const BYE := ["\"Mijn pet! Red mijn pet!\"", "\"Dit komt in het rapport!\"", "\"Ik heb geen zwemdiploma!\"", "\"Koud! Koud! Koud!\""]
 
@@ -134,7 +133,7 @@ func step(dt: float, boat) -> bool:
 func update(dt: float, clock: float) -> void:
 	if state == "": return
 	var root_: Node3D = main.body
-	var spot: Vector3 = SPOT.get(main.kind, SPOT.boat)
+	var spot: Vector3 = Craft.BOATS[main.kind].guest
 	var stand := root_.global_transform * spot
 	var wild := 0.35 + 0.65 * swing
 	if state == "leap":

@@ -24,8 +24,8 @@ const Trip = preload("res://scripts/trip.gd")
 const COUNTS := {"Over de boomstam": "stam", "Over de brug": "brug", "Over de ": "over", "Rakelings": "langs", "Strakke bocht": "bocht", "Mooie drift": "bocht", "Afgeschud": "los", "Politie afgeschud": "los", "Daar kan hij": "los", "Verstopt in": "los", "Door de blokkade": "blok", "Uitgegleden": "paling", "Helikopter kwijt": "heli", "Helikopter ziet": "heli", "Over het touw": "touw", "Paling bezorgd": "bezorgd"}
 const PAINTS := [{"name": "Zoals Ome Geert hem kreeg", "show": Color(0.13, 0.36, 0.33), "need": 0}, {"name": "Brandweerrood", "show": Color(0.72, 0.14, 0.10), "need": 2}, {"name": "Boterbloem", "show": Color(0.92, 0.66, 0.12), "need": 5}, {"name": "Delfts blauw", "show": Color(0.14, 0.27, 0.62), "need": 8}, {"name": "Roze van Rinus", "show": Color(0.86, 0.32, 0.55), "need": 12},
 	{"name": "Karnemelk", "show": Color(0.80, 0.77, 0.68), "need": 15}, {"name": "Kikkergroen", "show": Color(0.30, 0.58, 0.16), "need": 19}, {"name": "Teer en modder", "show": Color(0.13, 0.12, 0.12), "need": 23}, {"name": "Oranje boven", "show": Color(0.95, 0.42, 0.06), "need": 28}, {"name": "De Gouden Fuik", "show": Color(0.85, 0.62, 0.18), "need": 34}]
-## Which part of each boat gets the paint.
-const COAT := {"boat": "paint", "punter": "band", "console": "navy", "moeras": "swamp"}
+const Craft = preload("res://scripts/craft.gd")
+const Dress = preload("res://scripts/dress.gd")
 const SAVE := "user://best.cfg"
 ## Races: from which gate to which one. The same gate twice is the whole lap.
 var TRACKS := {
@@ -135,6 +135,42 @@ var ghost: Node3D
 ## How hard the picture shakes, 0 to 1. Fades by itself.
 var shake := 0.0
 var all_boats := false
+## What you bolted on in the shed: boat -> {slot: part}.
+var parts := {}
+
+
+## Which of the first four boats this one is most like.
+func like() -> String:
+	return Craft.LIKE.get(kind, kind)
+
+
+## A searchlight on the bow and lights round the roof are only worth it in the dark.
+var _lamps: Array = []
+func _lights(m: Node3D) -> void:
+	_lamps = []
+	var on: Dictionary = Craft.clean(kind, parts.get(kind, {}))
+	if on.get("boeg", "") == "lamp":
+		var l := SpotLight3D.new()
+		l.name = "avondlicht"
+		l.spot_range = 42.0
+		l.spot_angle = 24.0
+		l.light_energy = 7.0
+		l.light_color = Color(1.0, 0.93, 0.78)
+		m.add_child(l)
+		_lamps.append(l)
+		l.position = Craft.BOATS[kind].mounts.boeg[0] + Vector3(0, 0.36, -0.3)
+		l.rotation.x = -0.10
+	if on.get("dak", "") == "lichtjes":
+		var o := OmniLight3D.new()
+		o.name = "avondlicht2"
+		o.omni_range = 5.0
+		o.light_energy = 1.6
+		o.light_color = Color(1.0, 0.80, 0.52)
+		m.add_child(o)
+		_lamps.append(o)
+		o.position = Craft.BOATS[kind].mounts.dak[0] + Vector3(0, 1.7, 0)
+
+
 var roll := 0.0
 ## The boat sinks into the water after a landing and comes back up, like on a spring.
 var dip := 0.0
@@ -149,6 +185,7 @@ var pull_away := 0.0
 ## For the camera: a push at the start of a boost or a near miss, how low the roof above is, and how close the bank.
 var punch := 0.0
 var roof := 0.0
+var _flat := 0.0
 var graze := 0.0
 var workshop := Workshop.new()
 ## A short tap in the air: which thumb, where, when.
@@ -180,8 +217,6 @@ var _town := false
 var _town_t := 0.0
 ## Where everything was one tick ago: [thing, its place, its heading].
 var _then: Array = []
-## In the shed: not a boat on the trestles but a plank.
-var bench := false
 var crowd := 0.0
 var _boosting := false
 var last_speed := 0.0
@@ -313,8 +348,6 @@ func _ready() -> void:
 	m.go.connect(_page)
 	m.choose.connect(_choose)
 	m.choose_board.connect(_choose_board)
-	m.choose_paint.connect(_choose_paint)
-	m.choose_bench.connect(_choose_bench)
 	add_child(toss)
 	toss.setup()
 	add_child(doll)
@@ -354,9 +387,11 @@ func _ready() -> void:
 	m.choose_mood.connect(func(k):
 		mood = k
 		_page("vrij"))
-	m.choose_place.connect(func(k):
-		waters = k
-		_page("vrij"))
+	m.choose_tab.connect(_choose_tab)
+	m.choose_slot.connect(_choose_slot)
+	m.choose_item.connect(_choose_item)
+	m.choose_colour.connect(_choose_colour)
+	m.turn_stand.connect(func(dx): workshop.push(dx))
 	m.begin.connect(_begin)
 	m.play_job.connect(play_job)
 	m.setting.connect(_option)
@@ -369,6 +404,7 @@ func _ready() -> void:
 		hud.say("Radio vrijgespeeld!", st.station)
 		sound.one("finish", 1.2, 0.7))
 	_shown.call_deferred()
+	Dress.set_all({})
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE) == OK:
 		mode = cfg.get_value("last", "mode", mode)
@@ -376,6 +412,8 @@ func _ready() -> void:
 		plank = cfg.get_value("last", "board", plank)
 		lap = cfg.get_value("last", "lap", lap)
 		if not TRACKS.has(lap): lap = "rond"
+		parts = cfg.get_value("last", "parts", {})
+		Dress.set_all(cfg.get_value("last", "ik", {}))
 		paint = clampi(cfg.get_value("last", "paint", 0), 0, PAINTS.size() - 1)
 		# Before there were levels there was one record, in the village.
 		jacht_times = cfg.get_value("jacht", "times", {"dorp": cfg.get_value("jacht", "time", 0.0)})
@@ -517,7 +555,7 @@ func _next_station() -> void:
 func _set_player() -> void:
 	boat = Rider.new() if mode == "board" else Boat.new()
 	if mode == "board": duty.aboard = false
-	boat.type = Duty.CRAFT if duty.aboard else Boat.TYPES[kind]
+	boat.type = Duty.CRAFT if duty.aboard else Boat.TYPES[kind] if mode == "board" else Craft.tuned(kind, Boat.TYPES[kind], parts.get(kind, {}))
 	if mode == "board":
 		boat.board = Rider.BOARDS[plank]
 	else:
@@ -549,7 +587,9 @@ func _set_player() -> void:
 		m.add_child(crew)
 		if duty.aboard: duty.dress(m, crew)
 		else:
-			crew.helm(kind, m)
+			Craft.build(m, kind, parts.get(kind, {}))
+			_lights(m)
+			crew.helm(kind, m, "jij", {}, Dress.parts(false)[2])
 			_bow_duck()
 	tow_node.visible = mode == "board"
 	rope.visible = mode == "board"
@@ -565,7 +605,7 @@ func _model(holder: Node3D, file: String, height: float) -> Node3D:
 	m.position.y = height
 	m.set_meta("model", true)
 	holder.add_child(m)
-	if COAT.has(file) and paint > 0: _coat(m, COAT[file], PAINTS[paint].show)
+	if Craft.BOATS.has(file) and paint > 0: Craft.paint(m, file, PAINTS[paint].show)
 	return m
 
 
@@ -573,44 +613,14 @@ func _model(holder: Node3D, file: String, height: float) -> Node3D:
 func _spray_paint() -> void:
 	var c: Color = [Color(0.86, 0.32, 0.55), Color(0.20, 0.62, 0.28), Color(0.95, 0.52, 0.08), Color(0.45, 0.26, 0.68), Color(0.12, 0.52, 0.80), Color(0.90, 0.82, 0.20)].pick_random()
 	for m in body.get_children():
-		if m.has_meta("model"): _coat(m, COAT[kind], c)
-
-
-## Paints a boat: keeps the brush strokes and chips of the texture, only the colour changes.
-func _coat(m: Node3D, part: String, c: Color) -> void:
-	for g in m.find_children("*", "MeshInstance3D", true, false):
-		for i in g.mesh.get_surface_count():
-			var old: Material = g.mesh.surface_get_material(i)
-			if not old or old.resource_name != part: continue
-			var fresh: StandardMaterial3D = old.duplicate()
-			fresh.albedo_color = c
-			if _greys.has(old):
-				fresh.albedo_texture = _greys[old]
-				g.set_surface_override_material(i, fresh)
-				continue
-			if fresh.albedo_texture:
-				var img: Image = fresh.albedo_texture.get_image()
-				if img and img.is_compressed(): img.decompress()
-				if img and not img.is_compressed():
-					img.convert(Image.FORMAT_RGB8)
-					img.clear_mipmaps()
-					var b := img.get_data()
-					var light := PackedByteArray()
-					light.resize(b.size() / 3)
-					for k in light.size(): light[k] = mini(255, int((b[k * 3] * 0.3 + b[k * 3 + 1] * 0.5 + b[k * 3 + 2] * 0.2) * 2.9))
-					var grey := Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_L8, light)
-					grey.generate_mipmaps()
-					fresh.albedo_texture = ImageTexture.create_from_image(grey)
-				else: fresh.albedo_texture = null
-			_greys[old] = fresh.albedo_texture
-			g.set_surface_override_material(i, fresh)
+		if m.has_meta("model"): Craft.paint(m, kind, c)
 
 
 ## Who has found all the ducks gets one on the bow.
 func _bow_duck() -> void:
 	if mode != "boat" or prizes.here.size() < prizes.spots.size(): return
-	var m := _model(body, Prizes.thing(), {"boat": 0.72, "punter": 0.80, "console": 1.05, "moeras": 0.60}[kind])
-	m.position.z = {"boat": -1.45, "punter": -2.55, "console": -2.05, "moeras": -1.95}[kind]
+	var m := _model(body, Prizes.thing(), Craft.BOATS[kind].duck.y)
+	m.position.z = Craft.BOATS[kind].duck.z
 	m.scale = Vector3.ONE * 0.52
 
 
@@ -678,23 +688,155 @@ func _choose_board(new_board: String) -> void:
 	_choose("board", kind)
 
 
-## In the shed: another boat, or one of the planks.
-func _choose_bench(what: String) -> void:
-	bench = Rider.BOARDS.has(what) or what == "board"
-	if not bench:
-		_choose("boat", what)
-		return
-	if what != "board":
-		plank = what
-		_keep("last", "board", what)
+## In the shed: which tab, which place on the boat or on you, and the boat you are looking at but do not have yet.
+var tab := "boot"
+var slot := "motor"
+var body_slot := "haar"
+var wish := ""
+
+
+func _choose_tab(which: String) -> void:
+	tab = which
+	wish = ""
 	_page("schuur")
 
 
+func _choose_slot(which: String) -> void:
+	if tab == "ik": body_slot = which
+	else: slot = which
+	_page("schuur")
+
+
+## Swiped to something else.
+func _choose_item(what: String) -> void:
+	match tab:
+		"boot":
+			wish = "" if _owned(what) else what
+			if wish == "":
+				_choose("boat", what)
+				return
+		"bouw":
+			if slot == "verf":
+				_choose_paint(int(what))
+				return
+			var on: Dictionary = parts.get(kind, {})
+			on[slot] = what
+			parts[kind] = on
+			# Something you have not earned yet you can try on, but it is not kept.
+			var mine: bool = _part_open(slot, what)
+			if mine: _keep("last", "parts", parts)
+			workshop.sprayed(Color(0.86, 0.82, 0.72))
+			_set_player()
+		"ik":
+			Dress.me[body_slot] = [what, Dress.me[body_slot][1]]
+			_keep("last", "ik", Dress.me)
+			_set_player()
+		"plank":
+			plank = what
+			_keep("last", "board", what)
+	_page("schuur")
+
+
+func _choose_colour(i: int) -> void:
+	if tab == "ik":
+		Dress.me[body_slot] = [Dress.me[body_slot][0], i]
+		_keep("last", "ik", Dress.me)
+		_set_player()
+		_page("schuur")
+	else: _choose_paint(i)
+
+
+func _part_open(where: String, what: String) -> bool:
+	return all_boats or story.total() >= Craft.PARTS[where][what].need
+
+
+## Whatever you only tried on goes back on the shelf.
+func _return_parts() -> void:
+	wish = ""
+	var back := false
+	for k in parts:
+		for q in parts[k].keys():
+			if not Craft.PARTS.has(q) or not Craft.PARTS[q].has(parts[k][q]) or not _part_open(q, parts[k][q]):
+				parts[k].erase(q)
+				back = true
+	if back: _set_player()
+
+
 func _choose_paint(i: int) -> void:
+	if PAINTS[i].need > story.total(): return
 	workshop.sprayed(PAINTS[i].show if i > 0 else Color(0.13, 0.50, 0.46))
 	paint = i
 	_keep("last", "paint", i)
 	_choose("boat", kind)
+
+
+## The page of the shed as menus.gd wants it.
+func _shed() -> Dictionary:
+	var stars: int = story.total() if not all_boats else 999
+	var on: Dictionary = parts.get(kind, {})
+	var d := {"tab": tab, "place": Workshop.NAMES.get(workshop.place, ""), "coming": Workshop.coming(workshop.place, story.total())}
+	match tab:
+		"boot":
+			var look_at: String = wish if wish != "" else kind
+			var t: Dictionary = Boat.TYPES[look_at]
+			var now: Dictionary = Craft.tuned(look_at, t, parts.get(look_at, {}))
+			d.items = Boat.TYPES.keys().map(func(k): return [k, Boat.TYPES[k].name, 0 if _owned(k) else t_need(k)])
+			d.on = look_at
+			d.info = t.info
+			var b := Craft.bars(t.bars, t, now)
+			d.bars = [["Snelheid", b[0]], ["Sturen", b[1]], ["Drift", b[2]]]
+			d.low = _low(now.high)
+			if wish == "": d.go = "Varen"
+			else: d.coming = "Nog %d sterren uit het verhaal." % (t_need(look_at) - story.total())
+		"bouw":
+			var free: Array = Craft.SLOTS.keys().filter(func(k): return k == "verf" or not Craft.fits(kind, k).is_empty())
+			if not free.has(slot): slot = free[0]
+			d.slots = free.map(func(k): return [k, Craft.SLOTS[k], {"motor": "motor", "boeg": "boeg", "achter": "achter", "dak": "dak", "binnen": "krat", "verf": "kwast"}[k]])
+			d.slot = slot
+			var t: Dictionary = Boat.TYPES[kind]
+			var now: Dictionary = Craft.tuned(kind, t, on)
+			if slot == "verf":
+				d.items = range(PAINTS.size()).filter(func(i): return PAINTS[i].need <= stars).map(func(i): return [str(i), PAINTS[i].name, 0])
+				d.on = str(paint)
+				d.info = "Meer kleuren krijg je met sterren uit het verhaal."
+				d.colours = PAINTS.map(func(p): return [p.show, p.need - stars])
+				d.colour = paint
+			else:
+				var list: Dictionary = Craft.PARTS[slot]
+				d.items = Craft.fits(kind, slot).map(func(k): return [k, list[k].name, list[k].need if list[k].need > stars else 0])
+				d.on = on.get(slot, "") if Craft.fits(kind, slot).has(on.get(slot, "")) else ""
+				d.info = list[d.on].say
+				if list[d.on].need > stars: d.coming = "Passen mag. Meenemen bij %d sterren, nog %d." % [list[d.on].need, list[d.on].need - stars]
+				var b := Craft.bars(t.bars, t, now)
+				d.bars = [["Snelheid", b[0], t.bars[0]], ["Sturen", b[1], t.bars[1]], ["Drift", b[2], t.bars[2]]]
+				d.low = _low(now.high)
+		"ik":
+			d.place = "De spiegel"
+			d.coming = ""
+			d.slots = Dress.SLOTS.keys().map(func(k): return [k, Dress.SLOTS[k], k])
+			d.slot = body_slot
+			d.items = Dress.WHAT[body_slot].keys().map(func(k): return [k, Dress.WHAT[body_slot][k], 0])
+			d.on = Dress.me[body_slot][0]
+			d.info = {"haar": "Waait mee als je hard vaart.", "gezicht": "De kleur is die van je huid.", "hoed": "Blijft zitten. Meestal.", "vest": "Achter de boot heb je er altijd een aan.", "kleren": "Achter de boot gaat de tuinbroek uit."}[body_slot]
+			if not (body_slot == "hoed" and d.on in ["bloot", "schipper"] or body_slot == "vest" and d.on == "geen" or body_slot == "haar" and d.on == "kaal"):
+				d.colours = Dress.COLOURS[body_slot].map(func(c): return [c, 0])
+				d.colour = Dress.me[body_slot][1]
+		"plank":
+			d.items = Rider.BOARDS.keys().map(func(k): return [k, Rider.BOARDS[k].name, 0])
+			d.on = plank
+			d.info = Rider.BOARDS[plank].info
+			d.tricks = Rider.BOARDS[plank].tricks.values().map(func(t): return [t[0], "+%d" % t[2]])
+	return d
+
+
+func t_need(which: String) -> int:
+	return Boat.TYPES[which].get("need", 0)
+
+
+func _low(high: float) -> Array:
+	if high <= 1.05: return ["Past onder bijna elk bruggetje", true]
+	if high < Map.FIT_UNDER: return ["Past onder lage bruggen vanaf %s m" % str(snappedf(high, 0.1)).replace(".", ","), true]
+	return ["Te hoog voor lage bruggetjes", false]
 
 
 func _choose(new_mode: String, new_kind: String) -> void:
@@ -712,6 +854,18 @@ func _choose(new_mode: String, new_kind: String) -> void:
 	if mode == "board": page = "plank"
 	elif page not in ["race", "vrij", "jacht", "schuur"]: page = "home"
 	_page(page)
+
+
+## Where the parts go on the boat in the shed, on the screen.
+func _rings() -> Dictionary:
+	var out := {}
+	if tab != "bouw" or not is_instance_valid(workshop.piece): return out
+	var k: float = hud.menus.view.x / maxf(get_viewport().get_visible_rect().size.x, 1.0)
+	for q in Craft.BOATS[kind].mounts:
+		var at: Vector3 = Craft.BOATS[kind].mounts[q][0] + Vector3(0, {"dak": 1.5, "motor": 0.35, "binnen": 0.4}.get(q, 0.2), 0)
+		var p: Vector3 = workshop.piece.global_transform * at
+		if not cam.is_position_behind(p): out[q] = [cam.unproject_position(p) * k, parts.get(kind, {}).get(q, "") != ""]
+	return out
 
 
 ## Shows a page of the menu.
@@ -744,14 +898,21 @@ func _page(page: String) -> void:
 		type = Boat.TYPES[kind]
 	var sorts: Array = Boat.TYPES.keys().filter(func(k): return page != "plank" or k != "moeras")
 	var boats: Array = sorts.map(func(k): return [k, Boat.TYPES[k].name, not _owned(k)])
-	var bars := [["Snelheid", type.bars[0]], ["Sturen", type.bars[1]], ["Drift", type.bars[2]]]
+	var mine: Array = Craft.bars(type.bars, type, Craft.tuned(kind, type, parts.get(kind, {})))
+	var bars := [["Snelheid", mine[0]], ["Sturen", mine[1]], ["Drift", mine[2]]]
 	world.mood(mood if page == "vrij" else Pursuit.LEVELS[pursuit.level].mood if page == "jacht" else "winter" if World.december() and page not in ["race", "schuur"] else "dag")
 	prizes.save()
 	prizes.new_day()
 	if page == "schuur":
 		workshop.face(world._sun.basis.z)
-		workshop.show_up(plank if bench else kind, plank if bench else kind, story.total(), func(to, file): return _model(to, file, 0.0))
-	else: workshop.leave()
+		var what: String = {"plank": plank, "ik": "ik"}.get(tab, wish if wish != "" else kind)
+		workshop.show_up(what, what, story.total(), func(to, file):
+			var piece := _model(to, file, 0.0)
+			if Craft.BOATS.has(file): Craft.build(piece, file, parts.get(file, {}))
+			return piece, tab == "bouw")
+	else:
+		workshop.leave()
+		_return_parts()
 	match page:
 		"home":
 			var i: int = story.next_job()
@@ -759,18 +920,21 @@ func _page(page: String) -> void:
 		"race":
 			m.ready_page("race", {"title": "Tijdrace", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "levels": TRACKS.keys().map(func(k): return [k, TRACKS[k].name]), "level": lap, "medals": _race_stars(best), "goal": TRACKS[lap].say + (((" Al %d dagen op rij." % _streak() if _streak() > 1 else "") if lap == "dag" else " Je snelste race vaart als geest met je mee.") + ("\n\nTwee sterren onder %s, drie onder %s." % [Hud.clock(_race_goal(2)), Hud.clock(_race_goal(3))])), "record": "Record " + _best_text() if best > 0.0 else "", "start": "Start", "begin": "race"})
 		"vrij":
-			m.ready_page("vrij", {"title": "Vrij varen", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "places": Map.PLACES.keys().map(func(k): return [k, Map.PLACES[k].name]), "place": waters, "goal": "Geen klok. Wel politie: stunt je in hun blikveld, dan komen ze achter je aan. En een boze visser en vrienden op een vlot die een puntgolf maken." if waters == "belt" else "Een meer van drie kilometer, met zeilboten, vrienden op een vlot en een kerktoren die er niet hoort te staan. Geen klok, wel wind." if waters == "beulaker" else "Bruggen, rieten daken en de drukste gracht van het land. Geen klok, wel fluisterboten.", "moods": [["dag", "Dag"], ["avond", "Avond"], ["nacht", "Nacht"], ["mist", "Mist"], ["storm", "Onweer"], ["winter", "Winter"], ["kerstnacht", "Kerstnacht"]], "mood": mood, "record": "", "start": "Varen", "begin": "vrij"})
+			waters = "belt"
+			if not _mood_open(mood): mood = "dag"
+			world.mood(mood)
+			m.ready_page("vrij", {"title": "Vrij varen", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Je begint thuis, in Belt-Schutsloot. Vaar zelf naar de Beulakerwijde en Giethoorn." + _next_mood(), "moods": MOODS.map(func(q): return [q[0], q[1], not _mood_open(q[0])]), "mood": mood, "record": "", "start": "Varen", "begin": "vrij"})
 		"jacht":
 			var lv: Dictionary = Pursuit.LEVELS[pursuit.level]
 			var had: float = jacht_times.get(pursuit.level, 0.0)
 			if cop:
 				m.ready_page("jacht", {"levels": Pursuit.LEVELS.keys().map(func(k): return [k, Pursuit.LEVELS[k].name, not _chase_open(k)]), "level": pursuit.level, "title": "Achtervolging", "mode": "boat", "boats": [], "kind": kind, "info": "De politieboot. Zwaar, snel en van de belastingbetaler.", "bars": [["Snelheid", 1.0], ["Sturen", 0.8], ["Gezag", 0.2]], "goal": lv.goal, "record": "Record %d aangehouden" % int(had) if had > 0.0 else "Drie sterren: %d aanhoudingen" % lv.times[2], "medals": jacht_medals.get(pursuit.level, 0), "start": "In dienst!", "begin": "jacht"})
 				return
-			m.ready_page("jacht", {"levels": Pursuit.LEVELS.keys().map(func(k): return [k, Pursuit.LEVELS[k].name, not _chase_open(k)]), "level": pursuit.level, "title": "Achtervolging", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": lv.goal + " Truc van deze boot (%s): %s." % [["nieuw", "geoefend", "goed", "meester"][_skill()], TRICK_OF[kind].to_lower()], "record": ("Record %d bezorgd" % int(had) if had > 0.0 else "Drie sterren: %d keer bezorgen" % lv.times[2]) if lv.has("drops") else "Ontsnapt in " + Hud.clock(jacht_free[pursuit.level]) if jacht_free.has(pursuit.level) else "Een ster per keer afschudden", "medals": jacht_medals.get(pursuit.level, 0), "start": "Wegwezen!", "begin": "jacht"})
+			m.ready_page("jacht", {"levels": Pursuit.LEVELS.keys().map(func(k): return [k, Pursuit.LEVELS[k].name, not _chase_open(k)]), "level": pursuit.level, "title": "Achtervolging", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": lv.goal + " Truc van deze boot (%s): %s." % [["nieuw", "geoefend", "goed", "meester"][_skill()], TRICK_OF[like()].to_lower()], "record": ("Record %d bezorgd" % int(had) if had > 0.0 else "Drie sterren: %d keer bezorgen" % lv.times[2]) if lv.has("drops") else "Ontsnapt in " + Hud.clock(jacht_free[pursuit.level]) if jacht_free.has(pursuit.level) else "Een ster per keer afschudden", "medals": jacht_medals.get(pursuit.level, 0), "start": "Wegwezen!", "begin": "jacht"})
 		"plank":
 			m.ready_page("plank", {"title": "Achter de boot", "mode": "board", "boats": boats, "kind": kind, "boards": Rider.BOARDS.keys().map(func(k): return [k, Rider.BOARDS[k].name]), "board": plank, "info": Rider.BOARDS[plank].info + " Je maat vaart de " + type.name.to_lower() + ".", "bars": [["Snelheid", type.bars[0]], ["Hekgolf", (type.wake - 0.25) / 0.35]], "goal": "Zwaai over de hekgolf, spring en veeg in de lucht voor tricks. Je hebt 90 seconden.", "record": "Record " + _best_text() if best > 0.0 else "", "start": "Trickrun", "begin": "run"})
 		"schuur":
-			m.shed({"boats": boats + [["board", "Plank"]], "kind": "board" if bench else kind, "place": Workshop.NAMES[workshop.place], "coming": Workshop.coming(workshop.place, story.total()), "boards": Rider.BOARDS.keys().map(func(k): return [k, Rider.BOARDS[k].name]) if bench else [], "board": plank, "tricks": Rider.BOARDS[plank].tricks.values().map(func(t): return [t[0], "+%d" % t[2]]), "info": Rider.BOARDS[plank].info if bench else type.info, "bars": bars, "paints": PAINTS, "paint": paint, "stars": story.total(), "hint": "Meer kleuren krijg je met sterren uit het verhaal." + ("" if story.total() >= Boat.TYPES.moeras.need else " De %s komt bij %d sterren." % [Boat.TYPES.moeras.name.to_lower(), Boat.TYPES.moeras.need])})
+			m.shed(_shed())
 		"verhaal":
 			m.story(story.done, story.next_job(), story.rank(), story.total())
 		"radio":
@@ -806,7 +970,7 @@ func _set_pin(at: Vector2) -> bool:
 func _chart(back: Callable) -> void:
 	hud.menus.course = course if game == "vrij" and mode == "boat" and resting else null
 	hud.menus.pinned = _set_pin
-	hud.menus.chart(prizes, boat.pos, boat.yaw, life.landmarks.marks + [[Life.Snack.at, "friet"]] + ([[Life.Party.MID, "vlag"]] if Map.place != "giethoorn" else []) + ([[Life.Beulake.AT, "toren"]] if life.beulake.shown else []) + life.passage.exits.map(func(e): return [e.at, "boot"]), back)
+	hud.menus.chart(prizes, boat.pos, boat.yaw, life.landmarks.marks + [[Life.Snack.at, "friet"]] + ([[Life.Party.MID, "vlag"]] if Map.place != "giethoorn" else []) + ([[Life.Feest.MID, "krat"]] if Map.place == "belt" else []) + ([[Life.Beulake.AT, "toren"]] if life.beulake.shown else []) + life.passage.exits.map(func(e): return [e.at, "boot"]), back)
 
 
 func _begin(what: String) -> void:
@@ -902,10 +1066,10 @@ func play_chase() -> void:
 	world.mood(Pursuit.LEVELS[pursuit.level].mood)
 	racing = false
 	to_start()
-	if COAT.has(kind) and not cop:
+	if not cop:
 		# Work out the paint now, so the paint shop does not make the picture stutter.
 		var spare := _model(body, kind, 0.0)
-		_coat(spare, COAT[kind], Color.WHITE)
+		Craft.paint(spare, kind, Color.WHITE)
 		body.remove_child(spare)
 		spare.free()
 	_off()
@@ -1123,6 +1287,12 @@ func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 			var need: int = Boat.TYPES[k].get("need", 0)
 			if had < need and story.total() >= need and not all_boats: gifts.append("Nieuw in de schuur: de %s!" % Boat.TYPES[k].name.to_lower())
 		if first and i + 1 < Story.JOBS.size() and Story.tune(Story.JOBS[i + 1].part) > Story.tune(j.part): gifts.append("Ome Geert heeft je motor opgevoerd")
+		for q in MOODS:
+			if had < q[2] and story.total() >= q[2] and not all_boats: gifts.append("Vrij varen kan nu ook bij: %s" % str(q[1]).to_lower())
+		for where in Craft.PARTS:
+			for k in Craft.PARTS[where]:
+				var p: Dictionary = Craft.PARTS[where][k]
+				if had < p.need and story.total() >= p.need and not all_boats: gifts.append("Nieuw om te bouwen: %s" % str(p.name).to_lower())
 		for p in PAINTS:
 			if had < p.need and story.total() >= p.need: gifts.append("Nieuwe verf: %s" % p.name)
 		menu_open = true
@@ -1132,6 +1302,20 @@ func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 			show.call())
 		hud.menus.talk(j.after, last if i == Story.JOBS.size() - 1 else show, "Gelukt!")
 	else: show.call()
+
+
+## Weather for sailing around, and the stars that bring it.
+const MOODS := [["dag", "Overdag", 0], ["avond", "Avondzon", 3], ["mist", "Mist", 7], ["nacht", "Nacht", 12], ["storm", "Storm", 18], ["winter", "Winter", 25], ["kerstnacht", "Kerstnacht", 32]]
+
+
+func _mood_open(which: String) -> bool:
+	return all_boats or MOODS.any(func(q): return q[0] == which and q[2] <= story.total())
+
+
+func _next_mood() -> String:
+	for q in MOODS:
+		if not _mood_open(q[0]): return " %s krijg je bij %d sterren." % [q[1], q[2]]
+	return ""
 
 
 func _owned(which: String) -> bool:
@@ -1199,7 +1383,7 @@ func _shook() -> void:
 	punch = 1.0
 	var goal : bool = game == "jacht" and not Pursuit.LEVELS[pursuit.level].has("drops")
 	hud.praise.praise("Afgeschud!", "%d van de %d" % [pursuit.shakes, Pursuit.NEED] if goal else "+%d" % pursuit.prize, Color(0.16, 0.60, 0.52), 80)
-	hud.say("Je truc wordt beter!" if boat.skill > had else "Even rustig varen", TRICK_OF[kind] if boat.skill > had else "Straks komen ze terug")
+	hud.say("Je truc wordt beter!" if boat.skill > had else "Even rustig varen", TRICK_OF[like()] if boat.skill > had else "Straks komen ze terug")
 	if game == "vrij":
 		hud.say("Ontsnapt!", "Ze geven het op. Voor nu")
 		sound.one("finish", 1.0)
@@ -1286,7 +1470,7 @@ func _watch(dt: float) -> void:
 ## A hard blow against another boat: the first ones make a leak, then you go down. A leak heals while you sail.
 func leak() -> void:
 	if not astray.is_empty() or mode != "boat": return
-	damage += 0.45
+	damage += 0.45 * boat.type.get("soft", 1.0)
 	shake = maxf(shake, 0.9)
 	_blow_water(0.7)
 	if damage > 1.0:
@@ -1646,7 +1830,9 @@ func _show(dt: float) -> void:
 	ring.set_meta("age", minf(ring.get_meta("age", 1.0) + dt / 0.8, 1.0))
 	ring.visible = ring.get_meta("age") < 1.0
 	ring.material_override.set_shader_parameter("age", ring.get_meta("age"))
-	sound.update(dt, boat, kind, board, started and countdown <= 0.0, started and countdown > 0.0, away)
+	for l in _lamps:
+		if is_instance_valid(l): l.visible = world.now in ["avond", "nacht", "mist", "kerstnacht", "storm"]
+	sound.update(dt, boat, like(), board, started and countdown <= 0.0, started and countdown > 0.0, away)
 	radio.update(dt, sound.on and not away)
 	hud.set_radio(dt, radio.now, radio.text(), started)
 	ghost.visible = false
@@ -1672,6 +1858,7 @@ func _show(dt: float) -> void:
 		arrow.visible = false
 	elif menu_open and workshop.on:
 		workshop.view(cam, portrait)
+		hud.menus.show_rings(_rings(), slot)
 		arrow.visible = false
 	elif menu_open:
 		# Walk around the boat while choosing; the menu covers the other half of the screen.
@@ -1697,6 +1884,7 @@ func _show(dt: float) -> void:
 		if boat.boost > 0.0 and not _boosting: punch = 1.0
 		_boosting = boat.boost > 0.0
 		punch = maxf(0.0, punch - 1.6 * dt)
+		_flat = lerpf(_flat, 0.0 if board or boat.y > 0.6 else Map.lying(boat.pos, fwd, boat.high()), 1.0 - exp(-11.0 * dt)) if not board else 0.0
 		roof = lerpf(roof, 0.0 if board or boat.y > 1.4 else Map.roof(boat.pos, fwd), 1.0 - exp(-9.0 * dt))
 		graze = lerpf(graze, 0.0 if board or boat.airborne else smoothstep(-4.5, -1.6, boat.bank) * rush, 1.0 - exp(-4.0 * dt))
 		var back := (6.4 if portrait else 5.4) if board else lerpf(9.6 if portrait else 8.0, 6.7 if portrait else 5.3, rush)
@@ -1878,7 +2066,7 @@ func _place_tow() -> void:
 ## Tells the people on board what the boat is doing.
 func _move_crew(dt: float, fast: float, floating: float) -> void:
 	cheer = maxf(0.0, cheer - dt)
-	var s := {"steer": boat.steer, "slip": boat.slip, "speed": fast, "air": boat.airborne, "dip": dip, "boost": boat.boost > 0.0 and not boat.airborne, "brake": boat.brake, "trick": boat.trick.get_slice("_", 0) if boat.trick != "" else "", "fall": boat.immune > 0.9, "cheer": cheer > 0.0, "empty": toss.gone or toss.rest > 0.0, "duck": roof if mode != "board" and not boat.airborne else 0.0}
+	var s := {"steer": boat.steer, "slip": boat.slip, "speed": fast, "air": boat.airborne, "dip": dip, "boost": boat.boost > 0.0 and not boat.airborne, "brake": boat.brake, "trick": boat.trick.get_slice("_", 0) if boat.trick != "" else "", "fall": boat.immune > 0.9, "cheer": cheer > 0.0, "empty": toss.gone or toss.rest > 0.0, "duck": roof if mode != "board" and not boat.airborne else 0.0, "flat": _flat}
 	if mode != "board":
 		if menu_open:
 			s = {"steer": 0.35 * sin(boat.time * 0.6)}
@@ -2023,7 +2211,7 @@ func _on_event(kind: String, points: int) -> void:
 	# Whatever you can do and they cannot, throws them off.
 	if points >= 200 and boat.is_trick(kind): pursuit.stunt(1.0)
 	elif kind.begins_with("Over "): pursuit.stunt(0.6)
-	elif kind == "Mooie drift" and self.kind == "boat": pursuit.stunt(0.4 + 0.2 * boat.skill)
+	elif kind == "Mooie drift" and like() == "boat": pursuit.stunt(0.4 + 0.2 * boat.skill)
 	if kind == "Mooie drift" or kind == "Strakke bocht": pursuit.corner()
 	life.deed(kind, points, boat.is_trick(kind))
 	if kind.begins_with("Onder de stam") or kind.begins_with("Rakelings"):

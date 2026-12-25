@@ -1,6 +1,7 @@
 extends SceneTree
 ## The shed: every boat in its own place, the new colour on it at once, extras with the stars, and nothing left behind when you sail.
 const Workshop = preload("res://scripts/workshop.gd")
+const Craft = preload("res://scripts/craft.gd")
 var bad := 0
 var main: Node
 
@@ -17,12 +18,19 @@ func extras() -> int:
 	return main.workshop._places[main.workshop.place].find_children("extra*", "", true, false).filter(func(c): return c.visible).size()
 
 
-func colour(part: String) -> Color:
+## Is there fresh red paint on what stands there: as a material, or in the corners of the mesh.
+func red() -> bool:
+	var want: Color = main.PAINTS[1].show
+	var deep := Color(pow(want.r, 2.2), pow(want.g, 2.2), pow(want.b, 2.2))
 	for g in main.workshop.stand.find_children("*", "MeshInstance3D", true, false):
 		for i in g.mesh.get_surface_count():
-			var m: Material = g.mesh.surface_get_material(i)
-			if m and m.resource_name == part: return g.get_active_material(i).albedo_color
-	return Color.TRANSPARENT
+			var m: Material = g.get_active_material(i)
+			if m is StandardMaterial3D and m.albedo_color.is_equal_approx(want): return true
+			var cols = g.mesh.surface_get_arrays(i)[Mesh.ARRAY_COLOR]
+			if cols != null:
+				for c in cols:
+					if absf(c.r - deep.r) + absf(c.g - deep.g) + absf(c.b - deep.b) < 0.02: return true
+	return false
 
 
 func _run() -> void:
@@ -33,21 +41,68 @@ func _run() -> void:
 	main._page("schuur")
 	await process_frame
 	check(main.workshop.visible, "de schuur staat er")
-	for k in Workshop.PLACE_OF:
-		if main.Rider.BOARDS.has(k): continue
-		main._choose_bench(k)
+	main.all_boats = true
+	main.story.done = {0: 3}
+	for k in Craft.BOATS:
+		main._choose_tab("boot")
+		main._choose_item(k)
 		await process_frame
-		check(main.workshop.place == Workshop.PLACE_OF[k] and main.kind == k and main.hud.menus.page == "schuur", "%s in %s" % [k, Workshop.NAMES[main.workshop.place]])
+		check(main.workshop.place == Craft.BOATS[k].place and main.kind == k and main.hud.menus.page == "schuur", "%s in %s" % [k, Workshop.NAMES[main.workshop.place]])
 		main._choose_paint(1)
-		check(colour(main.COAT[k]).is_equal_approx(main.PAINTS[1].show), "%s meteen rood" % k)
+		check(red(), "%s meteen rood" % k)
 		main._choose_paint(0)
-	main._choose_bench("board")
-	main._choose_bench("plank")
-	check(main.workshop.place == "werk_gras" and main.bench, "plankje op het gras")
-	main._choose_bench("band")
+		# Everything that fits on it can be bolted on, and shows.
+		main._choose_tab("bouw")
+		for q in Craft.BOATS[k].mounts:
+			main._choose_slot(q)
+			for part in Craft.fits(k, q):
+				main._choose_item(part)
+				var there: bool = main.workshop.stand.find_child("deel_" + q, true, false) != null
+				if part not in ["", "dubbel"] and not there: check(false, "%s: %s %s zit er niet op" % [k, q, part])
+				var tuned: Dictionary = main.Craft.tuned(k, main.Boat.TYPES[k], main.parts[k])
+				if tuned.high > Craft.TOP + 0.001 or tuned.cruise < 10.0 or tuned.turn < 1.5: check(false, "%s met %s: onbestuurbaar" % [k, part])
+			main._choose_item(Craft.fits(k, q)[-1])
+		await process_frame
+		await process_frame
+		check(main._rings().size() == Craft.BOATS[k].mounts.size(), "%s vol gebouwd: %s" % [k, ", ".join(main.parts[k].values())])
+	main.parts = {}
+	main.all_boats = false
+	main.story.done = {}
+	# What you have not earned you may try on, but not take along.
+	main._choose("boat", "boat")
+	main._choose_tab("bouw")
+	main._choose_slot("motor")
+	var dear: Array = Craft.PARTS.motor.keys().filter(func(q): return Craft.PARTS.motor[q].need > 0 and Craft.fits("boat", "motor").has(q))
+	main._choose_item(dear[0])
+	check(main.workshop.stand.find_child("motor", true, false) != null and main.parts.boat.motor == dear[0], "%s gepast" % dear[0])
+	main._page("home")
+	check(main.parts.boat.get("motor", "") == "", "en weer afgegeven bij de deur")
+	# A boat that is not yours yet can be looked at.
+	main._choose_tab("boot")
+	main._choose_item("speed")
+	check(main.workshop._what == "speed" and main.kind == "boat", "speedboot bekeken, roeiboot blijft van jou")
+	main._choose_tab("ik")
+	for q in main.Dress.WHAT:
+		main._choose_slot(q)
+		for w in main.Dress.WHAT[q]:
+			main._choose_item(w)
+			await process_frame
+			if main.Dress.me[q][0] != w: check(false, "%s %s niet aan" % [q, w])
+		main._choose_colour(2)
+	check(main.Dress.me.vest[1] == 2 and not main.Dress.plain(), "poppetje aangekleed")
+	main.Dress.set_all({})
+	main._choose_tab("plank")
+	main._choose_item("plank")
+	check(main.workshop.place == "werk_gras", "plankje op het gras")
+	main._choose_item("band")
 	check(main.workshop.place == "werk_hok", "trekkerband in het schuurtje")
-	main._choose_bench("wakeboard")
+	main._choose_item("wakeboard")
 	check(main.plank == "wakeboard" and main.workshop.place == "werk_winkel" and main.hud.menus.page == "schuur", "wakeboard gekozen, nog steeds in de schuur")
+	# Weather comes with the stars.
+	main.mood = "nacht"
+	main._page("vrij")
+	check(main.mood == "dag" and main.waters == "belt", "zonder sterren: overdag, vanuit Belt-Schutsloot")
+	main._page("schuur")
 	check(extras() == 0, "zonder sterren is het kaal")
 	for q in [[2, 1], [4, 2], [9, 3], [15, 4]]:
 		for i in q[0]: main.story.done[i] = 3

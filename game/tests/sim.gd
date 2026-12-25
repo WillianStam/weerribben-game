@@ -148,7 +148,7 @@ func _init() -> void:
 
 	for kind in Boat.TYPES:
 		var c := lap("clean", 220.0, kind)
-		check(c.metres >= Map.route.size() * 4.0 and c.crashes.size() <= int(kind == "console") and c.land < 1.5, "ronde %s: %.0f s, top %.0f km/u, flow %.2f, land %.1f s, %d bochten beloond %s" % [kind, c.time, c.top * 3.6, c.flow, c.land, c.events.filter(func(e): return e in ["Strakke bocht", "Mooie drift"]).size(), c.crashes])
+		check(c.metres >= Map.route.size() * 4.0 and c.crashes.size() <= {"console": 1, "ton": 1, "speed": 2}.get(kind, 0) and c.land < 1.5, "ronde %s: %.0f s, top %.0f km/u, flow %.2f, land %.1f s, %d bochten beloond %s" % [kind, c.time, c.top * 3.6, c.flow, c.land, c.events.filter(func(e): return e in ["Strakke bocht", "Mooie drift"]).size(), c.crashes])
 	var drift := {}
 	for kind in Boat.TYPES:
 		r = fresh(lake, Vector2(0, 1), kind)

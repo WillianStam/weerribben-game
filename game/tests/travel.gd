@@ -50,10 +50,10 @@ func _run() -> void:
 	var save: PackedByteArray = FileAccess.get_file_as_bytes("user://best.cfg") if FileAccess.file_exists("user://best.cfg") else PackedByteArray()
 	change_scene_to_file("res://main.tscn")
 	await arrive("belt")
+	main.all_boats = true
 	main._choose("boat", "boat")
 	main._page("vrij")
 	main.waters = "giethoorn"
-	main._page("vrij")
 	check(Map.home(), "kiezen alleen is nog niet varen")
 	main.mood = "avond"
 	main.play(false)

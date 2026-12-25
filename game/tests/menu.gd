@@ -34,6 +34,21 @@ func _run() -> void:
 			var out := []
 			_outside(m, view, out)
 			check(out.is_empty() and m.page == page, "%s %s %s" % [size, page, out])
+		# The shed with every boat, every spot on it and every tab.
+		main.all_boats = true
+		for k in main.Boat.TYPES:
+			main._choose("boat", k)
+			for t in ["boot", "bouw", "ik", "plank"]:
+				main.tab = t
+				for q in main.Craft.BOATS[k].mounts.keys() + ["verf"] if t == "bouw" else main.Dress.SLOTS.keys() if t == "ik" and k == "boat" else [""]:
+					if q != "": main._choose_slot(q)
+					else: main._page("schuur")
+					for i in 2: await process_frame
+					var out := []
+					_outside(m, view, out)
+					if m.panel.get_combined_minimum_size().y > m.panel.size.y + 1.0 or m.panel.get_global_rect().end.y > view.end.y + 1.0: out.append("te lang %.0f" % m.panel.get_combined_minimum_size().y)
+					if not out.is_empty(): check(false, "%s schuur %s %s %s %s" % [size, k, t, q, out])
+		main.all_boats = false
 		main._page("race")
 		var rects := []
 		for k in ["boat", "punter", "console", "moeras"]:

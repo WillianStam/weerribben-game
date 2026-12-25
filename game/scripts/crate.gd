@@ -3,7 +3,7 @@ extends RefCounted
 ## outside, bangs against the side and rattles.
 
 const GRIP := 3.2        # what the floor holds, m/s2
-const ROOM := {"boat": 0.40, "punter": 0.30, "console": 0.55, "moeras": 0.30}
+const Craft = preload("res://scripts/craft.gd")
 
 signal bang(hard: float)
 
@@ -21,7 +21,7 @@ var _was_vy := 0.0
 
 func take(model: Node3D, kind: String) -> void:
 	node = model.find_child("krat*", true, false)
-	_room = ROOM.get(kind, 0.35)
+	_room = Craft.BOATS[kind].room if Craft.BOATS.has(kind) else 0.35
 	x = 0.0
 	v = 0.0
 	_y = 0.0

@@ -4,7 +4,10 @@ extends Node3D
 ## The stars of the story bring four more things to every place.
 
 const Look = preload("res://scripts/look.gd")
-const PLACE_OF := {"plank": "werk_gras", "band": "werk_hok", "kneeboard": "werk_winkel", "wakeboard": "werk_winkel", "boat": "werk_schuur", "punter": "werk_schuur", "console": "werk_zaak", "moeras": "werk_zaak"}
+const Craft = preload("res://scripts/craft.gd")
+const Dress = preload("res://scripts/dress.gd")
+const Person = preload("res://scripts/person.gd")
+const PLACE_OF := {"plank": "werk_gras", "band": "werk_hok", "kneeboard": "werk_winkel", "wakeboard": "werk_winkel", "ik": "werk_winkel"}
 const NAMES := {"werk_gras": "Het grasveldje", "werk_hok": "Het schuurtje", "werk_winkel": "Watersport De Hekgolf", "werk_schuur": "De botenschuur", "werk_zaak": "Jachtwerf De Wijde"}
 const NEED := [4, 12, 25, 45]
 const NEW := {
@@ -14,8 +17,6 @@ const NEW := {
 	"werk_schuur": ["een radio", "een kachel", "een koelkast", "lampjes en bekers"],
 	"werk_zaak": ["motoren op een rij", "een rode loper", "een bank en koffie", "vlaggetjes en bekers"],
 }
-## Upside down: how high and how far along it lies on the trestles.
-const FLIP := {"boat": [1.52, -0.25], "punter": [1.44, 0.0]}
 const AT := Vector3(0, 400, 0)
 ## How high the thing lies, and how you look at it: distance, height of the middle, height of the camera, extra on a tall screen.
 const LIES := {"werk_gras": 0.76, "werk_hok": 0.44, "werk_winkel": 0.84}
@@ -89,14 +90,33 @@ func face(sun: Vector3) -> void:
 	rotation.y = atan2(-sun.z, sun.x) - 0.55
 
 
-## what: plank, or the kind of boat. build: gives the painted model as a child of the node you hand it.
-func show_up(what: String, file: String, stars: int, build: Callable) -> void:
+static func place_of(what: String) -> String:
+	return Craft.BOATS[what].place if Craft.BOATS.has(what) else PLACE_OF[what]
+
+
+## What stands here now: the boat right side up, for the rings of the parts.
+var piece: Node3D
+var _me: Person
+## Your own finger turns it; after a while it goes back to swaying by itself.
+var _spin := 0.0
+var _push := 0.0
+
+
+func push(dx: float) -> void:
+	_push = clampf(_push - dx * 0.5, -9.0, 9.0)
+	_spin -= dx * 0.009
+
+
+## what: plank, the kind of boat, or "ik". build: gives the painted model as a child of the node you hand it.
+## upright: you are fixing things onto it, so it stands on its keel.
+func show_up(what: String, file: String, stars: int, build: Callable, upright := false) -> void:
+	if not on: _spin = 0.0
 	on = true
-	place = PLACE_OF[what]
+	place = place_of(what)
 	if not _places.has(place): _places[place] = _build(place)
 	for k in _places:
 		_places[k].visible = k == place
-		for c in _places[k].find_children("extra*", "", true, false): c.visible = int(str(c.name).trim_prefix("extra")) <= level(stars)
+		for c in _places[k].find_children("extra*", "", true, false): c.visible = int(str(c.name).trim_prefix("extra")) <= level(stars) and not (Craft.BOATS.has(what) and str(c.name) == "extra2" and k == "werk_gras")
 	_glow.visible = place != "werk_gras"
 	_glow.light_color = Color(1.0, 0.86, 0.62) if place in ["werk_schuur", "werk_hok"] else Color(1.0, 0.98, 0.94)
 	_glow.light_energy = 2.6 if place == "werk_schuur" else 1.8 if place == "werk_hok" else 0.9
@@ -107,13 +127,26 @@ func show_up(what: String, file: String, stars: int, build: Callable) -> void:
 		c.queue_free()
 	stand.transform = Transform3D.IDENTITY
 	_motor = null
+	_me = null
+	piece = null
+	if what == "ik":
+		_me = Person.new()
+		stand.add_child(_me)
+		var mine: Array = Dress.parts(false)
+		_me.wear("jij", mine[1], mine[2], mine[0], mine[3])
+		_me.position = Vector3.ZERO
+		_me.rotation.y = -PI * 0.5
+		_me.snap({"hl": Vector3(-0.30, 1.0, -0.12), "hr": Vector3(0.30, 1.0, -0.12)})
+		return
 	var m: Node3D = build.call(stand, file)
 	m.position = Vector3.ZERO
-	if FLIP.has(what):
+	piece = m
+	if Craft.BOATS.has(what) and Craft.BOATS[what].has("flip") and not upright:
 		# On its head on the trestles; the motor hangs on its own stand beside it.
+		var flip: Array = Craft.BOATS[what].flip
 		m.rotation.z = PI
-		m.position = Vector3(0, FLIP[what][0], FLIP[what][1])
-		for c in m.find_children("flag", "", true, false): c.visible = false
+		m.position = Vector3(0, flip[0], flip[1])
+		for c in m.find_children("flag", "", true, false) + m.find_children("deel_*", "", true, false) + m.find_children("krat*", "", true, false): c.visible = false
 		var motor := m.find_child("motor", true, false) as Node3D
 		if motor:
 			motor.get_parent().remove_child(motor)
@@ -122,11 +155,27 @@ func show_up(what: String, file: String, stars: int, build: Callable) -> void:
 			motor.transform = Transform3D(Basis(Vector3.UP, -PI * 0.5 + 0.35), Vector3(1.55, 1.15, 3.05))
 			_motor = motor
 			_rack(motor.position)
-	elif LIES.has(place):
+	elif LIES.has(place) and not Craft.BOATS.has(what):
 		m.position = Vector3(0, LIES[place], 0)
 		m.rotation.y = 0.12
 	else:
-		m.position = Vector3(0, 1.0 if what == "console" else 0.88, 0.0)
+		m.position = Vector3(0, 1.0 if what == "console" else 0.62 if place == "werk_gras" else 0.88, 0.0)
+		if place in ["werk_gras", "werk_winkel"]: _blocks(what)
+
+
+## Two beams under a boat where there are no trestles.
+func _blocks(what: String) -> void:
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.42, 0.30, 0.19)
+	var high := 0.44 if place == "werk_gras" else 0.70
+	for z in [-1.0, 1.0]:
+		var b := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(1.7, high, 0.22)
+		box.material = wood
+		b.mesh = box
+		b.position = Vector3(0, high * 0.5, z)
+		stand.add_child(b)
 
 
 ## Two posts and a beam to hang the motor on.
@@ -165,6 +214,13 @@ func update(dt: float) -> void:
 	var p: Node3D = _places[place]
 	var fire: Node3D = p.get_meta("fire") if p.has_meta("fire") else null
 	_turn += dt
+	if absf(_push) > 0.01:
+		_spin -= _push * 0.012
+		_push *= exp(-6.0 * dt)
+	stand.rotation.y = _spin
+	if _me:
+		_me.pose({"hl": Vector3(-0.33, 0.98, -0.10 + 0.015 * sin(_turn * 1.7)), "hr": Vector3(0.30, 1.02, -0.16) if fmod(_turn, 7.0) > 1.3 else Vector3(0.40, 1.82 + 0.05 * sin(_turn * 14.0), -0.10), "hip": Vector3(0, 0.93 + 0.004 * sin(_turn * 1.7), 0), "look": Vector3(0, 0.22 * sin(_turn * 0.5), 0)}, dt, 9.0)
+		_me.blow(0.15, 0.0, dt)
 	if fire:
 		fire.visible = p.find_child("extra1", true, false).visible
 		fire.light_energy = 1.3 + 0.35 * sin(_turn * 11.0) + 0.25 * sin(_turn * 17.3)
@@ -173,7 +229,8 @@ func update(dt: float) -> void:
 ## Where the camera stands: on the open side, swaying a little.
 func view(cam: Camera3D, tall: bool) -> void:
 	var a := 0.30 * sin(_turn * 0.32)
-	var v: Array = VIEW[place]
+	var v: Array = VIEW[place] if not _me else [3.5, 0.98, 0.35, 1.45]
+	if place in ["werk_gras", "werk_winkel"] and Craft.BOATS.has(_what): v = [8.2, 1.35, 0.9, 1.7]
 	var far: float = v[0] * (v[3] if tall else 1.0)
 	var mid := AT + Vector3(0, v[1], 0)
 	cam.fov = 50.0

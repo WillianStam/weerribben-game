@@ -66,6 +66,10 @@ func job(i: int) -> Dictionary:
 					_aim(s)
 					var d: Vector2 = s - boat.pos
 					boat.brake = absf(angle_difference(boat.vel_yaw, atan2(-d.x, -d.y))) > 0.75
+			# On the open lake the lane is wide: steer for the drop itself, like anybody would.
+			if j.type == "cargo" and Map.place == "beulaker":
+				var s = main.story.target()
+				if s != null and boat.pos.distance_to(s) < 45.0 and boat.pos.distance_to(s) > 3.0: _aim(s)
 			if j.type == "poles" and main.story.count < j.need: _seek(main.life.poles)
 		if end.is_empty() and k % 15 == 0: main._process(DT * 15)
 		main.life.step(DT, true)

@@ -146,7 +146,7 @@ Verzonnen en niet uit de kaart: de plek van molens, tjaskers, uitkijktoren, viss
 - **Drie plekken** (`game/scripts/workshop.gd`): planken in het bos, roeiboot en punter op hun kop in de botenschuur, consoleboot en moerasboot in de botenzaak.
 - **Kleur** zie je meteen op de boot, met een wolk verf. De motor hangt ernaast op een rek.
 - **Elke plek groeit mee** bij 4, 12, 25 en 45 sterren uit het verhaal, bijvoorbeeld met een vuurtje, een kachel of een rode loper.
-- Test: `schuur.gd`; beelden met `schuur_look.gd`.
+- Test: `schuur.gd`; beelden met `deel3_look.gd -- schuur`.
 
 ### Ronde 9: echter dorp en het biertje (staat online, wacht op jouw test)
 
@@ -266,3 +266,14 @@ Zomers op het water bij Belt-Schutsloot. Met vrienden in een simpel bootje, iema
 - **Storm:** op water breder dan ongeveer 30 meter lopen rollers tot een meter hoog. Ze duwen je boot opzij, je kunt er van de top af springen (`Map.big`, dezelfde som in de shader).
 - **Hekgolf** (`wash.gd`): hoger naarmate je harder gaat en schuiner ligt. Een kano slaat om, een supper valt van zijn plank (`capsize.gd`). Wie Wouter op de hielen wil, doet het in zijn zicht.
 - Beelden: `deel2_look.gd`.
+
+### Deel 3: de schuur als bouwplaats, jij als poppetje en veel meer boten
+- **Schuur** (`menus.gd`, `swipe.gd`, `colours.gd`): vier tabbladen, Boot, Bouwen, Ik en Plank, en steeds één ding tegelijk in beeld. Je veegt naar het volgende. Draaien doe je met je vinger, de ringen op de boot zijn de plekken waar iets op past.
+- **Bouwen** (`craft.gd`): motor, voorop, achterop, dak, aan boord en kleur. De onderdelen doen ook echt iets met snelheid, sturen, drift, riet of hoogte. Wat nog op slot zit mag je passen, niet meenemen.
+- **Twaalf boten**: roeiboot, fluisterboot, punter, zwaan, vissersschuit, consoleboot, sloep, rubberboot, tonnenvlot, waterscooter, moerasboot en speedboot. Je verdient ze met sterren.
+- **Hoogte:** elke boot heeft er een. Een roeiboot past onder lage bruggetjes, liggend op je rug, een consoleboot niet. De laagste brug op elke ronde blijft hoger dan alles wat je kunt bouwen.
+- **Ik** (`dress.gd`): haar, gezicht, hoed, zwemvest en kleren, elk met eigen kleuren.
+- **Vrij varen** begint altijd in Belt-Schutsloot. Avond, mist, nacht, storm, winter en kerstnacht speel je vrij.
+- **Het grote vlot** (`feest.gd`) ligt rechtsboven op de Wijde: bar, glijbaan, dansers, zwemmers en zeven aangelegde boten. Rustig aanleggen levert punten op.
+- **Giethoorn** (`people.gd`, `mapdata/tourists.py`): ruim twee keer zoveel mensen, met groepen achter een gids met paraplu, en geroep in allerlei talen.
+- Tests: `schuur.gd`, `laag.gd`, `menu.gd`; beelden: `deel3_look.gd`.
