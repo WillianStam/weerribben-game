@@ -172,7 +172,7 @@ const LEARN := {
 	"Krentenbrood": "Duim laag op het scherm stuurt scherp, halverwege stuurt flauw",
 	"Zes is zes": "Tweede duim erbij houden remt. Blijf vasthouden en je ligt stil",
 	"De fuik van Siem": "Door het riet kan ook: jij gaat trager, maar je bent er niet te zien",
-	"Truus wil een show": "Neem een schans en swipe in de lucht. Nog eens dezelfde kant: dubbel. Andere kant: combo",
+	"Truus wil een show": "Neem een schans en veeg een keer in de lucht. Druppel in het groen is goed landen",
 	"Rinus Reuring": "Strak langs de kant een scherpe bocht, dat geeft vaart. Vaar vloeiend door voor flow",
 	"Achter Ome Geert": "Zwaai naar buiten, stuur terug en spring precies op de top van de hekgolf",
 	"Foldertje erbij": "Over een bootje heen springen telt ook. De kromme wilgen langs de kant zijn je schans",

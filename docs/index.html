@@ -47,7 +47,7 @@ body { color: #fff4dc; background: #34204f; overflow: hidden; touch-action: none
 </div>
 <script>
 // Every big file is kept on the phone under the fingerprint of its content: only what has changed is fetched again.
-const PRINTS = {"index.wasm": "ff9a6dd12862", "index.pck": "5880b6303014", "giethoorn/cover.bin": "01d6cbf41dcd", "giethoorn/ground.jpg": "b112103a108b", "giethoorn/map.json": "745722ef6ed5", "giethoorn/minimap.png": "22e1e0f242d9", "giethoorn/nav.bin": "898c8a279c10", "giethoorn/tiles.bin": "500ab9392523", "giethoorn/village.bin": "042c166b0367", "giethoorn/village.json": "6976b040c360", "beulaker/cover.bin": "e2f87e72dc98", "beulaker/ground.jpg": "8233ce37adfc", "beulaker/map.json": "9f7155abdaab", "beulaker/minimap.png": "e6547de1b3a3", "beulaker/nav.bin": "e5e223371dfc", "beulaker/tiles.bin": "895838581b0f", "beulaker/village.bin": "157e5b12f319", "beulaker/village.json": "7781cf2a61dd"};
+const PRINTS = {"index.wasm": "ff9a6dd12862", "index.pck": "4d0a3a931a98", "giethoorn/cover.bin": "01d6cbf41dcd", "giethoorn/ground.jpg": "b112103a108b", "giethoorn/map.json": "745722ef6ed5", "giethoorn/minimap.png": "22e1e0f242d9", "giethoorn/nav.bin": "898c8a279c10", "giethoorn/tiles.bin": "500ab9392523", "giethoorn/village.bin": "042c166b0367", "giethoorn/village.json": "6976b040c360", "beulaker/cover.bin": "e2f87e72dc98", "beulaker/ground.jpg": "8233ce37adfc", "beulaker/map.json": "9f7155abdaab", "beulaker/minimap.png": "e6547de1b3a3", "beulaker/nav.bin": "e5e223371dfc", "beulaker/tiles.bin": "895838581b0f", "beulaker/village.bin": "157e5b12f319", "beulaker/village.json": "7781cf2a61dd"};
 (() => {
 	const real = window.fetch.bind(window), base = new URL('.', location.href).href;
 	const drop = async (box, path, keep) => { for (const k of await box.keys()) { const u = new URL(k.url); if (u.pathname === path && u.search !== keep) await box.delete(k); } };
@@ -77,7 +77,22 @@ const PRINTS = {"index.wasm": "ff9a6dd12862", "index.pck": "5880b6303014", "giet
 </script>
 <script src="index.js?p=c430d0e8fbfd"></script>
 <script>
-const engine = new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":13433360,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});
+// Started from the home screen an iPhone says the page is lower than the screen: the picture sat too high, with a strip left
+// at the bottom. The real height is measured here, and what the notch and the line at the bottom need is told to the game.
+(() => {
+	const maat = (css) => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;width:0;visibility:hidden;pointer-events:none;' + css; document.body.appendChild(d); return d; };
+	const hoog = maat('height:100vh'), rand = maat('padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)');
+	if (navigator.standalone === true) {
+		document.documentElement.style.height = '100vh';
+		const was = Object.getOwnPropertyDescriptor(window, 'innerHeight'), oud = () => was && was.get ? was.get.call(window) : document.documentElement.clientHeight;
+		Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => Math.max(oud(), hoog.offsetHeight) });
+		const c = document.getElementById('canvas'); c.style.position = 'fixed'; c.style.left = c.style.top = '0';
+	}
+	window.spelRand = () => { const s = getComputedStyle(rand); return [s.paddingLeft, s.paddingTop, s.paddingRight, s.paddingBottom].map(v => parseFloat(v) || 0).concat(window.innerWidth).join(','); };
+})();
+</script>
+<script>
+const engine = new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":13547672,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});
 (() => {
 	const $ = id => document.getElementById(id), zin = $('zin'), vol = $('vol'), hoever = $('hoever');
 	const ZINNEN = ['Bootje te water laten', 'Riet kammen', 'Truus zet koffie', 'Bitterballen in het vet', 'Wouter schildert zijn bordje bij', 'Boomstammen terugleggen', 'Siem telt zijn fuiken', 'Berta krijgt een zwemvest', 'Loes zoekt formulier 12b', 'Motor zegt nog niks', 'Bruggen op de juiste hoogte zetten', 'Paling glad houden'];

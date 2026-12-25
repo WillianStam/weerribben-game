@@ -134,6 +134,7 @@ func jump() -> bool:
 func trick_book() -> Dictionary: return board.tricks
 func _air_left() -> float: return (vy + sqrt(maxf(0.0, vy * vy + 2.0 * Boat.GRAVITY * maxf(y, 0.0)))) / Boat.GRAVITY
 func trick_time() -> float: return board.time
+func needed() -> float: return board.land
 
 
 func crash(reason: String) -> void:
@@ -213,7 +214,7 @@ func step(dt: float) -> void:
 
 
 func _land() -> void:
-	if not _touch_down(board.land):
+	if not _touch_down(needed()):
 		crash("Plons!")
 		return
 	if launched and air_time > 0.4:

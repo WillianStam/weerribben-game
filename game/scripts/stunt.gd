@@ -27,11 +27,19 @@ var tricks_in_air := 0
 var moves: Array = []
 var _last: Array = []
 var _done_for := 0.0
+## A trick that would just not fit goes a little quicker: 1 is the normal pace.
+var _hurry := 1.0
+## How the last landing went, until somebody has read it: "strak", "goed", "net" or "mis", or empty.
+var verdict := ""
+## How far round you were when it went wrong, 0 to 1.
+var short := 0.0
 
 
 ## way -> [name, axis, points, time compared with a plain one]
 func trick_book() -> Dictionary: return {}
 func trick_time() -> float: return 0.62
+## How much of a turn has to be there when you touch the water.
+func needed() -> float: return 0.8
 ## Seconds until the water.
 func _air_left() -> float: return 9.0
 
@@ -53,6 +61,7 @@ func do_trick(which: String) -> bool:
 	if which == trick:
 		if turns >= 3 or next != "": return false
 		turns += 1
+		_fit()
 		return true
 	if next != "": return false
 	next = which
@@ -64,12 +73,36 @@ func _start(which: String) -> void:
 	next = ""
 	turns = 1
 	trick_t = 0.0
+	_fit()
+
+
+## Seconds that the turns still take at the normal pace.
+func _to_go() -> float:
+	var one: float = trick_time() * trick_book()[trick][3]
+	return one * (maxf(0.0, 1.0 - trick_t) + NEXT_TURN * (turns - maxf(1.0, trick_t)))
+
+
+## One swipe is meant to be one good turn: whatever nearly fits, is made to fit.
+func _fit() -> void:
+	_hurry = clampf((_air_left() - 0.06) / maxf(_to_go(), 0.01), 0.68, 1.0)
+
+
+## How far round you will be when the water comes, counted in turns. From turns - 1 + needed() on you stay upright.
+func at_water() -> float:
+	if trick == "": return 1.0
+	return trick_t + (turns - trick_t) * minf(1.0, _air_left() / maxf(_to_go() * _hurry, 0.01))
+
+
+## Is there time for one more turn, on top of what you are doing?
+func room() -> bool:
+	if trick == "": return _air_left() > trick_time() * 0.75
+	return turns < 3 and next == "" and _air_left() > (_to_go() + trick_time() * trick_book()[trick][3] * NEXT_TURN) * 0.80
 
 
 func _turn_on(dt: float) -> void:
 	_done_for += dt
 	if trick == "": return
-	var long: float = trick_time() * trick_book()[trick][3] * (1.0 if trick_t < 1.0 else NEXT_TURN)
+	var long: float = trick_time() * trick_book()[trick][3] * (1.0 if trick_t < 1.0 else NEXT_TURN) * _hurry
 	trick_t += dt / long
 	if trick_t >= turns: _finish_trick(1.0)
 
@@ -92,11 +125,15 @@ func _finish_trick(part: float) -> void:
 	next = ""
 
 
-## On the water again. needed: how much of a turn has to be there. True: you stay upright.
-func _touch_down(needed: float) -> bool:
+## On the water again. least: how much of a turn has to be there. True: you stay upright.
+func _touch_down(least: float) -> bool:
 	var clean := trick == "" and _done_for < JUST
 	if trick != "":
-		if trick_t < turns - 1.0 + needed: return false
+		if trick_t < turns - 1.0 + least:
+			short = trick_t / turns
+			verdict = "mis"
+			return false
+		verdict = "net"
 		next = ""
 		_finish_trick(0.6)
 	var sum := 0
@@ -105,6 +142,7 @@ func _touch_down(needed: float) -> bool:
 		sum += m[1]
 		names[m[0]] = true
 	if names.size() > 1: event.emit("Combo: " + " + ".join(names.keys()), int(sum * 0.5 * (names.size() - 1) / 10.0) * 10)
+	if not moves.is_empty() and verdict != "net": verdict = "strak" if clean else "goed"
 	if clean and not moves.is_empty(): event.emit("Strak geland", maxi(50, int(sum * 0.25 / 10.0) * 10))
 	moves = []
 	return true

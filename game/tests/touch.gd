@@ -36,6 +36,24 @@ func _init() -> void:
 	check(not wait.call(1.0)[1] and count.jump == 1, "blijven rusten na de sprong remt niet en springt niet nog eens")
 	c.move(0, R + Vector2(90, 0), true)
 	check(count.swipe == 1, "swipe in de lucht is een trick")
+	c.clear(); wait.call(0.3); count.swipe = 0
+	c.press(0, L)
+	for i in 30:
+		c.move(0, L + Vector2(i * 22, -i * 6), true); c.read(1.0 / 60.0)
+	check(count.swipe == 1, "een lange veeg is een draai (%d)" % count.swipe)
+	for i in 20:
+		c.move(0, L + Vector2(638 - i * 30, -174), true); c.read(1.0 / 60.0)
+	check(count.swipe == 1, "terug naar af in dezelfde beweging telt niet")
+	wait.call(0.2)
+	for i in 6:
+		c.move(0, L + Vector2(38 + i * 25, -174), true); c.read(1.0 / 60.0)
+	check(count.swipe == 2, "even stil en dan weer vegen is de tweede")
+	c.release(0); wait.call(0.2); c.press(0, L); c.move(0, L + Vector2(90, 0), true)
+	check(count.swipe == 3, "loslaten en opnieuw vegen ook")
+	c.clear(); wait.call(0.3); count.swipe = 0
+	c.press(0, L); c.press(1, R); c.move(0, L + Vector2(0, -90), true); c.move(1, R + Vector2(0, -90), true)
+	check(count.swipe == 1, "met twee duimen tegelijk vegen telt een keer")
+	count.jump = 1
 	c.clear()
 	c.press(0, R); wait.call(0.5); c.press(1, L)
 	check(not wait.call(0.2)[1] and wait.call(0.3)[1], "tweede duim erbij houden remt")

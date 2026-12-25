@@ -59,6 +59,8 @@ var _brake_t := 0.0
 var _aside := 0.0
 ## Below 1 where somebody wants you to take it easy (the village, in a chase).
 var pace := 1.0
+## And below 1 when you choose to sail quietly.
+var calm := 1.0
 ## The engine of the rowing boat gets better as the story goes on.
 var tune := 1.0
 var on_land := false
@@ -229,7 +231,7 @@ func _drive(dt: float) -> void:
 		target = type.get("land", LAND_SPEED)
 	if in_reeds:
 		target *= type.reeds
-	target *= pace * tune
+	target *= pace * tune * calm
 	if brake: target *= 0.5 if _brake_t < 0.9 else 0.0
 	if speed < 0.8 and _brake_t > 0.9: anchored = true
 	elif anchored and not brake and helm: anchored = false
@@ -276,7 +278,7 @@ func _corner(turn: float) -> void:
 
 
 func _land() -> void:
-	if not _touch_down(0.8):
+	if not _touch_down(needed()):
 		crash("Plons!")
 		return
 	if launched and air_time > 0.45:

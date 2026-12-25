@@ -77,6 +77,21 @@ const PRINTS = {/*PRINTS*/};
 </script>
 <script src="$GODOT_URL?p=/*JS*/"></script>
 <script>
+// Started from the home screen an iPhone says the page is lower than the screen: the picture sat too high, with a strip left
+// at the bottom. The real height is measured here, and what the notch and the line at the bottom need is told to the game.
+(() => {
+	const maat = (css) => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;width:0;visibility:hidden;pointer-events:none;' + css; document.body.appendChild(d); return d; };
+	const hoog = maat('height:100vh'), rand = maat('padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)');
+	if (navigator.standalone === true) {
+		document.documentElement.style.height = '100vh';
+		const was = Object.getOwnPropertyDescriptor(window, 'innerHeight'), oud = () => was && was.get ? was.get.call(window) : document.documentElement.clientHeight;
+		Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => Math.max(oud(), hoog.offsetHeight) });
+		const c = document.getElementById('canvas'); c.style.position = 'fixed'; c.style.left = c.style.top = '0';
+	}
+	window.spelRand = () => { const s = getComputedStyle(rand); return [s.paddingLeft, s.paddingTop, s.paddingRight, s.paddingBottom].map(v => parseFloat(v) || 0).concat(window.innerWidth).join(','); };
+})();
+</script>
+<script>
 const engine = new Engine($GODOT_CONFIG);
 (() => {
 	const $ = id => document.getElementById(id), zin = $('zin'), vol = $('vol'), hoever = $('hoever');

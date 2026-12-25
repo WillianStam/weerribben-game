@@ -115,6 +115,13 @@ static func icon(on: Control, name: String, c: Vector2, k: float, ink: Color) ->
 			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-20, 4) * k, c + Vector2(20, 4) * k, c + Vector2(12, 16) * k, c + Vector2(-13, 16) * k]), ink)
 			on.draw_line(c + Vector2(-2, 2) * k, c + Vector2(-2, -18) * k, ink, w)
 			on.draw_colored_polygon(PackedVector2Array([c + Vector2(2, -17) * k, c + Vector2(15, 0) * k, c + Vector2(2, 0) * k]), ink)
+		"slak":
+			on.draw_arc(c + Vector2(-3, -2) * k, 9.0 * k, 0, TAU, 24, ink, w, true)
+			on.draw_circle(c + Vector2(-3, -2) * k, 3.5 * k, ink)
+			on.draw_line(c + Vector2(-17, 10) * k, c + Vector2(15, 10) * k, ink, w)
+			on.draw_line(c + Vector2(14, 10) * k, c + Vector2(17, -3) * k, ink, w)
+		"snel":
+			for i in 3: on.draw_polyline(PackedVector2Array([c + Vector2(-16 + i * 11, -11) * k, c + Vector2(-6 + i * 11, 0) * k, c + Vector2(-16 + i * 11, 11) * k]), ink, w, true)
 		"radio":
 			on.draw_line(c + Vector2(-9, -7) * k, c + Vector2(11, -19) * k, ink, 3.0 * k, true)
 			on.draw_style_box(plate(ink, int(5 * k), 0), Rect2(c + Vector2(-19, -8) * k, Vector2(38, 24) * k))

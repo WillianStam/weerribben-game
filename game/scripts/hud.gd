@@ -68,6 +68,7 @@ signal paused(on: bool)
 signal sound
 signal radio
 signal use
+signal gas
 
 var root: Control
 var play_ui: Control
@@ -88,6 +89,10 @@ var praise: Praise
 ## The chase: how far the next star is, how often you shook them off and how often you must (0: no such goal).
 var _chase: Array = [0.0, 0, 0]
 var use_button: Button
+var gas_button: Button
+var _gentle := false
+## What a phone keeps free itself: left, top, right, bottom, in our own measure. Negative: unknown.
+var room := Vector4(-1, -1, -1, -1)
 var _item := ""
 ## The police game: stars on, stars at most, how nearly caught, or empty.
 var _heat: Array = []
@@ -190,6 +195,14 @@ func build() -> void:
 	use_button.draw.connect(func(): Look.icon(use_button, _item, use_button.size * 0.5, 1.7, INK))
 	for state in ["normal", "hover", "pressed"]: use_button.add_theme_stylebox_override(state, _style(ORANGE if state != "pressed" else ORANGE.darkened(0.2), 60, 0))
 	play_ui.add_child(use_button)
+	gas_button = _round()
+	gas_button.pressed.connect(gas.emit)
+	gas_button.draw.connect(func():
+		# A snail or an arrow: how you sail now.
+		var c := gas_button.size * 0.5
+		Look.icon(gas_button, "slak" if _gentle else "snel", c - Vector2(0, 9), 1.15, CREAM if not _gentle else Color(0.55, 0.92, 0.70))
+		gas_button.draw_string(_font, Vector2(0, gas_button.size.y - 13), "Rustig" if _gentle else "Vol gas", HORIZONTAL_ALIGNMENT_CENTER, gas_button.size.x, 17, CREAM))
+	play_ui.add_child(gas_button)
 	pause_button = _round()
 	pause_button.pressed.connect(func(): paused.emit(true))
 	pause_button.draw.connect(func(): Look.icon(pause_button, "pauze", pause_button.size * 0.5, 1.0, CREAM))
@@ -213,6 +226,13 @@ func build() -> void:
 	play_ui.add_child(praise)
 	menus = Menus.new()
 	root.add_child(menus)
+
+
+func show_gas(may: bool, gentle: bool) -> void:
+	gas_button.visible = may
+	if gentle != _gentle:
+		_gentle = gentle
+		gas_button.queue_redraw()
 
 
 func _round() -> Button:
@@ -259,6 +279,12 @@ func layout(s: Vector2, is_tall: bool) -> void:
 	# Room for the notch: beside the screen in landscape, above it in portrait.
 	var mx := 28.0 if tall else 76.0
 	var my := 84.0 if tall else 22.0
+	var low := 0.0
+	if room.x >= 0.0:
+		mx = maxf(28.0, maxf(room.x, room.z) + 10.0)
+		my = maxf(22.0, room.y + (14.0 if tall else 6.0))
+		low = room.w * 0.4 if tall else 0.0
+	menus.edge = Vector2(mx, my)
 	var d := 190.0 if tall else 180.0
 	_place(labels.score, mx, my, s.x * 0.4)
 	_place(labels.combo, mx, my + 50, s.x * 0.4)
@@ -273,7 +299,7 @@ func layout(s: Vector2, is_tall: bool) -> void:
 	siren.size = Vector2(340, 58)
 	siren.position = Vector2(s.x * 0.5 - 170, my + (262.0 if tall else 0.0))
 	dial.size = Vector2(300, 84)
-	dial.position = Vector2(s.x * 0.5 - 150, s.y - (150 if tall else 104))
+	dial.position = Vector2(s.x * 0.5 - 150, s.y - (112 + low if tall else 104.0))
 	pause_button.size = Vector2(72, 72)
 	pause_button.position = Vector2(mx, my + (104 if tall else 96))
 	sound_button.size = pause_button.size
@@ -288,6 +314,8 @@ func layout(s: Vector2, is_tall: bool) -> void:
 	_place(goal, s.x * 0.5 - 300, my + (290.0 if tall else 90.0), 600)
 	use_button.size = Vector2(112, 112)
 	use_button.position = Vector2(s.x * 0.5 - 56, dial.position.y - 128) if tall else Vector2(dial.position.x + dial.size.x + 18, s.y - my - 112)
+	gas_button.size = Vector2(104, 84)
+	gas_button.position = dial.position + Vector2(-116, 0)
 	menus.tall = tall
 	menus.view = s
 
@@ -324,7 +352,7 @@ func _draw_thumbs() -> void:
 ## True for a touch that belongs to a button and not to the helm.
 var extra: Array = []      # more buttons, of a lesson
 func on_button(p: Vector2) -> bool:
-	return ([pause_button, sound_button, radio_button, use_button] + extra).any(func(b): return b.is_visible_in_tree() and b.get_global_rect().grow(6).has_point(p))
+	return ([pause_button, sound_button, radio_button, use_button, gas_button] + extra).any(func(b): return b.is_visible_in_tree() and b.get_global_rect().grow(6).has_point(p))
 
 
 func show_radio(seconds: float) -> void:

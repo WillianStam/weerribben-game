@@ -158,6 +158,16 @@ func wear(outfit: String, colours := {}, plaid := false) -> void:
 	solve()
 
 
+## The same clothes and the same pose as somebody else.
+func like(other) -> void:
+	mesh = other.mesh
+	custom_aabb = AABB(Vector3(-2.5, -2.5, -2.5), Vector3(5, 5, 5))
+	_paint = other._paint.duplicate()
+	material_override = _paint
+	_bones.resize(48)
+	now = other.now.duplicate()
+
+
 ## Moves towards a pose. quick: higher is faster. Whatever the pose does not name goes back to standing.
 func pose(want: Dictionary, dt: float, quick := 12.0) -> void:
 	var k := 1.0 - exp(-quick * dt)

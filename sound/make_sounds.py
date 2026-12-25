@@ -77,6 +77,10 @@ if __name__ == "__main__":
     save("beep", fade(tone([440], 0.22, 9, 0.5)), 0.6)
     save("go", fade(tone([880, 1320], 0.55, 5, 0.5)), 0.65)
     save("finish", fade(seq([tone([f, f * 1.5], 0.8, 5) for f in (523, 659, 784, 1047, 1047)], 0.13)), 0.7)
+    # A crate of beer that bangs against the side: wood, and glass that goes on for a moment.
+    x = 0.8 * burst(0.45, 180, 1500, 0.001, 45, 0.9)
+    for at, f, a in ((0.0, 2350, .5), (0.012, 3120, .4), (0.035, 2710, .35), (0.07, 3480, .22), (0.10, 2520, .18)): y = tone([f, f * 2.32], 0.45 - at, 24); x[int(at * SR):][:len(y)] += a * y[:len(x) - int(at * SR)]
+    save("krat", fade(x), 0.55)
     save("click", fade(tone([620], 0.07, 60), 0.01), 0.4)
     # Two-tone siren and a startled duck.
     t = t_(2.4); f = np.where((t % 1.2) < 0.6, 410.0, 547.0); ph = 2 * np.pi * np.cumsum(f) / SR; x = np.tanh(2.2 * np.sin(ph)) * 0.7 + 0.3 * np.sin(2 * ph); env = np.minimum(np.minimum((t % 0.6) / 0.02, (0.6 - t % 0.6) / 0.02), 1); save("siren", np.convolve(x * env, np.ones(3) / 3, "same"), 0.5)

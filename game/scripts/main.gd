@@ -56,8 +56,8 @@ void fragment() {
 }
 "
 const HELP := {
-	"boat": "Duim halverwege: flauwe bocht\nDuim onderin: scherpe bocht\nBeide duimen tegelijk: springen\nSwipe na een schans voor een trick, schuin mag ook\nNog eens dezelfde kant op: dubbel. Andere kant: combo\nTik in de lucht: flesje weggooien\nTweede duim erbij houden: remmen, blijf vasthouden om stil te liggen\nVaar strak en vloeiend: dat geeft flow en snelheid",
-	"board": "Duim halverwege: rustig naar buiten\nDuim onderin: hard snijden\nBeide duimen op de golf of schans: hoger springen\nSwipe in de lucht voor een trick, schuin mag ook\nNog eens dezelfde kant op: dubbel. Andere kant: combo\nLand netjes: dan trekt je maat harder",
+	"boat": "Duim halverwege: flauwe bocht\nDuim onderin: scherpe bocht\nBeide duimen tegelijk: springen\nEen veeg na een schans is een draai, schuin mag ook\nKomt de druppel in het groen, dan land je goed\nNog een veeg: dubbel, of een combo met de andere kant op\nTik in de lucht: flesje weggooien\nTweede duim erbij houden: remmen, blijf vasthouden om stil te liggen\nVaar strak en vloeiend: dat geeft flow en snelheid",
+	"board": "Duim halverwege: rustig naar buiten\nDuim onderin: hard snijden\nBeide duimen op de golf of schans: hoger springen\nEen veeg in de lucht is een draai, schuin mag ook\nKomt de druppel in het groen, dan land je goed\nNog een veeg: dubbel, of een combo met de andere kant op\nLand netjes: dan trekt je maat harder",
 }
 const ROPE_BITS := 12
 
@@ -154,6 +154,25 @@ var workshop := Workshop.new()
 ## A short tap in the air: which thumb, where, when.
 var _tap: Array = []
 var toss := Toss.new()
+const Doll = preload("res://scripts/doll.gd")
+const Crate = preload("res://scripts/crate.gd")
+const Landing = preload("res://scripts/landing.gd")
+var doll := Doll.new()
+## The last fall was a bump on the head; and how far the camera stays with him.
+var _bump := false
+var _behind := 0.0
+var crate := Crate.new()
+var landing := Landing.new()
+var _drops: Array = []         # splashes for whoever skims over the water
+var _tumble := Vector3.ZERO    # what is left of a turn that went wrong
+var _tumble_t := 9.0
+var _yaw_was := 0.0
+## Quiet or flat out, with the button at the bottom. See _throttle().
+var gentle := false
+var _town := false
+var _town_t := 0.0
+## Where everything was one tick ago: [thing, its place, its heading].
+var _then: Array = []
 ## In the shed: not a boat on the trestles but a plank.
 var bench := false
 var crowd := 0.0
@@ -286,6 +305,19 @@ func _ready() -> void:
 	m.choose_bench.connect(_choose_bench)
 	add_child(toss)
 	toss.setup()
+	add_child(doll)
+	doll.stop()
+	doll.wet.connect(func(at, hard):
+		_drip(at, hard)
+		sound.one("splash", 1.35 - 0.3 * hard, 0.25 + 0.55 * hard))
+	crate.bang.connect(func(hard):
+		if started and countdown <= 0.0: sound.one("krat", randf_range(0.92, 1.12), 0.15 + 0.5 * hard))
+	landing.main = self
+	hud.play_ui.add_child(landing)
+	hud.gas.connect(func():
+		gentle = not gentle
+		sound.one("click")
+		hud.say("Rustig aan" if gentle else "Vol gas"))
 	toss.done.connect(func(what, points):
 		prizes.add("fles")
 		_on_event(what, points))
@@ -488,6 +520,9 @@ func _set_player() -> void:
 				holder.remove_child(c)
 				c.queue_free()
 	crew = Crew.new()
+	doll.stop()
+	_tumble_t = 9.0
+	crate.node = null
 	tow_crew = null
 	if mode == "board":
 		_model(body, plank, 0.06 if plank != "band" else -0.02).add_child(crew)
@@ -498,6 +533,7 @@ func _set_player() -> void:
 		tow_crew.helm(kind, m)
 	else:
 		var m := _model(body, "politie" if duty.aboard else kind, 0.1)
+		if not duty.aboard: crate.take(m, kind)
 		m.add_child(crew)
 		if duty.aboard: duty.dress(m, crew)
 		else:
@@ -1335,6 +1371,7 @@ func _notification(what: int) -> void:
 
 
 func _physics_process(dt: float) -> void:
+	_remember()
 	if not started:
 		boat.time += dt
 		life.step(dt, false)
@@ -1368,6 +1405,7 @@ func _physics_process(dt: float) -> void:
 	world.bridges.step(dt, boat, world.people.folk)
 	life.step(dt, true)
 	toss.step(dt, pursuit.units)
+	_throttle(dt)
 	if game != "race" and mode == "boat" and not duty.aboard and not pursuit.on: life.nature.step(dt, boat, life.birds.groups)
 	boat.step(dt)
 	pursuit.step(dt)
@@ -1428,7 +1466,58 @@ func _shown() -> void:
 	JavaScriptBridge.eval("window.spelKlaar&&spelKlaar()")
 
 
+## The screen and the boat do not tick together: what is drawn lies between the last two ticks, or it stutters.
+func _remember() -> void:
+	_then = [boat, boat.pos, boat.y, boat.yaw, boat.vel_yaw, boat.trick, boat.trick_t, boat.get("tow_pos"), boat.get("tow_yaw"), boat.time]
+	var others := []
+	for b in life.traffic.boats:
+		if b.node: others.append([b, b.pos, b.yaw])
+	for b in pursuit.units + [life.police, life.fisher] + ([duty.it] if duty.it else []): others.append([b, b.pos, b.yaw])
+	_then.append(others)
+
+
 func _process(dt: float) -> void:
+	if _then.is_empty() or _then[0] != boat or not started or countdown > 0.0 or not is_physics_processing():
+		_show(dt)
+		return
+	var k := Engine.get_physics_interpolation_fraction()
+	var real := [boat.pos, boat.y, boat.yaw, boat.vel_yaw, boat.trick_t, boat.get("tow_pos"), boat.get("tow_yaw"), boat.time]
+	var near: bool = _then[1].distance_to(boat.pos) < 3.0
+	if near:
+		boat.pos = _then[1].lerp(boat.pos, k)
+		boat.y = lerpf(_then[2], boat.y, k)
+		boat.yaw = lerp_angle(_then[3], boat.yaw, k)
+		boat.vel_yaw = lerp_angle(_then[4], boat.vel_yaw, k)
+		boat.time = lerpf(_then[9], boat.time, k)
+		if boat.trick == _then[5] and boat.trick_t > _then[6]: boat.trick_t = lerpf(_then[6], boat.trick_t, k)
+		if _then[7] != null and mode == "board":
+			boat.tow_pos = _then[7].lerp(boat.tow_pos, k)
+			boat.tow_yaw = lerp_angle(_then[8], boat.tow_yaw, k)
+	var back := []
+	for o in _then[10]:
+		var b = o[0]
+		if not is_same(b, null) and (b is Dictionary or is_instance_valid(b)) and o[1].distance_to(b.pos) < 3.0:
+			back.append([b, b.pos, b.yaw])
+			b.pos = o[1].lerp(b.pos, k)
+			b.yaw = lerp_angle(o[2], b.yaw, k)
+	var who = boat
+	_show(dt)
+	for o in back:
+		o[0].pos = o[1]
+		o[0].yaw = o[2]
+	if near and who == boat:
+		boat.pos = real[0]
+		boat.y = real[1]
+		boat.yaw = real[2]
+		boat.vel_yaw = real[3]
+		boat.trick_t = real[4]
+		boat.time = real[7]
+		if mode == "board":
+			boat.tow_pos = real[5]
+			boat.tow_yaw = real[6]
+
+
+func _show(dt: float) -> void:
 	if OS.has_feature("web"):
 		_keep_up(dt)
 	var board := mode == "board"
@@ -1443,6 +1532,12 @@ func _process(dt: float) -> void:
 	var spin := Vector3.ZERO
 	if boat.trick != "":
 		spin = boat.tricks[boat.trick][1] * boat.trick_t * TAU
+	if boat.immune <= 0.0 and boat.trick != "": _tumble = spin
+	_tumble_t += dt
+	if _tumble_t < 1.2:
+		# Not all the way round: it slaps on the water and rocks until it lies right again.
+		var left := exp(-4.5 * _tumble_t) * cos(9.0 * _tumble_t)
+		spin = Vector3(wrapf(_tumble.x, -PI, PI), wrapf(_tumble.y, -PI, PI), wrapf(_tumble.z, -PI, PI)) * left
 	var lean: float = 0.0 if boat.airborne else -(boat.edge * 0.62 if board else steer * boat.type.lean)
 	# 0 when slow, 1 flat out. Everything that shows speed hangs on this.
 	var pace: float = boat.tow_speed * 1.12 if board else boat.speed
@@ -1450,7 +1545,7 @@ func _process(dt: float) -> void:
 	pull_away = lerpf(pull_away, clampf((pace - last_speed) / maxf(dt, 0.001), -8.0, 12.0), 1.0 - exp(-3.0 * dt))
 	last_speed = pace
 	var floating: float = 0.0 if boat.airborne or boat.on_land else 1.0
-	beat += dt * (3.0 + 0.55 * pace)
+	beat += dt * (3.0 + 0.30 * pace)
 	var chop := (sin(beat) + 0.6 * sin(beat * 1.73 + 1.0)) * fast * floating
 	var k := 1.0 - exp(-10.0 * dt)
 	body.set_meta("pitch", lerpf(body.get_meta("pitch", 0.0), pitch, k))
@@ -1461,7 +1556,6 @@ func _process(dt: float) -> void:
 	dip += dip_speed * minf(dt, 0.03)
 	body.position.y = dip + 0.055 * chop - 0.30 * damage
 	body.rotation.z += 0.16 * damage * (0.7 + 0.3 * sin(boat.time * 2.3))
-	body.visible = boat.immune <= 0.0 or fmod(boat.immune, 0.2) > 0.08
 	fluff.emitting = started and boat.in_reeds and boat.speed > 3.0
 	# Sliding or edging throws a sheet of water to the outside.
 	var moving: bool = started and countdown <= 0.0 and boat.speed > 4.0
@@ -1476,6 +1570,13 @@ func _process(dt: float) -> void:
 		bow[i].direction = Vector3(side * 1.2, 0.8 + 0.5 * fast, 0.5)
 		bow[i].initial_velocity_max = 2.0 + 4.5 * fast * (1.0 + 0.8 * maxf(0.0, side * slip))
 	_move_crew(dt, fast, floating)
+	var overboard := doll.update(dt, boat.time, crew.global_transform * (crew.who.now.hip as Vector3))
+	crew.who.visible = not overboard
+	if crew.bottle and overboard: crew.bottle.visible = false
+	var turn_rate := angle_difference(_yaw_was, boat.vel_yaw) / maxf(dt, 0.001)
+	_yaw_was = boat.vel_yaw
+	# Thrown to the outside of the turn, and it slides down when the boat lies over.
+	crate.update(dt, clampf(turn_rate * boat.speed * 0.30, -14.0, 14.0) - 9.8 * sin(clampf(body.rotation.z, -0.6, 0.6)) if boat.trick == "" else 0.0, boat.vy, boat.airborne)
 	if board:
 		_place_tow()
 	if workshop.on and not menu_open: workshop.leave()
@@ -1585,6 +1686,11 @@ func _process(dt: float) -> void:
 		if not board: want += Vector3(-fwd.y, 0, fwd.x) * (-0.75 * steer - 0.9 * clampf(slip, -0.8, 0.8)) * rush * alive * (1.0 - roof)
 		# Stay with the boat at speed; only the turning lags a little.
 		cam.position += Vector3(fwd.x, 0, fwd.y) * (boat.speed * dt if moving else 0.0) * 0.8
+		# Banged his head: stay behind him, so that you see him go.
+		_behind = move_toward(_behind, 1.0 if doll.on and _bump and doll.t < doll.fly else 0.0, 3.0 * dt)
+		if _behind > 0.0 and doll.on:
+			var he := doll.place()
+			want = want.lerp(Vector3(he.x - fwd.x * 6.2, 2.5, he.z - fwd.y * 6.2), smoothstep(0.0, 1.0, _behind))
 		cam.position = cam.position.lerp(want, 1.0 - exp(-8.0 * dt))
 		var gaze := fwd if board else Boat.dir(lerp_angle(boat.vel_yaw, boat.yaw, 0.35))
 		var ahead := 6.0 if board else lerpf(6.0, 9.0, rush)
@@ -1641,6 +1747,7 @@ func _process(dt: float) -> void:
 		"progress": 0.0 if not racing else float(posmod(next_gate - 1 - TRACKS[track].from, Map.marks().size())) / _legs(),
 	})
 	lesson.update(dt)
+	landing.update(dt)
 
 
 func calm_eyes() -> bool:
@@ -1797,6 +1904,25 @@ func _trick(which: String) -> bool:
 	return true
 
 
+## In the canals of a village you sail quietly by yourself, so that there is something to see. The button says otherwise.
+func _throttle(dt: float) -> void:
+	if mode != "boat":
+		hud.show_gas(false, gentle)
+		return
+	_town_t -= dt
+	if _town_t <= 0.0:
+		_town_t = 0.4
+		var houses := {}
+		for d in [Vector2.ZERO, Vector2(24, 0), Vector2(-24, 0), Vector2(0, 24), Vector2(0, -24)]:
+			for h in Map.near(boat.pos + d, "house"): houses[h] = true
+		var now: bool = houses.size() >= (3 if _town else 5)
+		if now != _town and game == "vrij" and not lesson.on: gentle = now
+		_town = now
+	var may: bool = game in ["vrij", "story"] and not lesson.on and not pursuit.on and not duty.on and countdown <= 0.0
+	hud.show_gas(may, gentle)
+	boat.calm = move_toward(boat.calm, 0.52 if may and gentle else 1.0, 0.9 * dt)
+
+
 # --- Score and race ----------------------------------------------------------
 
 ## The bottle goes overboard; only in the air, and not on duty.
@@ -1841,7 +1967,18 @@ func _on_event(kind: String, points: int) -> void:
 
 func _on_crash(reason: String) -> void:
 	toss.reset()
-	hud.say(reason, "combo kwijt" if pending > 0 else "")
+	_tumble_t = 0.0 if boat.verdict == "mis" else 9.0
+	# A blow stops the boat and not him: over the bow. A bump on the head and he goes over backwards, feet in the air.
+	var ahead := Boat.dir(boat.vel_yaw)
+	var head: bool = reason == "Hoofd stoten!" or reason == "Boomstam!" and boat.airborne
+	hud.say(reason, "\"%s\"" % ["Au!", "Mijn hoofd!", "Wie zet dat hier neer?"].pick_random() if head else "combo kwijt" if pending > 0 else "")
+	_bump = head
+	# Nobody at the helm: the boat drifts on slowly and leaves him behind.
+	if head: boat.speed *= 0.6
+	var fast_: float = -1.5 if head else clampf(last_speed * 0.52, 5.0, 12.0)
+	var aside := Vector2(-ahead.y, ahead.x) * randf_range(-2.2, 2.2) * (0.5 if head else 1.0)
+	var over := Vector3(ahead.y, 0, -ahead.x) * (-10.0 if head else randf_range(4.0, 8.0))
+	if not menu_open: doll.throw(crew.who, Vector3(ahead.x * fast_ + aside.x, 4.9 if head else randf_range(4.2, 5.6), ahead.y * fast_ + aside.y), over + Vector3(0, randf_range(-5.0, 5.0) * (0.3 if head else 1.0), 0), 1.75 if head else Doll.FLY)
 	shake = 0.62
 	prizes.add("plons")
 	if game == "story": story.note("klap")
@@ -1869,6 +2006,24 @@ func _on_landed(air: float) -> void:
 		sound.one("splash", 1.15 - 0.3 * power, 0.55 + 0.45 * power)
 	else:
 		sound.one("plop", 0.8, 0.5 + 0.4 * power)
+
+
+## A small splash somewhere on the water.
+func _drip(at: Vector3, hard: float) -> void:
+	if _drops.is_empty():
+		for i in 3:
+			var one: CPUParticles3D = splash.duplicate()
+			one.amount = 34
+			one.emission_box_extents = Vector3(0.3, 0.05, 0.3)
+			add_child(one)
+			_drops.append(one)
+	var p: CPUParticles3D = _drops.pop_front()
+	_drops.append(p)
+	p.position = at
+	p.initial_velocity_max = 2.5 + 4.5 * hard
+	p.scale_amount_max = 0.8 + 0.8 * hard
+	p.restart()
+	p.emitting = true
 
 
 func _blow_water(power: float) -> void:
@@ -2078,6 +2233,12 @@ func _layout() -> void:
 	get_viewport().scaling_3d_scale = maxf(clampf(1500.0 / maxf(win.size.x, win.size.y), 0.5, 1.0) * sharp, 0.35)
 	var turned: bool = hud.tall != is_tall
 	controls.size = get_viewport().get_visible_rect().size
+	if OS.has_feature("web"):
+		# The notch and the line at the bottom, measured by the page.
+		var said = JavaScriptBridge.eval("window.spelRand?spelRand():''")
+		if said is String and said.count(",") == 4:
+			var n: PackedFloat64Array = said.split_floats(",")
+			hud.room = Vector4(n[0], n[1], n[2], n[3]) * (controls.size.x / maxf(n[4], 1.0))
 	hud.layout(controls.size, is_tall)
 	# Turned over in a menu: build the same page again. A conversation or a result starts again as the list.
 	if turned and (menu_open or not started):

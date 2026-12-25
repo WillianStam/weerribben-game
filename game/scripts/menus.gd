@@ -51,8 +51,12 @@ func _ready() -> void:
 	add_child(_shade)
 
 
+## Free at the sides and at the top; hud.gd knows what the phone needs.
+var edge := Vector2(70, 24)
+
+
 func margins() -> Vector2:
-	return Vector2(28, 84) if tall else Vector2(70, 24)
+	return edge
 
 
 func close() -> void:

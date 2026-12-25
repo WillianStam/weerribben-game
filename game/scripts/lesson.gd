@@ -12,8 +12,8 @@ const LIST := {
 		["Duim links", "Vasthouden tot de boot omdraait", "links"], ["En nu rechts", "Andere duim, zelfde verhaal", "rechts"], ["Beide duimen tegelijk", "Tik: springen!", "spring"]]},
 	"stil": {"name": "Stilliggen", "at": 432, "slow": 14.0, "tip": "Stil in het riet of tegen de kant vaart de politie je voorbij", "steps": [
 		["Eerst een duim, dan de ander erbij", "Vasthouden: de boot remt tot hij stilligt", "stil"], ["Je ligt stil. Laat maar los", "Even rust. Tik dan een keer om weer te varen", "weg"]]},
-	"truc": {"name": "Een truc in de lucht", "at": 445, "again": 110.0, "tip": "Nog eens dezelfde kant is dubbel, de andere kant een combo", "steps": [
-		["Vaar over de schans", "En veeg in de lucht, elke kant is goed", "veeg"]]},
+	"truc": {"name": "Een truc in de lucht", "at": 445, "again": 110.0, "tip": "Druppel in het groen: goed geland. Rood: niet rond op tijd", "steps": [
+		["Vaar over de schans", "Veeg in de lucht: een veeg is een draai", "veeg"]]},
 	"fles": {"name": "Flesje gooien", "at": 432, "slow": 17.0, "tip": "Over een brug of tegen een politieboot levert het meer op", "steps": [
 		["Spring, en tik een keer in de lucht", "Niet vegen, alleen tikken. Daar gaat het flesje", "tik"]]},
 	"ogen": {"name": "De ogen van Wouter", "at": 8, "slow": 11.5, "again": 125.0, "tip": "Twee keer betrapt is een achtervolging. In het riet ziet hij je niet", "steps": [
@@ -266,7 +266,7 @@ func _draw() -> void:
 	var words := ["Goed zo!", l.tip] if good else [l.steps[step_][0], l.steps[step_][1]]
 	var air: bool = main.boat.airborne
 	if _tries > 0 and _t < 2.5 and not good: words = ["Nog een keer", l.steps[step_][0]]
-	if _what() == "veeg" and air: words = ["Veeg!", "Naar links, rechts, omhoog: maakt niet uit"]
+	if _what() == "veeg" and air: words = ["Veeg!", "Een keer, naar welke kant je wilt"] if main.boat.trick == "" and main.boat.tricks_in_air == 0 else ["Kijk naar de druppel", "In het groen: je landt goed"]
 	if _what() == "tik" and air: words = ["Tik!", "Een keer, waar je maar wilt"]
 	if _what() == "tik" and not air: words[1] = "Beide duimen tegelijk om te springen, dan nog een tik"
 	_line(Look.big(), words[0], r.position.y + 48, r, 33, Look.WOOD if not good else Color(0.12, 0.46, 0.38))

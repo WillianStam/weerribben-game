@@ -242,3 +242,16 @@ Dwars gaan kost snelheid. Een drift moet dus een krappe bocht opleveren.
 - In de filmpjes staat de kop van de spreker bij de tekst, in de lijst met opdrachten de nieuwe koppen.
 - Tests: `menu.gd` (elke zin heeft een tekening en past); beelden: `talk_look.gd`.
 - Bekend: `pursuit.gd`, "er komen sterren bij", hangt van geluk af en mist ongeveer een op de vier keer.
+
+## Ronde 17: jouw wensen van de belronde (vier delen, elk apart online)
+
+### Deel 1: besturing, landen en vallen
+- **Een veeg is een draai** (`controls.gd`). Voor de volgende draai laat je los of houd je je duim even stil.
+- **Landen** (`landing.gd`): een ring om de boot met een groene zone. Het bolletje laat zien hoe rond je bent als je het water raakt. Daarna staat er hoe het ging: strak, goed, net aan, of hoeveel procent je rond was.
+- **Vallen** (`doll.gd`): een slappe pop die over het water stuitert en weer aan boord klimt. Hoofd stoten: hij slaat achterover de boot uit, de boot vaart door en de camera blijft bij hem.
+- **Kratje bier** (`crate.gd`) schuift in bochten door de boot, met geluid.
+- **Tempo:** knop Rustig of Vol gas naast de snelheid. Tussen de huizen gaat hij in vrij varen vanzelf op rustig.
+- **Haperen:** het beeld rekent nu tussen twee rekenstappen in, zodat de boot vloeiend beweegt bij hoge snelheid.
+- **iPhone:** het beeld begint bovenaan het scherm en vult de onderkant; knoppen blijven uit de buurt van de notch.
+- Tests: `touch.gd`; beelden: `tuimel.gd` (ook `-- staand`).
+- Afspraak: elke ronde eindigt met een meting van de prestaties.

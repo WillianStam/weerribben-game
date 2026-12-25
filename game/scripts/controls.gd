@@ -8,11 +8,15 @@ signal swipe(which: String)
 const TOGETHER := 0.2
 const BRAKE_AFTER := 0.3
 const SWIPE := 55.0
+## One stroke of the thumb is one swipe, however long it is. Lift the thumb or hold it still for a moment to swipe again.
+const STILL := 0.10
+const APART := 0.16      # two thumbs that swipe together count once
 const GENTLE := 0.3
 
 var size := Vector2(1280, 720)
 var touches := {}
 var power := 1.0
+var _since := 9.0
 
 
 ## Left is negative. Between -1 and 1.
@@ -26,7 +30,7 @@ func clear() -> void:
 
 
 func press(id: int, p: Vector2) -> void:
-	var now := {"pos": p, "flick": p, "t": 0.0, "pair": false}
+	var now := {"pos": p, "flick": p, "t": 0.0, "pair": false, "used": false, "still": 0.0, "was": p}
 	for f in touches.values():
 		if not f.pair and f.t < TOGETHER and (f.pos.x < size.x * 0.5) != (p.x < size.x * 0.5):
 			f.pair = true
@@ -42,8 +46,9 @@ func move(id: int, p: Vector2, in_air: bool) -> void:
 	var f: Dictionary = touches[id]
 	f.pos = p
 	var d: Vector2 = p - f.flick
-	if in_air and d.length() > SWIPE:
-		f.flick = p
+	if in_air and not f.used and _since > APART and d.length() > SWIPE:
+		f.used = true
+		_since = 0.0
 		swipe.emit(way(d))
 
 
@@ -65,8 +70,14 @@ func read(dt: float) -> Array:
 	var steer := 0.0
 	var left := false
 	var right := false
+	_since += dt
 	for f in touches.values():
 		f.t += dt
+		f.still = f.still + dt if f.pos.distance_to(f.was) < 4.0 else 0.0
+		f.was = f.pos
+		if f.used and f.still > STILL:
+			f.used = false
+			f.flick = f.pos
 		# The flick origin trails the thumb: slow sliding never counts as a swipe.
 		f.flick = f.flick.lerp(f.pos, 1.0 - exp(-5.0 * dt))
 		steer += strength(f.pos, size) * power
