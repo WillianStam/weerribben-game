@@ -25,6 +25,13 @@ var _busy := false
 
 
 func _init() -> void:
+	fetch()
+	steps.resize(nx * nz)
+	_work.resize(nx * nz)
+
+
+## The picture that says where a boat can go, of the place where we are now.
+static func fetch() -> void:
 	if _bytes.is_empty() or _of != Map.place:
 		_of = Map.place
 		var img := Image.new()
@@ -33,8 +40,6 @@ func _init() -> void:
 		nx = img.get_width()
 		nz = img.get_height()
 		_bytes = img.get_data()
-	steps.resize(nx * nz)
-	_work.resize(nx * nz)
 
 
 static func cell(p: Vector2) -> int:

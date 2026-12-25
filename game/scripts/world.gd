@@ -15,7 +15,14 @@ vec4 tile(vec2 p) { return textureLod(tiles, (p - area.xy) / area.zw, 0.0); }
 float metres(float v) { return (v * 255.0 - 128.0) / 8.0; }
 float wave(vec2 p, float d) {
 	float amp = 0.45 + 1.15 * clamp(-d / 16.0, 0.0, 1.0);
-	return (1.0 + 0.9 * wet) * amp * (0.10 * sin(p.x * 0.35 + t * 1.3) + 0.08 * sin(p.y * 0.45 - t * 1.7 + p.x * 0.1));
+	float h = (1.0 + 0.9 * wet) * amp * (0.10 * sin(p.x * 0.35 + t * 1.3) + 0.08 * sin(p.y * 0.45 - t * 1.7 + p.x * 0.1));
+	if (wet > 0.0) h += wet * smoothstep(1.26, 1.60, amp) * (0.62 * sin(p.x * 0.22 + p.y * 0.10 + t * 1.6) + 0.34 * sin(p.y * 0.27 - p.x * 0.12 + t * 2.0) + 0.16 * sin(p.x * 0.41 - p.y * 0.30 + t * 2.7));
+	return h;
+}
+// Which way the rollers of a storm slope.
+vec2 slope(vec2 p, float d) {
+	float a = 0.62 * cos(p.x * 0.22 + p.y * 0.10 + t * 1.6); float b = 0.34 * cos(p.y * 0.27 - p.x * 0.12 + t * 2.0); float c = 0.16 * cos(p.x * 0.41 - p.y * 0.30 + t * 2.7);
+	return wet * smoothstep(1.26, 1.60, 0.45 + 1.15 * clamp(-d / 16.0, 0.0, 1.0)) * vec2(0.22 * a - 0.12 * b + 0.41 * c, 0.10 * a + 0.27 * b - 0.30 * c);
 }
 float firm(vec4 q) { return 1.0 - smoothstep(0.03, 0.2, q.a); }
 float ground(vec2 p) {
@@ -114,6 +121,7 @@ void fragment() {
 	float rough = (0.5 + 0.4 * open) * (1.0 - far * 0.7);
 	vec3 n = normalize(vec3((a.x + b.x * 0.7) * rough, 1.0, (a.y + b.y * 0.7) * rough));
 	if (wet > 0.0 && far < 0.5) { vec2 g = (drops(w.xz * 1.6) + drops(w.xz * 2.7 + 5.3)) * wet * (1.0 - far * 2.0); n = normalize(n + vec3(g.x, 0.0, g.y) * 0.42); }
+	if (wet > 0.0) { vec2 s = slope(w.xz, d) * (1.0 - smoothstep(70.0, 125.0, distance(w.xz, CAMERA_POSITION_WORLD.xz))); n = normalize(n - vec3(s.x, 0.0, s.y) * 1.3); }
 	vec3 view = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 r = reflect(-view, n);
 	float h = max(r.y, 0.0);
@@ -432,17 +440,47 @@ void fragment() {
 const WAKE := "
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never;
+" + LOOKUP + "
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
-varying vec3 w;
-void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+uniform vec4 trail[44];   // x, z, when, how high
+uniform int count = 0;
+uniform vec3 middle; uniform vec3 low;
+varying vec3 w; varying float power; varying float high; varying float face;
+void vertex() {
+	int i = min(int(VERTEX.x + 0.5), max(count - 1, 0));
+	float s = VERTEX.z;
+	vec4 q = trail[i]; vec2 a = trail[max(i - 1, 0)].xy; vec2 b = trail[min(i + 1, max(count - 1, 0))].xy;
+	vec2 along = normalize(a - b + vec2(0.0001, 0.0));
+	float age = t - q.z;
+	vec2 p = q.xy + vec2(-along.y, along.x) * s * (0.9 + 1.9 * min(age, 3.6)) / 0.78;
+	power = q.w;
+	high = q.w * exp(-age / 3.5) * smoothstep(0.0, 0.5, age) * (1.0 - smoothstep(2.6, 3.6, age));
+	// Long and smooth on the inside, steep where it runs outwards.
+	float on = abs(s);
+	face = smoothstep(0.40, 0.78, on) * (1.0 - smoothstep(0.78, 1.0, on));
+	high *= face;
+	VERTEX = vec3(p.x, wave(p, metres(tile(p).r)) + 0.06 + high * 0.9, p.y);
+	w = VERTEX;
+	UV = vec2(clamp(max(float(i) / 43.0, age / 3.6), 0.0, 1.0), s * 0.5 + 0.5);
+}
 void fragment() {
 	float side = abs(UV.y * 2.0 - 1.0);
 	float n = texture(noise, w.xz * 0.42).r * 0.6 + texture(noise, w.xz * 1.1).r * 0.4;
 	float edge = smoothstep(0.62, 0.90, side) * smoothstep(1.0, 0.93, side);
 	float core = smoothstep(0.42, 0.0, side) * (1.0 - UV.x);
 	float a = (edge * 0.75 + core * 0.95) * smoothstep(0.30 + UV.x * 0.25, 0.62 + UV.x * 0.2, n + 0.12);
-	ALBEDO = vec3(0.93, 0.93, 0.88);
-	ALPHA = a * COLOR.a * pow(1.0 - UV.x, 1.3) * 0.85;
+	// The crest itself: water that stands up, white on top when it is a big one.
+	a = a * min(power * 2.6, 1.0) * pow(1.0 - UV.x, 1.3) * 0.85;
+	a = max(a, smoothstep(0.30, 0.70, high) * smoothstep(0.72, 0.97, face) * smoothstep(0.34, 0.70, n) * 0.85);
+	float body = smoothstep(0.03, 0.26, high) * 0.66;
+	// Outside it mirrors the low sky, inside you look into the water.
+	float out_ = smoothstep(0.76, 0.90, side);
+	vec3 deep = mix(vec3(0.060, 0.105, 0.100), mix(low, middle, 0.6) * 0.62, 0.16 + 0.42 * out_ + 0.25 * (n - 0.5));
+	// Peat: churned up it is as brown as tea.
+	vec3 froth = mix(vec3(0.93, 0.92, 0.86), vec3(0.66, 0.47, 0.27), core * smoothstep(0.35, 0.75, n) * 0.75);
+	froth *= clamp(0.30 + 1.3 * dot(middle, vec3(0.33)), 0.0, 1.0);
+	ALBEDO = mix(deep, froth, a / max(max(a, body), 0.001));
+	ALPHA = max(a, body);
 }
 "
 
@@ -453,6 +491,7 @@ const Smoke = preload("res://scripts/smoke.gd")
 const Camping = preload("res://scripts/camping.gd")
 const Winter = preload("res://scripts/winter.gd")
 const Storm = preload("res://scripts/storm.gd")
+const Wash = preload("res://scripts/wash.gd")
 
 ## Times of the day. bank: what the shore looks like in the water.
 const MOODS := {
@@ -491,7 +530,8 @@ var _area: Vector4
 var _flecks: ShaderMaterial
 var _water: ShaderMaterial
 var _leaf_mats: Array[ShaderMaterial] = []
-var _wake := ArrayMesh.new()
+var _wake := _strip()
+var _wake_mat: ShaderMaterial
 var _rings: Array = []
 var _cover: ImageTexture
 var plants: Plants
@@ -571,7 +611,7 @@ func update(boat, trail: Array[Vector4], gate: int) -> void:
 		var j := i * 2
 		var v := Vector4.ZERO
 		if j < trail.size():
-			v = Vector4(trail[j].x, trail[j].y, trail[j].w * clampf(1.0 - (boat.time - trail[j].z) / 1.6, 0.0, 1.0), 0)
+			v = Vector4(trail[j].x, trail[j].y, minf(trail[j].w * 3.0, 1.0) * clampf(1.0 - (boat.time - trail[j].z) / 1.6, 0.0, 1.0), 0)
 		track.append(v)
 	plants.update(boat.time, track)
 	for m in _leaf_mats:
@@ -598,32 +638,35 @@ func update(boat, trail: Array[Vector4], gate: int) -> void:
 
 
 func _draw_wake(boat, trail: Array[Vector4]) -> void:
-	_wake.clear_surfaces()
-	if trail.size() < 4:
-		return
+	var pts := PackedVector4Array(trail)
+	pts.resize(Wash.COUNT)
+	_wake_mat.set_shader_parameter("trail", pts)
+	_wake_mat.set_shader_parameter("count", trail.size())
+	_wake_mat.set_shader_parameter("t", boat.time)
+
+
+## A strip of water, folded into shape by its shader: x is the point of the trail, z goes from side to side.
+static func _strip() -> ArrayMesh:
+	var across := [-1.0, -0.88, -0.78, -0.66, -0.42, 0.0, 0.42, 0.66, 0.78, 0.88, 1.0]
 	var v := PackedVector3Array()
 	var uv := PackedVector2Array()
-	var col := PackedColorArray()
-	for i in trail.size():
-		var p := Vector2(trail[i].x, trail[i].y)
-		var a: Vector4 = trail[maxi(i - 1, 0)]
-		var b: Vector4 = trail[mini(i + 1, trail.size() - 1)]
-		var along := Vector2(a.x - b.x, a.y - b.y).normalized()
-		var side := Vector2(-along.y, along.x)
-		var age: float = boat.time - trail[i].z
-		var f := maxf(float(i) / (trail.size() - 1), clampf(age / 3.0, 0.0, 1.0))
-		var half := 0.75 + minf(age, 3.0) * 1.5
-		for s in [-1.0, 1.0]:
-			var q: Vector2 = p + side * s * half
-			v.append(Vector3(q.x, Map.wave(q, boat.time) + 0.06, q.y))
-			uv.append(Vector2(f, s * 0.5 + 0.5))
-			col.append(Color(1, 1, 1, trail[i].w))
+	var idx := PackedInt32Array()
+	var n := across.size()
+	for i in Wash.COUNT:
+		for k in n:
+			v.append(Vector3(i, 0, across[k]))
+			uv.append(Vector2.ZERO)
+			if i > 0 and k > 0:
+				var a := i * n + k
+				idx.append_array([a - n - 1, a - n, a - 1, a - n, a, a - 1])
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = v
 	arr[Mesh.ARRAY_TEX_UV] = uv
-	arr[Mesh.ARRAY_COLOR] = col
-	_wake.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLE_STRIP, arr)
+	arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
 
 
 # --- Small helpers -----------------------------------------------------------
@@ -835,6 +878,7 @@ func mood(name: String) -> void:
 		var c: Color = m[k]
 		_sky_mat.set_shader_parameter(k, Vector3(c.r, c.g, c.b))
 		if k != "cloud": _water.set_shader_parameter(k, Vector3(c.r, c.g, c.b))
+		if k in ["low", "middle"]: _wake_mat.set_shader_parameter(k, Vector3(c.r, c.g, c.b))
 	_sky_mat.set_shader_parameter("stars", m.stars)
 	_water.set_shader_parameter("bank", Vector3(m.bank.r, m.bank.g, m.bank.b))
 	_water.set_shader_parameter("sun", _sun.basis.z.normalized())
@@ -923,6 +967,7 @@ func _land_and_water() -> void:
 	for i in lake.size():
 		_add_ring(_ring(lake[i][0], lake[i][1], lake[i][2]), _water, lake[i][0], -0.02 * i)
 	var wake := add(self, _wake, _shader(WAKE), Vector3.ZERO)
+	_wake_mat = wake.material_override
 	wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	wake.custom_aabb = AABB(Vector3(-3000, -5, -3000), Vector3(6000, 10, 6000))
 

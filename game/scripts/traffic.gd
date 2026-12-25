@@ -5,6 +5,7 @@ extends Node3D
 const Map = preload("res://scripts/map.gd")
 const Person = preload("res://scripts/person.gd")
 const World = preload("res://scripts/world.gd")
+const Capsize = preload("res://scripts/capsize.gd")
 const SIGHT := 125.0
 const TURN := 9.0
 ## half: half width and half length. tall: what you have to clear to jump over it. seats: place, way they look, sort.
@@ -117,7 +118,8 @@ func spot(b: Dictionary, t: float) -> Array:
 func step(dt: float, clock: float, me: Vector2) -> void:
 	for b in boats:
 		var q := spot(b, clock)
-		b.push = b.push.lerp(Vector2.ZERO, 1.0 - exp(-0.6 * dt))
+		# Upside down in the water it goes nowhere; afterwards it catches up with itself.
+		b.push = b.hold - q[0] if b.has("hold") else b.push.lerp(Vector2.ZERO, 1.0 - exp(-0.35 * dt))
 		b.pos = q[0] + b.push
 		b.yaw = q[1]
 		b.rock = maxf(0.0, b.rock - 0.35 * dt)
@@ -249,7 +251,7 @@ func update(dt: float, t: float, me: Vector3) -> void:
 			_build(b)
 		b.node.visible = true
 		var sway: float = (0.02 + 0.16 * b.rock) * sin(t * 2.6 + b.id)
-		b.node.transform = Transform3D(Basis(Vector3.UP, b.yaw) * Basis(Vector3.BACK, sway) * Basis(Vector3.RIGHT, 0.5 * sway * sin(t * 1.7)), Vector3(b.pos.x, Map.wave(b.pos, t) + 0.02, b.pos.y))
+		b.node.transform = Transform3D(Basis(Vector3.UP, b.yaw) * Basis(Vector3.BACK, sway + Capsize.roll(b)) * Basis(Vector3.RIGHT, 0.5 * sway * sin(t * 1.7)), Vector3(b.pos.x, Map.wave(b.pos, t) + 0.02, b.pos.y))
 		if far < 45.0 or (_frame + b.id) % 4 == 0:
 			var local: Vector3 = b.node.transform.affine_inverse() * me
 			for c in b.crew:

@@ -171,6 +171,7 @@ func step(dt: float) -> void:
 
 	var before := pos
 	pos += dir(vel_yaw) * speed * dt
+	if Map.swell > 1.0 and not airborne: _shoved(dt)
 	_keep_inside(dt)
 	_houses()
 	_round_ramp(dt)
@@ -208,6 +209,19 @@ func step(dt: float) -> void:
 	_check_logs(before)
 	_check_trunks(before)
 	_check_bridges()
+
+
+## Rollers push the boat down their slope and turn the bow away.
+func _shoved(dt: float) -> void:
+	var rough := Map.rough(pos)
+	if rough <= 0.0: return
+	var d := dir(yaw)
+	var right := Vector2(-d.y, d.x)
+	var up := (Map.wave(pos + d * 2.0, time) - Map.wave(pos - d * 2.0, time)) / 4.0
+	var tilt := (Map.wave(pos + right * 1.4, time) - Map.wave(pos - right * 1.4, time)) / 2.8
+	pos -= right * tilt * 11.0 * dt
+	yaw += tilt * 2.2 * dt
+	speed = maxf(speed - up * 11.0 * dt, 0.0)
 
 
 func _drive(dt: float) -> void:

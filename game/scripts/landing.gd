@@ -38,7 +38,8 @@ func update(dt: float) -> void:
 	visible = main.started and (_show > 0.0 or _since < 1.3)
 	if not visible: return
 	var spot: Vector3 = main.boat_node.position + Vector3(0, 0.7, 0)
-	if not main.cam.is_position_behind(spot): _at = main.cam.unproject_position(spot)
+	if main._helm_view: _at = Vector2(size.x * 0.5, size.y * 0.46)
+	elif not main.cam.is_position_behind(spot): _at = main.cam.unproject_position(spot)
 	queue_redraw()
 
 

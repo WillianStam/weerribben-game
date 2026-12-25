@@ -243,6 +243,10 @@ Dwars gaan kost snelheid. Een drift moet dus een krappe bocht opleveren.
 - Tests: `menu.gd` (elke zin heeft een tekening en past); beelden: `talk_look.gd`.
 - Bekend: `pursuit.gd`, "er komen sterren bij", hangt van geluk af en mist ongeveer een op de vier keer.
 
+## Waar het spel vandaan komt
+
+Zomers op het water bij Belt-Schutsloot. Met vrienden in een simpel bootje, iemand op een kneeboard erachter, vol gas door een smalle sloot tussen de bomen, bruin veenwater dat achter de boot opspat. Een platte schuit met krukken en kratjes vol mensen op het meer, bootjes aan elkaar geknoopt, zwarte huizen met hortensia's langs de gracht. Bij elke keuze telt of het dat gevoel sterker maakt.
+
 ## Ronde 17: jouw wensen van de belronde (vier delen, elk apart online)
 
 ### Deel 1: besturing, landen en vallen
@@ -255,3 +259,10 @@ Dwars gaan kost snelheid. Een drift moet dus een krappe bocht opleveren.
 - **iPhone:** het beeld begint bovenaan het scherm en vult de onderkant; knoppen blijven uit de buurt van de notch.
 - Tests: `touch.gd`; beelden: `tuimel.gd` (ook `-- staand`).
 - Afspraak: elke ronde eindigt met een meting van de prestaties.
+
+### Deel 2: kijken, kaart, storm en hekgolf
+- **Camera:** knop met het oog wisselt tussen gewoon, van ver, van boven en aan het roer. Ook bij Opties.
+- **Kaart:** tik op het kleine kaartje en alles staat stil. In vrij varen zet je met een tik een pin; `course.gd` zoekt de weg over het water (ook onder of over lage bruggen en stammen) en de pijl volgt die.
+- **Storm:** op water breder dan ongeveer 30 meter lopen rollers tot een meter hoog. Ze duwen je boot opzij, je kunt er van de top af springen (`Map.big`, dezelfde som in de shader).
+- **Hekgolf** (`wash.gd`): hoger naarmate je harder gaat en schuiner ligt. Een kano slaat om, een supper valt van zijn plank (`capsize.gd`). Wie Wouter op de hielen wil, doet het in zijn zicht.
+- Beelden: `deel2_look.gd`.

@@ -106,7 +106,7 @@ var _cut := {}
 var _cut_rest := 0.0
 var beam: MeshInstance3D
 ## Options: loudness of everything, of the radio, how strongly the thumbs steer, how much the camera moves.
-var options := {"geluid": 1.0, "muziek": 0.7, "sturen": 1.0, "schudden": 1.0, "beeld": 0.0}
+var options := {"geluid": 1.0, "muziek": 0.7, "sturen": 1.0, "schudden": 1.0, "beeld": 0.0, "kijk": 0.0}
 var cheer := 0.0
 ## Colourless versions of the painted textures, made once.
 var _greys := {}
@@ -155,12 +155,19 @@ var workshop := Workshop.new()
 var _tap: Array = []
 var toss := Toss.new()
 const Doll = preload("res://scripts/doll.gd")
+const Wash = preload("res://scripts/wash.gd")
+const Course = preload("res://scripts/course.gd")
+## How you look at the boat: the usual, from far, from above, from the helm.
+const VIEWS := ["Gewoon", "Van ver", "Van boven", "Aan het roer"]
+var course := Course.new()
 const Crate = preload("res://scripts/crate.gd")
 const Landing = preload("res://scripts/landing.gd")
 var doll := Doll.new()
 ## The last fall was a bump on the head; and how far the camera stays with him.
 var _bump := false
+var _tip := Vector2.ZERO
 var _behind := 0.0
+var _helm_view := false
 var crate := Crate.new()
 var landing := Landing.new()
 var _drops: Array = []         # splashes for whoever skims over the water
@@ -294,6 +301,11 @@ func _ready() -> void:
 		_study(which))
 	hud.paused.connect(func(_on): _pause())
 	hud.use.connect(func(): pursuit.use())
+	hud.map.connect(_map)
+	hud.look.connect(func():
+		_option("kijk", float((int(options.kijk) + 1) % VIEWS.size()))
+		sound.one("click")
+		hud.say(VIEWS[int(options.kijk)]))
 	hud.sound.connect(func(): _set_sound(not sound.on, true))
 	hud.radio.connect(_next_station)
 	var m: Control = hud.menus
@@ -774,7 +786,26 @@ func _page(page: String) -> void:
 			m.options(options)
 
 
+## A tap on the little map: everything stops and you see the whole of it.
+func _map() -> void:
+	if not started or countdown > 0.0: return
+	resting = true
+	started = false
+	hud.menu_open(true)
+	sound.one("click")
+	_chart(_resume)
+
+
+## A pin on the map, in free sailing: from there on the arrow shows the way over the water.
+func _set_pin(at: Vector2) -> bool:
+	if not course.begin(at): return false
+	sound.one("plop", 1.3, 0.7)
+	return true
+
+
 func _chart(back: Callable) -> void:
+	hud.menus.course = course if game == "vrij" and mode == "boat" and resting else null
+	hud.menus.pinned = _set_pin
 	hud.menus.chart(prizes, boat.pos, boat.yaw, life.landmarks.marks + [[Life.Snack.at, "friet"]] + ([[Life.Party.MID, "vlag"]] if Map.place != "giethoorn" else []) + ([[Life.Beulake.AT, "toren"]] if life.beulake.shown else []) + life.passage.exits.map(func(e): return [e.at, "boot"]), back)
 
 
@@ -895,6 +926,7 @@ func _off() -> void:
 
 
 func to_start() -> void:
+	course.stop()
 	way_at = 0
 	var today: bool = not Map.course.is_empty() and mode == "boat" and (game == "race" or menu_open)
 	route_at = Map.nearest_route(Map.way[0]) if today else posmod(Map.gates[TRACKS[track].from % Map.gates.size()].i - 8, Map.route.size())
@@ -1414,7 +1446,12 @@ func _physics_process(dt: float) -> void:
 	if not started: return
 	prizes.step(dt, boat)
 	if mode == "boat":
-		if game == "vrij": life.passage.step(boat.pos)
+		if game == "vrij":
+			life.passage.step(boat.pos)
+			if course.step(dt, boat.pos):
+				course.stop()
+				sound.one("bank", 1.0, 0.8)
+				hud.say("Je bent er!", "Tik op het kaartje voor een nieuwe pin")
 		if not started: return
 		_watch(dt)
 		_shortcut(dt)
@@ -1554,6 +1591,14 @@ func _show(dt: float) -> void:
 	var pull := -170.0 * dip - 13.0 * dip_speed
 	dip_speed += pull * minf(dt, 0.03)
 	dip += dip_speed * minf(dt, 0.03)
+	# Rollers in a storm: the boat lies the way the water does.
+	var tip_ := Vector2.ZERO
+	if Map.swell > 1.0 and floating > 0.0 and Map.rough(boat.pos) > 0.0:
+		var f_ := Boat.dir(boat.yaw)
+		var s_ := Vector2(-f_.y, f_.x)
+		tip_ = Vector2(Map.wave(boat.pos + f_ * 2.2, boat.time) - Map.wave(boat.pos - f_ * 2.2, boat.time), Map.wave(boat.pos + s_ * 1.1, boat.time) - Map.wave(boat.pos - s_ * 1.1, boat.time)) / Vector2(4.4, 2.2)
+	_tip = _tip.lerp(tip_, 1.0 - exp(-7.0 * dt))
+	body.rotation += Vector3(atan(_tip.x) * 1.15, 0, atan(_tip.y) * 1.15)
 	body.position.y = dip + 0.055 * chop - 0.30 * damage
 	body.rotation.z += 0.16 * damage * (0.7 + 0.3 * sin(boat.time * 2.3))
 	fluff.emitting = started and boat.in_reeds and boat.speed > 3.0
@@ -1582,6 +1627,7 @@ func _show(dt: float) -> void:
 	if workshop.on and not menu_open: workshop.leave()
 	workshop.update(dt)
 	life.update(dt)
+	if course.on and not started: course.work(boat.pos, 7.0)
 	if menu_open:
 		# In the menu nobody sails between you and the camera.
 		for b in life.traffic.boats:
@@ -1677,10 +1723,17 @@ func _show(dt: float) -> void:
 		for u in pursuit.units + [life.police, life.fisher]:
 			if u.visible or u.has_meta("inside"): full = maxf(full, 1.0 - smoothstep(3.5, 7.5, u.pos.distance_to(eye_at)))
 		crowd = lerpf(crowd, full, 1.0 - exp(-5.0 * dt))
+		var look_: int = int(options.kijk)
 		height += 2.7 * crowd
 		back += 0.7 * crowd
 		# Under a tree or a bridge the camera ducks along.
-		height = lerpf(height, 1.35, roof * 0.95)
+		if look_ == 1:
+			back = back * 1.75 + 1.5
+			height = height * 1.6 + 1.6
+		elif look_ == 2:
+			back = 6.0 + 2.0 * rush
+			height = 19.0 + 5.0 * rush + (6.0 if portrait else 0.0)
+		else: height = lerpf(height, 1.35, roof * 0.95)
 		var want := Vector3(boat.pos.x - fwd.x * back, maxf(boat.y, 0.0) * 0.7 + height, boat.pos.y - fwd.y * back)
 		# In a turn it swings out, so that you see the side of the boat and the bank sweep by.
 		if not board: want += Vector3(-fwd.y, 0, fwd.x) * (-0.75 * steer - 0.9 * clampf(slip, -0.8, 0.8)) * rush * alive * (1.0 - roof)
@@ -1691,6 +1744,8 @@ func _show(dt: float) -> void:
 		if _behind > 0.0 and doll.on:
 			var he := doll.place()
 			want = want.lerp(Vector3(he.x - fwd.x * 6.2, 2.5, he.z - fwd.y * 6.2), smoothstep(0.0, 1.0, _behind))
+		# Never under the rollers of a storm.
+		if Map.swell > 1.0: want.y = maxf(want.y, Map.wave(Vector2(want.x, want.z), boat.time) + 1.1)
 		cam.position = cam.position.lerp(want, 1.0 - exp(-8.0 * dt))
 		var gaze := fwd if board else Boat.dir(lerp_angle(boat.vel_yaw, boat.yaw, 0.35))
 		var ahead := 6.0 if board else lerpf(6.0, 9.0, rush)
@@ -1707,6 +1762,17 @@ func _show(dt: float) -> void:
 		cam.rotate_object_local(Vector3.RIGHT, 0.0045 * chop)
 		cam.h_offset = 0.28 * hit * sin(now * 0.91 + 2.0)
 		cam.v_offset = (0.35 * dip - 0.035 * chop) * options.schudden + 0.28 * hit * sin(now + 4.0)
+		_helm_view = look_ == 3 and not overboard and _behind <= 0.0
+		if _helm_view:
+			# Through the eyes of whoever is at the helm or on the board: you turn over with it.
+			crew.who.visible = false
+			if crew.bottle: crew.bottle.visible = false
+			var head: Transform3D = crew.global_transform.orthonormalized()
+			cam.global_transform = Transform3D(head.basis, head * ((crew.who.now.hip as Vector3) + Vector3(0, 0.80, -0.05)))
+			cam.rotate_object_local(Vector3.RIGHT, -0.10 if board else -0.05)
+			cam.fov = minf(cam.fov + 6.0, 104.0)
+			cam.h_offset = 0.0
+			cam.v_offset = 0.0
 		var target := _aim()
 		var spot = _spot()
 		if spot != null:
@@ -1715,7 +1781,8 @@ func _show(dt: float) -> void:
 			if boat.pos.distance_to(spot) > 45.0:
 				var goal_at := Map.nearest_route(spot)
 				var left := posmod(goal_at - route_at, Map.route.size())
-				if left < Map.route.size() / 2 or game == "story" and story.job.type == "race": target = Map.route[(route_at + mini(left, 11)) % Map.route.size()]
+				if game == "vrij": target = course.ahead(boat.pos)
+				elif left < Map.route.size() / 2 or game == "story" and story.job.type == "race": target = Map.route[(route_at + mini(left, 11)) % Map.route.size()]
 		arrow.visible = started and not board and (racing or spot != null)
 		beam.visible = arrow.visible and spot != null
 		# Goal in sight right behind the arrow: the pin says enough.
@@ -1737,7 +1804,7 @@ func _show(dt: float) -> void:
 	elif racing:
 		clock = Hud.clock(maxf(RUN_TIME - race_time, 0.0) if board else race_time)
 	hud.update(dt, {
-		"way": Map.way if racing or countdown > 0.0 else PackedVector2Array(), "boat": boat, "speed": boat.tow_speed if board else boat.speed, "score": score + int(pursuit.points) + (duty.points if duty.on else 0), "pending": pending, "combo": combo, "clock": clock,
+		"way": Map.way if racing or countdown > 0.0 else course.line if game == "vrij" and course.on else PackedVector2Array(), "boat": boat, "speed": boat.tow_speed if board else boat.speed, "score": score + int(pursuit.points) + (duty.points if duty.on else 0), "pending": pending, "combo": combo, "clock": clock,
 		"cones": pursuit.cones() if pursuit.on else life.cones(), "anchor": ("Je ligt stil en ze zoeken je. Tik om te varen" if pursuit.on else "Je ligt stil. Tik om te varen") if mode == "boat" and boat.anchored else "",
 		"record": "Record " + _best_text() if racing and best > 0.0 else "", "show_next": (racing or arrow.visible or beam.visible) and not board, "goal": story.line() if game == "story" else "Aangehouden %d" % duty.count if duty.on else "Bezorgd %d" % pursuit.dropped if not pursuit.drop.is_empty() else "Afgeschud %d van %d" % [pursuit.shakes, Pursuit.NEED] if game == "jacht" and pursuit.on else "", "heat": [pursuit.stars, pursuit.grip, pursuit.wouter.swing, pursuit.wouter.left / 9.0] if pursuit.on and pursuit.wouter.aboard() else [pursuit.stars, pursuit.grip] if pursuit.on else [-1, duty.grip] if duty.on else [], "pin": pin if started and not menu_open else {}, "danger": smoothstep(0.30, 1.0, pursuit.grip) if pursuit.on and calm_eyes() else 0.0, "chase": [pursuit.rising(), pursuit.shakes, Pursuit.NEED], "hiding": pursuit.hiding(), "zone": [pursuit.known, 16.0 + minf(pursuit.unseen, 9.0) * 5.0] if pursuit.on and pursuit.hiding()[0] == 1 else [], "item": pursuit.item if pursuit.on else "", "touches": controls.touches.values(),
 		"blur": 0.0 if board or step_ >= 2 or menu_open else clampf(smoothstep(0.35, 1.0, fast) * 0.7 + 0.35 * punch + 0.25 * graze + 0.3 * roof * fast, 0.0, 1.0) * minf(options.schudden, 1.0),
@@ -1777,6 +1844,7 @@ func _spot():
 	if lesson.on: return lesson.target()
 	if duty.on: return duty.target()
 	if pursuit.on and not pursuit.drop.is_empty(): return pursuit.drop.goal
+	if game == "vrij" and mode == "boat" and course.on: return course.goal
 	return story.target() if game == "story" else null
 
 
@@ -1839,10 +1907,10 @@ func _aim() -> Vector2:
 func _trail() -> void:
 	var board := mode == "board"
 	var at: Vector2 = boat.tow_pos if board else boat.pos
-	var now := Vector4(at.x, at.y, boat.time, 1.0 if board or not (boat.airborne or boat.on_land) else 0.0)
-	if trail.size() < 2 or Vector2(trail[1].x, trail[1].y).distance_to(at) > 1.1:
+	var now := Vector4(at.x, at.y, boat.time, 0.0 if not board and (boat.airborne or boat.on_land) else boat.type.wake if board else Wash.power(boat))
+	if trail.size() < 2 or Vector2(trail[1].x, trail[1].y).distance_to(at) > Wash.SPACE:
 		trail.push_front(now)
-		if trail.size() > 44:
+		if trail.size() > Wash.COUNT:
 			trail.pop_back()
 	else:
 		trail[0] = now

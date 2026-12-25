@@ -74,6 +74,11 @@ var root: Control
 var play_ui: Control
 var mini: ColorRect
 var mini_mark: Control
+## Over the little map: a tap opens the big one.
+var mini_button: Button
+var look_button: Button
+signal map
+signal look
 var dial: Control
 var pause_button: Button
 var sound_button: Button
@@ -180,6 +185,11 @@ func build() -> void:
 	mini_mark.draw.connect(_draw_marks)
 	mini.add_child(mini_mark)
 	mini_mark.use_parent_material = false
+	mini_button = Button.new()
+	mini_button.focus_mode = Control.FOCUS_NONE
+	for state in ["normal", "hover", "pressed"]: mini_button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	mini_button.pressed.connect(map.emit)
+	play_ui.add_child(mini_button)
 	siren = Control.new()
 	siren.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	siren.draw.connect(_draw_alarm)
@@ -215,6 +225,10 @@ func build() -> void:
 	radio_button.pressed.connect(radio.emit)
 	radio_button.draw.connect(func(): Look.icon(radio_button, "radio", radio_button.size * 0.5 + Vector2(0, 2), 1.0, CREAM if _station >= 0 else Color(CREAM, 0.5)))
 	play_ui.add_child(radio_button)
+	look_button = _round()
+	look_button.pressed.connect(look.emit)
+	look_button.draw.connect(func(): Look.icon(look_button, "oog", look_button.size * 0.5, 1.0, CREAM))
+	play_ui.add_child(look_button)
 	radio_name = _label(19, 0, 7)
 	radio_words = _label(21, 0, 8)
 	for l in [radio_name, radio_words, goal]: l.add_theme_font_override("font", Look.body())
@@ -291,6 +305,8 @@ func layout(s: Vector2, is_tall: bool) -> void:
 	mini.size = Vector2(d, d)
 	mini.position = Vector2(s.x - mx - d, my)
 	mini_mark.size = mini.size
+	mini_button.position = mini.position
+	mini_button.size = mini.size
 	_place(labels.time, s.x - mx - d - 316, my, 300)
 	_place(labels.best, s.x - mx - d - 316, my + 50, 300)
 	_place(labels.message, 0, s.y * (0.27 if tall else 0.20), s.x)
@@ -306,6 +322,8 @@ func layout(s: Vector2, is_tall: bool) -> void:
 	sound_button.position = pause_button.position + Vector2(84, 0)
 	radio_button.size = pause_button.size
 	radio_button.position = pause_button.position + Vector2(168, 0)
+	look_button.size = pause_button.size
+	look_button.position = pause_button.position + Vector2(252, 0)
 	_place(radio_name, mx + 2, pause_button.position.y + 80, 420)
 	_place(radio_words, mx + 2, pause_button.position.y + 106, 330)
 	_place(labels.split, s.x - mx - d - 316, my + 80, 300)
@@ -352,7 +370,7 @@ func _draw_thumbs() -> void:
 ## True for a touch that belongs to a button and not to the helm.
 var extra: Array = []      # more buttons, of a lesson
 func on_button(p: Vector2) -> bool:
-	return ([pause_button, sound_button, radio_button, use_button, gas_button] + extra).any(func(b): return b.is_visible_in_tree() and b.get_global_rect().grow(6).has_point(p))
+	return ([pause_button, sound_button, radio_button, use_button, gas_button, look_button, mini_button] + extra).any(func(b): return b.is_visible_in_tree() and b.get_global_rect().grow(6).has_point(p))
 
 
 func show_radio(seconds: float) -> void:

@@ -40,11 +40,15 @@ const EYES := 62.0
 const DEEDS := {"Over de brug": 0.6, "Over de steiger": 0.4, "Over een bootje": 0.6, "Over de ": 0.55, "Rakelings": 0.35, "Raak gegooid": 0.7, "Sneeuwpop om": 0.4, "Mooie drift": 0.2}
 const WARN := ["Dat zag ik! Nog zoiets en ik kom eraan!", "Hé! Dit is geen circus!", "Ik schrijf het op, hoor!", "Voorzichtig, of ik haal mijn pen!"]
 const Nav = preload("res://scripts/nav.gd")
+const Wash = preload("res://scripts/wash.gd")
+const Capsize = preload("res://scripts/capsize.gd")
 const SHOUTS := ["Hé, kan het wat zachter?", "Nou moe!", "Kijk toch uit!", "Mijn koffie!", "Zes is het hier, zes!", "Toeristen..."]
 
 var main: Node
 var clock := 0.0
 var traffic: Node3D
+var capsize := Capsize.new()
+var _wave_t := 0
 var birds: Node3D
 var party: Node3D
 var police: Node3D
@@ -65,6 +69,8 @@ var _quack := 0.0
 func setup(world: Node3D) -> void:
 	traffic = Traffic.new()
 	add_child(traffic)
+	add_child(capsize)
+	capsize.splash.connect(func(at, hard): main._drip(at, hard))
 	traffic.setup()
 	regatta = Regatta.new()
 	add_child(regatta)
@@ -320,6 +326,10 @@ func step(dt: float, playing: bool) -> void:
 	if main.mode != "boat":
 		return
 	var around := []
+	_wave_t += 1
+	# The wave runs on long after you have gone by.
+	if playing and _wave_t % 4 == 0:
+		for b in traffic.near(boat.pos, 80.0): _swamp(b, Traffic.KINDS[b.kind], boat)
 	for b in traffic.near(boat.pos, 26.0):
 		var k: Dictionary = Traffic.KINDS[b.kind]
 		# One bump is enough: after that you slip past, or a boat coming your way keeps pushing you back up a narrow canal.
@@ -385,6 +395,21 @@ func step(dt: float, playing: bool) -> void:
 		boat.speed = move_toward(boat.speed, 0.0, 34.0 * dt)
 		boat.flow = 0.0
 		boat.boost = 0.0
+
+
+## Your own wave gets there: everybody rocks, and whatever is light goes over.
+func _swamp(b: Dictionary, k: Dictionary, boat) -> void:
+	var h := Wash.at(b.pos, main.trail, boat.time)
+	if h < 0.12: return
+	b.rock = maxf(b.rock, minf(h * 1.7, 1.2))
+	if h < Capsize.OVER.get(b.kind, 9.0) or not capsize.tip(b, boat.pos): return
+	b.last = 0.0
+	b.mood = 6.0
+	main._on_event("Kano om!" if b.kind == "kano" else "Van de plank af!", 200)
+	main.sound.one("splash", 1.2, 0.8)
+	shout.call_out(Capsize.WORDS[_shout % Capsize.WORDS.size()], Vector3(b.pos.x, 2.2, b.pos.y))
+	_shout += 1
+	offence(0.5, "Hekgolf")
 
 
 ## Close past someone, or right over them.
@@ -607,6 +632,7 @@ func update(dt: float) -> void:
 	var boat = main.boat
 	var me := Vector3(boat.pos.x, boat.y + 1.0, boat.pos.y)
 	traffic.update(dt, boat.time, me)
+	capsize.update(dt, boat.time)
 	birds.update(boat, boat.time, dt)
 	landmarks.update(boat.pos, boat.speed, boat.time, dt)
 	shore.update(main.world._env.fog_light_color)

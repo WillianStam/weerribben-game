@@ -906,6 +906,12 @@ func nature(p) -> void:
 		grid.add_child(c)
 
 
+## The way to the pin, when you may set one; and what to do with a tap.
+var course = null
+var pinned := Callable()
+var _far: Label
+
+
 ## The whole area: where you are, the lap, the mills, and a circle around every place where a duck floats about.
 func chart(p, me: Vector2, yaw: float, marks: Array, back: Callable) -> void:
 	_open("kaart", 0.62)
@@ -914,20 +920,46 @@ func chart(p, me: Vector2, yaw: float, marks: Array, back: Callable) -> void:
 	b.draw.connect(func(): Look.icon(b, "terug", b.size * 0.5 - Vector2(2, 3), 1.0, Look.CREAM))
 	_press(b, back)
 	_put(b, Rect2(m.x, m.y, 76, 76))
-	_title("Kaart", "" if tall else "%d van de 20 %s" % [p.here.size(), {"eend": "eendjes", "klomp": "klompen", "post": "flessen"}[p.thing()]])
+	_title("Kaart", "" if tall else "Tik ergens op het water: dan wijst de pijl je de weg" if course else "%d van de 20 %s" % [p.here.size(), {"eend": "eendjes", "klomp": "klompen", "post": "flessen"}[p.thing()]])
 	var turned := tall   # an upright phone gets the map on its side
 	var room := Vector2(view.x - 2 * m.x, view.y - m.y - (150 if tall else 118) - 24)
 	var full := Vector2(Map.size.y, Map.size.x) if turned else Map.size
 	var k := minf(room.x / full.x, room.y / full.y)
 	var c := Control.new()
-	c.mouse_filter = MOUSE_FILTER_IGNORE
 	var size_ := full * k
+	c.mouse_filter = MOUSE_FILTER_IGNORE if not course else MOUSE_FILTER_STOP
 	_put(c, Rect2(Vector2((view.x - size_.x) * 0.5, m.y + (110 if tall else 92)), size_))
 	panel = c
 	var tex: Texture2D = Map.picture("minimap.png")
 	var at := func(w: Vector2) -> Vector2:
 		var q := (w - Map.origin) * k
 		return Vector2(size_.x - q.y, q.x) if turned else q
+	var mine = course
+	if mine:
+		var go := Look.button("Varen", Look.ORANGE, 30)
+		_press(go, back)
+		_put(go, Rect2(view.x - m.x - 200, m.y, 200, 70))
+		var off := Look.button("Pin weg", Look.INK, 24)
+		_press(off, func():
+			mine.stop()
+			chart(p, me, yaw, marks, back))
+		off.visible = mine.on
+		_put(off, Rect2(view.x - m.x - 366, m.y, 156, 70) if not tall else Rect2(view.x - m.x - 156, view.y - 76, 156, 62))
+		_far = Look.label("", 24, Look.CREAM, true, 9)
+		_put(_far, Rect2(m.x, view.y - 66, 520, 40) if tall else Rect2(view.x * 0.5 - 70, m.y + 16, 330, 40))
+		c.gui_input.connect(func(e):
+			if e is InputEventMouseButton and e.pressed or e is InputEventScreenTouch and e.pressed:
+				var q: Vector2 = Vector2(e.position.y, size_.x - e.position.x) if turned else e.position
+				if pinned.call(Map.origin + q / k):
+					off.visible = true
+					c.queue_redraw())
+		var tick := Timer.new()
+		tick.wait_time = 0.2
+		tick.autostart = true
+		tick.timeout.connect(func():
+			_far.text = "" if not mine.on else "Route zoeken..." if not mine.ready else "Hemelsbreed %d m" % mine.left(me) if mine.cut_off else "%d m varen" % (roundi(mine.left(me) / 10.0) * 10)
+			c.queue_redraw())
+		c.add_child(tick)
 	c.draw.connect(func():
 		c.draw_style_box(Look.plate(Look.CREAM, 14, 0), Rect2(Vector2(-8, -8), size_ + Vector2(16, 16)))
 		if turned: c.draw_set_transform(Vector2(size_.x, 0), PI / 2)
@@ -936,7 +968,14 @@ func chart(p, me: Vector2, yaw: float, marks: Array, back: Callable) -> void:
 		var lap := PackedVector2Array()
 		for i in range(0, Map.route.size(), 4): lap.append(at.call(Map.route[i]))
 		lap.append(lap[0])
-		c.draw_polyline(lap, Color(Look.ORANGE, 0.9), 4.0, true)
+		if not mine: c.draw_polyline(lap, Color(Look.ORANGE, 0.9), 4.0, true)
+		elif mine.on and mine.ready and not mine.cut_off:
+			var there := PackedVector2Array([at.call(me)])
+			var steps: PackedVector2Array = mine.trail(me)
+			for i in range(0, steps.size(), 2): there.append(at.call(steps[i]))
+			there.append(at.call(mine.goal))
+			c.draw_polyline(there, Look.INK, 9.0, true)
+			c.draw_polyline(there, Look.GOLD, 5.0, true)
 		for i in p.spots.size():
 			if p.here.has(i):
 				Look.icon(c, p.thing(), at.call(p.spots[i]), 0.62, Look.GOLD)
@@ -956,8 +995,15 @@ func chart(p, me: Vector2, yaw: float, marks: Array, back: Callable) -> void:
 		if turned: d = Vector2(-d.y, d.x)
 		var s := Vector2(-d.y, d.x)
 		c.draw_circle(o, 15.0, Look.ORANGE)
-		c.draw_colored_polygon(PackedVector2Array([o + d * 13, o - d * 8 + s * 9, o - d * 4, o - d * 8 - s * 9]), Color.WHITE))
-	if tall: _put(Look.wrap(Look.label("%d van de 20 %s. In elke cirkel drijft er nog een." % [p.here.size(), {"eend": "eendjes", "klomp": "klompen", "post": "flessen"}[p.thing()]], 21, Look.CREAM, false, 7), room.x), Rect2(m.x, view.y - 62, room.x, 50))
+		c.draw_colored_polygon(PackedVector2Array([o + d * 13, o - d * 8 + s * 9, o - d * 4, o - d * 8 - s * 9]), Color.WHITE)
+		if mine and mine.on:
+			var q: Vector2 = at.call(mine.goal)
+			c.draw_colored_polygon(PackedVector2Array([q, q + Vector2(-13, -27), q + Vector2(13, -27)]), Look.INK)
+			c.draw_circle(q + Vector2(0, -33), 17.0, Look.INK)
+			c.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -5), q + Vector2(-9, -26), q + Vector2(9, -26)]), Look.ORANGE)
+			c.draw_circle(q + Vector2(0, -33), 13.0, Look.ORANGE)
+			c.draw_circle(q + Vector2(0, -33), 5.0, Look.CREAM))
+	if tall and not mine: _put(Look.wrap(Look.label("%d van de 20 %s. In elke cirkel drijft er nog een." % [p.here.size(), {"eend": "eendjes", "klomp": "klompen", "post": "flessen"}[p.thing()]], 21, Look.CREAM, false, 7), room.x), Rect2(m.x, view.y - 62, room.x, 50))
 
 
 func _progress(on: Control, r: Rect2, k: float, colour: Color) -> void:
@@ -1005,6 +1051,18 @@ func options(values: Dictionary, from := "home") -> void:
 	var hold := VBoxContainer.new()
 	hold.size_flags_horizontal = SIZE_EXPAND_FILL
 	line.add_child(hold)
+	var line2 := HBoxContainer.new()
+	line2.add_theme_constant_override("separation", 18)
+	v.add_child(line2)
+	var name2 := Look.label("Camera", 25, Look.INK)
+	name2.custom_minimum_size.x = 220
+	line2.add_child(name2)
+	var hold2 := VBoxContainer.new()
+	hold2.size_flags_horizontal = SIZE_EXPAND_FILL
+	line2.add_child(hold2)
+	_segments(hold2, [["0", "Gewoon"], ["1", "Ver"], ["2", "Boven"], ["3", "Roer"]], str(int(values.kijk)), 20, func(k):
+		setting.emit("kijk", float(k))
+		options(values, from))
 	_segments(hold, [["0", "Vanzelf"], ["1", "Mooi"], ["2", "Vlot"]], str(int(values.beeld)), 20, func(k):
 		setting.emit("beeld", float(k))
 		options(values, from))

@@ -115,6 +115,12 @@ static func icon(on: Control, name: String, c: Vector2, k: float, ink: Color) ->
 			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-20, 4) * k, c + Vector2(20, 4) * k, c + Vector2(12, 16) * k, c + Vector2(-13, 16) * k]), ink)
 			on.draw_line(c + Vector2(-2, 2) * k, c + Vector2(-2, -18) * k, ink, w)
 			on.draw_colored_polygon(PackedVector2Array([c + Vector2(2, -17) * k, c + Vector2(15, 0) * k, c + Vector2(2, 0) * k]), ink)
+		"oog":
+			var up_ := PackedVector2Array()
+			for i in 17: up_.append(c + Vector2(-19.0 + 38.0 * i / 16.0, -11.0 * sin(PI * i / 16.0)) * k)
+			for i in 17: up_.append(c + Vector2(19.0 - 38.0 * i / 16.0, 11.0 * sin(PI * i / 16.0)) * k)
+			on.draw_polyline(up_, ink, w, true)
+			on.draw_circle(c, 5.5 * k, ink)
 		"slak":
 			on.draw_arc(c + Vector2(-3, -2) * k, 9.0 * k, 0, TAU, 24, ink, w, true)
 			on.draw_circle(c + Vector2(-3, -2) * k, 3.5 * k, ink)

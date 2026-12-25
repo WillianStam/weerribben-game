@@ -253,7 +253,20 @@ static var swell := 1.0
 
 static func wave(p: Vector2, t: float, d := 99.0) -> float:
 	var amp := 0.45 + 1.15 * clampf(-(water_distance(p) if d > 90.0 else d) / 16.0, 0.0, 1.0)
-	return swell * amp * (0.10 * sin(p.x * 0.35 + t * 1.3) + 0.08 * sin(p.y * 0.45 - t * 1.7 + p.x * 0.1))
+	var h := swell * amp * (0.10 * sin(p.x * 0.35 + t * 1.3) + 0.08 * sin(p.y * 0.45 - t * 1.7 + p.x * 0.1))
+	return h + big(p, t, amp) if swell > 1.0 else h
+
+
+## The real thing: rollers on the lakes in a storm. The same sums as in the shader LOOKUP of world.gd.
+static func big(p: Vector2, t: float, amp: float) -> float:
+	var open := smoothstep(1.26, 1.60, amp) * (swell - 1.0) / 0.9
+	if open <= 0.0: return 0.0
+	return open * (0.62 * sin(p.x * 0.22 + p.y * 0.10 + t * 1.6) + 0.34 * sin(p.y * 0.27 - p.x * 0.12 + t * 2.0) + 0.16 * sin(p.x * 0.41 - p.y * 0.30 + t * 2.7))
+
+
+## 1 in the middle of a lake in a storm, 0 where it is quiet.
+static func rough(p: Vector2) -> float:
+	return smoothstep(11.0, 16.0, -water_distance(p)) * (swell - 1.0) / 0.9 if swell > 1.0 else 0.0
 
 
 ## Water to the side of a ramp, on its roomiest side, from the middle of it.
