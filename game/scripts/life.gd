@@ -140,10 +140,15 @@ func setup(world: Node3D) -> void:
 		var name_: String = Nature.KINDS[kind].name
 		if fresh:
 			main.prizes.add("soort")
+			# In a job of the story it goes on the card quietly: there is something else to do, and it may not count for a goal in points.
+			if main.game == "story":
+				main.held.append(name_ + " gespot")
+				return
 			main._on_event(name_ + " gespot!", Nature.NEW)
 			main.hud.say("Nieuw op je natuurkaart", Nature.KINDS[kind].fact)
+		elif main.game == "story": return
 		elif Nature.KINDS[kind].has("many"): main._on_event(name_, Nature.AGAIN))
-	nature.scared.connect(func(kind): main.hud.say("Weg is hij!", "%s: vaar rustiger" % Nature.KINDS[kind].name))
+	nature.scared.connect(func(kind): if main.game != "story": main.hud.say("Weg is hij!", "%s: vaar rustiger" % Nature.KINDS[kind].name))
 	shout = Shout.new()
 	shout.voice = main.sound
 	add_child(shout)
@@ -153,7 +158,7 @@ func setup(world: Node3D) -> void:
 		if not main.started: return
 		shout.call_out("visser", at)
 		main.prizes.add("hengel")
-		if main.hud._message <= 0.0: main.hud.say(["\"Daar gaat mijn snoek!\"", "\"Drie uur zit ik hier!\"", "\"Ik had bijna beet!\""].pick_random()))
+		if main.hud._message <= 0.0 and main.game != "story": main.hud.say(["\"Daar gaat mijn snoek!\"", "\"Drie uur zit ik hier!\"", "\"Ik had bijna beet!\""].pick_random()))
 	main.world.winter.toppled.connect(func(left):
 		if not main.started: return
 		main.prizes.add("pop")
@@ -357,8 +362,9 @@ func step(dt: float, playing: bool) -> void:
 	regatta.step(dt, clock, boat.pos)
 	party.step(dt, clock, boat.pos, playing and _free() and not main.pursuit.on)
 	feest.step(dt, boat, playing and _free() and not main.pursuit.on)
-	if playing: guests.step(dt, boat, _free() and not main.duty.on, main.pursuit.on or police.busy)
-	if playing: mate.step(dt, boat, _free() and not main.pursuit.on and not main.duty.on)
+	var friends: bool = main.game == "story" and main.story.friends()
+	if playing: guests.step(dt, boat, _free() and not main.duty.on or friends, main.pursuit.on or police.busy)
+	if playing: mate.step(dt, boat, friends or _free() and not main.pursuit.on and not main.duty.on)
 	_quack = maxf(0.0, _quack - dt)
 	if main.mode != "boat":
 		return

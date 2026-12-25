@@ -708,7 +708,7 @@ func story(done: Dictionary, next: int, rank: String, stars: int) -> void:
 
 
 ## The frame around a film: bars, what is said, and for a new part its name. tap: next picture.
-func film(say: Array, part, end: bool, tap_: Callable, skip_: Callable) -> void:
+func film(say: Array, part, end: Array, tap_: Callable, skip_: Callable) -> void:
 	if page != "film":
 		_open("film", 0.0)
 		var tap := Button.new()
@@ -752,13 +752,13 @@ func film(say: Array, part, end: bool, tap_: Callable, skip_: Callable) -> void:
 			c.draw.connect(func():
 				c.draw_style_box(Look.plate(Look.WOOD, 18, 0), Rect2(at - Vector2(6, 6), Vector2(big_ + 12, big_ + 12)))
 				c.draw_texture_rect(face, Rect2(at, Vector2(big_, big_)), false))
-	if part is int and part >= 0 or end:
-		var big := Look.label("Einde" if end else Story.PARTS[part], 86 if not tall else 62, Look.CREAM, true, 18)
+	if part is int and part >= 0 or not end.is_empty():
+		var big := Look.label(end[0] if end else Story.PARTS[part], 86 if not tall else 62, Look.CREAM, true, 18)
 		big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		c.add_child(big)
 		big.position = Vector2(0, view.y * (0.15 if end else 0.20))
 		big.size = Vector2(view.x, 100)
-		var small := Look.label("Al ligt er morgen gewoon weer een boomstam in de vaart." if end else "Deel %d" % (part + 1), 26 if end else 32, Look.GOLD, true, 9)
+		var small := Look.label(end[1] if end else "Deel %d" % (part + 1), 26 if end else 32, Look.GOLD, true, 9)
 		small.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		if tall: small = Look.wrap(small, view.x - 2 * m.x)
 		c.add_child(small)

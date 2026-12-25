@@ -311,6 +311,10 @@ func _ready() -> void:
 		radio.earn(Prizes.DUCK_POINTS)
 		if n == Prizes.DUCKS.size(): _bow_duck())
 	prizes.won.connect(func(title, text, points):
+		# Not in the middle of a job: you read it afterwards.
+		if game == "story" and started:
+			held.append("%s +%d" % [title, points])
+			return
 		hud.say(title, "%s   +%d" % [text, points])
 		hud._message = 2.3
 		sound.one("finish", 1.35, 0.6)
@@ -413,6 +417,9 @@ func _ready() -> void:
 	controls.jump.connect(_jump)
 	controls.swipe.connect(func(which): _trick(which))
 	radio.unlocked.connect(func(st):
+		if game == "story" and started:
+			held.append("Nieuwe zender: %s" % st.station)
+			return
 		hud.say("Radio vrijgespeeld!", st.station)
 		sound.one("finish", 1.2, 0.7))
 	_shown.call_deferred()
@@ -1051,6 +1058,7 @@ func play_job(i: int, talk := true) -> void:
 	_set_player()
 	game = "story"
 	story.prepare(i)
+	held.clear()
 	world.mood(j.get("mood", "dag"))
 	if world.winter.visible: world.winter.show_up(true)
 	if j.has("lights"): world.lights(0.0)
@@ -1336,9 +1344,10 @@ func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 			_main_menu()
 			_page("verhaal")])
 		var rows := [j.goal] if not good else []
-		if good and stars < 3 and j.unit != "voorsprong": rows.append("Drie sterren: %s" % ("binnen %d s" % j.stars[2] if j.unit == "tijd" else "alle %d bitterballen heel" % j.stars[2] if j.unit == "ballen" else "%d punten" % j.stars[2]))
+		if good and stars < 3 and j.unit != "voorsprong": rows.append("Drie sterren: %s" % ("binnen %d s" % j.stars[2] if j.unit == "tijd" else "alle %d bitterballen heel" % j.stars[2] if j.unit == "ballen" else "%d%% sfeer" % j.stars[2] if j.unit == "sfeer" else "%d punten" % j.stars[2]))
 		elif good and stars < 3: rows.append("Drie sterren: win met %d s voorsprong" % j.stars[2])
 		rows.append_array(gifts)
+		if not held.is_empty(): rows.append("Onderweg: %s%s" % [", ".join(held.slice(0, 3)), " en nog %d" % (held.size() - 3) if held.size() > 3 else ""])
 		hud.menus.result({"title": j.name if good else why, "stars": stars if good else -1, "value": story.text(value) if good else "", "rows": rows, "radio": _to_radio(), "buttons": buttons})
 	if good:
 		var first: bool = not story.done.has(i)
@@ -1359,11 +1368,11 @@ func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 		for p in PAINTS:
 			if had < p.need and story.total() >= p.need: gifts.append("Nieuwe verf: %s" % p.name)
 		menu_open = true
-		var last := func(): scene.begin("slot", func():
+		var last := func(): scene.begin(j.film, func():
 			world.mood("nacht")
 			to_start()
 			show.call())
-		hud.menus.talk(j.after, last if i == Story.JOBS.size() - 1 else show, "Gelukt!")
+		hud.menus.talk(j.after, last if j.has("film") else show, "Gelukt!")
 	else: show.call()
 
 
@@ -1693,7 +1702,9 @@ func _physics_process(dt: float) -> void:
 	boat.step(dt)
 	pursuit.step(dt)
 	duty.step(dt)
-	if game == "story": story.step(dt)
+	if game == "story":
+		story.step(dt)
+		if course.on: course.step(dt, boat.pos)
 	if not started: return
 	prizes.step(dt, boat)
 	if mode == "boat":
@@ -2052,12 +2063,12 @@ func _show(dt: float) -> void:
 			if boat.pos.distance_to(spot) > 45.0:
 				var goal_at := Map.nearest_route(spot)
 				var left := posmod(goal_at - route_at, Map.route.size())
-				if game == "vrij": target = course.ahead(boat.pos)
+				if game == "vrij" or course.on: target = course.ahead(boat.pos)
 				elif left < Map.route.size() / 2 or game == "story" and story.job.type == "race": target = Map.route[(route_at + mini(left, 11)) % Map.route.size()]
 		arrow.visible = started and not board and (racing or spot != null)
 		beam.visible = arrow.visible and spot != null
 		# Goal in sight right behind the arrow: the pin says enough.
-		if beam.visible: beam.position = Vector3(spot.x, 8.0, spot.y)
+		if beam.visible: beam.position = Vector3(spot.x, 8.0 if not (game == "story" and story.friends()) else -90.0, spot.y)      # not over your own friends
 		pin = _pin(spot) if beam.visible else {}
 		if not pin.is_empty() and pin.seen and (pin.far < 80 or absf(pin.at.x - hud.play_ui.size.x * 0.5) < 130.0): arrow.visible = false
 		if arrow.visible:
@@ -2075,7 +2086,7 @@ func _show(dt: float) -> void:
 	elif racing:
 		clock = Hud.clock(maxf(RUN_TIME - race_time, 0.0) if board else race_time)
 	hud.update(dt, {
-		"way": Map.way if racing or countdown > 0.0 else course.line if game == "vrij" and course.on else PackedVector2Array(), "boat": boat, "speed": boat.tow_speed if board else boat.speed, "score": score + int(pursuit.points) + (duty.points if duty.on else 0), "pending": pending, "combo": combo, "clock": clock,
+		"way": Map.way if racing or countdown > 0.0 else course.line if course.on else PackedVector2Array(), "boat": boat, "speed": boat.tow_speed if board else boat.speed, "score": score + int(pursuit.points) + (duty.points if duty.on else 0), "pending": pending, "combo": combo, "clock": clock,
 		"cones": pursuit.cones() if pursuit.on else life.cones(), "anchor": ("Je ligt stil en ze zoeken je. Tik om te varen" if pursuit.on else "Je ligt stil. Tik om te varen") if mode == "boat" and boat.anchored else "",
 		"record": "Record " + _best_text() if racing and best > 0.0 else "", "show_next": (racing or arrow.visible or beam.visible) and not board, "goal": story.line() if game == "story" else "Aangehouden %d" % duty.count if duty.on else "Bezorgd %d" % pursuit.dropped if not pursuit.drop.is_empty() else "Afgeschud %d van %d" % [pursuit.shakes, Pursuit.NEED] if game == "jacht" and pursuit.on else " · ".join([life.guests.line(), life.mate.line()].filter(func(q): return q != "")), "heat": [pursuit.stars, pursuit.grip, pursuit.wouter.swing, pursuit.wouter.left / 9.0] if pursuit.on and pursuit.wouter.aboard() else [pursuit.stars, pursuit.grip] if pursuit.on else [-1, duty.grip] if duty.on else [], "pin": pin if started and not menu_open else {}, "danger": smoothstep(0.30, 1.0, pursuit.grip) if pursuit.on and calm_eyes() else 0.0, "chase": [pursuit.rising(), pursuit.shakes, Pursuit.NEED], "hiding": pursuit.hiding(), "zone": [pursuit.known, 16.0 + minf(pursuit.unseen, 9.0) * 5.0] if pursuit.on and pursuit.hiding()[0] == 1 else [], "item": pursuit.item if pursuit.on else "", "touches": controls.touches.values(),
 		"blur": 0.0 if board or step_ >= 2 or menu_open else clampf(smoothstep(0.35, 1.0, fast) * 0.7 + 0.35 * punch + 0.25 * graze + 0.3 * roof * fast, 0.0, 1.0) * minf(options.schudden, 1.0),
@@ -2093,6 +2104,9 @@ func calm_eyes() -> bool:
 
 
 ## The pin over the goal: on the screen, or at the edge of it.
+var _pin_low := 158.0
+## What you won during a job of the story: medals, animals, stations. Told when it is over.
+var held: Array = []
 func _pin(spot: Vector2) -> Dictionary:
 	var size: Vector2 = hud.play_ui.size
 	var at := Vector3(spot.x, 2.6, spot.y)
@@ -2110,7 +2124,9 @@ func _pin(spot: Vector2) -> Dictionary:
 	elif hud.goal.text != "" and absf(q.x - mid.x) < 330.0:
 		# Not through the line at the top.
 		var line: Rect2 = hud.goal.get_global_rect()
-		q.y = maxf(q.y, line.position.y + 158.0)
+		# Lower still while something is written there.
+		_pin_low = move_toward(_pin_low, 248.0 if hud._message > 0.0 else 158.0, 9.0)
+		q.y = maxf(q.y, line.position.y + _pin_low)
 	return {"at": q, "seen": seen, "way": way, "far": int(boat.pos.distance_to(spot))}
 
 

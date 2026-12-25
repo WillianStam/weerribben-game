@@ -61,6 +61,7 @@ var _model: Node3D
 var _left := Vector2.INF
 var _beat := 0
 var _wish := -1
+var _had: Array = []
 var _wish_t := 0.0
 var _done := 0.0
 var _spin := 0.0
@@ -97,7 +98,7 @@ func setup(new_main: Node) -> void:
 func reset() -> void:
 	_clear()
 	_rest = 14.0
-	if main.game == "vrij": main.hud.album.warm(Vector3(main.boat.pos.x, 1.0, main.boat.pos.y))
+	if main.game == "vrij" or main.game == "story" and main.story.friends(): main.hud.album.warm(Vector3(main.boat.pos.x, 1.0, main.boat.pos.y))
 	_passed = 0
 	_left = Vector2.INF
 
@@ -149,6 +150,7 @@ func step(dt: float, boat, may: bool, chased: bool) -> void:
 	match state:
 		"":
 			_rest -= dt
+			if main.game == "story": return
 			if _rest <= 0.0 and not chased and main.life.mate.state != "wait":
 				_rest = 1.0
 				_look(boat)
@@ -178,7 +180,7 @@ func _look(boat) -> void:
 
 func _wait(dt: float, boat, chased: bool) -> void:
 	var d := at.distance_to(boat.pos)
-	if d > 170.0:
+	if d > 170.0 and main.game != "story":
 		_left = at
 		_clear()
 		_passed = mini(_passed + 1, 4)
@@ -215,11 +217,18 @@ func board() -> void:
 	_asks = 0
 	_shot = false
 	_wish = -1
+	_had.clear()
 	_wish_t = 9.0
-	_choose()
-	main.course.begin(to)
+	if main.game == "story":
+		to = main.story.place()
+		where = main.story.job.get("where", "")
+		if main.story.job.type == "wish": _wish_t = 3.0
+		else: main.course.begin(to)
+	else:
+		_choose()
+		main.course.begin(to)
 	main.sound.one("thud", 1.3, 0.5)
-	main.hud.say("Iedereen zit!" if _who.size() > 1 else "Aan boord!", "Naar %s. %s" % [where, IN[_rng.randi() % IN.size()]])
+	main.hud.say("Iedereen zit!" if _who.size() > 1 else "Aan boord!", ("Naar %s. " % where if where != "" else "") + IN[_rng.randi() % IN.size()])
 
 
 func _choose() -> void:
@@ -242,20 +251,26 @@ func _ride(dt: float, boat, chased: bool) -> void:
 	fun = maxf(0.0, fun - 0.006 * dt)
 	if chased: fun = minf(1.0, fun + 0.02 * dt)
 	_want(dt, boat, chased)
-	if to.distance_to(boat.pos) < (24.0 if where == "het grote vlot" else 15.0) and absf(boat.speed) < STILL: land()
+	if to.distance_to(boat.pos) < (24.0 if where == "het grote vlot" else 15.0) and absf(boat.speed) < STILL:
+		if main.game != "story" or main.story.may_land(): land()
 
 
 ## Now and then somebody wants something. No harm if you do not.
 func _want(dt: float, boat, chased: bool) -> void:
+	var all: bool = main.game == "story" and main.story.job.type == "wish"
 	_wish_t -= dt
 	if _wish < 0:
-		if _wish_t > 0.0 or chased or to.distance_to(boat.pos) < 80.0: return
+		if _wish_t > 0.0 or chased or not all and to.distance_to(boat.pos) < 80.0: return
 		# The second thing they want is a photo, if there is none yet.
 		_wish = 3 if _asks == 1 and not _shot else _rng.randi() % WISH.size()
+		# Not the same thing twice in a row.
+		while _wish in _had: _wish = (_wish + 1) % WISH.size()
 		_asks += 1
 		# No reeds in a village, and no standing still for who lies still already.
 		if _wish == 4 and not range(12).any(func(i): return Map.reeds(boat.pos + Vector2.from_angle(i * TAU / 6.0) * (12.0 if i < 6 else 30.0))): _wish = 0
 		if _wish == 3 and (boat.speed < 6.0 or main.life.mate.state == "tow"): _wish = 1
+		_had.append(_wish)
+		if _had.size() > 3: _had.pop_front()
 		_wish_t = 24.0
 		_done = 0.0
 		_spin = 0.0
@@ -264,7 +279,7 @@ func _want(dt: float, boat, chased: bool) -> void:
 		return
 	if _wish_t <= 0.0 or chased:
 		_wish = -1
-		_wish_t = 12.0
+		_wish_t = 3.0 if all else 12.0
 		return
 	match _wish:
 		0: _done = 1.0 if boat.airborne else 0.0
@@ -279,10 +294,11 @@ func _want(dt: float, boat, chased: bool) -> void:
 	if _done < 1.0: return
 	if _wish == 3: _photo(boat)
 	_wish = -1
-	_wish_t = 14.0
+	_wish_t = 3.0 if all else 14.0
 	fun = minf(1.0, fun + 0.25)
 	main._on_event("Goede schipper", 250)
 	main.hud.labels.sub.text = GLAD[_rng.randi() % GLAD.size()]
+	if main.game == "story": main.story.note("wens")
 
 
 ## Everybody on it, seen from the bow, from wherever there is water to stand on.
@@ -323,7 +339,7 @@ func cheer(points: int) -> void:
 
 func bump() -> void:
 	if state != "on": return
-	fun *= 0.4
+	fun *= 0.6
 	main.hud.labels.sub.text = OW[_rng.randi() % OW.size()]
 
 
@@ -342,16 +358,19 @@ func land() -> void:
 	_t = 0.0
 	if main.course.on and main.course.goal.distance_to(to) < 30.0: main.course.stop()
 	main.prizes.add("gast", n)
+	var glad := fun
 	main._on_event("Afgezet: %d %s" % [n, "vriend" if n == 1 else "vrienden"], points)
 	main.hud.labels.sub.text = BYE[_rng.randi() % BYE.size()]
 	main.sound.one("bank", 1.0, 0.8)
 	_left = to
+	if main.game == "story": main.story.home(glad)
 
 
 ## One line for the corner of the screen, or nothing.
 func line() -> String:
 	if state == "on" and _wish >= 0: return "Wens: %s   Sfeer %d%%" % [WISH[_wish], roundi(fun * 100.0)]
-	return "Naar %s   Sfeer %d%%" % [where, roundi(fun * 100.0)] if state in ["in", "on"] else ""
+	if state not in ["in", "on"]: return ""
+	return ("Naar %s   " % where if where != "" else "") + "Sfeer %d%%" % roundi(fun * 100.0)
 
 
 func dots() -> Array:

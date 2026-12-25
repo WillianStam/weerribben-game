@@ -163,6 +163,7 @@ func _photo(boat) -> void:
 
 
 func _look(dt: float, boat) -> void:
+	if main.game == "story": return
 	_rest -= dt
 	if _rest > 0.0 or main.life.guests.state == "wait": return
 	_rest = 1.0
@@ -180,7 +181,7 @@ func _look(dt: float, boat) -> void:
 func _drift(dt: float, boat) -> void:
 	var d := pos.distance_to(boat.pos)
 	y = 0.0
-	if d > 150.0:
+	if d > 150.0 and main.game != "story":
 		if state == "swim": main.hud.say("%s zwemt wel naar huis" % name_(), "\"Lekker hoor. Fijne vriend.\"")
 		_left = pos
 		state = ""

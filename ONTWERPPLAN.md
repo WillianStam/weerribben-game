@@ -341,3 +341,11 @@ De kern van het idee, en hij zat er nog niet in: je hing altijd zelf aan het tou
 - **Album in het hoofdmenu:** de laatste 24, met een onderschrift, datum en plaats. Delen gaat via het gewone deelvenster van de telefoon, weggooien vraagt eerst of je het zeker weet. Foto's uit de fotostand komen er ook in. Alles blijft op de telefoon.
 - Prestaties: de camera staat klaar vanaf de start en de afdruk is het beeld van die camera zelf (5 ms). Teruglezen en bewaren (13 ms) gebeurt pas als je langzaam vaart, pauzeert of het spel weglegt.
 - Test: `album.gd` (met venster, ook `-- staand`).
+
+## Ronde 23: het verhaal met een frisse blik
+
+- **Rust in de opdracht:** in de eerste opdracht (18 seconden) kreeg je tien berichten over dieren, medailles en zenders, en "vaar rustiger" terwijl de klok liep. In het verhaal wachten die nu tot de uitslag ("Onderweg: ..."). Dieren tellen daar ook niet meer mee voor een puntendoel.
+- **De pin** blijft onder de tekst als er iets te lezen valt.
+- **Deel 12, Kom varen:** het verhaal eindigde zonder vrienden, terwijl het spel daarover gaat. Je hebt nu zelf drie kaarten verstuurd. Vier opdrachten: ophalen bij de kant (sfeer telt), iemand 700 meter achter de boot, vijf wensen, en op de laatste avond iedereen in een keer naar het grote vlot. Met een openingsfilm en een nieuw slot op het vlot.
+- `story.gd`: soorten `friends`, `tow` en `wish`, die `guests.gd` en `mate.gd` gebruiken. De route op het kaartje werkt nu ook in het verhaal.
+- Tests: `verhaal.gd`, `story.gd` (52 opdrachten), `scene.gd`; beelden: `verhaal_look.gd -- 48,49 [staand]`.

@@ -25,6 +25,9 @@ const CAST := {
 	"schipper": ["punter", "man", {}],
 	"berta": ["berta", "koe", {}],
 	"gijs": ["fluister", "tourist", {0: Color(0.82, 0.58, 0.44), 1: Color(0.12, 0.48, 0.40), 2: Color(0.90, 0.88, 0.80), 4: Color(0.72, 0.36, 0.12), 5: Color(0.12, 0.48, 0.40), 6: Color(0.92, 0.80, 0.30)}],
+	"sproet": ["fluister", "tourist", {0: Color(0.88, 0.67, 0.54), 1: Color(0.12, 0.42, 0.55), 2: Color(0.88, 0.40, 0.30), 4: Color(0.70, 0.32, 0.12), 6: Color(0.92, 0.88, 0.70)}],
+	"lange": ["fluister", "man", {0: Color(0.80, 0.58, 0.45), 1: Color(0.90, 0.66, 0.14), 2: Color(0.20, 0.34, 0.62), 4: Color(0.78, 0.60, 0.30)}],
+	"krullie": ["fluister", "woman", {0: Color(0.58, 0.38, 0.26), 1: Color(0.80, 0.16, 0.14), 2: Color(0.30, 0.42, 0.30), 4: Color(0.12, 0.09, 0.07)}],
 	"oma": ["boat", "woman", {0: Color(0.86, 0.66, 0.56), 1: Color(0.36, 0.30, 0.62), 2: Color(0.36, 0.30, 0.62), 4: Color(0.94, 0.94, 0.95)}],
 }
 ## By number of the part; "slot" comes after the last job.
@@ -67,13 +70,24 @@ const FILMS := {
 		{"sec": 4.2, "cam": [[40, 34, 6, 0], [27, 23, 4.5, 0]], "see": "toren", "fov": 46, "ring": true, "say": ["", "De Beulakerwijde. Hier lag het dorp. Tot het water kwam."]},
 		{"sec": 3.8, "cam": [[19, 1.0, 1.9], [17.6, 0.9, 1.8]], "see": [[8, 0.4, 1.0], [8, 0.4, 1.0]], "fov": 46, "say": ["geert", "Omdraaien, neef. Hier varen wij niet."], "put": {"jij": [8, 2.4, 0.0], "geert": [7, -1.8, 0.0]}},
 		{"sec": 4.0, "cam": [[12, -11, 2.2, 0], [9, -8, 2.6, 0]], "see": "toren", "fov": 52, "ring": true, "say": ["jij", "Er brandt licht in die toren."], "title": true}]},
+	11: {"at": 346, "mood": "dag", "shots": [
+		{"sec": 4.2, "cam": [[-14, 1.5, 6], [-4, 1.2, 4]], "see": [[30, 0, 0.8], [30, 0, 0.8]], "say": ["", "\"Kom varen. Neem een koffer mee.\" Drie kaarten. Dit keer zelf verstuurd."], "put": {"sproet": [20, 0.8, 1.0], "lange": [29, -1.2, 0.8], "krullie": [38, 1.0, 0.9]}},
+		{"sec": 3.4, "cam": [[25, 1.0, 1.9], [26, 0.8, 1.8]], "see": "sproet", "fov": 46, "say": ["siem", "ER LIGGEN ER DRIE DWARS IN DE VAART!"], "sound": ["boe", 1.3], "put": {"sproet": [17, -0.6, 1.2, "juich"]}},
+		{"sec": 3.8, "cam": [[14, 0.4, 1.8], [12.8, 0.3, 1.7]], "see": [[4, 0, 1.1], [4, 0, 1.1]], "fov": 50, "say": ["geert", "Neef. Volgens mij zijn die van jou."], "title": true, "put": {"sproet": [60, 0.6, 0.0], "lange": [70, -1, 0.0], "krullie": [80, 1, 0.0], "jij": [4, 1.7, 0.0], "geert": [5, -1.6, 0.0]}}]},
+	"vlot": {"line": [Vector2(1385, -325), Vector2(1, 0)], "at": 437, "mood": "avond", "shots": [
+		{"sec": 4.6, "cam": [[-46, 40, 9], [-26, 26, 5]], "see": [[0, 0, 1.5], [0, 0, 1.5]], "fov": 50, "say": ["", "Alle boten. Alle koffers. Iedereen die ooit op een kaart stond."],
+			"put": {"jij": [-26, 15, 5.0, "juich"], "geert": [-34, 19, 4.0], "truus": [14, 13, 0.0, "juich"], "oma": [-4, 10.5, 0.0, "juich"], "siem": [24, 7, 0.4], "rinus": [22, -8, 0.0, "juich"], "wouter": [-20, -9, 1.0, "zwaai"], "loes": [-18, 6, 0.4], "berta": [30, 14, 0.4], "gijs": [6, 17, 0.0], "barones": [-14, -26, 1.0]}},
+		{"sec": 4.0, "cam": [[2.6, 13.6, 1.9], [1.8, 13.2, 1.8]], "see": "oma", "fov": 44, "say": ["oma", "Geen stoel te weinig. Er zijn namelijk geen stoelen."]},
+		{"sec": 4.0, "cam": [[-1, 16.5, 1.9], [-2.2, 16.2, 1.8]], "see": [[-11, 13.8, 1.1], [-11, 13.8, 1.1]], "fov": 46, "say": ["geert", "En, neef? Morgen weer naar huis?"], "put": {"jij": [-11, 12.4, 0.0], "geert": [-11, 15.4, 0.0], "loes": [-30, 2, 0.0]}},
+		{"sec": 3.6, "cam": [[-3.4, 12.2, 1.7], [-4.2, 12.2, 1.7]], "see": "jij", "fov": 38, "say": ["jij", "Morgen? Dan moet ik weer een boomstam over, oom."]},
+		{"sec": 7.0, "cam": [[-16, 24, 4], [-34, 44, 16]], "see": [[0, 0, 2], [0, 0, 5]], "fov": 50, "mood": "nacht", "end": ["Einde", "Morgen weer. Zelfde tijd, zelfde water."]}]},
 	"slot": {"at": 488, "mood": "avond", "lamps": true, "shots": [
 		{"sec": 3.6, "cam": [[29, -4.2, 1.7], [28.2, -4.4, 1.6]], "see": "oma", "fov": 42, "ring": true, "say": ["oma", "ETEN!"],
 			"put": {"oma": [24, -6, 0.0, "juich"], "geert": [6, 2, 2.5], "truus": [17, 9, 1.0], "wouter": [-6, -7, 2.5, "zwaai"], "rinus": [-2, 12, 2.5, "juich"], "siem": [46, 2, 0.4], "berta": [38, 7, 0.6], "loes": [-10, 1, 2.5], "gijs": [6, 7, 1.5], "barones": [48, 16, 0.6]}},
 		{"sec": 4.4, "cam": [[70, 13, 5.5], [60, 10, 4.2]], "see": [[24, -2, 1.5], [28, -3, 1.5]], "fov": 56, "ring": true, "say": ["", "Voor het eerst sinds 1974 kwam iedereen op tijd."]},
 		{"sec": 4.0, "cam": [[37, 0.6, 1.9], [36, 0.5, 1.8]], "see": [[26, 0.2, 1.1], [26, 0.2, 1.1]], "fov": 44, "say": ["geert", "En, neef? Morgen weer naar huis?"], "put": {"jij": [26, 2.4, 0.0], "geert": [25, -1.8, 0.0], "berta": [12, -8, 0.0], "gijs": [10, 8, 0.0], "truus": [14, 12, 0.0], "wouter": [4, -4, 0.0], "loes": [2, 3, 0.0], "rinus": [6, 16, 0.0, "juich"]}},
 		{"sec": 3.6, "cam": [[34, 2.9, 1.7], [33, 2.8, 1.7]], "see": "jij", "fov": 38, "say": ["jij", "Mijn koffer ligt nog in de sloot, oom."]},
-		{"sec": 6.0, "cam": [[66, 4, 5], [84, 6, 15]], "see": [[30, -4, 3], [30, -4, 7]], "fov": 50, "ring": true, "mood": "nacht", "end": true, "put": {"oma": [20, -5, 0.0]}}]},
+		{"sec": 6.0, "cam": [[66, 4, 5], [84, 6, 15]], "see": [[30, -4, 3], [30, -4, 7]], "fov": 50, "ring": true, "mood": "nacht", "end": ["Einde", "Al ligt er morgen gewoon weer een boomstam in de vaart."], "put": {"oma": [20, -5, 0.0]}}]},
 }
 
 signal over
@@ -163,7 +177,7 @@ func _next() -> void:
 	if s.has("ring"): main.life.beulake.ring()
 	if s.has("mood"): main.world.mood(s.mood)
 	if s.has("off"): main.world.lights(0.0)
-	main.hud.menus.film(s.get("say", []), _part if s.has("title") else -1, s.has("end"), next, skip)
+	main.hud.menus.film(s.get("say", []), _part if s.has("title") else -1, s.get("end", []), next, skip)
 
 
 func _put(id: String, p: Array) -> void:
@@ -175,7 +189,7 @@ func _put(id: String, p: Array) -> void:
 		a._wake.material_override = main.world._shader(World.WAKE)
 		if id == "schipper": Rival.ghostly(a.body)
 		if id == "oma": Rival.tray(a)
-		if id == "neef":
+		if id in ["neef", "sproet", "lange", "krullie"]:
 			# The famous suitcase.
 			var red := World.material(Color(0.80, 0.16, 0.14))
 			World.add(a.body, World.box(0.46, 0.66, 0.28), red, Vector3(0.12, 0.72, -0.75))
@@ -203,6 +217,10 @@ func _move(a: Node3D, dt: float) -> void:
 
 ## From metres along the lap and beside it to the map.
 func _flat(p: Array) -> Vector2:
+	if film.has("line"):
+		# On open water: along a line of its own.
+		var way: Vector2 = film.line[1]
+		return film.line[0] + way * p[0] + Vector2(-way.y, way.x) * p[1]
 	var n := Map.route.size()
 	var x: float = fposmod(film.at + p[0] / 4.0, n)
 	var i := int(x)

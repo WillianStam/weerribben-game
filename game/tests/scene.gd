@@ -21,7 +21,7 @@ func _run() -> void:
 	root.add_child(main)
 	main.set_process(false)
 	main.set_physics_process(false)
-	for w in {"belt": [0, 1, 2, 3, 4, 5, 6, 7, 8], "giethoorn": [9], "beulaker": [10, "slot"]}[where]:
+	for w in {"belt": [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, "vlot"], "giethoorn": [9], "beulaker": [10, "slot"]}[where]:
 		var ended := [0]
 		main.game = "story"
 		main.menu_open = true
@@ -58,7 +58,7 @@ func _run() -> void:
 		main.lesson._finish()
 	check(main.countdown > 0.0 and main.game == "story" and main.story.now == i and not main.lesson.on, "dan de opdracht")
 	if where == "beulaker":
-		main.play_job(main.Story.JOBS.size() - 1, false)
+		main.play_job(47, false)
 		main._job_done(true, 3, 5.0, "")
 		main.hud.menus._end_talk()
 		check(main.scene.on, "na de laatste opdracht het slot")

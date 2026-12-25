@@ -70,6 +70,7 @@ func job(i: int) -> Dictionary:
 			if j.type == "cargo" and Map.place == "beulaker":
 				var s = main.story.target()
 				if s != null and boat.pos.distance_to(s) < 45.0 and boat.pos.distance_to(s) > 3.0: _aim(s)
+			if j.type in ["friends", "tow", "wish"]: _with_friends(k)
 			if j.type == "poles" and main.story.count < j.need: _seek(main.life.poles)
 		if end.is_empty() and k % 15 == 0: main._process(DT * 15)
 		main.life.step(DT, true)
@@ -77,6 +78,7 @@ func job(i: int) -> Dictionary:
 		main.pursuit.step(DT)
 		main.duty.step(DT)
 		main.story.step(DT)
+		if main.course.on: main.course.step(DT, boat.pos)
 		main.route_at = Map.nearest_route(boat.pos, main.route_at)
 		if main.combo > 0 and not boat.airborne:
 			main.combo_left -= DT
@@ -99,6 +101,38 @@ func _near_ramp(boat) -> bool:
 func _aim(at: Vector2) -> void:
 	var to: Vector2 = at - main.boat.pos
 	main.boat.steer = clampf(-angle_difference(main.boat.vel_yaw, atan2(-to.x, -to.y)) * 2.4, -1.0, 1.0)
+
+
+## Fetch friends, pull one along, do what they ask.
+func _with_friends(k: int) -> void:
+	var boat = main.boat
+	var g = main.life.guests
+	var m = main.life.mate
+	var at = main.story.target()
+	if main.story.job.type == "wish":
+		match g._wish:
+			0: if k % 40 == 0: boat.jump()
+			1, 5: boat.steer = 1.0
+			3: boat.brake = true
+			4:
+				for r in [15.0, 30.0, 50.0]:
+					for i in 16:
+						var q: Vector2 = boat.pos + Vector2.from_angle(i * TAU / 16.0) * r
+						if Map.reeds(q):
+							_aim(q)
+							return
+		return
+	if at == null: return
+	var d: float = boat.pos.distance_to(at)
+	var mate_there: bool = at == m.pos
+	if main.course.on and at == g.to and d > 40.0:
+		_aim(main.course.ahead(boat.pos))
+		var to: Vector2 = main.course.ahead(boat.pos) - boat.pos
+		boat.brake = absf(angle_difference(boat.vel_yaw, atan2(-to.x, -to.y))) > 0.75
+		return
+	if d < 60.0 and (not mate_there or d < 30.0 or main.story.place() != Vector2(9000, 9000)) or at == g.to and not Map.route.has(at) and main.story.job.to == "vlot": _aim(at + (Map.to_bank(at) * -2.6 if g.state == "wait" and not mate_there else Vector2.ZERO))
+	if mate_there: boat.brake = d < 32.0 and boat.speed > 9.0
+	else: boat.brake = d < 26.0 and boat.speed > 7.0 or d < (8.5 if g.state == "wait" else 22.0 if main.story.job.to == "vlot" else 14.0)
 
 
 func _seek(poles: Array) -> void:
