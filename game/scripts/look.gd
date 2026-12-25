@@ -218,6 +218,10 @@ static func icon(on: Control, name: String, c: Vector2, k: float, ink: Color) ->
 			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-12, -17) * k, c + Vector2(12, -17) * k, c + Vector2(9, -1) * k, c + Vector2(3, 5) * k, c + Vector2(-3, 5) * k, c + Vector2(-9, -1) * k]), ink)
 			on.draw_line(c + Vector2(0, 4) * k, c + Vector2(0, 13) * k, ink, 4.5 * k)
 			on.draw_style_box(plate(ink, int(3 * k), 0), Rect2(c + Vector2(-10, 11) * k, Vector2(20, 6) * k))
+		"salto":
+			on.draw_arc(c, 12.0 * k, -PI * 0.35, PI * 1.25, 22, ink, 5.0 * k, true)
+			var tip: Vector2 = c + Vector2(cos(-PI * 0.35), sin(-PI * 0.35)) * 12.0 * k
+			on.draw_colored_polygon(PackedVector2Array([tip + Vector2(-10, -7) * k, tip + Vector2(7, -5) * k, tip + Vector2(-3, 9) * k]), ink)
 		"terug":
 			on.draw_polyline(PackedVector2Array([c + Vector2(6, -13) * k, c + Vector2(-8, 0) * k, c + Vector2(6, 13) * k]), ink, 7.0 * k, true)
 		"slot":

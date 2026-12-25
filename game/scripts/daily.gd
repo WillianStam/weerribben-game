@@ -30,7 +30,7 @@ static func lay(card_: Dictionary) -> void:
 	var nav := Nav.new()
 	var need: int = LEAD + card_.to * LEG + 14
 	var best := PackedVector2Array()
-	for attempt in 14:
+	for attempt in 22:
 		var way := _wander(nav, rng, need)
 		if way.size() > best.size(): best = way
 		if best.size() >= need: break
@@ -55,6 +55,8 @@ static func _wander(nav: Nav, rng: RandomNumberGenerator, need: int) -> PackedVe
 			if c < 0: continue
 			var raw := nav.trail(c)
 			if raw.size() < 12 or _crosses(way, raw): continue
+			# A race wants room: no ditches that are hardly wider than the boat.
+			if Array(raw).filter(func(p): return Map.water_distance(p) > -1.6).size() > 3: continue
 			# Not through the middle of a marina.
 			if Array(raw).filter(func(p): return not _free(p, 4.5)).size() > 4: continue
 			var leg := _smooth(raw)

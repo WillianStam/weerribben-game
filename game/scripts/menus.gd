@@ -3,6 +3,7 @@ extends Control
 ## the player wants; main.gd decides what happens.
 
 const Look = preload("res://scripts/look.gd")
+const Rider = preload("res://scripts/rider.gd")
 const Story = preload("res://scripts/story.gd")
 const Map = preload("res://scripts/map.gd")
 const Nature = preload("res://scripts/nature.gd")
@@ -19,6 +20,7 @@ signal choose_colour(index: int)
 signal turn_stand(dx: float)
 signal choose_mood(mood: String)
 signal choose_level(level: String)
+signal trick_with(what: String)    # who shows the tricks: the boat or a plank
 signal begin(what: String)         # race, vrij, jacht, run
 signal play_job(index: int)
 signal lesson(id: String)
@@ -191,9 +193,10 @@ func home(s: Dictionary) -> void:
 	_card(Rect2(0, y, half, high), "plank", "Achter de boot", "Trickrun van 90 s", Color(0.62, 0.26, 0.20), go.emit.bind("plank"))
 	_card(Rect2(half + gap, y, half, high), "vrij", "Vrij varen", "Zoek het zelf uit", Color(0.28, 0.42, 0.20), go.emit.bind("vrij"))
 	y += high + gap
-	var part := (w - 3 * gap) / 4.0
+	gap = 9.0
+	var part := (w - 4 * gap) / 5.0
 	var i := 0
-	for d in [["boot", "Schuur", "schuur"], ["beker", "Prijzen", "prijzen"], ["radio", "Radio", "radio"], ["tandwiel", "Opties", "opties"]]:
+	for d in [["boot", "Schuur", "schuur"], ["beker", "Prijzen", "prijzen"], ["salto", "Trucs", "trucs"], ["radio", "Radio", "radio"], ["tandwiel", "Opties", "opties"]]:
 		var b := Look.button("", Look.WOOD)
 		b.draw.connect(func():
 			Look.icon(b, d[0], Vector2(b.size.x * 0.5, b.size.y * 0.33), 0.86, Look.CREAM)
@@ -477,6 +480,125 @@ func _scroll(r: Rect2) -> VBoxContainer:
 
 
 ## The lessons: a big button each, with a tick for the ones you have done.
+## Every trick, shown by yourself. On the right what there is, on the left the name and what your thumb does.
+func tricks(show) -> void:
+	_open("trucs", 0.0)
+	_back("home")
+	_title("Trucs", "Tik er een aan, of kijk ze allemaal af")
+	var r := _side(690.0 if tall else 0.0)
+	var v := _paper(r)
+	v.add_theme_constant_override("separation", 10)
+	var wide := r.size.x - 48
+	_choice(v, [["boat", "Met de boot"]] + Rider.BOARDS.keys().map(func(k): return [k, Rider.BOARDS[k].name]), show.what, func(k): trick_with.emit(k))
+	_choice(v, show.KINDS, show.kind, func(k):
+		show.turn_to(k)
+		tricks(show), true)
+	var list: Array = show.list()
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 8)
+	v.add_child(grid)
+	var made: String = show.kind
+	for i in list.size():
+		var q: Array = list[i]
+		var b := Look.button("", Look.CREAM)
+		b.custom_minimum_size = Vector2((wide - 10) * 0.5, 78)
+		b.draw.connect(func():
+			var here: bool = show.pick == i
+			if here: b.draw_style_box(Look.plate(Color(Look.ORANGE, 0.55), 16, 0), Rect2(5, 5, b.size.x - 10, b.size.y - 16))
+			var x := 14.0
+			for w in q[3]:
+				_arrow(b, w, Vector2(x + 13, b.size.y * 0.5 - 4), 13.0, Look.WOOD)
+				x += 32.0
+			var room := b.size.x - x - 12
+			var n := 19
+			while n > 13 and Look.big().get_string_size(q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, n).x > room: n -= 1
+			b.draw_string(Look.big(), Vector2(x, 31), q[0], HORIZONTAL_ALIGNMENT_LEFT, room, n, Look.INK)
+			var low: String = q[1] if q[1] != "" else "+%d" % q[2]
+			var m := 16
+			while m > 11 and Look.body().get_string_size(low, HORIZONTAL_ALIGNMENT_LEFT, -1, m).x > room: m -= 1
+			b.draw_string(Look.body(), Vector2(x, 54), low, HORIZONTAL_ALIGNMENT_LEFT, room, m, Look.WOOD))
+		_press(b, func(): show.choose(i))
+		grid.add_child(b)
+	var fill := Control.new()
+	fill.size_flags_vertical = SIZE_EXPAND_FILL
+	v.add_child(fill)
+	var go_on := Look.button("", Look.ORANGE, 26)
+	go_on.custom_minimum_size.y = 62
+	go_on.draw.connect(func(): go_on.draw_string(Look.big(), Vector2(0, 38), "Ze komen allemaal langs" if show.all else "Alles achter elkaar", HORIZONTAL_ALIGNMENT_CENTER, go_on.size.x, 25, Look.INK))
+	_press(go_on, func(): show.all = true)
+	v.add_child(go_on)
+	# The name, the points and the thumb.
+	var c := Control.new()
+	c.mouse_filter = MOUSE_FILTER_IGNORE
+	var m := margins()
+	var left := Rect2(m.x, view.y - 176 - m.y, r.position.x - m.x - 24, 176) if not tall else Rect2(m.x, r.position.y - 172, view.x - 2 * m.x, 160)
+	c.draw.connect(func(): _show_hand(c, show))
+	_put(c, left)
+	var seen := [show.pick]
+	_live = _follow.bind(c, show, made, grid, go_on, seen)
+
+
+var _live := Callable()
+## Redraws while the show goes on.
+func _follow(c: Control, show, made: String, grid: Control, go_on: Control, seen: Array) -> void:
+	if show.kind != made:
+		tricks(show)
+		return
+	c.queue_redraw()
+	if seen[0] != show.pick or go_on.get_meta("all", 0) != (1 if show.all else 0):
+		seen[0] = show.pick
+		go_on.set_meta("all", 1 if show.all else 0)
+		go_on.queue_redraw()
+		for b in grid.get_children(): b.queue_redraw()
+
+
+## Points the way of the swipe.
+func _arrow(on: Control, way: String, c: Vector2, r: float, ink: Color, thick := 4.5) -> void:
+	var d := Vector2.ZERO
+	for q in way.split("_"): d += {"left": Vector2.LEFT, "right": Vector2.RIGHT, "up": Vector2.UP, "down": Vector2.DOWN}[q]
+	d = d.normalized()
+	var s := Vector2(-d.y, d.x)
+	on.draw_line(c - d * r, c + d * r * 0.7, ink, thick, true)
+	on.draw_colored_polygon(PackedVector2Array([c + d * r * 1.15, c + d * r * 0.2 + s * r * 0.62, c + d * r * 0.2 - s * r * 0.62]), ink)
+
+
+func _show_hand(c: Control, show) -> void:
+	# A small phone, with the thumbs on it.
+	var p := Rect2(0, c.size.y - 116, 214, 108)
+	c.draw_style_box(Look.plate(Look.INK, 18, 0, 4, Look.CREAM), p)
+	var hand: Array = show.hand()
+	var l := p.position + Vector2(40, 74)
+	var r := p.position + Vector2(174, 74)
+	for q in [l, r]: c.draw_arc(q, 17, 0, TAU, 24, Color(Look.CREAM, 0.30), 3.0, true)
+	if not hand.is_empty():
+		var k: float = hand[2]
+		match hand[0]:
+			"tap":
+				for q in [l, r]: c.draw_circle(q, 11.0 + 6.0 * sin(k * PI), Look.ORANGE)
+			"hold": c.draw_circle(r, 13.0 + 4.0 * k, Look.ORANGE)
+			"swipe":
+				var mid := p.position + p.size * 0.5
+				var d := Vector2.ZERO
+				for q in str(hand[1]).split("_"): d += {"left": Vector2.LEFT, "right": Vector2.RIGHT, "up": Vector2.UP, "down": Vector2.DOWN}[q]
+				d = d.normalized() * 34.0
+				var to := mid - d + d * 2.0 * smoothstep(0.0, 1.0, k)
+				c.draw_line(mid - d, to, Color(Look.ORANGE, 0.55), 12.0, true)
+				c.draw_circle(to, 13.0, Look.ORANGE)
+	var x := 236.0
+	var room := c.size.x - x
+	var text: String = show.title()
+	var n := 40
+	while n > 20 and Look.big().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, n).x > room: n -= 1
+	var y := c.size.y - 72
+	for q in [[Look.big(), text, y, n, Look.CREAM], [Look.body(), show.words(), y + 32, 21, Look.CREAM]] + ([[Look.big(), "+%d" % show.points(), y + 64, 28, Look.ORANGE]] if show.points() > 0 else []):
+		var m: int = q[3]
+		while m > 14 and q[0].get_string_size(q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, m).x > room: m -= 1
+		c.draw_string_outline(q[0], Vector2(x, q[2]), q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, m, 11, Look.INK)
+		c.draw_string(q[0], Vector2(x, q[2]), q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, m, q[4])
+
+
 func lessons(list: Dictionary, known: Dictionary) -> void:
 	_open("lessen", 0.66)
 	_back("verhaal")
@@ -1171,6 +1293,7 @@ static func _knob() -> ImageTexture:
 
 
 func _process(dt: float) -> void:
+	if page == "trucs" and _live.is_valid(): _live.call()
 	if page == "praat" and is_instance_valid(_words):
 		_letters += dt * 48.0
 		_words.visible_ratio = clampf(_letters / maxf(_words.text.length(), 1.0), 0.0, 1.0)

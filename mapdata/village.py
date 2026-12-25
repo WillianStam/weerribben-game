@@ -149,6 +149,7 @@ def simple(h):
         m.quad([q(-l / 2, -.4, s * w / 2), q(l / 2, -.4, s * w / 2), q(l / 2, e, s * w / 2), q(-l / 2, e, s * w / 2)], v * s, col, TAR); m.poly([np.array([q(s * l / 2, -.4, -w / 2), q(s * l / 2, -.4, w / 2), q(s * l / 2, e, w / 2), q(s * l / 2, t, 0), q(s * l / 2, e, -w / 2)])], u * s, col, TAR, V(0, 1, 0))
         n = unit(v * s * (t - e) + V(0, w / 2, 0)); m.quad([q(-l / 2 - .15, e - .08, s * (w / 2 + .15)), q(l / 2 + .15, e - .08, s * (w / 2 + .15)), q(l / 2 + .15, t, 0), q(-l / 2 - .15, t, 0)], n, rc, SHEET)
 RAW = load("bag3d"); done = 0
+if NAME == "belt": import nieuwbouw; nieuwbouw.add(MAP["houses"], RAW, OX, OY); json.dump(MAP, open(os.path.join(OUT, "map.json"), "w"), separators=(",", ":"))
 for i, h in enumerate(MAP["houses"]):
     r = RAW.get(h[5] if len(h) > 5 else ""); key_ = h[5] if len(h) > 5 else ""
     if r and r.get("f") and r["a"]["b3_dak_type"] != "unknown":

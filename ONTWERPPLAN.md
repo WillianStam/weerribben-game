@@ -277,3 +277,12 @@ Zomers op het water bij Belt-Schutsloot. Met vrienden in een simpel bootje, iema
 - **Het grote vlot** (`feest.gd`) ligt rechtsboven op de Wijde: bar, glijbaan, dansers, zwemmers en zeven aangelegde boten. Rustig aanleggen levert punten op.
 - **Giethoorn** (`people.gd`, `mapdata/tourists.py`): ruim twee keer zoveel mensen, met groepen achter een gids met paraplu, en geroep in allerlei talen.
 - Tests: `schuur.gd`, `laag.gd`, `menu.gd`; beelden: `deel3_look.gd`.
+
+### Deel 4: de kaart van Belt-Schutsloot klopt, en je poppetje doet alle trucs voor
+
+- **Slootjes** (`mapdata/slootjes.py`): het spel bewaart water in vakken van 2 m, en een smalle sloot viel daarin uit elkaar. Nu komt de hartlijn uit de BGT (halve meter) en is elke sloot die in het echt minstens een meter breed is, in het spel breed genoeg voor je boot. Belt-Schutsloot ging van 573 losse stukken water naar 66, Giethoorn van 1483 naar 186, de Beulakerwijde van 152 naar 24.
+- **Riet en afslagen** (`mapdata/riet.py`): geen los riet meer midden in de gracht, alleen nog een kraag langs de kant. Bij een afslag wijkt het riet, met een pol aan beide kanten. Alleen op de Beulakerwijde liggen nog rieteilanden.
+- **Huizen** (`mapdata/nieuwbouw.py`): alle 468 panden nagelopen tegen BAG, 3DBAG en de luchtfoto. 443 hadden hun echte vorm al, 7 panden zijn met de hand nagemaakt (daarvan ontbrak er een), en 18 kleine schuurtjes staan niet in 3DBAG en houden een eenvoudige vorm. Controleren: `kaart_look.gd -- boven x,z,half` naast de luchtfoto.
+- **Volgorde als de kaart opnieuw moet:** `build.py`, `village.py`, `slim.py`, `riet.py`, `unplug.py`, `build_nav.py`.
+- **Trucs** (`showoff.gd`): je eigen poppetje doet alles voor, met de boot en op de vier planken: enkel, dubbel, driedubbel, acht combo's en de basis. Een klein telefoontje laat zien wat je duim doet. Test: `trucs_look.gd`.
+

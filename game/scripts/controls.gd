@@ -73,7 +73,7 @@ func read(dt: float) -> Array:
 	_since += dt
 	for f in touches.values():
 		f.t += dt
-		f.still = f.still + dt if f.pos.distance_to(f.was) < 4.0 else 0.0
+		f.still = f.get("still", 0.0) + dt if f.pos.distance_to(f.get("was", f.pos)) < 4.0 else 0.0
 		f.was = f.pos
 		if f.used and f.still > STILL:
 			f.used = false

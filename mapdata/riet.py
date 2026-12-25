@@ -7,10 +7,14 @@ from io import BytesIO
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 from place import OUT, RAW, NAME
+from slootjes import open_up
 OLD = os.path.join(RAW, "tiles_voor_riet.bin"); F = os.path.join(OUT, "tiles.bin")
 if not os.path.exists(OLD): shutil.copy(F, OLD)
-T = np.array(Image.open(BytesIO(open(OLD, "rb").read())).convert("RGBA")); j = json.load(open(os.path.join(OUT, "map.json"), encoding="utf8")); v = json.load(open(os.path.join(OUT, "village.json"), encoding="utf8"))
+T = np.array(Image.open(BytesIO(open(OLD, "rb").read())).convert("RGBA")); j = json.load(open(os.path.join(OUT, "map.json"), encoding="utf8")); VO = os.path.join(RAW, "village_voor_riet.json"); VF = os.path.join(OUT, "village.json")
+if not os.path.exists(VO): shutil.copy(VF, VO)
+v = json.load(open(VO, encoding="utf8"))
 X0, Z0 = j["min"]; C = j["cell"]; c = (T[..., 0].astype(float) - 128) / 8; road = (T[..., 1].astype(float) - 128) / 8; hard = T[..., 3] == 0; reed = T[..., 3].astype(float); H, W = c.shape
+before = c.copy(); c, dug = open_up(c, j["houses"])
 zz, xx = np.mgrid[0:H, 0:W]; px, pz = X0 + xx * C, Z0 + zz * C
 def val(q, a=None):
     q = np.asarray(q, float); one = q.ndim == 1; q = np.atleast_2d(q); r = nd.map_coordinates(c if a is None else a, [(q[:, 1] - Z0) / C, (q[:, 0] - X0) / C], order=1, mode="nearest"); return float(r[0]) if one else r
@@ -64,18 +68,36 @@ for q, u, half, w in MOUTH:
         inside = np.minimum(inside, np.hypot(px - o[0], pz - o[1]) - r)
     done += hit
 c2 = np.where(new < c, np.maximum(new, -16), c)
+# ---- trees that would stand in the water go; the timber along the bank moves along with it
+tree = val(np.array([t[:2] for t in v["trees"]]), c2); was = val(np.array([t[:2] for t in v["trees"]]), before); lost = [k for k in range(len(tree)) if tree[k] < .5 and was[k] >= .3]; v["trees"] = [t for k, t in enumerate(v["trees"]) if k not in set(lost)]; moved = 0
+for b in v["bank"]:
+    p = np.array(b[:2]); d0 = val(p, before)
+    for _ in range(6):
+        e = val(p, c2) - max(d0, -.6)
+        if e > -.12: break
+        g = np.array([val(p + [1, 0], c2) - val(p - [1, 0], c2), val(p + [0, 1], c2) - val(p - [0, 1], c2)]); g = g / max(np.hypot(*g), 1e-6); p = p - g * e * .8
+    if np.hypot(*(p - b[:2])) > .1: b[0], b[1] = round(float(p[0]), 2), round(float(p[1]), 2); moved += 1
+wet_ = lambda q: val(np.array(q[:2], float), c2) < .4 and val(np.array(q[:2], float), before) >= .4
+gone_ = 0
+for k, l in v["green"].items():
+    if isinstance(l, list) and l and isinstance(l[0], list) and len(l[0]) >= 2 and not isinstance(l[0][0], list): keep = [q for q in l if not wet_(q)]; gone_ += len(l) - len(keep); v["green"][k] = keep
+print("  uit de tuinen", gone_, "van", {k: len(l) for k, l in v["green"].items()})
+json.dump(v, open(VF, "w"), separators=(",", ":")); print(NAME, "bomen weg", len(lost), "beschoeiing verzet", moved)
 # ---- the reed itself
 out = reed.copy(); body = 64 + 191.0; w2 = np.maximum(wide, np.maximum(-c2, 0)); most = np.clip(.30 * w2, .5, 3.0)
-out[(c2 < -most) & (w2 < 13) & ~hard] = 64                                            # the middle of a ditch stays open
+out[(c2 < -most) & ((w2 < 13) | (NAME != "beulaker")) & ~hard] = 64                   # only a fringe along the bank, as on the aerial photo
 wet = (out > 120) & (c2 < -.3); G, n = nd.label((out > 120), np.ones((3, 3))); land = np.zeros(n + 1, bool); land[np.unique(G[(out > 120) & (c2 > -.8)])] = True
 out[(out > 120) & ~land[G] & (w2 < 15)] = 64                                          # nothing that does not touch the bank
-far = nd.distance_transform_edt(c2 < 0) * C; loose = (out > 120) & ~land[G] & (far < 14); out[loose] = 64
-flank = (inside > .2) & (near < 11) & (c2 > -1.3) & (c2 < 1.6) & ~hard & (road > 2.5); out[flank] = body       # a good clump on both sides
+area = nd.sum(out > 120, G, range(n + 1)); out[(out > 120) & ~land[G] & ((area[G] < 50) | (NAME != "beulaker"))] = 64      # only on the biggest lake a real reed island may lie by itself
+flank = (inside > .2) & (near < 11) & (c2 > -1.3) & (c2 < 1.6) & ~hard & (road > 2.5); out[flank & ~((wide < 2.6) & (c2 < 0))] = body       # a good clump on both sides
 out[(inside < .2) & ~hard] = 64                                                       # and an open gap between them
+out[((w2 < 2.6) & (c2 < -.2) | dug) & ~hard] = 64                                             # and a narrow ditch is all water
 T2 = T.copy(); T2[..., 0] = np.clip(c2 * 8 + 128, 0, 255).astype(np.uint8); T2[..., 3] = np.where(hard, 0, np.clip(out, 64, 255)).astype(np.uint8)
 Image.fromarray(T2, "RGBA").save(F + ".png", optimize=True); os.replace(F + ".png", F)
 print(NAME, "afslagen %d, met inham %d; riet in het water %.0f -> %.0f m2" % (len(MOUTH), done, ((reed > 150) & (c < 0)).sum() * C * C, ((out > 150) & (c2 < 0)).sum() * C * C))
 json.dump([[round(float(k), 1) for k in (*q, *u, h)] for q, u, h, w in MOUTH], open(os.path.join(RAW, "afslagen.json"), "w"))
 if len(sys.argv) > 1 and sys.argv[1] == "beeld":
     def pic(d, r): im = np.zeros((H, W, 3), np.uint8); im[:] = (150, 170, 95); im[d < 0] = (60, 120, 150); im[r > 150] = (215, 180, 90); im[hard & (d > -1)] = (90, 70, 60); return Image.fromarray(im)
-    a_, b_ = pic(c, reed), pic(c2, out); dr = ImageDraw.Draw(b_); [dr.point((round((q[0] - X0) / C), round((q[1] - Z0) / C)), fill=(255, 0, 0)) for q, *_ in MOUTH]; box = tuple(int(k) for k in sys.argv[2].split(",")); S = Image.new("RGB", (1800, 900)); [S.paste(i.crop(box).resize((896, 896), 0), (k * 904, 0)) for k, i in enumerate((a_, b_))]; S.save(sys.argv[3])
+    a_, b_ = pic(before, reed), pic(c2, out); dr = ImageDraw.Draw(b_); [dr.point((round((q[0] - X0) / C), round((q[1] - Z0) / C)), fill=(255, 0, 0)) for q, *_ in MOUTH]; box = tuple(int(k) for k in sys.argv[2].split(",")); S = Image.new("RGB", (1800, 900)); [S.paste(i.crop(box).resize((896, 896), 0), (k * 904, 0)) for k, i in enumerate((a_, b_))]; S.save(sys.argv[3])
+for n_, a_ in (("voor", before), ("na", c2)):
+    G, n = nd.label(a_ < -.8, np.ones((3, 3))); s_ = nd.sum(a_ < -.8, G, range(1, n + 1)); print("  %s: %.1f km2 diep genoeg, waarvan %.0f%% aan elkaar, %d losse stukken" % (n_, s_.sum() * C * C / 1e6, 100 * s_.max() / s_.sum(), n))

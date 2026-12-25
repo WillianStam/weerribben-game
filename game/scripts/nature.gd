@@ -55,15 +55,15 @@ func setup() -> void:
 
 ## Somewhere this animal could be, near point i of the lap. Empty if there is no such place.
 func _place(kind: String, i: int) -> Dictionary:
-	for step in 90:
+	for step in 150:
 		var at := posmod(i + step * 3, Map.route.size())
 		var r: Vector2 = Map.route[at]
 		var d := (Map.route[(at + 2) % Map.route.size()] - r).normalized()
-		if Map.near(r, "house").size() > 1 or not Map.bridge_at(r).is_empty() or list.any(func(q): return q.at.distance_to(r) < 45.0): continue
+		if Map.near(r, "house").size() > 1 or not Map.bridge_at(r).is_empty() or list.any(func(q): return q.at.distance_to(r) < (45.0 if q.kind == kind else 20.0)): continue
 		if kind == "zeearend": return {"p": r, "yaw": 0.0, "y": 21.0}
 		for side in ([1.0, -1.0] if step % 2 else [-1.0, 1.0]):
 			var out: Vector2 = Vector2(-d.y, d.x) * side
-			for f in range(2, 70):
+			for f in range(2, 100):
 				var p: Vector2 = r + out * f * 0.5
 				var w := Map.water_distance(p)
 				if kind in ["otter", "ringslang"]:
@@ -75,7 +75,7 @@ func _place(kind: String, i: int) -> Dictionary:
 					"ijsvogel": fits = w > -0.15 and w < 0.35
 					"roerdomp": fits = w > 0.1 and w < 0.7 and Map.cover(p, 0) > 0.45
 					"vuurvlinder": fits = w > 0.0 and w < 2.0
-					"ree": fits = w > 2.5 and w < 14.0 and Map.cover(p, 0) < 0.3
+					"ree": fits = w > 1.6 and w < 14.0 and Map.cover(p, 0) < 0.3
 					"ooievaar": fits = w > 3.0 and w < 17.0 and Map.cover(p, 0) < 0.15 and Map.forest(p) < 0.1
 				if fits and kind in ["ree", "ooievaar"] and not _open(r, p): continue
 				if not fits or Map.road_distance(p) < (6.0 if kind == "ree" else 1.5): continue

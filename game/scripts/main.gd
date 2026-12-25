@@ -7,6 +7,7 @@ const Toss = preload("res://scripts/toss.gd")
 const Workshop = preload("res://scripts/workshop.gd")
 const Daily = preload("res://scripts/daily.gd")
 const Rider = preload("res://scripts/rider.gd")
+const Showoff = preload("res://scripts/showoff.gd")
 const World = preload("res://scripts/world.gd")
 const Sound = preload("res://scripts/sound.gd")
 const Ghost = preload("res://scripts/ghost.gd")
@@ -393,6 +394,12 @@ func _ready() -> void:
 	m.choose_colour.connect(_choose_colour)
 	m.turn_stand.connect(func(dx): workshop.push(dx))
 	m.begin.connect(_begin)
+	m.trick_with.connect(_trick_with)
+	show.left_water.connect(func(): sound.one("whoosh", 1.3, 0.5))
+	show.back_on_water.connect(func():
+		dip_speed -= 2.6
+		_blow_water(0.6)
+		sound.one("splash", 1.1, 0.5))
 	m.play_job.connect(play_job)
 	m.setting.connect(_option)
 	m.station.connect(func(i):
@@ -829,6 +836,33 @@ func _shed() -> Dictionary:
 	return d
 
 
+## The page with all the tricks, shown by your own figure.
+var show = Showoff.new()
+var _before := []
+func _tricks() -> void:
+	if not show.on:
+		_before = [mode, plank]
+		show.start(plank if mode == "board" else "boat")
+	_trick_with(show.what)
+
+
+func _trick_with(which: String) -> void:
+	show.with(which)
+	mode = "boat" if which == "boat" else "board"
+	if mode == "board": plank = which
+	duty.aboard = false
+	_set_player()
+	to_start()
+	hud.menus.tricks(show)
+
+
+func _no_tricks() -> void:
+	if not show.on: return
+	show.on = false
+	plank = _before[1]
+	mode = ""          # the page that comes now sets up its own
+
+
 func t_need(which: String) -> int:
 	return Boat.TYPES[which].get("need", 0)
 
@@ -874,14 +908,15 @@ func _page(page: String) -> void:
 		shot = {}
 		_paused()
 		return
-	if page == "plank" and _sail_to("belt", "_page", [page]): return
+	if page in ["plank", "trucs"] and _sail_to("belt", "_page", [page]): return
+	if page != "trucs": _no_tricks()
 	var m = hud.menus
 	menu_open = true
 	started = false
 	hud.menu_open(true)
 	var want := "board" if page == "plank" else "boat"
 	var cop: bool = page == "jacht" and Pursuit.LEVELS[pursuit.level].has("cop")
-	if page in ["race", "vrij", "jacht", "plank", "schuur", "home"] and (mode != want or duty.aboard != cop):
+	if (mode == "" or page in ["race", "vrij", "jacht", "plank", "schuur", "home"]) and (mode != want or duty.aboard != cop):
 		mode = want
 		duty.aboard = cop
 		_set_player()
@@ -935,6 +970,7 @@ func _page(page: String) -> void:
 			m.ready_page("plank", {"title": "Achter de boot", "mode": "board", "boats": boats, "kind": kind, "boards": Rider.BOARDS.keys().map(func(k): return [k, Rider.BOARDS[k].name]), "board": plank, "info": Rider.BOARDS[plank].info + " Je maat vaart de " + type.name.to_lower() + ".", "bars": [["Snelheid", type.bars[0]], ["Hekgolf", (type.wake - 0.25) / 0.35]], "goal": "Zwaai over de hekgolf, spring en veeg in de lucht voor tricks. Je hebt 90 seconden.", "record": "Record " + _best_text() if best > 0.0 else "", "start": "Trickrun", "begin": "run"})
 		"schuur":
 			m.shed(_shed())
+		"trucs": _tricks()
 		"verhaal":
 			m.story(story.done, story.next_job(), story.rank(), story.total())
 		"radio":
@@ -1486,8 +1522,12 @@ func _lift_out(why: String) -> void:
 	if why == "rand":
 		var inward : Vector2 = (Map.origin + Map.size * 0.5 - boat.pos).normalized()
 		var c := -1
-		for step in 6:
-			if c < 0: c = Pursuit.Nav.afloat(boat.pos + inward * (70.0 + 30.0 * step), 8)
+		# Rather on open water than in a ditch that is hardly wider than the boat.
+		for room in [3.5, 0.0]:
+			for step in 8:
+				if c >= 0: break
+				c = Pursuit.Nav.afloat(boat.pos + inward * (70.0 + 30.0 * step), 8)
+				if c >= 0 and Map.water_distance(Pursuit.Nav.place(c)) > -room: c = -1
 		to = Pursuit.Nav.place(c) if c >= 0 else Map.route[Map.nearest_route(boat.pos)]
 	if why == "vast" or to == Vector2.ZERO or to.distance_to(boat.pos) > 400.0 and why != "rand": to = Map.route[Map.nearest_route(boat.pos)]
 	# Look along the water, as much as possible the way you were going; from the edge back into the map.
@@ -1739,6 +1779,7 @@ func _process(dt: float) -> void:
 
 
 func _show(dt: float) -> void:
+	if show.on: show.step(dt, boat)
 	if OS.has_feature("web"):
 		_keep_up(dt)
 	var board := mode == "board"
@@ -1787,7 +1828,7 @@ func _show(dt: float) -> void:
 	body.rotation.z += 0.16 * damage * (0.7 + 0.3 * sin(boat.time * 2.3))
 	fluff.emitting = started and boat.in_reeds and boat.speed > 3.0
 	# Sliding or edging throws a sheet of water to the outside.
-	var moving: bool = started and countdown <= 0.0 and boat.speed > 4.0
+	var moving: bool = (started and countdown <= 0.0 or show.on) and boat.speed > 4.0
 	spray.emitting = moving and not boat.airborne and not boat.on_land
 	spray.direction = Vector3(clampf(slip * 3.2, -1.6, 1.6), 1.0, 0.7)
 	spray.initial_velocity_max = 4.0 + 6.0 * minf(absf(slip), 0.8)
@@ -1859,6 +1900,9 @@ func _show(dt: float) -> void:
 	elif menu_open and workshop.on:
 		workshop.view(cam, portrait)
 		hud.menus.show_rings(_rings(), slot)
+		arrow.visible = false
+	elif menu_open and show.on:
+		show.view(cam, boat, portrait, dt)
 		arrow.visible = false
 	elif menu_open:
 		# Walk around the boat while choosing; the menu covers the other half of the screen.
@@ -2068,7 +2112,7 @@ func _move_crew(dt: float, fast: float, floating: float) -> void:
 	cheer = maxf(0.0, cheer - dt)
 	var s := {"steer": boat.steer, "slip": boat.slip, "speed": fast, "air": boat.airborne, "dip": dip, "boost": boat.boost > 0.0 and not boat.airborne, "brake": boat.brake, "trick": boat.trick.get_slice("_", 0) if boat.trick != "" else "", "fall": boat.immune > 0.9, "cheer": cheer > 0.0, "empty": toss.gone or toss.rest > 0.0, "duck": roof if mode != "board" and not boat.airborne else 0.0, "flat": _flat}
 	if mode != "board":
-		if menu_open:
+		if menu_open and not show.on:
 			s = {"steer": 0.35 * sin(boat.time * 0.6)}
 		crew.helm_pose(dt, s)
 		return
