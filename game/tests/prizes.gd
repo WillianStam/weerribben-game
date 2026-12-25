@@ -64,6 +64,19 @@ func _run() -> void:
 	for k in 30: p.add(p.job()[0], 1.0)
 	for k in 900: p.step(1.0 / 60.0, main.boat)
 	check(won.count("Klus van de dag klaar!") == 1, "dagklus telt een keer: %s" % [won])
+	# The small jobs: always three different ones, each finished once and then replaced by another.
+	won.clear()
+	var said := []
+	p.went.connect(func(i): said.append(i))
+	var had_done: int = p.chores_done
+	for round_ in 40:
+		var c: Array = p.CHORES[p.chores[round_ % 3][0]]
+		for k in p.chore_size(round_ % 3): p.add(c[0], 1.0)
+		var now: Array = p.chores.map(func(d): return d[0])
+		check(now[0] != now[1] and now[1] != now[2] and now[0] != now[2], "drie verschillende klusjes: %s" % [now])
+	for k in 9000: p.step(1.0 / 60.0, main.boat)
+	check(p.chores_done - had_done >= 40 and won.count("Klusje klaar!") == p.chores_done - had_done and said.size() >= 40, "klusjes klaar: %d, gemeld %d" % [p.chores_done - had_done, won.count("Klusje klaar!")])
+	check(p.chore_size(0) <= p.CHORES[p.chores[0][0]][1] * 3, "klusjes groeien niet door: %d" % p.chore_size(0))
 	p.save()
 	var q = p.get_script().new()
 	root.add_child(q)

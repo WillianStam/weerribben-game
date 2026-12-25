@@ -291,3 +291,13 @@ Zomers op het water bij Belt-Schutsloot. Met vrienden in een simpel bootje, iema
 - Icoon, boot en lucht zijn getekend met ChatGPT, in de stijl van de personages. `art/title.py` snijdt ze op maat en tekent het riet en de naam; de bronnen staan in `blender/figuren/start` (niet in git).
 - **Laadscherm** (`game/shell.html`): de boot springt over de golven, landt met een plons, en het riet schiet voorbij. Er bewegen alleen verschuivingen, want die lopen door terwijl de telefoon het spel opbouwt.
 - Een iPhone houdt het oude icoon vast. Voor het nieuwe moet je het spel een keer opnieuw op je beginscherm zetten.
+
+## Ronde 18: kritische blik
+
+Gespeeld als nieuwe speler, in de webversie. Wat er mis was en wat er is gedaan:
+
+1. **Grauw naast de tekeningen.** Het water is nu flessengroen in de sloten en blauwgroen op de Wijde; bij avondzon oranje in de verte en blauwgroen dichtbij (`WATER` in `world.gd`, `dusk`). Het menu ligt in de avondzon, net als het laadscherm. De plaatjes op de menukaarten zijn opnieuw gemaakt.
+2. **Donkergrijze lijstpagina's.** Verhaal, prijzen, radio, lessen en natuurkaart hebben de getekende zonsondergang als achtergrond. De 3D-wereld staat daar uit (`_open` in `menus.gd`), dat scheelt stroom.
+3. **Je wist niet wat je kon doen.** Er zijn altijd drie klusjes tegelijk (`CHORES` in `prizes.gd`, `chores.gd`): op het beginscherm, bij het wegvaren, bij pauze en even als er een verder komt. Klaar is 1000 punten en een nieuwe. Medaille: Klusjesman.
+4. **Te veel tekst in beeld.** De naam van een radionummer staat er zes tellen; alleen gesproken tekst blijft staan. De pijl hangt lager, zodat hij niet door meldingen loopt.
+- Beelden: `ronde18_look.gd`. Rekenwerk per script: `cpu.gd`. Tekenopdrachten per model: `pieces.gd`.

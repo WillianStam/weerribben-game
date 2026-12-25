@@ -6,6 +6,7 @@ const Controls = preload("res://scripts/controls.gd")
 const Look = preload("res://scripts/look.gd")
 const Praise = preload("res://scripts/praise.gd")
 const Menus = preload("res://scripts/menus.gd")
+const Chores = preload("res://scripts/chores.gd")
 const INK := Color(0.09, 0.13, 0.13)
 const CREAM := Color(1.0, 0.96, 0.87)
 const ORANGE := Color(1.0, 0.55, 0.13)
@@ -89,6 +90,7 @@ var radio_words: Label
 var _station := -1
 ## Seconds that the radio line stays up when nothing plays.
 var _radio_show := 0.0
+var _radio_said := ""
 var menus: Menus
 var praise: Praise
 ## The chase: how far the next star is, how often you shook them off and how often you must (0: no such goal).
@@ -106,6 +108,7 @@ var heat: Control
 var _hiding: Array = [0, 0.0]
 var _zone: Array = []
 var goal: Label
+var chores: Control
 var labels := {}
 var rush: ColorRect
 var _plain: ShaderMaterial
@@ -236,6 +239,8 @@ func build() -> void:
 	radio_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	play_ui.add_child(radio_name)
 	play_ui.add_child(radio_words)
+	chores = Chores.new()
+	play_ui.add_child(chores)
 	praise = Praise.new()
 	play_ui.add_child(praise)
 	menus = Menus.new()
@@ -334,6 +339,8 @@ func layout(s: Vector2, is_tall: bool) -> void:
 	use_button.position = Vector2(s.x * 0.5 - 56, dial.position.y - 128) if tall else Vector2(dial.position.x + dial.size.x + 18, s.y - my - 112)
 	gas_button.size = Vector2(104, 84)
 	gas_button.position = dial.position + Vector2(-116, 0)
+	chores.size = Vector2(390, 150)
+	chores.position = Vector2(s.x - mx - 390, my + d + 12)
 	menus.tall = tall
 	menus.view = s
 
@@ -383,8 +390,15 @@ func set_radio(dt: float, station: int, text: Array, may: bool) -> void:
 		_station = station
 		radio_button.queue_redraw()
 	# The menu of an upright phone needs the room itself.
-	radio_name.visible = may and (station >= 0 or _radio_show > 0.0)
+	# A new song says its name for a moment; what the presenter says stays as long as they talk.
+	var name_now: String = text[0] + (text[1] if text[1].begins_with("(") else "")
+	if name_now != _radio_said:
+		_radio_said = name_now
+		if station >= 0: _radio_show = maxf(_radio_show, 6.0)
+	var talks: bool = station >= 0 and text[1] != "" and not text[1].begins_with("(")
+	radio_name.visible = may and (talks or _radio_show > 0.0)
 	radio_words.visible = radio_name.visible
+	for l in [radio_name, radio_words]: l.modulate.a = 1.0 if talks else clampf(_radio_show * 2.0, 0.0, 1.0)
 	radio_name.text = text[0]
 	radio_words.text = text[1]
 

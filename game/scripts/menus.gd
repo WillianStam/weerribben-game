@@ -73,19 +73,35 @@ func close() -> void:
 		_box = null
 	_shade.color = Color(0, 0, 0, 0)
 	_shade.mouse_filter = MOUSE_FILTER_IGNORE
+	get_viewport().disable_3d = false
 	visible = false
 
 
+const Chores = preload("res://scripts/chores.gd")
+const LIST := 0.66
+const SUNSET := preload("res://ui/lucht.jpg")
 func _open(new_page: String, dark: float) -> void:
 	close()
 	visible = true
 	page = new_page
-	_shade.color = Color(0.03, 0.08, 0.09, dark)
+	# Pages full of lists get the drawn sunset behind them. The village rests meanwhile: that saves the battery.
+	var art: bool = dark == LIST
+	get_viewport().disable_3d = art
+	_shade.color = Color(0.03, 0.08, 0.09, 0.0 if art else dark)
 	_shade.mouse_filter = MOUSE_FILTER_STOP
 	_box = Control.new()
 	_box.set_anchors_preset(PRESET_FULL_RECT)
 	_box.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_box)
+	if art:
+		var t := TextureRect.new()
+		t.texture = SUNSET
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		t.set_anchors_preset(PRESET_FULL_RECT)
+		t.mouse_filter = MOUSE_FILTER_IGNORE
+		t.modulate = Color(0.50, 0.46, 0.56)
+		_box.add_child(t)
 	_pop = 0.0
 
 
@@ -175,6 +191,11 @@ func home(s: Dictionary) -> void:
 	_put(logo, Rect2(m.x, m.y, 520, 150))
 	var who := Look.label("%s   %d sterren" % [s.rank, s.stars], 24, Look.CREAM, true, 10)
 	_put(who, Rect2(m.x + 6, m.y + 140, 460, 32))
+	if not tall and s.has("chores"):
+		var todo := Control.new()
+		todo.mouse_filter = MOUSE_FILTER_IGNORE
+		todo.draw.connect(func(): Chores.rows(todo, s.chores, Look.big(), Look.body(), 1.0, -1))
+		_put(todo, Rect2(m.x, view.y - 176, 460, 150))
 	var r := _side(596.0 if tall else 612.0)
 	panel = Control.new()
 	panel.mouse_filter = MOUSE_FILTER_IGNORE
@@ -600,7 +621,7 @@ func _show_hand(c: Control, show) -> void:
 
 
 func lessons(list: Dictionary, known: Dictionary) -> void:
-	_open("lessen", 0.66)
+	_open("lessen", LIST)
 	_back("verhaal")
 	_title("Lesjes", "Tien seconden per kunstje. Fout gaan mag")
 	var m := margins()
@@ -624,7 +645,7 @@ func lessons(list: Dictionary, known: Dictionary) -> void:
 
 
 func story(done: Dictionary, next: int, rank: String, stars: int) -> void:
-	_open("verhaal", 0.66)
+	_open("verhaal", LIST)
 	_back("home")
 	_title("Van toerist naar local", "%s, %d van %d sterren" % [rank, stars, Story.JOBS.size() * 3])
 	var m := margins()
@@ -984,7 +1005,7 @@ func stamp() -> void:
 # --- Radio, options ----------------------------------------------------------
 
 func radio(stations: Array, total: int, now: int) -> void:
-	_open("radio", 0.66)
+	_open("radio", LIST)
 	_back("home")
 	_title("Radio", "%d punten verzameld" % total)
 	var m := margins()
@@ -1012,7 +1033,7 @@ func radio(stations: Array, total: int, now: int) -> void:
 
 ## The cabinet: job of the day, ducks, medals.
 func prizes(p) -> void:
-	_open("prijzen", 0.66)
+	_open("prijzen", LIST)
 	_back("home")
 	_title("Prijzenkast", "%d van de %d medailles" % [p.medals(), p.MEDALS.size()])
 	var m := margins()
@@ -1084,7 +1105,7 @@ func prizes(p) -> void:
 
 ## The nature card: twelve animals, a shadow for the ones you have not seen yet.
 func nature(p) -> void:
-	_open("natuur", 0.66)
+	_open("natuur", LIST)
 	_back("prijzen")
 	var had: int = Nature.KINDS.keys().filter(func(k): return p.counts.get("dier_" + k, 0.0) >= 1.0).size()
 	_title("Natuurkaart", "%d van de %d. Vaar rustig, dan blijven ze zitten" % [had, Nature.KINDS.size()])

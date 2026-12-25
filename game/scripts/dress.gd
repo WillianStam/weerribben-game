@@ -9,7 +9,7 @@ const WHAT := {
 	"vest": {"geen": "Zonder", "vest": "Zwemvest", "blok": "Ouderwets blokvest"},
 	"kleren": {"tuin": "Tuinbroek", "short": "Zwembroek", "streep": "Gestreepte zwembroek", "bloem": "Bloemetjes", "slip": "Strak broekje", "hawaii": "Hawaiihemd"},
 }
-const HAIR := [Color(0.34, 0.19, 0.10), Color(0.10, 0.08, 0.07), Color(0.80, 0.62, 0.30), Color(0.66, 0.28, 0.10), Color(0.72, 0.72, 0.70), Color(0.92, 0.34, 0.62), Color(0.22, 0.52, 0.72)]
+const HAIR := [Color(0.45, 0.25, 0.12), Color(0.10, 0.08, 0.07), Color(0.80, 0.62, 0.30), Color(0.66, 0.28, 0.10), Color(0.72, 0.72, 0.70), Color(0.92, 0.34, 0.62), Color(0.22, 0.52, 0.72)]
 const SKIN := [Color(0.76, 0.53, 0.40), Color(0.90, 0.70, 0.58), Color(0.62, 0.40, 0.27), Color(0.44, 0.27, 0.18), Color(0.34, 0.215, 0.15), Color(0.84, 0.50, 0.40)]
 const HATS := [Color(0.90, 0.40, 0.07), Color(0.72, 0.12, 0.10), Color(0.14, 0.30, 0.58), Color(0.16, 0.42, 0.24), Color(0.92, 0.76, 0.24), Color(0.12, 0.12, 0.14), Color(0.88, 0.36, 0.58)]
 const VESTS := [Color(0.90, 0.32, 0.08), Color(0.94, 0.78, 0.10), Color(0.80, 0.12, 0.14), Color(0.12, 0.36, 0.66), Color(0.10, 0.52, 0.46), Color(0.92, 0.36, 0.60), Color(0.13, 0.14, 0.16)]

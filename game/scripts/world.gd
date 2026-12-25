@@ -98,7 +98,7 @@ shader_type spatial;
 " + LOOKUP + "
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform sampler2D ripples : hint_normal, repeat_enable, filter_linear_mipmap;
-uniform vec3 low; uniform vec3 middle; uniform vec3 high; uniform vec3 glow; uniform vec3 bank; uniform vec3 sun; uniform float flash = 0.0;
+uniform vec3 low; uniform vec3 middle; uniform vec3 high; uniform vec3 glow; uniform vec3 bank; uniform vec3 sun; uniform float flash = 0.0; uniform float dusk = 0.0;
 // Rings of raindrops: a few layers of cells, each with its own moment.
 vec2 drops(vec2 p) {
 	vec2 id = floor(p); vec2 q = fract(p) - 0.5;
@@ -135,8 +135,8 @@ void fragment() {
 	sky += glow * spark * 9.0;
 	float fres = 0.04 + 0.80 * pow(1.0 - max(dot(view, n), 0.0), 4.0);
 	float foam_n = texture(noise, w.xz * 0.35 + vec2(t * 0.03, 0.0)).r;
-	// Peat water: dark and brownish in the ditches, bluer on the lake.
-	vec3 deep = mix(vec3(0.050, 0.062, 0.040), vec3(0.030, 0.085, 0.090), open);
+	// Peat water, with more colour than the real thing: bottle green in the ditches, teal on the lake.
+	vec3 deep = mix(vec3(0.020, 0.105, 0.078), vec3(0.006, 0.140, 0.150), open);
 	deep = mix(deep, vec3(0.13, 0.11, 0.055), smoothstep(-1.8, 0.2, d));
 	float foam = smoothstep(0.56, 0.72, foam_n + 0.05 * sin(t * 1.5 + d * 3.0)) * smoothstep(-0.6, 0.0, d) * 0.18;
 	// A rim of thin ice in winter, broken where boats go.
@@ -147,10 +147,13 @@ void fragment() {
 	// White horses on open water in a storm.
 	float crest = wet * open * smoothstep(0.66, 0.80, texture(noise, w.xz * vec2(0.16, 0.05) + t * 0.035).r + 0.25 * wave(w.xz, d));
 	foam = max(foam, crest * 0.42);
-	EMISSION = sky * fres * (1.0 - foam) * 0.85 * (1.0 + 0.6 * flash);
+	sky = max(mix(vec3(dot(sky, vec3(0.3, 0.55, 0.15))), sky, 1.45), 0.0) * vec3(0.90, 1.0, 1.0);
+	// Under an orange sky the water would turn to mud: keep the teal of the drawings in it.
+	sky = mix(sky, vec3(0.04, 0.44, 0.48), 0.85 * dusk * smoothstep(0.04, 0.45, h));
+	EMISSION = vec3(0.0, 0.20, 0.215) * dusk * (0.75 + 0.5 * foam_n) * (1.0 - 0.7 * far) + sky * fres * (1.0 - foam) * 0.85 * (1.0 + 0.6 * flash);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ROUGHNESS = 0.16 + 0.25 * far;
-	SPECULAR = 0.30;
+	SPECULAR = 0.30 * (1.0 - 0.92 * dusk);
 }
 "
 
@@ -881,6 +884,7 @@ func mood(name: String) -> void:
 		if k in ["low", "middle"]: _wake_mat.set_shader_parameter(k, Vector3(c.r, c.g, c.b))
 	_sky_mat.set_shader_parameter("stars", m.stars)
 	_water.set_shader_parameter("bank", Vector3(m.bank.r, m.bank.g, m.bank.b))
+	_water.set_shader_parameter("dusk", 1.0 if name == "avond" else 0.0)
 	_water.set_shader_parameter("sun", _sun.basis.z.normalized())
 	for h in _house_mats: h.set_shader_parameter("lit", m.lit)
 	night.set_dark({"nacht": 1.0, "avond": 0.6, "mist": 0.25, "winter": 0.45, "kerstnacht": 1.0, "storm": 0.55}.get(name, 0.0), name == "nacht")

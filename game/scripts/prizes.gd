@@ -43,6 +43,7 @@ const MEDALS := [
 	["wouter", 10, "Badmuts voor Wouter", "Gooi Wouter 10 keer van je boot"],
 	["bezorgd", 25, "Zwarte markt", "Bezorg 25 keer paling in Smokkel"],
 	["km", 100, "Honderd kilometer", "Vaar bij elkaar 100 kilometer"],
+	["klus", 25, "Klusjesman", "Maak 25 klusjes af"],
 	["vrij_los", 3, "Publieke vijand", "Haal bij vrij varen 3 keer iets uit onder de neus van Wouter en ontsnap"],
 ]
 const DAILY := [
@@ -50,11 +51,21 @@ const DAILY := [
 	["stam", 6, "Spring 6 keer over een boomstam"], ["langs", 8, "Scheer 8 keer rakelings langs een boot"], ["bocht", 12, "Maak 12 strakke bochten"], ["los", 2, "Schud de politie 2 keer af"],
 	["km", 6, "Vaar 6 kilometer"], ["blok", 2, "Vaar 2 keer door een blokkade"], ["over", 1, "Spring over een varende boot"], ["hengel", 2, "Verstoor 2 hengelaars"], ["paling", 1, "Laat een politieboot uitglijden"],
 ]
+## Small jobs, three at a time; a finished one makes room for the next: [what, how many, for one, for more].
+const CHORES := [
+	["bocht", 4, "Maak een strakke bocht of drift", "Maak %d strakke bochten of drifts"], ["truc", 3, "Doe een truc", "Doe %d trucs"], ["langs", 2, "Scheer vlak langs een boot", "Scheer %d keer vlak langs een boot"],
+	["stam", 2, "Spring over een boomstam", "Spring %d keer over een boomstam"], ["soort_dag", 2, "Spot een bijzonder dier", "Spot %d bijzondere dieren"], ["fles", 1, "Gooi in een sprong je flesje weg", "Gooi %d keer in een sprong je flesje weg"],
+	["km", 3, "Vaar een kilometer", "Vaar %d kilometer"], ["hengel", 1, "Stoor een hengelaar", "Stoor %d hengelaars"], ["plons", 2, "Klap of plons een keer", "Klap of plons %d keer"],
+	["hap", 1, "Haal bitterballen bij De Natte Hap", "Haal %d keer bitterballen"], ["over", 1, "Spring over een varende boot", "Spring over %d varende boten"],
+]
+const CHORE_POINTS := 1000
 const MEDAL_POINTS := 1500
 const DAY_POINTS := 3000
 const DUCK_POINTS := 500
 
 signal found(count: int)
+## A chore went one further, or is finished: which of the three.
+signal went(i: int)
 signal won(title: String, text: String, points: int)
 
 var counts := {}
@@ -67,6 +78,9 @@ var here: Dictionary: get = _here
 var day := 0
 var day_count := 0.0
 var day_done := false
+## The three small jobs of now: [number in CHORES, done so far]. chores_done: how many are finished.
+var chores: Array = [[0, 0.0], [1, 0.0], [2, 0.0]]
+var chores_done := 0
 var _news: Array = []    # medals still to be announced
 var _nodes: Array = []
 var _dirty := false
@@ -95,6 +109,9 @@ func setup() -> void:
 		day = cfg.get_value("prizes", "day", 0)
 		day_count = cfg.get_value("prizes", "day_count", 0.0)
 		day_done = cfg.get_value("prizes", "day_done", false)
+		chores_done = cfg.get_value("prizes", "chores_done", 0)
+		var kept: Array = cfg.get_value("prizes", "chores", chores)
+		if kept.size() == 3 and kept.all(func(c): return c is Array and c.size() == 2 and int(c[0]) < CHORES.size()): chores = kept
 	new_day()
 
 
@@ -128,6 +145,7 @@ func medals() -> int:
 func add(what: String, n := 1.0) -> void:
 	var old: float = counts.get(what, 0.0)
 	_set_count(what, old + n)
+	_chore(what, n)
 	var j := job()
 	if j[0] == what and not day_done:
 		day_count += n
@@ -135,6 +153,38 @@ func add(what: String, n := 1.0) -> void:
 			day_done = true
 			_news.append(["Klus van de dag klaar!", j[2], DAY_POINTS])
 			_wait = maxf(_wait, 1.8)
+
+
+## How many a chore takes: a little more every eleven that you finish, three times as many at most.
+func chore_size(i: int) -> int:
+	return roundi(CHORES[chores[i][0]][1] * minf(1.0 + 0.5 * (chores_done / CHORES.size()), 3.0))
+
+
+func chore_text(i: int) -> String:
+	var c: Array = CHORES[chores[i][0]]
+	var n := chore_size(i)
+	return c[2] if n == 1 else c[3] % n
+
+
+func _chore(what: String, n: float) -> void:
+	for i in 3:
+		var c: Array = CHORES[chores[i][0]]
+		if c[0] != what: continue
+		var old: float = chores[i][1]
+		chores[i][1] = old + n
+		_dirty = true
+		if chores[i][1] >= chore_size(i):
+			_news.append(["Klusje klaar!", chore_text(i), CHORE_POINTS])
+			_wait = maxf(_wait, 1.8)
+			chores_done += 1
+			# The next one in line that is not already here.
+			var next: int = chores[i][0]
+			while chores.any(func(d): return d[0] == next): next = (next + 1) % CHORES.size()
+			chores[i] = [next, 0.0]
+			add("klus")
+			went.emit(i)
+		elif floorf(old) != floorf(chores[i][1]): went.emit(i)
+		return
 
 
 ## Something of which only the best counts.
@@ -175,7 +225,7 @@ func save() -> void:
 	_dirty = false
 	var cfg := ConfigFile.new()
 	cfg.load(SAVE)
-	for k in ["counts", "ducks", "clogs", "letters", "day", "day_count", "day_done"]: cfg.set_value("prizes", k, get(k))
+	for k in ["counts", "ducks", "clogs", "letters", "day", "day_count", "day_done", "chores", "chores_done"]: cfg.set_value("prizes", k, get(k))
 	cfg.save(SAVE)
 
 

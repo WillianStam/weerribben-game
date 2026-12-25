@@ -312,6 +312,7 @@ func _ready() -> void:
 		hud._message = 2.3
 		sound.one("finish", 1.35, 0.6)
 		radio.earn(points))
+	prizes.went.connect(func(i): if game == "vrij" and started: hud.chores.tell(i))
 	pursuit.sprayed.connect(func():
 		hud.say("Nieuwe kleur!", "Ze zoeken nu een andere boot. Twee sterren minder")
 		sound.one("whoosh", 0.7)
@@ -335,6 +336,7 @@ func _ready() -> void:
 	hud.menus.lesson.connect(func(which):
 		if _sail_to("belt", "_study", [which]): return
 		_study(which))
+	hud.chores.prizes = prizes
 	hud.paused.connect(func(_on): _pause())
 	hud.use.connect(func(): pursuit.use())
 	hud.map.connect(_map)
@@ -935,7 +937,7 @@ func _page(page: String) -> void:
 	var boats: Array = sorts.map(func(k): return [k, Boat.TYPES[k].name, not _owned(k)])
 	var mine: Array = Craft.bars(type.bars, type, Craft.tuned(kind, type, parts.get(kind, {})))
 	var bars := [["Snelheid", mine[0]], ["Sturen", mine[1]], ["Drift", mine[2]]]
-	world.mood(mood if page == "vrij" else Pursuit.LEVELS[pursuit.level].mood if page == "jacht" else "winter" if World.december() and page not in ["race", "schuur"] else "dag")
+	world.mood(mood if page == "vrij" else Pursuit.LEVELS[pursuit.level].mood if page == "jacht" else "dag" if page in ["race", "schuur", "plank"] else "avond")
 	prizes.save()
 	prizes.new_day()
 	if page == "schuur":
@@ -951,7 +953,7 @@ func _page(page: String) -> void:
 	match page:
 		"home":
 			var i: int = story.next_job()
-			m.home({"job": i, "job_name": Story.JOBS[i].name, "part": Story.PARTS[Story.JOBS[i].part], "stars": story.total(), "rank": story.rank(), "chase": "%d van de %d sterren" % [_chase_stars(), Pursuit.LEVELS.size() * 3] if _chase_stars() > 0 else "Kun jij ze afschudden?"})
+			m.home({"job": i, "job_name": Story.JOBS[i].name, "part": Story.PARTS[Story.JOBS[i].part], "stars": story.total(), "rank": story.rank(), "chores": chores_now(), "chase": "%d van de %d sterren" % [_chase_stars(), Pursuit.LEVELS.size() * 3] if _chase_stars() > 0 else "Kun jij ze afschudden?"})
 		"race":
 			m.ready_page("race", {"title": "Tijdrace", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "levels": TRACKS.keys().map(func(k): return [k, TRACKS[k].name]), "level": lap, "medals": _race_stars(best), "goal": TRACKS[lap].say + (((" Al %d dagen op rij." % _streak() if _streak() > 1 else "") if lap == "dag" else " Je snelste race vaart als geest met je mee.") + ("\n\nTwee sterren onder %s, drie onder %s." % [Hud.clock(_race_goal(2)), Hud.clock(_race_goal(3))])), "record": "Record " + _best_text() if best > 0.0 else "", "start": "Start", "begin": "race"})
 		"vrij":
@@ -1181,6 +1183,8 @@ func play(race: bool) -> void:
 		duty.aboard = false
 		_set_player()
 	story.clear()
+	if game == "vrij": hud.chores.show_all()
+	else: hud.chores.hide_now()
 	world.mood(mood if game == "vrij" else TRACKS.dag.mood if game == "race" and lap == "dag" else "dag")
 	_set_track(lap if game == "race" else _round())
 	racing = false
@@ -1248,7 +1252,13 @@ func _paused() -> void:
 	if game == "story": rows = [story.job.goal] + ([Story.LEARN[story.job.name]] if Story.LEARN.has(story.job.name) else [])
 	elif game == "jacht" and duty.aboard: rows = ["Blijf vlak achter de vluchter of ram hem. Spring over de zeep."]
 	elif game == "jacht": rows = ["Blijf uit handen van de politie. Riet, boomstammen en paling helpen."]
+	elif game == "vrij": rows = ["Klusjes"] + chores_now().map(func(c): return "%s   %d van %d" % c)
 	hud.menus.result({"title": "Pauze", "rows": rows, "buttons": [["Verder", true, _resume], ["Foto", false, _photo], ["Kaart", false, _chart.bind(_paused)], ["Opties", false, func(): hud.menus.options(options, "pauze")], ["Opnieuw", false, _again], ["Stoppen", false, _main_menu]]})
+
+
+## The three small jobs: [text, done so far, how many].
+func chores_now() -> Array:
+	return range(3).map(func(i): return [prizes.chore_text(i), int(prizes.chores[i][1]), prizes.chore_size(i)])
 
 
 func _resume() -> void:
@@ -2022,7 +2032,7 @@ func _show(dt: float) -> void:
 		pin = _pin(spot) if beam.visible else {}
 		if not pin.is_empty() and pin.seen and (pin.far < 80 or absf(pin.at.x - hud.play_ui.size.x * 0.5) < 130.0): arrow.visible = false
 		if arrow.visible:
-			arrow.position = boat_node.position + Vector3(0, 3.0, 0)
+			arrow.position = boat_node.position + Vector3(0, 2.5, 0)
 			var to: Vector2 = target - boat.pos
 			arrow.rotation = Vector3(0.6, atan2(-to.x, -to.y), 0)
 			arrow.scale = Vector3.ONE * (1.0 + 0.06 * sin(boat.time * 6.0))
@@ -2234,7 +2244,9 @@ func _toss() -> void:
 
 func _on_event(kind: String, points: int) -> void:
 	toss.note(kind, boat.is_trick(kind))
-	if boat.is_trick(kind): lesson.note()
+	if boat.is_trick(kind):
+		lesson.note()
+		prizes.add("truc")
 	combo += 1
 	pending += points
 	combo_left = COMBO_TIME
