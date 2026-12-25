@@ -15,6 +15,12 @@ var ready := false
 var _all := false
 ## No way over the water from here: then straight on.
 var cut_off := false
+## The pin lay on water that leads nowhere: moved to the nearest spot where you can get.
+var moved := false
+## Looking for that spot now: spreads from the boat instead of from the pin.
+var _seek := false
+var _best := -1
+var _far := INF
 ## The next part of the way, for the little map.
 var line := PackedVector2Array()
 var _steps := PackedInt32Array()
@@ -39,6 +45,8 @@ func begin(to: Vector2) -> bool:
 	if c < 0: return false
 	goal = Nav.place(c)
 	on = true
+	moved = false
+	_seek = false
 	_try = 0
 	_start(c)
 	return true
@@ -80,7 +88,7 @@ func work(from: Vector2, ms: float) -> void:
 	while _empty < PILES:
 		if Time.get_ticks_usec() > end:
 			# As soon as it has reached the boat you can go; the rest comes while you sail.
-			if not ready:
+			if not ready and not _seek:
 				var c := Nav.cell(from)
 				ready = _steps[c] >= 0 and _steps[c] <= _dear
 			return
@@ -92,13 +100,18 @@ func work(from: Vector2, ms: float) -> void:
 			_empty += 1
 			continue
 		_empty = 0
-		var stop_at := mini(_at + 60, pile.size())
+		var stop_at := mini(_at + (60 if _try == 0 else 2), pile.size())
 		var from_at := _at
 		_at = stop_at
 		for k in range(from_at, stop_at):
 			var c := pile[k]
 			# Found a shorter way here in the meantime.
 			if _steps[c] != _dear: continue
+			if _seek and links[c * 4 + 3] >= 28:
+				var off := Nav.place(c).distance_squared_to(goal)
+				if off < _far:
+					_far = off
+					_best = c
 			var l := links[c * 4]
 			for i in 8:
 				if l >> i & 1:
@@ -108,9 +121,24 @@ func work(from: Vector2, ms: float) -> void:
 					var wide := links[n * 4 + 3]
 					_reach(n, c, (7 if i & 1 else 5) + (9 if wide < 24 else 4 if wide < 48 else 1 if wide < 80 else 0))
 			if _try == 1 and l != 255: _leap(c)
+	if _seek:
+		_seek = false
+		moved = true
+		goal = Nav.place(_best)
+		_start(_best)
+		return
 	if _cell(from) < 0 and _try < 1:
 		_try += 1
 		_start(Nav.afloat(goal, 2))
+		return
+	var here := Nav.afloat(from, 6)
+	if _cell(from) < 0 and not moved and here >= 0:
+		# Without jumping over anything, and only where the boat fits.
+		_seek = true
+		_try = 0
+		_best = here
+		_far = INF
+		_start(here)
 		return
 	ready = true
 	_all = true
@@ -136,12 +164,46 @@ func _leap(c: int) -> void:
 			var q := Nav.place(n)
 			var wet := true
 			for i in range(1, k * 2):
-				if Map.water_distance(p.lerp(q, i / (k * 2.0))) > -0.4:
+				var at := p.lerp(q, i / (k * 2.0))
+				if Map.water_distance(at) > -0.4 or _solid(at):
 					wet = false
 					break
 			if not wet: continue
 			_reach(n, c, k * 5 + 25)
 			break
+
+
+## A jetty or something else of wood: no way over that.
+static func _solid(p: Vector2) -> bool:
+	for b in Map.near(p, "block"):
+		var q := (p - Vector2(b[0], b[1])).rotated(b[2])
+		if absf(q.x) < b[3] * 0.5 + 0.6 and absf(q.y) < b[4] * 0.5 + 0.6: return true
+	return false
+
+
+## In a straight line over the water?
+static func straight(a: Vector2, b: Vector2) -> bool:
+	var n := ceili(a.distance_to(b) / 3.0)
+	for k in range(1, n):
+		if Map.water_distance(a.lerp(b, float(k) / n)) > -0.6: return false
+	return true
+
+
+static var _sight := PackedByteArray()
+static var _of := ""
+
+
+## On the lap: how many points further, at most eleven, can the arrow point without cutting off a corner over the land?
+static func sight(i: int) -> int:
+	if _of != Map.place or _sight.size() != Map.route.size():
+		_of = Map.place
+		_sight.resize(Map.route.size())
+		_sight.fill(0)
+	if _sight[i] == 0:
+		var far := 11
+		while far > 3 and not straight(Map.route[i], Map.route[(i + far) % Map.route.size()]): far -= 1
+		_sight[i] = far
+	return _sight[i]
 
 
 ## The nearest cell to a place that knows the way.
@@ -199,13 +261,7 @@ func step(dt: float, p: Vector2) -> bool:
 func _look(p: Vector2) -> void:
 	_aim = mini(1, line.size() - 1)
 	for i in range(mini(7, line.size() - 1), 1, -1):
-		var n := ceili(p.distance_to(line[i]) / 3.0)
-		var free := true
-		for k in range(1, n):
-			if Map.water_distance(p.lerp(line[i], float(k) / n)) > -0.6:
-				free = false
-				break
-		if free:
+		if straight(p, line[i]):
 			_aim = i
 			return
 

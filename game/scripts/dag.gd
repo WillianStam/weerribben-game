@@ -143,6 +143,14 @@ func begin() -> void:
 
 
 ## Which day it will be: every sort once, and round again.
+## The summer so far: every kind of day with the best mark you had for it.
+func summer() -> String:
+	if main.prizes.counts.get("dag", 0.0) < 1.0: return ""
+	return "   ".join(SORTS.keys().map(func(k):
+		var had: float = main.prizes.counts.get("dag_" + k, 0.0)
+		return "%s %s" % [SORTS[k][0] if k != "bui" else "Bui", ("%.1f" % had).replace(".", ",") if had > 0.0 else "?"]))
+
+
 func next_sort() -> String: return SORTS.keys()[int(main.prizes.counts.get("dag", 0.0)) % SORTS.size()]
 
 
@@ -532,6 +540,7 @@ func done() -> void:
 	over = true
 	_mark = mark()
 	_best = main.prizes.counts.get("dagcijfer", 0.0) / 10.0
+	main.prizes.counts["dag_" + sort] = maxf(main.prizes.counts.get("dag_" + sort, 0.0), _mark)
 	main.prizes.add("dag")
 	main.prizes.most("dagcijfer", roundi(_mark * 10.0))
 	main._on_event("Een hele dag", int(_mark * 100.0))
@@ -605,4 +614,4 @@ func _page() -> void:
 		if _mark >= q[0]:
 			say = q[1]
 			break
-	main.hud.menus.day({"mark": _mark, "best": _best, "rows": rows, "say": say, "prints": prints}, main.hud.album, main._share, main.play_day, main._main_menu)
+	main.hud.menus.day({"title": "Dag %d: %s" % [maxi(int(main.prizes.counts.get("dag", 1.0)), 1), SORTS[sort][0].to_lower()], "mark": _mark, "best": _best, "rows": rows, "say": say, "prints": prints}, main.hud.album, main._share, main.play_day, main._main_menu)

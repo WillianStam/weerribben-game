@@ -992,8 +992,7 @@ func _page(page: String) -> void:
 			world.mood(mood)
 			if outing == "dag":
 				world.mood("ochtend")
-				var had: float = prizes.counts.get("dagcijfer", 0.0) / 10.0
-				m.ready_page("vrij", {"title": "Een dag op het water", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Haal je vrienden op, trek er een achter de boot, ruil van plek en eet patat. Geen klok, geen politie. Wel foto's, en een vuurtje toe. " + day.SORTS[day.next_sort()][1], "record": ("Mooiste dag: een %.1f" % had).replace(".", ",") if had > 0.0 else "", "start": "Kom varen", "begin": "dag"})
+				m.ready_page("vrij", {"title": "Een dag op het water", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Haal je vrienden op, trek er een achter de boot, ruil van plek en eet patat. Geen klok, geen politie. Wel foto's, en een vuurtje toe. " + day.SORTS[day.next_sort()][1], "record": day.summer(), "start": "Kom varen", "begin": "dag"})
 				return
 			m.ready_page("vrij", {"levels": OUTINGS, "level": outing, "title": "Vrij varen", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Je begint thuis, in Belt-Schutsloot. Zie je vrienden zwaaien, op de kant of in het water? Neem ze mee." + _next_mood(), "moods": MOODS.map(func(q): return [q[0], q[1], not _mood_open(q[0])]), "mood": mood, "record": "", "start": "Varen", "begin": "vrij"})
 		"jacht":
@@ -2132,7 +2131,7 @@ func _show(dt: float) -> void:
 				var goal_at := Map.nearest_route(spot)
 				var left := posmod(goal_at - route_at, Map.route.size())
 				if game == "vrij" or course.on: target = course.ahead(boat.pos)
-				elif left < Map.route.size() / 2 or game == "story" and story.job.type == "race": target = Map.route[(route_at + mini(left, 11)) % Map.route.size()]
+				elif left < Map.route.size() / 2 or game == "story" and story.job.type == "race": target = Map.route[(route_at + mini(left, course.sight(route_at))) % Map.route.size()]
 		arrow.visible = started and not board and (racing or spot != null)
 		beam.visible = arrow.visible and spot != null
 		# Goal in sight right behind the arrow: the pin says enough.
@@ -2253,7 +2252,7 @@ func _aim() -> Vector2:
 		return Map.way[mini(way_at + 7, Map.way.size() - 1)] if boat.pos.distance_to(Map.way[way_at]) < 25.0 else Map.course[next_gate].p
 	var n := Map.route.size()
 	var left := posmod(Map.gates[next_gate].i - route_at, n)
-	return Map.route[(route_at + mini(left, 11)) % n] if left < n / 2 and boat.pos.distance_to(Map.route[route_at]) < 25.0 else Map.gates[next_gate].p
+	return Map.route[(route_at + mini(left, course.sight(route_at))) % n] if left < n / 2 and boat.pos.distance_to(Map.route[route_at]) < 25.0 else Map.gates[next_gate].p
 
 
 ## Recent positions of the boat, newest first: x, z, time, 1 when touching the water.

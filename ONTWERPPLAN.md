@@ -414,3 +414,10 @@ De kern van het idee, en hij zat er nog niet in: je hing altijd zelf aan het tou
 - Medaille "De hele zomer": alle vier de soorten dagen beleefd.
 - `twee.gd`; `rival.gd` kan nu ook een eigen weg varen. Tests: `dag_twee.gd`, `dag_traag.gd`.
 - Wegwijzer: liep langs de wal en wees in bochten over het land. Nu gaat de weg liefst door het midden van het water (`course.gd`, stapels op kosten), wijst de pijl alleen naar een plek waar je recht heen kunt varen, en kun je weg zodra de weg vanaf je boot bekend is. Blind de pijl volgen, 120 ritten naar willekeurige plekken: 118 aangekomen, dat waren er 49. Test: `wegwijzer.gd`.
+
+## Ronde 31: altijd een weg
+
+- Pin op water dat nergens op aansluit: de pin schuift naar de dichtstbijzijnde plek waar je wel komt ("Tot hier: ... m varen"), in plaats van een pijl dwars over het land. In Giethoorn geldt dat voor de helft van de slootjes.
+- De wegwijzer springt niet meer over steigers; en de pijl op het rondje snijdt geen bochten over het land meer af.
+- Blind de pijl volgen op alle drie de kaarten, 240 ritten: 237 aangekomen.
+- "Dag 4: twee boten" boven de foto's, en op de startpagina je beste cijfer per soort dag.

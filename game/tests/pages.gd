@@ -20,7 +20,7 @@ func _run() -> void:
 	main.jacht_medals = {"dorp": 2}
 	main.prizes.ducks = {0: true, 3: true, 7: true, 11: true, 12: true, 15: true}
 	main.prizes.clogs = {1: true, 4: true, 15: true}
-	main.prizes.counts = {"eend": 6.0, "stam": 14.0, "bocht": 61.0, "km": 38.2, "langs": 30.0, "combo": 5.0}
+	main.prizes.counts = {"eend": 6.0, "stam": 14.0, "bocht": 61.0, "km": 38.2, "langs": 30.0, "combo": 5.0, "dag": 5.0, "dag_vlot": 7.3, "dag_bui": 8.1, "dag_dier": 10.0, "dag_twee": 10.0}
 	main.prizes.day_count = 3.0
 	var only := OS.get_cmdline_user_args()
 	for p in ["home", "race", "vrij", "jacht", "plank", "schuur", "verhaal", "prijzen", "kaart", "pauze", "radio", "album", "opties"]:

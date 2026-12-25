@@ -1099,7 +1099,7 @@ func day(d: Dictionary, a, share: Callable, again: Callable, home_: Callable) ->
 	var middle := func(l: Label):
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(Look.wrap(l, w - 48))
-	middle.call(Look.label("Een dag op het water", 34, Look.WOOD))
+	middle.call(Look.label(d.title, 34, Look.WOOD))
 	middle.call(Look.label(("%.1f" % d.mark).replace(".", ","), 76, Look.ORANGE))
 	middle.call(Look.label("Je mooiste dag tot nu toe!" if d.mark > d.best else ("Je mooiste dag was een %.1f" % d.best).replace(".", ","), 19, Look.INK, false))
 	middle.call(Look.label("\n".join(d.rows), 21, Look.INK, false))
@@ -1312,7 +1312,7 @@ func chart(p, me: Vector2, yaw: float, marks: Array, back: Callable) -> void:
 		tick.wait_time = 0.2
 		tick.autostart = true
 		tick.timeout.connect(func():
-			_far.text = "" if not mine.on else "Route zoeken..." if not mine.ready else "Hemelsbreed %d m" % mine.left(me) if mine.cut_off else "%d m varen" % (roundi(mine.left(me) / 10.0) * 10)
+			_far.text = "" if not mine.on else "Route zoeken..." if not mine.ready else "Hemelsbreed %d m" % mine.left(me) if mine.cut_off else ("Tot hier: %d m varen" if mine.moved else "%d m varen") % (roundi(mine.left(me) / 10.0) * 10)
 			c.queue_redraw())
 		c.add_child(tick)
 	c.draw.connect(func():

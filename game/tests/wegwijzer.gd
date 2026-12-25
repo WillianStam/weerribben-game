@@ -11,6 +11,7 @@ func check(ok: bool, text: String) -> void:
 
 
 func _run() -> void:
+	if OS.has_environment("PLEK"): Map.go(OS.get_environment("PLEK"))
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
@@ -22,8 +23,10 @@ func _run() -> void:
 	var there := 0
 	var grass := 0
 	var stuck := 0
+	var near := 0
 	var worst := 0.0
 	var sum := 0.0
+	var tick := 0.0
 	var metres := 0.0
 	for n in TRIPS:
 		var a: Vector2 = Map.route[randi() % Map.route.size()]
@@ -33,13 +36,19 @@ func _run() -> void:
 			to = Nav.place(s) if s >= 0 else Vector2.ZERO
 		if not c.begin(to): continue
 		var t0 := Time.get_ticks_usec()
-		while not c.ready: c.work(a, 2.0)
+		while not c.ready:
+			var one := Time.get_ticks_usec()
+			c.work(a, 2.0)
+			tick = maxf(tick, (Time.get_ticks_usec() - one) / 1000.0)
 		var ms := (Time.get_ticks_usec() - t0) / 1000.0
 		worst = maxf(worst, ms)
 		sum += ms
 		c._wait = 0.0
 		c.step(DT, a)
-		if c.cut_off: continue
+		if c.cut_off:
+			print("      afgesneden: ", Vector2i(to))
+			continue
+		if c.moved: near += 1
 		metres += c.left(a)
 		main.boat.place(a, c.ahead(a) - a)
 		var spot := a
@@ -71,7 +80,7 @@ func _run() -> void:
 		else: stuck += 1
 		if end != "er": print("      ", end, " bij ", Vector2i(main.boat.pos), " van ", Vector2i(a), " naar ", Vector2i(to))
 		if n % 6 == 0: await process_frame
-	print("      %d ritten: %d aangekomen, %d op het gras, %d vast; samen %d m; uitrekenen gemiddeld %d, hooguit %d ms" % [TRIPS, there, grass, stuck, metres, sum / TRIPS, worst])
-	check(there >= TRIPS * 0.8, "wie de pijl volgt, komt er")
+	print("      %d ritten: %d aangekomen, %d op het gras, %d vast, %d keer pin verlegd; samen %d m; uitrekenen gemiddeld %d, hooguit %d ms, per stap hooguit %.1f ms" % [TRIPS, there, grass, stuck, near, metres, sum / TRIPS, worst, tick])
+	check(there >= TRIPS - 1, "wie de pijl volgt, komt er")
 	print("KLAAR wegwijzer, fouten: ", fails)
 	quit(1 if fails else 0)
