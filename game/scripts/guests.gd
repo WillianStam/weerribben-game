@@ -200,7 +200,7 @@ func _wait(dt: float, boat, chased: bool) -> void:
 		return
 	if d < 45.0 and not _asked:
 		_asked = true
-		main.hud.say("%s mee" % ("Een vriend wil" if _who.size() == 1 else "%d vrienden willen" % _who.size()), "Leg rustig bij ze aan")
+		main.hud.say("%s mee" % ("Een vriend wil" if _who.size() == 1 else "%d vrienden willen" % _who.size()), "Stapvoets erlangs, dan stappen ze in" if main.gear > 0 else "Kruip maar naar ze toe")
 		main.life.shout.call_out(ASK[_rng.randi() % ASK.size()], Vector3(at.x, Map.ground(at) + 2.3, at.y))
 	if d > 60.0: _asked = false
 	if chased or d > NEAR + minf(boat.type.get("half", 1.0), 1.5) or absf(boat.speed) > STILL or boat.airborne:

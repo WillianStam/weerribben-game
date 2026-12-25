@@ -215,8 +215,9 @@ var _drops: Array = []         # splashes for whoever skims over the water
 var _tumble := Vector3.ZERO    # what is left of a turn that went wrong
 var _tumble_t := 9.0
 var _yaw_was := 0.0
-## Quiet or flat out, with the button at the bottom. See _throttle().
-var gentle := false
+## How fast you want to go, with the button at the bottom: 2 flat out, 1 quiet, 0 walking pace. See _throttle().
+var gear := 2
+const GEARS := [["Stapvoets", "Zo stappen je vrienden zo in"], ["Rustig aan", ""], ["Vol gas", ""]]
 var _town := false
 var _town_t := 0.0
 ## Where everything was one tick ago: [thing, its place, its heading].
@@ -378,9 +379,9 @@ func _ready() -> void:
 	landing.main = self
 	hud.play_ui.add_child(landing)
 	hud.gas.connect(func():
-		gentle = not gentle
+		gear = posmod(gear - 1, 3)
 		sound.one("click")
-		hud.say("Rustig aan" if gentle else "Vol gas"))
+		hud.say(GEARS[gear][0], GEARS[gear][1]))
 	toss.done.connect(func(what, points):
 		prizes.add("fles")
 		_on_event(what, points))
@@ -1196,6 +1197,8 @@ func to_start() -> void:
 	trail.clear()
 	if hud: hud.praise.clear()
 	astray = {}
+	gear = 2
+	_town = false
 	_wet = a
 	_dry = 0.0
 	_cut = {}
@@ -2345,7 +2348,7 @@ func _trick(which: String) -> bool:
 ## In the canals of a village you sail quietly by yourself, so that there is something to see. The button says otherwise.
 func _throttle(dt: float) -> void:
 	if mode != "boat":
-		hud.show_gas(false, gentle)
+		hud.show_gas(false, gear)
 		return
 	_town_t -= dt
 	if _town_t <= 0.0:
@@ -2354,11 +2357,12 @@ func _throttle(dt: float) -> void:
 		for d in [Vector2.ZERO, Vector2(24, 0), Vector2(-24, 0), Vector2(0, 24), Vector2(0, -24)]:
 			for h in Map.near(boat.pos + d, "house"): houses[h] = true
 		var now: bool = houses.size() >= (3 if _town else 5)
-		if now != _town and game == "vrij" and not lesson.on: gentle = now
+		if now != _town and game == "vrij" and not lesson.on and gear > 0: gear = 1 if now else 2
 		_town = now
 	var may: bool = game in ["vrij", "story"] and not lesson.on and not pursuit.on and not duty.on and countdown <= 0.0
-	hud.show_gas(may, gentle)
-	boat.calm = move_toward(boat.calm, 0.52 if may and gentle else 1.0, 0.9 * dt)
+	hud.show_gas(may, gear)
+	boat.calm = move_toward(boat.calm, 0.52 if may and gear < 2 else 1.0, 0.9 * dt)
+	boat.crawl = may and gear == 0
 
 
 # --- Score and race ----------------------------------------------------------

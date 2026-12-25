@@ -97,7 +97,7 @@ var praise: Praise
 var _chase: Array = [0.0, 0, 0]
 var use_button: Button
 var gas_button: Button
-var _gentle := false
+var _gear := 2
 ## What a phone keeps free itself: left, top, right, bottom, in our own measure. Negative: unknown.
 var room := Vector4(-1, -1, -1, -1)
 var _item := ""
@@ -213,10 +213,12 @@ func build() -> void:
 	gas_button = _round()
 	gas_button.pressed.connect(gas.emit)
 	gas_button.draw.connect(func():
-		# A snail or an arrow: how you sail now.
+		# Three arrows, as many lit as you sail fast.
 		var c := gas_button.size * 0.5
-		Look.icon(gas_button, "slak" if _gentle else "snel", c - Vector2(0, 9), 1.15, CREAM if not _gentle else Color(0.55, 0.92, 0.70))
-		gas_button.draw_string(_font, Vector2(0, gas_button.size.y - 13), "Rustig" if _gentle else "Vol gas", HORIZONTAL_ALIGNMENT_CENTER, gas_button.size.x, 17, CREAM))
+		for i in 3:
+			var p := c + Vector2(-20 + i * 14, -11)
+			gas_button.draw_polyline(PackedVector2Array([p + Vector2(0, -12), p + Vector2(11, 0), p + Vector2(0, 12)]), Color(CREAM, 0.22) if i > _gear else CREAM if _gear == 2 else Color(0.55, 0.92, 0.70), 5.0, true)
+		gas_button.draw_string(_font, Vector2(0, gas_button.size.y - 13), ["Stapvoets", "Rustig", "Vol gas"][_gear], HORIZONTAL_ALIGNMENT_CENTER, gas_button.size.x, 17, CREAM))
 	play_ui.add_child(gas_button)
 	pause_button = _round()
 	pause_button.pressed.connect(func(): paused.emit(true))
@@ -251,10 +253,10 @@ func build() -> void:
 	root.add_child(menus)
 
 
-func show_gas(may: bool, gentle: bool) -> void:
+func show_gas(may: bool, gear: int) -> void:
 	gas_button.visible = may
-	if gentle != _gentle:
-		_gentle = gentle
+	if gear != _gear:
+		_gear = gear
 		gas_button.queue_redraw()
 
 

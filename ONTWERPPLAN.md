@@ -435,3 +435,8 @@ De kern van het idee, en hij zat er nog niet in: je hing altijd zelf aan het tou
 - Bekeken en zo gelaten: nummer van de radio klaarzetten (4 tot 10 ms, eens per drie minuten), boten met mensen maken (0,6 ms per boot).
 - Meetscript: `deeltjes.gd`, per onderdeel gemiddeld en ergste, en of het riet op tijd staat.
 - Sneeuwpoppen: de pijl wijst naar het water voor de pop in plaats van naar de wal.
+
+## Ronde 34: drie standen
+
+- De gasknop heeft drie standen: Vol gas, Rustig en Stapvoets (14 km/u, voor elke boot gelijk). "Rustig" was nog 33 tot 55 km/u, terwijl vrienden pas onder de 18 instappen; je moest dus altijd remmen. Op stapvoets stappen ze in en uit terwijl je langskruipt, en draai je minder scherp.
+- In een dorp ga je nog steeds vanzelf naar Rustig, maar wie zelf stapvoets kiest, houdt dat. Test: `standen.gd`.

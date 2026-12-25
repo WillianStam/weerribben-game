@@ -77,6 +77,9 @@ var _aside := 0.0
 var pace := 1.0
 ## And below 1 when you choose to sail quietly.
 var calm := 1.0
+## At walking pace: never faster than CRAWL, slow enough for people to step on board.
+var crawl := false
+const CRAWL := 3.9
 ## The engine of the rowing boat gets better as the story goes on.
 var tune := 1.0
 var on_land := false
@@ -262,6 +265,7 @@ func _drive(dt: float) -> void:
 	if in_reeds:
 		target *= type.reeds
 	target *= pace * tune * calm
+	if crawl and boost <= 0.0: target = minf(target, CRAWL)
 	if brake: target *= 0.5 if _brake_t < 0.9 else 0.0
 	if speed < 0.8 and _brake_t > 0.9: anchored = true
 	elif anchored and not brake and helm: anchored = false
@@ -269,7 +273,7 @@ func _drive(dt: float) -> void:
 	# Sliding sideways costs speed, so a drift has to be worth it.
 	target *= 1.0 - 0.10 * steer * steer - 0.22 * minf(slip * slip, 1.0)
 	speed = move_toward(speed, target, (8.0 if speed > target else type.accel) * dt)
-	_yaw_rate = lerpf(_yaw_rate, steer * type.turn * (1.35 if brake else 1.0) * (1.0 - 0.45 * minf(absf(slip), 1.0)), 1.0 - exp(-type.quick * dt))
+	_yaw_rate = lerpf(_yaw_rate, steer * type.turn * (1.35 if brake else 1.0) * (0.55 if crawl and speed < 7.0 else 1.0) * (1.0 - 0.45 * minf(absf(slip), 1.0)), 1.0 - exp(-type.quick * dt))
 	var turn := _yaw_rate * dt
 	yaw -= turn
 	vel_yaw = lerp_angle(vel_yaw, yaw, 1.0 - exp(-type.grip * (0.75 if brake else 1.0) * dt))
