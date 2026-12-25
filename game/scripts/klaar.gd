@@ -7,6 +7,7 @@ const Person = preload("res://scripts/person.gd")
 const Mate = preload("res://scripts/mate.gd")
 const Guests = preload("res://scripts/guests.gd")
 const BOARDS := ["kneeboard", "plank", "band", "wakeboard"]
+const Shout = preload("res://scripts/shout.gd")
 const PAUSE := 0.12
 
 var main: Node
@@ -24,6 +25,10 @@ func setup(new_main: Node) -> void:
 	for f in Mate.FRIENDS: _jobs.append(func(): Person._dress("", f.parts))
 	for l in Guests.LOOKS: _jobs.append(func(): Person._dress("", l))
 	for k in 5: _jobs.append(func(): _police(k))
+	# Two voices at a time; everything that anybody can shout at you.
+	var words := []
+	for who in Shout.TEXT: words.append_array(Shout.TEXT[who])
+	for i in range(0, words.size(), 2): _jobs.append(func(): for w in words.slice(i, i + 2): main.sound.learn(w))
 
 
 func left() -> int: return _jobs.size()

@@ -15,6 +15,14 @@ const PARTS := [
 	["Middag", "Doe een bommetje van het grote vlot", 0.68],
 	["Naar huis", "Breng iedereen naar huis, voor het donker is", 1.0],
 ]
+## No two days running are the same: [name, forecast, what to do in the afternoon, the board you get]
+const SORTS := {
+	"vlot": ["Zon", "Weerbericht: zon, en warm genoeg om te springen.", "Doe een bommetje van het grote vlot", "kneeboard"],
+	"bui": ["Een bui", "Weerbericht: zon, later kans op een bui.", "Een bui! Schuil met zijn allen onder de brug", "band"],
+	"dier": ["Mist", "Weerbericht: mist in de ochtend, daarna stil en helder. Goed weer om dieren te kijken.", "Zoek een %s en vaar er rustig langs", "wakeboard"],
+}
+## What stands still long enough for a boat full of friends.
+const ANIMALS := ["ooievaar", "ree"]
 const TOW := 500
 ## Seconds that you hang behind the boat yourself, halfway through the day.
 const RIDE := 45.0
@@ -44,6 +52,15 @@ var _cloth: ColorRect
 var _cloth_t := -1.0
 var _under: Callable
 var _plank := ""
+var sort := "vlot"
+## How hard it rains, 0 to 1, and whether you found a roof.
+var rain := 0.0
+var dry := false
+var spotted := false
+var _bridge: Array = []
+var _animal := {}
+## On the water, as close to the animal as you can get.
+var _view := Vector2.ZERO
 var _home := Vector2.ZERO
 var _last := Vector2.ZERO
 var _swim := Vector2.ZERO
@@ -83,6 +100,11 @@ func begin() -> void:
 	tricks = 0
 	riding = false
 	_shown = -1.0
+	sort = next_sort()
+	rain = 0.0
+	dry = false
+	spotted = false
+	_animal = {}
 	var album = main.hud.album
 	album.settle()
 	_had = album.photos.map(func(q): return q.file)
@@ -91,12 +113,55 @@ func begin() -> void:
 	_home = _nearest(guests._quays, func(q): return q.distance_to(ahead))
 	# At the end of the day the first houses you come to, with the sun over the lake behind you.
 	_last = _nearest(guests._quays, func(q): return q.distance_to(Map.route[364]))
+	if sort == "bui":
+		main.world.storm.warm()
+		_bridge = _nearest_bridge(Map.route[364])
+		# The bridge is close to home: after the shower there is still an evening to sail.
+		_last = _nearest(guests._quays, func(q): return q.distance_to(Map.route[204]))
 	# Somewhere on the way to the chips there is somebody in the water.
 	_swim = _nearest(main.life.mate._spots, func(q): return q.distance_to(_home) + q.distance_to(Snack.at) + (900.0 if q.distance_to(_home) < 130.0 or q.distance_to(Snack.at) < 160.0 else 0.0) + (0.0 if Map.water_distance(q) < -4.0 else 400.0))
 	main.life._calm = 9999.0
 	main.hud.chores.hide_now()
 	_light()
 	_next()
+
+
+## Which day it will be: every sort once, and round again.
+func next_sort() -> String: return SORTS.keys()[int(main.prizes.counts.get("dag", 0.0)) % SORTS.size()]
+
+
+## A bridge over the lap that you can sit under with friends on board.
+static func _nearest_bridge(at: Vector2) -> Array:
+	var best := []
+	var least := INF
+	for b in Map.bridges:
+		var p := Vector2(b[0], b[1])
+		if b[5] < 2.4 or b[4] < 5.0 or p.distance_to(Map.route[Map.nearest_route(p)]) > 4.0: continue
+		if p.distance_to(at) < least:
+			least = p.distance_to(at)
+			best = b
+	return best
+
+
+## The nearest one that is still there, on the way from the chips to home.
+func _find() -> void:
+	_animal = {}
+	var least := INF
+	for a in main.life.nature.list:
+		if a.kind not in ANIMALS or a.gone > 0.0 or a.seen: continue
+		var d: float = a.at.distance_to(main.boat.pos) + a.at.distance_to(_last)
+		# Not beside the chips: a little trip belongs to it.
+		if a.at.distance_to(main.boat.pos) < 220.0: d += 5000.0
+		if d < least:
+			least = d
+			_animal = a
+	main.course.stop()
+	if _animal.is_empty(): return
+	_view = Map.route[Map.nearest_route(_animal.at)]
+	for k in 60:
+		var on_: Vector2 = _view.move_toward(_animal.at, 1.0)
+		if Map.water_distance(on_) > -2.6: break
+		_view = on_
 
 
 func stop() -> void:
@@ -134,10 +199,18 @@ func _next() -> void:
 	var guests = main.life.guests
 	if part == 0: guests.appear(_home, 3)
 	if part == 1: main.life.mate.appear(_swim)
+	if part == 3 and sort == "dier":
+		main.life.nature.reset()
+		_find()
 	guests.to = place()
-	guests.where = ["", "", "De Natte Hap", "het grote vlot", "huis"][part]
-	main.hud.praise.praise(PARTS[part][0], PARTS[part][1], [Color(0.96, 0.62, 0.20), Look.TEAL, Look.ORANGE, Color(0.16, 0.52, 0.72), Color(0.86, 0.36, 0.24)][part], 24)
+	guests.where = ["", "", "De Natte Hap", "het grote vlot" if sort == "vlot" else "", "huis"][part]
+	main.hud.praise.praise(PARTS[part][0], _todo(), [Color(0.96, 0.62, 0.20), Look.TEAL, Look.ORANGE, Color(0.16, 0.52, 0.72), Color(0.86, 0.36, 0.24)][part], 24)
 	main.sound.one("finish" if part > 0 else "beep", 1.25, 0.5)
+
+
+func _todo() -> String:
+	if part != 3: return PARTS[part][1]
+	return SORTS[sort][2] % _animal.get("kind", "ooievaar") if sort == "dier" else SORTS[sort][2]
 
 
 ## Where the arrow points.
@@ -145,7 +218,10 @@ func place() -> Vector2:
 	match part:
 		1: return main.life.mate.pos if main.life.mate.state in ["wait", "swim", "fly"] else Snack.at
 		2: return Snack.at
-		3: return Feest.MID + Vector2(0.0, 13.0)
+		3:
+			if sort == "bui": return Vector2(_bridge[0], _bridge[1])
+			if sort == "dier": return _view if not _animal.is_empty() else _last
+			return Feest.MID + Vector2(0.0, 13.0)
 	return _home if part < 4 else _last
 
 
@@ -202,6 +278,8 @@ func step(dt: float) -> void:
 					guests.caption = "Vijf keer patat en een kroket."
 					guests._photo(boat)
 				if _still > 2.4: _eat()
+		3 when sort == "bui": _shower(dt, boat)
+		3 when sort == "dier": _look_out(dt, boat)
 		3:
 			var d: float = boat.pos.distance_to(Feest.MID)
 			if d < 26.0: _been = true
@@ -241,7 +319,7 @@ func _get_on() -> void:
 	main.course.stop()
 	_plank = main.plank
 	var here: Vector2 = main.boat.pos
-	main.plank = "kneeboard"
+	main.plank = SORTS[sort][3]
 	main.mode = "board"
 	main.trail.clear()
 	main._set_player()
@@ -302,13 +380,66 @@ func _behind(dt: float) -> void:
 	if ridden > RIDE and _cloth_t < 0.0 and not b.airborne and b.immune <= 0.0: _change(_get_off)
 
 
+## The sky closes up while you sail. Under the bridge you wait, squeezed together, until it is over.
+func _shower(dt: float, boat) -> void:
+	if not dry: rain = minf(1.0, rain + dt / 9.0)
+	else: rain = maxf(0.0, rain - dt / 5.0)
+	# Half of the boat under it is good enough: they all sit on the dry side.
+	var under: bool = boat.pos.distance_to(place()) < 7.5
+	_still = _still + dt if under and absf(boat.speed) < 6.0 else maxf(0.0, _still - dt)
+	# The picture when the light comes back: before that you see nothing under there.
+	if dry and spotted and rain < 0.45 and not _been:
+		_been = true
+		main.life.guests.caption = "Met zijn allen onder één brug."
+		main.life.guests._photo(boat)
+	# Whoever does not find it gets wet, and that dries up as well.
+	if not dry and (_still > 4.5 and rain >= 1.0 or _t > 170.0):
+		dry = true
+		spotted = _still > 0.0
+		if spotted: main._on_event("Droog gebleven", 400)
+		main.hud.say("Het klaart op!", "\"Zie je wel. Zeker weten een buitje.\"")
+	if dry and rain <= 0.0 and main.life.guests._smile <= 0.0:
+		_shown = -1.0
+		_next()
+
+
+## Somebody on the bank who does not mind being looked at.
+func _look_out(dt: float, boat) -> void:
+	if _animal.is_empty():
+		_next()
+		return
+	if _animal.gone > 0.0:
+		_find()
+		return
+	var close: bool = boat.pos.distance_to(_view) < 16.0 and absf(boat.speed) < 13.0
+	_still = _still + dt if close else 0.0
+	if _still < 0.7: return
+	spotted = true
+	var n: Node3D = _animal.node
+	# From the side where the least reed stands in between.
+	var from := Vector2.ZERO
+	var least := INF
+	for i in 12:
+		var way := Vector2.from_angle(i * TAU / 12.0)
+		var reed := 0.0
+		for k in range(1, 6): reed += Map.cover(_animal.at + way * k, 0) + (1.0 if Map.reeds(_animal.at + way * k) else 0.0)
+		reed += 0.02 * way.dot((_animal.at - boat.pos).normalized())
+		if reed < least:
+			least = reed
+			from = _animal.at + way * 4.6
+	main.hud.album.take(Vector3(from.x, n.position.y + 1.7, from.y), n.position + Vector3(0, 0.7, 0), 32.0, "Een %s. Echt waar." % _animal.kind)
+	main.sound.one("click", 0.7)
+	main._on_event("Gezien: een %s" % _animal.kind, 400)
+	_next()
+
+
 func _eat() -> void:
 	var mate = main.life.mate
 	var name: String = mate.name_()
 	if mate.state != "": mate.reset()
 	main._on_event("Patat voor iedereen", 400)
 	_next()
-	main.hud.say("Dat ging erin!", "%s neemt er nog een en komt zwemmend naar het vlot" % name)
+	main.hud.say("Dat ging erin!", "%s neemt er nog een en komt zwemmend %s" % [name, "naar het vlot" if sort == "vlot" else "achter jullie aan"])
 
 
 func _way() -> void:
@@ -323,10 +454,15 @@ func again() -> void: main.course.stop()
 
 func _light() -> void:
 	# In small steps: the eye does not see them and the phone does not feel them.
+	if rain > 0.0:
+		main.world.between("dag", "storm", smoothstep(0.0, 1.0, rain))
+		# A shower, no gale.
+		if main.world.now == "storm": Map.swell = 1.35
+		return
 	var k := snappedf(hour, 0.0125)
 	if k == _shown: return
 	_shown = k
-	if k < 0.3: main.world.between("ochtend", "dag", k / 0.3)
+	if k < 0.3: main.world.between("mist" if sort == "dier" else "ochtend", "dag", k / 0.3)
 	elif k < 0.6: main.world.between("dag", "dag", 0.0)
 	else: main.world.between("dag", "avond", (k - 0.6) / 0.4)
 
@@ -336,11 +472,11 @@ func line() -> String:
 	if riding: return "Achter de boot  nog %d s" % maxi(0, ceili(RIDE - ridden))
 	match part:
 		1: return "Achter de boot  %d / %d m" % [mini(int(towed / 10.0) * 10, TOW), TOW] if main.life.mate.state == "tow" else PARTS[1][1]
-	return PARTS[part][1]
+	return _todo()
 
 
 func mark() -> float:
-	return snappedf(clampf(5.0 + 0.5 * mini(wishes + tricks, 4) + minf(towed / 1000.0, 1.0) + 2.0 * minf(splash / 6.0, 1.0) - 0.25 * mini(bumps, 8), 1.0, 10.0), 0.1)
+	return snappedf(clampf(5.0 + 0.5 * mini(wishes + tricks, 4) + minf(towed / 1000.0, 1.0) + 2.0 * maxf(minf(splash / 6.0, 1.0), 1.0 if spotted else 0.0) - 0.25 * mini(bumps, 8), 1.0, 10.0), 0.1)
 
 
 ## Everybody is home.
@@ -368,6 +504,8 @@ func done() -> void:
 	var rows := []
 	if towed > 0.0: rows.append("%d meter achter de boot" % (int(towed / 10.0) * 10))
 	if splash > 0.0: rows.append(("Bommetje van %.1f meter" % splash).replace(".", ","))
+	if sort == "bui": rows.append("Droog gebleven onder de brug" if spotted else "Kletsnat geworden")
+	if sort == "dier" and spotted: rows.append("Een %s gezien" % _animal.kind)
 	if tricks > 0: rows.append("%d %s van je vriend nagedaan" % [tricks, "truc" if tricks == 1 else "trucs"])
 	if wishes > 0: rows.append("%d %s vervuld" % [wishes, "wens" if wishes == 1 else "wensen"])
 	rows.append("Nergens tegenaan gevaren" if bumps == 0 else "%d keer ergens tegenaan" % bumps)

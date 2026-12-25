@@ -380,3 +380,13 @@ De kern van het idee, en hij zat er nog niet in: je hing altijd zelf aan het tou
   - Politieboten, plankjes en kleren van vrienden werden pas gemaakt als ze nodig waren, op volle snelheid. `klaar.gd` zet ze nu vooraf klaar, een voor een, in het menu of als je stilligt.
 - **"Wisselen!" in de hele dag (`dag.gd`):** heb je je vriend 500 meter getrokken, dan ruil je van plek. Jij hangt 45 seconden op het kneeboard achter je eigen boot, je vrienden zitten erin te juichen, en wie je net trok hangt naast je. Er wordt een foto van je gemaakt terwijl je los bent van het water. Daarna sta je weer aan het roer, waar de boot dan is.
 - Bij het grote vlot, de afgemeerde bootjes en De Natte Hap draait je boeg nu ook vanzelf weg, net als bij een steiger: je raakt er niet meer klem. Riet en gras worden in halve blokken bijgebouwd.
+
+## Ronde 27: geen dag hetzelfde
+
+- "Een hele dag" heeft nu drie soorten dagen, om de beurt. Het weerbericht op de pagina verklapt welke het wordt.
+  - **Zon:** bommetjes van het grote vlot, en een kneeboard.
+  - **Een bui:** na de patat trekt de lucht dicht. Schuil met zijn allen onder de brug bij Belt-Schutsloot tot het opklaart. Je hangt achter de boot in de band.
+  - **Mist:** een mistige ochtend, en 's middags samen rustig langs een ooievaar of een ree. Je krijgt een wakeboard.
+- De visser komt op zo'n dag niet meer achter je aan.
+- Prestaties: de stemmen die je naroepen worden in het menu alvast ingelezen (scheelt pieken tot 30 ms), en de regen wordt aan het begin van de dag een keer proefgetekend.
+- Tests: `dag.gd`, `dag_bui.gd`, `dag_dier.gd`.

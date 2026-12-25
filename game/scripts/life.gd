@@ -649,7 +649,7 @@ func _fykes(boat) -> void:
 			main.sound.one("thud", 1.5, 0.6)
 			if main.game == "story": main.story.note("paal")
 			var hunt: bool = main.game == "story" and main.story.job.get("type", "") == "poles" and main.story.count >= main.story.job.need
-			if (_free() or hunt) and not fisher.busy and not main.pursuit.on and _crumbs.size() > 16:
+			if (_free() and not main.day.on or hunt) and not fisher.busy and not main.pursuit.on and _crumbs.size() > 16:
 				var from := maxi(0, _crumbs.size() - 26)
 				fisher.pos = _crumbs[from][0]
 				fisher.yaw = boat.vel_yaw

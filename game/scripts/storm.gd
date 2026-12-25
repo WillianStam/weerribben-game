@@ -90,6 +90,23 @@ func show_up(yes: bool) -> void:
 	if yes and _rain == null: _build()
 
 
+## Before a day with a shower: rain and lightning are drawn a few times now, or the first drops cost you a hitch at full speed.
+func warm() -> void:
+	if on or _rain: return
+	_build()
+	visible = true
+	var speck := QuadMesh.new()
+	speck.size = Vector2.ONE * 0.01
+	_bolt.mesh = speck
+	_bolt.visible = true
+	var cam := get_viewport().get_camera_3d()
+	if cam: _bolt.global_position = cam.global_position - cam.global_basis.z * 12.0
+	for i in 3: await get_tree().process_frame
+	_bolt.position = Vector3.ZERO
+	_bolt.visible = false
+	visible = on
+
+
 ## A crooked line from the clouds to the ground, with a few side branches.
 func strike(at: Vector2, eye: Vector3) -> void:
 	_age = 0.0

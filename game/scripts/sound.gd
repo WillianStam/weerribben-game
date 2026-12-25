@@ -41,12 +41,18 @@ static func slug(text: String) -> String:
 
 
 ## Somebody shouts this, if there is a voice for it. Two at a time at most; the loudest stay.
+## Reads a voice from disk before somebody has to shout it.
+func learn(text: String) -> void:
+	var s := slug(text)
+	if _calls.has(s): return
+	var f := "res://sounds/roep_%s.ogg" % s
+	_calls[s] = load(f) if ResourceLoader.exists(f) else null
+
+
 func call_out(text: String, volume: float) -> bool:
 	if not on or volume < 0.06: return false
 	var s := slug(text)
-	if not _calls.has(s):
-		var f := "res://sounds/roep_%s.ogg" % s
-		_calls[s] = load(f) if ResourceLoader.exists(f) else null
+	learn(text)
 	if _calls[s] == null: return false
 	if _mouth.is_empty():
 		for i in 2:

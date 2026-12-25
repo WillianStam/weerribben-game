@@ -6,6 +6,8 @@ func check(ok: bool, text: String) -> void:
 	if not ok: bad += 1
 	print("OK    " if ok else "FOUT  ", text)
 
+## Which of the days; dag_bui.gd and dag_dier.gd are the other two.
+var sort := "vlot"
 var look := false
 var shots := 0
 var ticks := 0
@@ -52,6 +54,7 @@ func _tick() -> void:
 		return
 	main.prizes.step(DT, main.boat)
 	main.day.step(DT)
+	main.life.nature.step(DT, main.boat, main.life.birds.groups)
 	if main.course.step(DT, main.boat.pos): main.course.stop()
 	main.route_at = Map.nearest_route(main.boat.pos, main.route_at)
 	if main.combo > 0 and not main.boat.airborne:
@@ -68,6 +71,7 @@ func _run() -> void:
 	await process_frame
 	main._page("vrij")
 	await _pic()
+	main.prizes.counts.dag = float(main.day.SORTS.keys().find(sort))
 	var days: float = main.prizes.counts.get("dag", 0.0)
 	main._begin("dag")
 	check(main.lesson.on and not main.day.on, "wie nog nooit voer, krijgt eerst de les")
@@ -78,7 +82,7 @@ func _run() -> void:
 		if _off <= 0:
 			_off = 100
 			_side = -_side)
-	check(day.on and day.part == 0 and main.world.now == "ochtend", "de dag begint 's ochtends")
+	check(day.on and day.part == 0 and main.world.now == ("mist" if sort == "dier" else "ochtend") and day.sort == sort, "de dag begint 's ochtends")
 	check(main.life.guests.state == "wait" and main.life.guests._who.size() == 3, "drie vrienden op de kant")
 	main.set_process(false)
 	main.set_physics_process(false)
@@ -118,6 +122,10 @@ func _run() -> void:
 					_sail(32.0, 0.0)
 					if main.life.mate.state in ["wait", "swim"] and main.boat.pos.distance_to(main.life.mate.pos) < 34.0: main.boat.brake = main.boat.speed > 7.0
 				2: _sail(30.0, 15.0)
+				3 when sort == "bui": _sail(34.0, 8.0)
+				3 when sort == "dier":
+					_sail(30.0, 0.0)
+					main.boat.brake = main.boat.brake or main.boat.speed > 12.0
 				3:
 					_sail(40.0, 12.0)
 					if main.bom._ask.visible: main.bom.begin()
@@ -131,18 +139,19 @@ func _run() -> void:
 		if look and part_t % 6 == 0:
 			main._process(DT * 6.0)
 			await process_frame
-			if day.riding and rode in [30, 31, 32, 33, 34, 35] or day.riding and fmod(day.ridden, 9.0) < 0.1 or part_t in [90, 420, 900] or main.bom.on and main.bom.state == "nat" and not said.has("nat") or day.part == 4 and day._been and not said.has("foto"):
+			if day.riding and rode in [30, 31, 32, 33, 34, 35] or day.riding and fmod(day.ridden, 9.0) < 0.1 or part_t in [90, 420, 900] or main.bom.on and main.bom.state == "nat" and not said.has("nat") or day.part == 3 and part_t % 480 == 60 or day.part == 4 and day._been and not said.has("foto"):
 				if main.bom.on: said.nat = 1
 				if day.part == 4 and day._been: said.foto = 1
 				await _pic()
 		elif not look and part_t % 15 == 0: main._process(DT * 15.0)
 	print("      %d s, %.0f m getrokken, bom %.1f, %d wensen, %d botsingen" % [ticks / 60, day.towed, day.splash, day.wishes, day.bumps])
-	check(day.part == 4 and day.towed >= 500.0 and day.splash > 0.0, "alle vijf de delen gedaan")
+	check(day.part == 4 and day.towed >= 500.0 and (day.splash > 0.0 if sort == "vlot" else day.spotted), "alle vijf de delen gedaan")
 	check(rode > 44 * 60 and aboard > 40 * 60 and main.mode == "boat" and main.plank != "", "zelf %d s achter de boot, met vrienden aan boord (%d s), %d nagedaan" % [rode / 60, aboard / 60, day.tricks])
 	check(main.world.now == "avond" or day.hour > 0.7, "het is laat geworden")
 	for i in 130:
 		await create_timer(0.02).timeout
 		if main.menu_open: break
+	check(day.rain == 0.0 and (sort != "bui" or day.dry) and Map.swell == 1.0, "na de bui is het weer droog")
 	check(main.menu_open and main.hud.menus.page == "dagboek", "de foto's op tafel")
 	check(main.prizes.counts.get("dagcijfer", 0.0) >= 50.0 and main.prizes.counts.get("dag", 0.0) == days + 1.0, "cijfer bewaard: %s, %s" % [main.prizes.counts.get("dagcijfer", 0.0), main.prizes.counts.get("dag", 0.0)])
 	if look:

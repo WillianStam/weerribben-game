@@ -990,7 +990,7 @@ func _page(page: String) -> void:
 			if outing == "dag":
 				world.mood("ochtend")
 				var had: float = prizes.counts.get("dagcijfer", 0.0) / 10.0
-				m.ready_page("vrij", {"title": "Een dag op het water", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Haal je vrienden op, trek er een achter de boot, ruil van plek, eet patat, doe een bommetje en vaar met de avondzon naar huis. Geen klok, geen politie. Wel foto's.", "record": ("Mooiste dag: een %.1f" % had).replace(".", ",") if had > 0.0 else "", "start": "Kom varen", "begin": "dag"})
+				m.ready_page("vrij", {"title": "Een dag op het water", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Haal je vrienden op, trek er een achter de boot, ruil van plek en eet patat. Geen klok, geen politie. Wel foto's. " + day.SORTS[day.next_sort()][1], "record": ("Mooiste dag: een %.1f" % had).replace(".", ",") if had > 0.0 else "", "start": "Kom varen", "begin": "dag"})
 				return
 			m.ready_page("vrij", {"levels": OUTINGS, "level": outing, "title": "Vrij varen", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Je begint thuis, in Belt-Schutsloot. Zie je vrienden zwaaien, op de kant of in het water? Neem ze mee." + _next_mood(), "moods": MOODS.map(func(q): return [q[0], q[1], not _mood_open(q[0])]), "mood": mood, "record": "", "start": "Varen", "begin": "vrij"})
 		"jacht":
