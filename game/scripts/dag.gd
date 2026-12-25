@@ -7,6 +7,7 @@ const Look = preload("res://scripts/look.gd")
 const Map = preload("res://scripts/map.gd")
 const Feest = preload("res://scripts/feest.gd")
 const Snack = preload("res://scripts/snack.gd")
+const Mate = preload("res://scripts/mate.gd")
 ## name, what to do, how late it is by then (0: early morning, 1: the sun is nearly down)
 const PARTS := [
 	["Ochtend", "Haal je vrienden op", 0.10],
@@ -53,11 +54,16 @@ var _cloth_t := -1.0
 var _under: Callable
 var _plank := ""
 var sort := "vlot"
+## Who is there today, by their number in mate.gd: three in the boat and one in the water.
+var group: Array = [0, 1, 2]
+var swimmer := 3
 ## How hard it rains, 0 to 1, and whether you found a roof.
 var rain := 0.0
 var dry := false
 var spotted := false
 var _bridge: Array = []
+var _mark := 0.0
+var _best := 0.0
 var _animal := {}
 ## On the water, as close to the animal as you can get.
 var _view := Vector2.ZERO
@@ -105,6 +111,10 @@ func begin() -> void:
 	dry = false
 	spotted = false
 	_animal = {}
+	var five := range(Mate.FRIENDS.size())
+	five.shuffle()
+	group = five.slice(0, 3)
+	swimmer = five[3]
 	var album = main.hud.album
 	album.settle()
 	_had = album.photos.map(func(q): return q.file)
@@ -165,6 +175,7 @@ func _find() -> void:
 
 
 func stop() -> void:
+	main.fire.stop()
 	if not on: return
 	on = false
 	_cloth.visible = false
@@ -198,7 +209,7 @@ func _next() -> void:
 	main.course.stop()
 	var guests = main.life.guests
 	if part == 0: guests.appear(_home, 3)
-	if part == 1: main.life.mate.appear(_swim)
+	if part == 1: main.life.mate.appear(_swim, swimmer)
 	if part == 3 and sort == "dier":
 		main.life.nature.reset()
 		_find()
@@ -240,7 +251,13 @@ func jumped(metres: float) -> void:
 	if part == 3: _next()
 
 
+## The game stands still, but the cloth still has to go.
+func idle(dt: float) -> void:
+	if on: _pull_cloth(dt)
+
+
 func step(dt: float) -> void:
+	if on and over: _pull_cloth(dt)
 	if not on or over: return
 	_t += dt
 	hour = move_toward(hour, PARTS[part][2], PACE * dt)
@@ -265,7 +282,7 @@ func step(dt: float) -> void:
 			if guests.state == "on": _next()
 			elif guests.state == "": guests.appear(_home, 3)
 		1:
-			if mate.state == "" and _cloth_t < 0.0: mate.appear(_swim)
+			if mate.state == "" and _cloth_t < 0.0: mate.appear(_swim, swimmer)
 			if mate.state == "tow":
 				towed += maxf(boat.speed, 0.0) * dt
 				if towed >= TOW and _cloth_t < 0.0 and not boat.airborne: _change(_get_on)
@@ -483,23 +500,64 @@ func mark() -> float:
 func done() -> void:
 	if over: return
 	over = true
-	var k := mark()
-	var best: float = main.prizes.counts.get("dagcijfer", 0.0) / 10.0
+	_mark = mark()
+	_best = main.prizes.counts.get("dagcijfer", 0.0) / 10.0
 	main.prizes.add("dag")
-	main.prizes.most("dagcijfer", roundi(k * 10.0))
-	main._on_event("Een hele dag", int(k * 100.0))
+	main.prizes.most("dagcijfer", roundi(_mark * 10.0))
+	main._on_event("Een hele dag", int(_mark * 100.0))
 	main._bank()
 	main.prizes.save()
-	# A moment to see them jump off, and the last print come by.
-	await get_tree().create_timer(1.6).timeout
+	# A moment to see them jump off. Then it is dark, and nobody feels like going to bed.
+	await get_tree().create_timer(1.3).timeout
 	if not on or main.menu_open: return
+	_change(_evening)
+
+
+func _evening() -> void:
 	main.hud.album.settle()
 	main.hud.album.hide_now()
-	prints = main.hud.album.photos.filter(func(q): return q.file not in _had)
 	main.started = false
 	main.resting = false
 	main.menu_open = true
 	main.hud.menu_open(true)
+	main.course.stop()
+	main.life.mate.reset()
+	var looks: Array = group.map(func(n): return func(p): Mate.dress(p, n, true))
+	looks.insert(2, func(p): p.like(main.crew.who))
+	looks.append(func(p): Mate.dress(p, swimmer, true))
+	if not main.fire.begin(main, main.boat.pos, looks, _talk(), _page):
+		_page()
+		return
+	var f = main.fire
+	main.boat.place(f.moor, f.out.orthogonal())
+	main.world.arrive(main.boat.pos)
+	main.world.between("avond", "nacht", 0.42)
+
+
+## What there is to say about a day like this. Four or five lines, and the last one is always the same.
+func _talk() -> Array:
+	var n: Array = group.map(func(q): return Mate.FRIENDS[q].name)
+	var wet: String = Mate.FRIENDS[swimmer].name
+	var out := []
+	if towed > 0.0: out.append([wet, "Ik heb nog steeds water in mijn oor." if towed < 700.0 else "Ik voel mijn armen niet meer. Morgen weer."])
+	if splash > 0.0: out.append([n[0], "Een bommetje van %s meter. Daar praten ze volgend jaar nog over." % ("%.1f" % splash).replace(".", ",") if splash >= 4.0 else "Dat was geen bommetje. Dat was een theezakje."])
+	elif sort == "bui": out.append([n[0], "Met zijn allen onder één brug. Beter dan zon." if spotted else "Ik ben nog nat. Overal."])
+	elif sort == "dier" and spotted: out.append([n[0], "Die %s keek naar ons alsof wij de bezienswaardigheid waren." % _animal.kind])
+	if bumps == 0: out.append([n[1], "Nergens tegenaan. Ben jij wel de schipper?"])
+	elif bumps >= 6: out.append([n[1], "%d keer ergens tegenaan. Ik heb meegeteld." % bumps])
+	elif tricks > 0: out.append([n[1], "Dat jij die truc in één keer had. Ik oefen al sinds mei."])
+	else: out.append([n[1], "Wie heeft de laatste kroket gehad? Wees eerlijk."])
+	out.append([n[2], "Morgen weer?"])
+	out.append(["jij", "Morgen weer."])
+	return out
+
+
+## The table with the photos.
+func _page() -> void:
+	main.hud.menus.close()
+	main.hud.album.settle()
+	main.hud.album.hide_now()
+	prints = main.hud.album.photos.filter(func(q): return q.file not in _had)
 	main.sound.one("finish", 1.0)
 	var rows := []
 	if towed > 0.0: rows.append("%d meter achter de boot" % (int(towed / 10.0) * 10))
@@ -511,7 +569,7 @@ func done() -> void:
 	rows.append("Nergens tegenaan gevaren" if bumps == 0 else "%d keer ergens tegenaan" % bumps)
 	var say := ""
 	for q in SAYS:
-		if k >= q[0]:
+		if _mark >= q[0]:
 			say = q[1]
 			break
-	main.hud.menus.day({"mark": k, "best": best, "rows": rows, "say": say, "prints": prints}, main.hud.album, main._share, main.play_day, main._main_menu)
+	main.hud.menus.day({"mark": _mark, "best": _best, "rows": rows, "say": say, "prints": prints}, main.hud.album, main._share, main.play_day, main._main_menu)

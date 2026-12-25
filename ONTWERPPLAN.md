@@ -390,3 +390,10 @@ De kern van het idee, en hij zat er nog niet in: je hing altijd zelf aan het tou
 - De visser komt op zo'n dag niet meer achter je aan.
 - Prestaties: de stemmen die je naroepen worden in het menu alvast ingelezen (scheelt pieken tot 30 ms), en de regen wordt aan het begin van de dag een keer proefgetekend.
 - Tests: `dag.gd`, `dag_bui.gd`, `dag_dier.gd`.
+
+## Ronde 28: dezelfde vrienden, en een vuurtje toe
+
+- Op een hele dag houd je van begin tot eind dezelfde vrienden: drie in de boot en een in het water, elke dag een andere groep uit de vaste vijf. Ze hebben hun eigen kleren, en je ziet wie wat vraagt.
+- De dag eindigt niet meer met een cijfer, maar met een kampvuur aan de waterkant. Je zit er met zijn vijven omheen, de boot ligt ernaast. Wat ze zeggen gaat over jouw dag: het bommetje, de bui, de botsingen. Een tik gaat naar de volgende zin. Daarna komen de foto's op tafel, met die van het vuur erbij.
+- Het spel zoekt zelf een droge, open plek in de buurt (`vuur.gd`, test `vuur.gd`).
+- Nieuw geluid: knetterend hout, uit `sound/make_sounds.py`.

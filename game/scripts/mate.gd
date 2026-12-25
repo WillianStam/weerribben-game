@@ -8,6 +8,7 @@ const Boat = preload("res://scripts/boat.gd")
 const Rider = preload("res://scripts/rider.gd")
 const World = preload("res://scripts/world.gd")
 const Crew = preload("res://scripts/crew.gd")
+const Person = preload("res://scripts/person.gd")
 const Line = preload("res://scripts/line.gd")
 const Feest = preload("res://scripts/feest.gd")
 const Album = preload("res://scripts/album.gd")
@@ -95,6 +96,17 @@ func setup(new_main: Node) -> void:
 	if Map.place == "belt": _spots.append(Feest.MID + Vector2(2.0, 17.0))
 
 
+## The same five the whole game through. dry: not in the water, so a shirt instead of the vest.
+static func dress(p: Person, n: int, dry := false) -> void:
+	var f: Dictionary = FRIENDS[n]
+	var skin: Color = Feest.SKINS[f.skin]
+	p.wear("feest", {0: skin, 1: Feest.TINTS[[4, 0, 2, 5, 1][n]] if dry else skin, 2: Feest.TINTS[(n * 2 + 1) % 6], 3: Color(0.9, 0.88, 0.84), 4: Feest.HAIRS[f.hair], 5: Color(0.95, 0.45, 0.10)}, false, shirt(n) if dry else f.parts, f.pattern)
+
+
+static func shirt(n: int) -> Array:
+	return FRIENDS[n].parts.filter(func(q): return q != "vest").map(func(q): return "sleeves" if q == "bare" else q)
+
+
 func name_() -> String: return FRIENDS[who].name
 
 
@@ -118,8 +130,7 @@ func appear(at: Vector2, which := -1) -> void:
 	_crew = Crew.new()
 	m.add_child(_crew)
 	_crew.ride(f.board)
-	var skin: Color = Feest.SKINS[f.skin]
-	_crew.who.wear("feest", {0: skin, 1: skin, 2: Feest.TINTS[(who * 2 + 1) % 6], 3: Color(0.9, 0.88, 0.84), 4: Feest.HAIRS[f.hair], 5: Color(0.95, 0.45, 0.10)}, false, f.parts, f.pattern)
+	dress(_crew.who, who)
 	pos = at
 	_was = at
 	y = 0.0

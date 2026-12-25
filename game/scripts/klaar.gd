@@ -23,6 +23,7 @@ func setup(new_main: Node) -> void:
 	main = new_main
 	for b in BOARDS: _jobs.append(func(): kept[b] = load("res://models/%s.glb" % b))
 	for f in Mate.FRIENDS: _jobs.append(func(): Person._dress("", f.parts))
+	for n in Mate.FRIENDS.size(): _jobs.append(func(): Person._dress("", Mate.shirt(n)))
 	for l in Guests.LOOKS: _jobs.append(func(): Person._dress("", l))
 	for k in 5: _jobs.append(func(): _police(k))
 	# Two voices at a time; everything that anybody can shout at you.

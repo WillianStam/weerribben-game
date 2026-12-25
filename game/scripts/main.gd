@@ -363,6 +363,7 @@ func _ready() -> void:
 	ready_.setup(self)
 	beside.setup(self)
 	add_child(beside)
+	add_child(fire)
 	day.setup(self)
 	add_child(day)
 	bom.setup(self)
@@ -862,6 +863,8 @@ var show = Showoff.new()
 var ready_ := preload("res://scripts/klaar.gd").new()
 ## The friend on the rope next to yours.
 var beside = preload("res://scripts/naast.gd").new()
+## The fire at the end of a day out.
+var fire = preload("res://scripts/vuur.gd").new()
 ## A whole day with your friends.
 var day = preload("res://scripts/dag.gd").new()
 ## Which of the two kinds of free sailing.
@@ -990,7 +993,7 @@ func _page(page: String) -> void:
 			if outing == "dag":
 				world.mood("ochtend")
 				var had: float = prizes.counts.get("dagcijfer", 0.0) / 10.0
-				m.ready_page("vrij", {"title": "Een dag op het water", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Haal je vrienden op, trek er een achter de boot, ruil van plek en eet patat. Geen klok, geen politie. Wel foto's. " + day.SORTS[day.next_sort()][1], "record": ("Mooiste dag: een %.1f" % had).replace(".", ",") if had > 0.0 else "", "start": "Kom varen", "begin": "dag"})
+				m.ready_page("vrij", {"title": "Een dag op het water", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Haal je vrienden op, trek er een achter de boot, ruil van plek en eet patat. Geen klok, geen politie. Wel foto's, en een vuurtje toe. " + day.SORTS[day.next_sort()][1], "record": ("Mooiste dag: een %.1f" % had).replace(".", ",") if had > 0.0 else "", "start": "Kom varen", "begin": "dag"})
 				return
 			m.ready_page("vrij", {"levels": OUTINGS, "level": outing, "title": "Vrij varen", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Je begint thuis, in Belt-Schutsloot. Zie je vrienden zwaaien, op de kant of in het water? Neem ze mee." + _next_mood(), "moods": MOODS.map(func(q): return [q[0], q[1], not _mood_open(q[0])]), "mood": mood, "record": "", "start": "Varen", "begin": "vrij"})
 		"jacht":
@@ -1711,6 +1714,7 @@ func _physics_process(dt: float) -> void:
 		boat.time += dt
 		life.step(dt, false)
 		bom.step(dt)
+		day.idle(dt)
 		return
 	if countdown > 0.0:
 		var number := ceili(countdown)
@@ -1943,6 +1947,7 @@ func _show(dt: float) -> void:
 	life.update(dt)
 	if absf(boat.speed) < 5.0 and hud.album.waiting(): hud.album.settle()
 	beside.update(dt)
+	fire.update(dt)
 	bom.offer(dt)
 	bom.update(dt)
 	if course.on and not started: course.work(boat.pos, 7.0)
@@ -1983,6 +1988,9 @@ func _show(dt: float) -> void:
 		arrow.visible = false
 	elif bom.on:
 		bom.view(cam, portrait, dt)
+		arrow.visible = false
+	elif fire.on and not started:
+		fire.view(cam, portrait)
 		arrow.visible = false
 	elif not shot.is_empty() and not started:
 		var mid := here + Vector3(0, 0.9, 0)

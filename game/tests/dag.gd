@@ -90,11 +90,14 @@ func _run() -> void:
 	var limit := 60 * 420
 	var part_t := 0
 	var said := {}
+	var same := true
+	var crew: Array = day.group.duplicate()
 	var rode := 0
 	var aboard := 0
 	while day.on and not day.over and ticks < limit:
 		ticks += 1
 		part_t += 1
+		if day.group != crew or main.life.mate.state != "" and main.life.mate.who != day.swimmer: same = false
 		if day.part != seen:
 			print("      %3d s  deel %d, uur %.2f, licht %s" % [ticks / 60, day.part, day.hour, main.world.now])
 			seen = day.part
@@ -148,9 +151,27 @@ func _run() -> void:
 	check(day.part == 4 and day.towed >= 500.0 and (day.splash > 0.0 if sort == "vlot" else day.spotted), "alle vijf de delen gedaan")
 	check(rode > 44 * 60 and aboard > 40 * 60 and main.mode == "boat" and main.plank != "", "zelf %d s achter de boot, met vrienden aan boord (%d s), %d nagedaan" % [rode / 60, aboard / 60, day.tricks])
 	check(main.world.now == "avond" or day.hour > 0.7, "het is laat geworden")
-	for i in 130:
+	check(same and day.swimmer not in crew, "de hele dag dezelfde vrienden %s, %d" % [crew, day.swimmer])
+	for i in 400:
 		await create_timer(0.02).timeout
-		if main.menu_open: break
+		main._physics_process(DT)
+		if main.fire.on: break
+	check(main.fire.on and main.fire._folk.size() == 5 and not main.started and main.menu_open, "met zijn vijven om het vuur")
+	check(Map.water_distance(main.fire.at) > 2.0 and Map.water_distance(main.boat.pos) < -0.5, "vuur op het droge, boot in het water: %s, %s" % [Map.water_distance(main.fire.at), Map.water_distance(main.boat.pos)])
+	print("      ", main.fire._lines)
+	var beats := 0
+	while main.fire.on and not main.fire.told and beats < 60 * 40:
+		beats += 1
+		main._physics_process(DT)
+		main._process(DT)
+		if look:
+			await process_frame
+			if beats in [90, 300, 700, 1000]: await _pic()
+		if beats == 200:
+			var was: float = main.fire.t
+			main.fire.next()
+			check(main.fire.t > was, "een tik gaat naar de volgende zin")
+	check(main.fire.told and beats > 60 * 6 and beats < 60 * 30, "na %.1f s vanzelf naar de foto's" % (beats * DT))
 	check(day.rain == 0.0 and (sort != "bui" or day.dry) and Map.swell == 1.0, "na de bui is het weer droog")
 	check(main.menu_open and main.hud.menus.page == "dagboek", "de foto's op tafel")
 	check(main.prizes.counts.get("dagcijfer", 0.0) >= 50.0 and main.prizes.counts.get("dag", 0.0) == days + 1.0, "cijfer bewaard: %s, %s" % [main.prizes.counts.get("dagcijfer", 0.0), main.prizes.counts.get("dag", 0.0)])
@@ -160,6 +181,7 @@ func _run() -> void:
 		await _pic()
 		print("      foto's: ", day.prints.map(func(q): return q.say))
 	main._main_menu()
+	check(not main.fire.on and main.fire.get_child_count() == 0 or main.fire.get_children().all(func(q): return q.is_queued_for_deletion()), "het vuur is uit")
 	check(not day.on and main.world.now == "avond" and main.life._calm <= 40.0, "terug in het menu is de dag voorbij (%s, %s, %s)" % [day.on, main.world.now, main.life._calm])
 	print("KLAAR dag, fouten: ", bad)
 	quit()

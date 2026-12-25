@@ -80,15 +80,13 @@ func begin(friend := -1) -> void:
 	for i in Mate.FRIENDS.size():
 		if Mate.FRIENDS[i].board == main.plank and (Mate.FRIENDS[who].board != main.plank or _rng.randf() < 0.5): who = i
 	if friend >= 0: who = friend
-	var f: Dictionary = Mate.FRIENDS[who]
 	var m: Node3D = load("res://models/%s.glb" % main.plank).instantiate()
 	m.position.y = 0.06 if main.plank != "band" else -0.02
 	_hold.add_child(m)
 	_crew = Crew.new()
 	m.add_child(_crew)
 	_crew.ride(main.plank)
-	var skin: Color = Feest.SKINS[f.skin]
-	_crew.who.wear("feest", {0: skin, 1: skin, 2: Feest.TINTS[(who * 2 + 1) % 6], 3: Color(0.9, 0.88, 0.84), 4: Feest.HAIRS[f.hair], 5: Color(0.95, 0.45, 0.10)}, false, f.parts, f.pattern)
+	Mate.dress(_crew.who, who)
 	if not _spray:
 		_spray = main.spray.duplicate()
 		_spray.amount = 36

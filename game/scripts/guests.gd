@@ -9,6 +9,7 @@ const Person = preload("res://scripts/person.gd")
 const Feest = preload("res://scripts/feest.gd")
 const Album = preload("res://scripts/album.gd")
 const Snack = preload("res://scripts/snack.gd")
+const Mate = preload("res://scripts/mate.gd")
 
 const NEAR := 6.5
 const STILL := 5.0
@@ -132,14 +133,19 @@ func appear(where_: Vector2, many := -1) -> void:
 	for i in mini(many, room):
 		var who := Person.new()
 		add_child(who)
-		var n: int = (first + i) % LOOKS.size()
-		var skin: Color = Feest.SKINS[(first / 7 + i * 3) % 5]
-		who.wear("feest", {0: skin, 1: Feest.TINTS[(first + i * 2) % 6] if LOOKS[n].has("sleeves") else skin, 2: Feest.TINTS[(first + i * 2 + 3) % 6], 3: Color(0.9, 0.88, 0.84), 4: Feest.HAIRS[(first / 3 + i * 2) % 5], 5: Feest.TINTS[(first + i + 4) % 6]}, false, LOOKS[n], (first + i) % 4)
+		if main.day.on: Mate.dress(who, main.day.group[i % main.day.group.size()], true)
+		else: _random(who, first, i)
 		who.visibility_range_end = 120.0
 		_who.append(who)
 	state = "wait"
 	_asked = false
 	_still = 0.0
+
+
+func _random(who: Person, first: int, i: int) -> void:
+	var n: int = (first + i) % LOOKS.size()
+	var skin: Color = Feest.SKINS[(first / 7 + i * 3) % 5]
+	who.wear("feest", {0: skin, 1: Feest.TINTS[(first + i * 2) % 6] if LOOKS[n].has("sleeves") else skin, 2: Feest.TINTS[(first + i * 2 + 3) % 6], 3: Color(0.9, 0.88, 0.84), 4: Feest.HAIRS[(first / 3 + i * 2) % 5], 5: Feest.TINTS[(first + i + 4) % 6]}, false, LOOKS[n], (first + i) % 4)
 
 
 ## boat: yours. may: sailing around freely. chased: somebody is after you; whoever is on board thinks that is wonderful.
@@ -389,7 +395,8 @@ func land() -> void:
 
 ## One line for the corner of the screen, or nothing.
 func line() -> String:
-	if state == "on" and _wish >= 0: return "Wens: %s   Sfeer %d%%" % [WISH[_wish], roundi(fun * 100.0)]
+	# On a day out you know who is asking.
+	if state == "on" and _wish >= 0: return ("Wens" if not main.day.on else str(Mate.FRIENDS[main.day.group[_asks % main.day.group.size()]].name)) + ": %s   Sfeer %d%%" % [WISH[_wish], roundi(fun * 100.0)]
 	if state not in ["in", "on"]: return ""
 	return ("Naar %s   " % where if where != "" else "") + "Sfeer %d%%" % roundi(fun * 100.0)
 

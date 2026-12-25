@@ -100,5 +100,8 @@ if __name__ == "__main__":
     # Rain on water and reed, and thunder: a crack, then rolling that comes and goes.
     drops = np.zeros(int(3.2 * SR)); drops[rng.integers(0, len(drops), 900)] = rng.normal(0, 1, 900)
     save("regen", 0.8 * noise(3.2, 700, 7000, 0.7) * (1 + 0.15 * noise(3.2, 0.5, 3, 0)) + 0.5 * norm(around(drops, burst(0.02, 1500, 7000, 0.0005, 240, 0.3))), 0.5)
+    # A fire of wet wood: a soft roar, and a crack now and then.
+    cr = np.zeros(int(4.0 * SR)); cr[rng.integers(0, len(cr) - 4000, 34)] = rng.uniform(.25, 1, 34) ** 2
+    save("vuur", 0.35 * noise(4.0, 90, 900, 1.0) * (1 + 0.3 * noise(4.0, 0.5, 4, 0)) + 0.9 * norm(around(cr, burst(0.05, 900, 6500, 0.0004, 130, 0.5))), 0.5)
     t = t_(5.5); roll = sum(a * np.exp(-((t - c) / w) ** 2) for c, w, a in ((.12, .22, 1.), (.75, .35, .75), (1.6, .5, .6), (2.7, .6, .35), (3.9, .7, .2)))
     save("donder", fade(np.tanh(2.0 * (noise(5.5, 40, 200, 1.4)[:len(t)] / 2.8 + noise(5.5, 180, 900, 1.0)[:len(t)] / 3.4) * roll) + 0.5 * burst(5.5, 300, 4000, 0.002, 9, 1.0)[:len(t)], 0.5), 0.95)
