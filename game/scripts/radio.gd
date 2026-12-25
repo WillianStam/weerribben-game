@@ -1,7 +1,7 @@
 extends Node
 ## The boat radio: stations you unlock with all the points you ever scored. Songs come from sound/make_radio.py.
 
-const SAVE := "user://best.cfg"
+const Book = preload("res://scripts/boek.gd")
 const VOLUME := 0.75
 
 signal unlocked(station: Dictionary)
@@ -38,8 +38,8 @@ func _ready() -> void:
 		add_child(_http)
 		_http.request_completed.connect(_came)
 		_web = str(JavaScriptBridge.eval("new URL('radio/',location.href).href")) if OS.has_feature("web") else OS.get_environment("RADIO")
-	var cfg := ConfigFile.new()
-	if cfg.load(SAVE) == OK:
+	var cfg := Book.open()
+	if Book.used():
 		total = cfg.get_value("radio", "total", 0)
 		now = mini(cfg.get_value("radio", "station", 0), open() - 1)
 		# The theme song is for everybody, also for whoever had the radio locked until now.
@@ -106,12 +106,11 @@ func earn(points: int) -> void:
 
 func save() -> void:
 	_saved = total
-	var cfg := ConfigFile.new()
-	cfg.load(SAVE)
+	var cfg := Book.open()
 	cfg.set_value("radio", "total", total)
 	cfg.set_value("radio", "station", now)
 	cfg.set_value("radio", "theme", true)
-	cfg.save(SAVE)
+	Book.keep()
 
 
 func tune(station: int) -> void:

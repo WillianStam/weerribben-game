@@ -348,6 +348,13 @@ func _lily(yellow: bool) -> ArrayMesh:
 ## Adds the nearest missing block and drops blocks far behind. True when it added one.
 var _full := Vector2.INF      # everything stood here already
 func grow(p: Vector2) -> bool:
+	if not _job.is_empty():
+		_rows(_job, ROWS)
+		if _job.j >= int(CHUNK / 2.0):
+			_chunks[_job.key] = _finish(_job)
+			_wake(_job.key)
+			_job = {}
+		return true
 	if p.distance_squared_to(_full) < 9.0: return false
 	var c := Vector2i(floori(p.x / CHUNK), floori(p.y / CHUNK))
 	var best := Vector3i.ZERO
@@ -363,8 +370,11 @@ func grow(p: Vector2) -> bool:
 	if len == INF:
 		_full = p
 		return false
-	_chunks[best] = _block(best)
-	_wake(best)
+	# Half a block now and the other half in the next picture: a phone would drop one for a whole block at once.
+	_job = _open(best)
+	# Unless it is nearly under the bow already.
+	_rows(_job, ROWS if len > 72.0 else 99)
+	if _job.j >= int(CHUNK / 2.0): return grow(p)
 	for k in _chunks.keys():
 		if maxi(absi(k.x - c.x), absi(k.y - c.y)) > (5 if k.z == REED else 4):
 			if _chunks[k]:
@@ -377,22 +387,42 @@ func _place(p: Vector2, y: float, wide: float, tall: float, rng: RandomNumberGen
 	return Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(wide, tall, wide)), Vector3(p.x, y, p.y))
 
 
+## The whole block at once.
 func _block(key: Vector3i) -> Node3D:
+	var job := _open(key)
+	_rows(job, 999)
+	return _finish(job)
+
+
+const ROWS := 7
+var _job := {}
+
+
+func _open(key: Vector3i) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(key)
 	var corner := Vector2(key.x, key.y) * CHUNK
-	var sets := {}
-	var put := func(name: String, at: Transform3D) -> void:
-		if not sets.has(name): sets[name] = []
-		sets[name].append(at)
 	if key.z == LILY:
 		_line = PackedVector2Array()
 		for q in Map.route:
 			if Rect2(corner, Vector2.ONE * CHUNK).grow(8.0).has_point(q): _line.append(q)
 	# Which flowers stand here: each block has two sorts.
-	var sorts := [rng.randi() % 5, rng.randi() % 5]
+	return {"key": key, "rng": rng, "corner": corner, "sets": {}, "sorts": [rng.randi() % 5, rng.randi() % 5], "j": 0}
+
+
+func _rows(job: Dictionary, n: int) -> void:
+	var key: Vector3i = job.key
+	var rng: RandomNumberGenerator = job.rng
+	var corner: Vector2 = job.corner
+	var sorts: Array = job.sorts
+	var sets: Dictionary = job.sets
+	var put := func(name: String, at: Transform3D) -> void:
+		if not sets.has(name): sets[name] = []
+		sets[name].append(at)
 	var many := int(CHUNK / 2.0)
-	for j in many:
+	var from: int = job.j
+	job.j = mini(many, from + n)
+	for j in range(from, job.j):
 		for i in many:
 			var q := corner + Vector2(i, j) * 2.0
 			var mid := q + Vector2.ONE
@@ -445,6 +475,12 @@ func _block(key: Vector3i) -> Node3D:
 					for l in _line:
 						if l.distance_squared_to(p) < 13.0: close = true
 					if not close: put.call("lily%d" % (absi(key.x + key.y) % 2), _place(p, 0.0, rng.randf_range(0.8, 1.2), 1.0, rng))
+
+
+func _finish(job: Dictionary) -> Node3D:
+	var key: Vector3i = job.key
+	var corner: Vector2 = job.corner
+	var sets: Dictionary = job.sets
 	if sets.is_empty():
 		return null
 	var out := Node3D.new()

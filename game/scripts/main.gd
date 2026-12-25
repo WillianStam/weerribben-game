@@ -27,7 +27,7 @@ const PAINTS := [{"name": "Zoals Ome Geert hem kreeg", "show": Color(0.13, 0.36,
 	{"name": "Karnemelk", "show": Color(0.80, 0.77, 0.68), "need": 15}, {"name": "Kikkergroen", "show": Color(0.30, 0.58, 0.16), "need": 19}, {"name": "Teer en modder", "show": Color(0.13, 0.12, 0.12), "need": 23}, {"name": "Oranje boven", "show": Color(0.95, 0.42, 0.06), "need": 28}, {"name": "De Gouden Fuik", "show": Color(0.85, 0.62, 0.18), "need": 34}]
 const Craft = preload("res://scripts/craft.gd")
 const Dress = preload("res://scripts/dress.gd")
-const SAVE := "user://best.cfg"
+const Book = preload("res://scripts/boek.gd")
 ## Races: from which gate to which one. The same gate twice is the whole lap.
 var TRACKS := {
 	"dag": Daily.card(Prizes.today()),
@@ -319,7 +319,7 @@ func _ready() -> void:
 		hud._message = 2.3
 		sound.one("finish", 1.35, 0.6)
 		radio.earn(points))
-	prizes.went.connect(func(i): if game == "vrij" and started: hud.chores.tell(i))
+	prizes.went.connect(func(i): if game == "vrij" and started and not day.on: hud.chores.tell(i))
 	pursuit.sprayed.connect(func():
 		hud.say("Nieuwe kleur!", "Ze zoeken nu een andere boot. Twee sterren minder")
 		sound.one("whoosh", 0.7)
@@ -360,6 +360,9 @@ func _ready() -> void:
 	m.choose_board.connect(_choose_board)
 	add_child(toss)
 	toss.setup()
+	ready_.setup(self)
+	beside.setup(self)
+	add_child(beside)
 	day.setup(self)
 	add_child(day)
 	bom.setup(self)
@@ -432,8 +435,8 @@ func _ready() -> void:
 		sound.one("finish", 1.2, 0.7))
 	_shown.call_deferred()
 	Dress.set_all({})
-	var cfg := ConfigFile.new()
-	if cfg.load(SAVE) == OK:
+	var cfg := Book.open()
+	if Book.used():
 		mode = cfg.get_value("last", "mode", mode)
 		kind = cfg.get_value("last", "kind", kind)
 		plank = cfg.get_value("last", "board", plank)
@@ -457,13 +460,13 @@ func _ready() -> void:
 					if "_boat" in k: cfg.set_value("race", k, float(cfg.get_value("race", k)) * 1.1)
 			cfg.set_value("last", "all_boats", all_boats)
 			cfg.set_value("last", "round12", true)
-			cfg.save(SAVE)
+			Book.keep()
 		for k in options: options[k] = cfg.get_value("options", k, options[k])
 		_set_sound(cfg.get_value("last", "sound", true), false)
 	else:
 		cfg.set_value("last", "all_boats", false)
 		cfg.set_value("last", "round12", true)
-		cfg.save(SAVE)
+		Book.keep()
 	if not Rider.BOARDS.has(plank):
 		plank = "plank"
 	if not Boat.TYPES.has(kind) or not HELP.has(mode):
@@ -540,10 +543,9 @@ func _place_of(which: String) -> String:
 
 
 func _keep(section: String, key: String, value) -> void:
-	var cfg := ConfigFile.new()
-	cfg.load(SAVE)
+	var cfg := Book.open()
 	cfg.set_value(section, key, value)
-	cfg.save(SAVE)
+	Book.keep()
 
 
 func _option(key: String, value: float) -> void:
@@ -672,27 +674,24 @@ func _set_track(to: String) -> void:
 func _today() -> void:
 	var day := Prizes.today()
 	if TRACKS.dag.day != day: TRACKS.dag = Daily.card(day)
-	var cfg := ConfigFile.new()
-	cfg.load(SAVE)
+	var cfg := Book.open()
 	if cfg.get_value("daily", "day", 0) == day: return
 	for k in Boat.TYPES:
 		var key: String = TRACK + "boat_" + k + "_dag"
 		if cfg.has_section_key("race", key): cfg.erase_section_key("race", key)
 		if FileAccess.file_exists(ghost.path(key)): DirAccess.remove_absolute(ghost.path(key))
 	cfg.set_value("daily", "day", day)
-	cfg.save(SAVE)
+	Book.keep()
 
 
 ## Days in a row that you finished the race of the day.
 func _streak() -> int:
-	var cfg := ConfigFile.new()
-	cfg.load(SAVE)
+	var cfg := Book.open()
 	return cfg.get_value("daily", "row", 0) if cfg.get_value("daily", "last", 0) >= Prizes.today() - 1 else 0
 
 
 func _load_best() -> void:
-	var cfg := ConfigFile.new()
-	cfg.load(SAVE)
+	var cfg := Book.open()
 	best = cfg.get_value("race", _key(), 0.0)
 
 
@@ -859,6 +858,10 @@ func _shed() -> Dictionary:
 
 ## The page with all the tricks, shown by your own figure.
 var show = Showoff.new()
+## Made beforehand, so that nothing has to be made at full speed.
+var ready_ := preload("res://scripts/klaar.gd").new()
+## The friend on the rope next to yours.
+var beside = preload("res://scripts/naast.gd").new()
 ## A whole day with your friends.
 var day = preload("res://scripts/dag.gd").new()
 ## Which of the two kinds of free sailing.
@@ -904,12 +907,11 @@ func _choose(new_mode: String, new_kind: String) -> void:
 	mode = new_mode
 	kind = new_kind
 	_set_player()
-	var cfg := ConfigFile.new()
-	cfg.load(SAVE)
+	var cfg := Book.open()
 	cfg.set_value("last", "mode", mode)
 	cfg.set_value("last", "kind", kind)
 	cfg.set_value("last", "board", plank)
-	cfg.save(SAVE)
+	Book.keep()
 	to_start()
 	var page: String = hud.menus.page
 	if mode == "board": page = "plank"
@@ -988,7 +990,7 @@ func _page(page: String) -> void:
 			if outing == "dag":
 				world.mood("ochtend")
 				var had: float = prizes.counts.get("dagcijfer", 0.0) / 10.0
-				m.ready_page("vrij", {"title": "Een dag op het water", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Haal je vrienden op, trek er een achter de boot, eet patat, doe een bommetje en vaar met de avondzon naar huis. Geen klok, geen politie. Wel foto's.", "record": ("Mooiste dag: een %.1f" % had).replace(".", ",") if had > 0.0 else "", "start": "Kom varen", "begin": "dag"})
+				m.ready_page("vrij", {"title": "Een dag op het water", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Haal je vrienden op, trek er een achter de boot, ruil van plek, eet patat, doe een bommetje en vaar met de avondzon naar huis. Geen klok, geen politie. Wel foto's.", "record": ("Mooiste dag: een %.1f" % had).replace(".", ",") if had > 0.0 else "", "start": "Kom varen", "begin": "dag"})
 				return
 			m.ready_page("vrij", {"levels": OUTINGS, "level": outing, "title": "Vrij varen", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Je begint thuis, in Belt-Schutsloot. Zie je vrienden zwaaien, op de kant of in het water? Neem ze mee." + _next_mood(), "moods": MOODS.map(func(q): return [q[0], q[1], not _mood_open(q[0])]), "mood": mood, "record": "", "start": "Varen", "begin": "vrij"})
 		"jacht":
@@ -999,7 +1001,7 @@ func _page(page: String) -> void:
 				return
 			m.ready_page("jacht", {"levels": Pursuit.LEVELS.keys().map(func(k): return [k, Pursuit.LEVELS[k].name, not _chase_open(k)]), "level": pursuit.level, "title": "Achtervolging", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": lv.goal + " Truc van deze boot (%s): %s." % [["nieuw", "geoefend", "goed", "meester"][_skill()], TRICK_OF[like()].to_lower()], "record": ("Record %d bezorgd" % int(had) if had > 0.0 else "Drie sterren: %d keer bezorgen" % lv.times[2]) if lv.has("drops") else "Ontsnapt in " + Hud.clock(jacht_free[pursuit.level]) if jacht_free.has(pursuit.level) else "Een ster per keer afschudden", "medals": jacht_medals.get(pursuit.level, 0), "start": "Wegwezen!", "begin": "jacht"})
 		"plank":
-			m.ready_page("plank", {"title": "Achter de boot", "mode": "board", "boats": boats, "kind": kind, "boards": Rider.BOARDS.keys().map(func(k): return [k, Rider.BOARDS[k].name]), "board": plank, "info": Rider.BOARDS[plank].info + " Je maat vaart de " + type.name.to_lower() + ".", "bars": [["Snelheid", type.bars[0]], ["Hekgolf", (type.wake - 0.25) / 0.35]], "goal": "Zwaai over de hekgolf, spring en veeg in de lucht voor tricks. Je hebt 90 seconden.", "record": "Record " + _best_text() if best > 0.0 else "", "start": "Trickrun", "begin": "run"})
+			m.ready_page("plank", {"title": "Achter de boot", "mode": "board", "boats": boats, "kind": kind, "boards": Rider.BOARDS.keys().map(func(k): return [k, Rider.BOARDS[k].name]), "board": plank, "info": Rider.BOARDS[plank].info + " Je maat vaart de " + type.name.to_lower() + ".", "bars": [["Snelheid", type.bars[0]], ["Hekgolf", (type.wake - 0.25) / 0.35]], "goal": "Zwaai, spring en veeg in de lucht. Je vriend naast je doet trucs voor: doe ze na! 90 seconden.", "record": "Record " + _best_text() if best > 0.0 else "", "start": "Trickrun", "begin": "run"})
 		"schuur":
 			m.shed(_shed())
 		"trucs": _tricks()
@@ -1165,6 +1167,7 @@ func _off() -> void:
 
 func to_start() -> void:
 	day.stop()
+	beside.stop()
 	course.stop()
 	way_at = 0
 	var today: bool = not Map.course.is_empty() and mode == "boat" and (game == "race" or menu_open)
@@ -1229,6 +1232,7 @@ func play(race: bool) -> void:
 	to_start()
 	_off()
 	countdown = 3.0 if race else 0.0
+	if race and mode == "board": beside.begin()
 	if race:
 		sound.one("beep")
 
@@ -1695,6 +1699,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		away = true
 		_pause()
+		Book.write()
 		sound.hush()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		away = false
@@ -1762,7 +1767,9 @@ func _physics_process(dt: float) -> void:
 		route_at = Map.nearest_route(boat.pos, route_at)
 		if game == "race": _race(dt)
 	elif racing:
+		beside.step(dt)
 		_run(dt)
+	elif day.on: day.step(dt)
 	if combo > 0 and not boat.airborne:
 		combo_left -= dt
 		if combo_left <= 0.0:
@@ -1931,8 +1938,11 @@ func _show(dt: float) -> void:
 		_place_tow()
 	if workshop.on and not menu_open: workshop.leave()
 	workshop.update(dt)
+	ready_.work(dt)
+	Book.tick(dt, not started or absf(boat.speed) < 3.0 and mode == "boat")
 	life.update(dt)
 	if absf(boat.speed) < 5.0 and hud.album.waiting(): hud.album.settle()
+	beside.update(dt)
 	bom.offer(dt)
 	bom.update(dt)
 	if course.on and not started: course.work(boat.pos, 7.0)
@@ -2326,6 +2336,7 @@ func _on_event(kind: String, points: int) -> void:
 	if boat.is_trick(kind) and not kind.contains(": "):
 		lesson.note()
 		prizes.add("truc")
+		beside.saw.call_deferred(kind)
 	combo += 1
 	pending += points
 	combo_left = COMBO_TIME
@@ -2493,21 +2504,20 @@ func _result(value: float, better: bool) -> void:
 		rows.append(("%+.1f s ten opzichte van je record" if mode == "boat" else "%+d punten ten opzichte van je record") % (value - best))
 	if mode == "boat":
 		rows.append("Score %d" % score)
+	elif beside.asked > 0: rows.append("%d van de %d trucs van %s nagedaan" % [beside.done, beside.asked, beside.name_()])
 	if better and value > 0.0:
 		best = value
-		var cfg := ConfigFile.new()
-		cfg.load(SAVE)
+		var cfg := Book.open()
 		cfg.set_value("race", _key(), best)
-		cfg.save(SAVE)
+		Book.keep()
 	if mode == "boat" and track == "dag":
 		var row := _streak()
-		var cfg := ConfigFile.new()
-		cfg.load(SAVE)
+		var cfg := Book.open()
 		if cfg.get_value("daily", "last", 0) != TRACKS.dag.day:
 			row += 1
 			cfg.set_value("daily", "row", row)
 			cfg.set_value("daily", "last", TRACKS.dag.day)
-			cfg.save(SAVE)
+			Book.keep()
 		rows.append("%d %s op rij de dagrace gevaren" % [row, "dag" if row == 1 else "dagen"])
 	hud.menu_open(true)
 	hud.menus.result({"title": "Nieuw record!" if better and value > 0.0 else "Gehaald!", "value": Hud.clock(value) if mode == "boat" else "%d punten" % value, "rows": rows, "stars": _race_stars(value) if mode == "boat" else -1, "radio": _to_radio(), "buttons": [["Nog een keer", true, play.bind(true)], ["Andere baan" if mode == "boat" else "Ander plankje", false, _elsewhere], ["Menu", false, _main_menu]]})

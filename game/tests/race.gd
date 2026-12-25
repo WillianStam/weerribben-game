@@ -52,7 +52,7 @@ func _run() -> void:
 	root.add_child(main)
 	var keep := {}
 	main._choose("boat", "punter")
-	for f in [main.SAVE, main.ghost.path(main._key())]:
+	for f in [main.Book.FILE, main.ghost.path(main._key())]:
 		keep[f] = FileAccess.get_file_as_bytes(f) if FileAccess.file_exists(f) else null
 	DirAccess.remove_absolute(main.ghost.path(main._key()))
 	main.best = 0.0

@@ -16,6 +16,8 @@ const PARTS := [
 	["Naar huis", "Breng iedereen naar huis, voor het donker is", 1.0],
 ]
 const TOW := 500
+## Seconds that you hang behind the boat yourself, halfway through the day.
+const RIDE := 45.0
 const PACE := 0.0085      # of the day, per second
 const SAYS := [
 	[9.0, "Zo'n dag, daar teer je een hele winter op."], [7.5, "Zand in de boot, zon op je neus. Goed gedaan."],
@@ -33,6 +35,15 @@ var wishes := 0
 var bumps := 0
 var splash := 0.0
 var prints: Array = []
+## You are on the board and your friends are in the boat.
+var riding := false
+var ridden := 0.0
+var tricks := 0
+## The cloth that comes across when you change places: seconds, and what to do when it covers everything.
+var _cloth: ColorRect
+var _cloth_t := -1.0
+var _under: Callable
+var _plank := ""
 var _home := Vector2.ZERO
 var _last := Vector2.ZERO
 var _swim := Vector2.ZERO
@@ -46,6 +57,17 @@ var _shown := -1.0
 
 func setup(new_main: Node) -> void:
 	main = new_main
+	_cloth = ColorRect.new()
+	_cloth.color = Look.TEAL
+	_cloth.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cloth.visible = false
+	_cloth.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var word := Look.label("Wisselen!", 64)
+	word.set_anchors_preset(Control.PRESET_FULL_RECT)
+	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_cloth.add_child(word)
+	main.hud.add_child(_cloth)
 
 
 func begin() -> void:
@@ -57,6 +79,9 @@ func begin() -> void:
 	wishes = 0
 	bumps = 0
 	splash = 0.0
+	ridden = 0.0
+	tricks = 0
+	riding = false
 	_shown = -1.0
 	var album = main.hud.album
 	album.settle()
@@ -77,6 +102,15 @@ func begin() -> void:
 func stop() -> void:
 	if not on: return
 	on = false
+	_cloth.visible = false
+	_cloth_t = -1.0
+	if riding:
+		# Stopped while you were still behind the boat: that was only for today.
+		riding = false
+		main.beside.stop()
+		main.plank = _plank
+		main.mode = "boat"
+		main._set_player()
 	main.life._calm = 0.0
 
 
@@ -139,6 +173,10 @@ func step(dt: float) -> void:
 		_look = 0.4
 		_light()
 		_way()
+	_pull_cloth(dt)
+	if riding:
+		_behind(dt)
+		return
 	var boat = main.boat
 	var guests = main.life.guests
 	var mate = main.life.mate
@@ -151,10 +189,10 @@ func step(dt: float) -> void:
 			if guests.state == "on": _next()
 			elif guests.state == "": guests.appear(_home, 3)
 		1:
-			if mate.state == "": mate.appear(_swim)
+			if mate.state == "" and _cloth_t < 0.0: mate.appear(_swim)
 			if mate.state == "tow":
 				towed += maxf(boat.speed, 0.0) * dt
-				if towed >= TOW: _next()
+				if towed >= TOW and _cloth_t < 0.0 and not boat.airborne: _change(_get_on)
 		2:
 			if mate.state == "tow": towed += maxf(boat.speed, 0.0) * dt
 			if boat.pos.distance_to(Snack.at) < 18.0 and absf(boat.speed) < 8.0:
@@ -176,6 +214,94 @@ func step(dt: float) -> void:
 				guests._photo(boat)
 
 
+func _change(what: Callable) -> void:
+	_under = what
+	_cloth_t = 0.0
+	main.sound.one("whoosh", 0.8, 0.8)
+
+
+func _pull_cloth(dt: float) -> void:
+	if _cloth_t < 0.0: return
+	var was := _cloth_t
+	_cloth_t += dt
+	_cloth.visible = true
+	_cloth.modulate.a = smoothstep(0.0, 0.30, _cloth_t) * (1.0 - smoothstep(0.75, 1.15, _cloth_t))
+	# Everything is covered: now it may take a moment.
+	if was < 0.36 and _cloth_t >= 0.36: _under.call()
+	if _cloth_t > 1.15:
+		_cloth_t = -1.0
+		_cloth.visible = false
+
+
+## Your turn. Whoever you pulled hangs beside you, and the others sit in your boat with one of them at the helm.
+func _get_on() -> void:
+	var mate = main.life.mate
+	var friend: int = mate.who
+	if mate.state != "": mate.reset()
+	main.course.stop()
+	_plank = main.plank
+	var here: Vector2 = main.boat.pos
+	main.plank = "kneeboard"
+	main.mode = "board"
+	main.trail.clear()
+	main._set_player()
+	var near := 0
+	for i in Map.circuit.size():
+		if Map.circuit[i].distance_squared_to(here) < Map.circuit[near].distance_squared_to(here): near = i
+	main.boat.from = near * 4.0
+	main.boat.place(Vector2.ZERO, Vector2.ZERO, 11.0)
+	_move()
+	riding = true
+	ridden = 0.0
+	tricks = 0
+	_been = false
+	main.race_time = 0.0
+	main.beside.begin(friend)
+	main.life.guests.appear(main.boat.pos, 3)
+	main.life.guests.board()
+	main.hud.praise.praise("Nu jij!", "Stuur over de golf, spring en veeg", Look.ORANGE, 24)
+
+
+## And back to the helm, where the boat happens to be.
+func _get_off() -> void:
+	var at: Vector2 = main.boat.tow_pos
+	var way: float = main.boat.tow_yaw
+	tricks = main.beside.done
+	riding = false
+	main.beside.stop()
+	main.plank = _plank
+	main.mode = "boat"
+	main.trail.clear()
+	main._set_player()
+	main.boat.place(at, Vector2(-sin(way), -cos(way)))
+	main.boat.skill = main._skill()
+	main._wet = at
+	_move()
+	main.life.guests.appear(at, 3)
+	main.life.guests.board()
+	_next()
+
+
+func _move() -> void:
+	var b = main.boat
+	main.world.arrive(b.pos)
+	var f := Vector2(-sin(b.vel_yaw), -cos(b.vel_yaw))
+	main.cam.position = Vector3(b.pos.x - f.x * 7.0, 3.0, b.pos.y - f.y * 7.0)
+	main.route_at = Map.nearest_route(b.pos)
+
+
+func _behind(dt: float) -> void:
+	var b = main.boat
+	main.beside.step(dt)
+	ridden += dt
+	if _cloth_t < 0.0 and not _been and ridden > 8.0 and b.airborne and b.y > 1.1 and b.immune <= 0.0:
+		_been = true
+		var from: Vector3 = main.tow_node.global_transform * ((b.type.tow as Vector3) + Vector3(0.6, 1.1, 0.0))
+		main.sound.one("click", 0.7)
+		main.hud.album.take(from, Vector3(b.pos.x, b.y + 0.8, b.pos.y), 24.0, "Heel even los van het water.")
+	if ridden > RIDE and _cloth_t < 0.0 and not b.airborne and b.immune <= 0.0: _change(_get_off)
+
+
 func _eat() -> void:
 	var mate = main.life.mate
 	var name: String = mate.name_()
@@ -186,7 +312,7 @@ func _eat() -> void:
 
 
 func _way() -> void:
-	if main.course.on: return
+	if riding or main.course.on: return
 	var to := place()
 	if to.distance_to(main.boat.pos) > 40.0: main.course.begin(to)
 
@@ -207,13 +333,14 @@ func _light() -> void:
 
 func line() -> String:
 	if part < 0: return ""
+	if riding: return "Achter de boot  nog %d s" % maxi(0, ceili(RIDE - ridden))
 	match part:
 		1: return "Achter de boot  %d / %d m" % [mini(int(towed / 10.0) * 10, TOW), TOW] if main.life.mate.state == "tow" else PARTS[1][1]
 	return PARTS[part][1]
 
 
 func mark() -> float:
-	return snappedf(clampf(5.0 + 0.5 * mini(wishes, 4) + minf(towed / 1000.0, 1.0) + 2.0 * minf(splash / 6.0, 1.0) - 0.25 * mini(bumps, 8), 1.0, 10.0), 0.1)
+	return snappedf(clampf(5.0 + 0.5 * mini(wishes + tricks, 4) + minf(towed / 1000.0, 1.0) + 2.0 * minf(splash / 6.0, 1.0) - 0.25 * mini(bumps, 8), 1.0, 10.0), 0.1)
 
 
 ## Everybody is home.
@@ -241,6 +368,7 @@ func done() -> void:
 	var rows := []
 	if towed > 0.0: rows.append("%d meter achter de boot" % (int(towed / 10.0) * 10))
 	if splash > 0.0: rows.append(("Bommetje van %.1f meter" % splash).replace(".", ","))
+	if tricks > 0: rows.append("%d %s van je vriend nagedaan" % [tricks, "truc" if tricks == 1 else "trucs"])
 	if wishes > 0: rows.append("%d %s vervuld" % [wishes, "wens" if wishes == 1 else "wensen"])
 	rows.append("Nergens tegenaan gevaren" if bumps == 0 else "%d keer ergens tegenaan" % bumps)
 	var say := ""

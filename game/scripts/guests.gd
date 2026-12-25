@@ -204,10 +204,14 @@ func _wait(dt: float, boat, chased: bool) -> void:
 	if _still > 0.35: board()
 
 
+## The boat they are in: yours, or the one that pulls you when you are on the board yourself.
+func _under() -> Node3D: return main.tow_node if main.mode == "board" else main.body
+
+
 ## All aboard.
 func board() -> void:
 	_model = null
-	for c in main.body.get_children():
+	for c in _under().get_children():
 		if c.has_meta("model") and c is Node3D: _model = c
 	if not _model: return
 	_from.clear()
@@ -260,6 +264,7 @@ func _choose() -> void:
 func _ride(dt: float, boat, chased: bool) -> void:
 	fun = maxf(0.0, fun - 0.006 * dt)
 	if chased: fun = minf(1.0, fun + 0.02 * dt)
+	if main.mode == "board": return
 	_want(dt, boat, chased)
 	# At the raft there is all the room in the world: turning in slowly is good enough.
 	var raft: bool = where == "het grote vlot" or main.day.on
@@ -348,7 +353,7 @@ func cheer(points: int) -> void:
 	if points >= 100: _up = 1.3
 	if points >= 150 and _said <= 0.0:
 		_said = 4.0
-		main.life.shout.call_out(WHEE[_rng.randi() % WHEE.size()], main.body.global_position + Vector3(0, 2.2, 0))
+		main.life.shout.call_out(WHEE[_rng.randi() % WHEE.size()], _under().global_position + Vector3(0, 2.2, 0))
 
 
 func bump() -> void:

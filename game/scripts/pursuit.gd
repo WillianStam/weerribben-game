@@ -249,9 +249,21 @@ func _drop(u) -> void:
 	u.visible = false
 
 
+## One more of this kind for later, put away until it is needed.
+func spare(ski: bool) -> Node3D:
+	var u := _make(ski)
+	u.gone = true
+	u.visible = false
+	return u
+
+
 func _unit(ski: bool) -> Node3D:
 	for u in _pool:
 		if u.gone and u.ski == ski: return u
+	return _make(ski)
+
+
+func _make(ski: bool) -> Node3D:
 	var u := Hunter.new()
 	u.ski = ski
 	u.bridges = _world.bridges

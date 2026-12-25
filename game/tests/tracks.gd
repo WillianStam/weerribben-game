@@ -3,7 +3,7 @@ extends "res://tests/race.gd"
 func _run() -> void:
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
-	var keep := {main.SAVE: FileAccess.get_file_as_bytes(main.SAVE) if FileAccess.file_exists(main.SAVE) else null}
+	var keep := {main.Book.FILE: FileAccess.get_file_as_bytes(main.Book.FILE) if FileAccess.file_exists(main.Book.FILE) else null}
 	for t in main.TRACKS.keys().filter(func(k): return not main.TRACKS[k].has("place")):
 		for k in ["boat", "punter", "console", "moeras"]:
 			main.lap = t

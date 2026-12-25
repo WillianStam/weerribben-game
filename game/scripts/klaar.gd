@@ -1,0 +1,55 @@
+extends RefCounted
+## Whatever would have to be made in the middle of sailing is made beforehand: police boats, the boards of your friends and
+## their clothes. One small thing at a time, and only while nobody notices: in the menu, or lying still.
+## Every new boat is also drawn once, as a speck, so that the phone has its paint ready before the chase begins.
+
+const Person = preload("res://scripts/person.gd")
+const Mate = preload("res://scripts/mate.gd")
+const Guests = preload("res://scripts/guests.gd")
+const BOARDS := ["kneeboard", "plank", "band", "wakeboard"]
+const PAUSE := 0.12
+
+var main: Node
+## Held on to, or they are read again every time.
+var kept := {}
+var _jobs: Array[Callable] = []
+var _rest := 1.5
+var _speck: Node3D
+var _seen := 0
+
+
+func setup(new_main: Node) -> void:
+	main = new_main
+	for b in BOARDS: _jobs.append(func(): kept[b] = load("res://models/%s.glb" % b))
+	for f in Mate.FRIENDS: _jobs.append(func(): Person._dress("", f.parts))
+	for l in Guests.LOOKS: _jobs.append(func(): Person._dress("", l))
+	for k in 5: _jobs.append(func(): _police(k))
+
+
+func left() -> int: return _jobs.size()
+
+
+## Every picture.
+func work(dt: float) -> void:
+	if _speck:
+		_seen += 1
+		if _seen < 3: return
+		_speck.visible = false
+		_speck.transform = Transform3D()
+		_speck = null
+	if _jobs.is_empty() or main.pursuit.on: return
+	if main.started and main.boat.speed > 2.5: return
+	_rest -= dt
+	if _rest > 0.0: return
+	_rest = PAUSE
+	_jobs.pop_front().call()
+
+
+## Two of the five on a water scooter, as in the chase itself.
+func _police(k: int) -> void:
+	var u: Node3D = main.pursuit.spare(k % 2 == 1)
+	if not u: return
+	_speck = u
+	_seen = 0
+	u.visible = true
+	u.transform = Transform3D(Basis.from_scale(Vector3.ONE * 0.004), main.cam.global_position - main.cam.global_basis.z * 12.0)

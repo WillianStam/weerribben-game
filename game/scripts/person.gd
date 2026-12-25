@@ -137,8 +137,10 @@ static func _dress(outfit: String, parts := []) -> ArrayMesh:
 		n.append_array(_raw.slice(at + m * 12, at + m * 24).to_vector3_array())
 		uv.append_array(_raw.slice(at + m * 24, at + m * 32).to_vector2_array())
 		uv2.append_array(_raw.slice(at + m * 32, at + m * 40).to_vector2_array())
-		for i in _raw.slice(at + m * 40, at + m * 40 + int(h[2]) * 12).to_int32_array():
-			ix.append(i + base)
+		# Adding the base one by one takes long enough to see the boat stand still; as points moved aside it takes no time.
+		var three := PackedFloat32Array(Array(_raw.slice(at + m * 40, at + m * 40 + int(h[2]) * 12).to_int32_array())).to_byte_array().to_vector3_array()
+		three = Transform3D(Basis(), Vector3.ONE * base) * three
+		ix.append_array(PackedInt32Array(Array(three.to_byte_array().to_float32_array())))
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = v

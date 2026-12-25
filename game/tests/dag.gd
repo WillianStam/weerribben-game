@@ -46,6 +46,10 @@ func _tick() -> void:
 		return
 	main.life.step(DT, true)
 	main.boat.step(DT)
+	if main.mode == "board":
+		main.prizes.step(DT, main.boat)
+		main.day.step(DT)
+		return
 	main.prizes.step(DT, main.boat)
 	main.day.step(DT)
 	if main.course.step(DT, main.boat.pos): main.course.stop()
@@ -82,6 +86,8 @@ func _run() -> void:
 	var limit := 60 * 420
 	var part_t := 0
 	var said := {}
+	var rode := 0
+	var aboard := 0
 	while day.on and not day.over and ticks < limit:
 		ticks += 1
 		part_t += 1
@@ -96,6 +102,15 @@ func _run() -> void:
 			elif b.state == "lucht": b.held = b.t < 0.42 or b.t > 1.35
 			elif b.state == "nat" and b.t > 1.8: b.press()
 			elif b.state == "klaar": b.leave()
+		elif day.riding:
+			var b = main.boat
+			b.steer = signf(sin(ticks * DT * 1.7))
+			rode += 1
+			if main.life.guests.state == "on": aboard += 1
+			if not b.airborne and b.immune <= 0.0 and ticks % 90 == 0:
+				b.jump()
+				b.vy = 7.5
+			elif b.airborne and b.trick == "" and b.moves.is_empty() and b._air_left() > 0.6: main._trick(main.beside.key if main.beside.state == "jij" else "left")
 		elif main.started:
 			match day.part:
 				0: _sail(26.0, 4.0)
@@ -107,7 +122,7 @@ func _run() -> void:
 					_sail(40.0, 12.0)
 					if main.bom._ask.visible: main.bom.begin()
 				4: _sail(28.0, 13.0)
-		if _off > 0 and main.started:
+		if _off > 0 and main.started and not day.riding:
 			_off -= 1
 			main.boat.steer = _side
 			main.boat.brake = _off > 40 and main.boat.speed > 3.0
@@ -116,13 +131,14 @@ func _run() -> void:
 		if look and part_t % 6 == 0:
 			main._process(DT * 6.0)
 			await process_frame
-			if part_t in [90, 420, 900] or main.bom.on and main.bom.state == "nat" and not said.has("nat") or day.part == 4 and day._been and not said.has("foto"):
+			if day.riding and rode in [30, 31, 32, 33, 34, 35] or day.riding and fmod(day.ridden, 9.0) < 0.1 or part_t in [90, 420, 900] or main.bom.on and main.bom.state == "nat" and not said.has("nat") or day.part == 4 and day._been and not said.has("foto"):
 				if main.bom.on: said.nat = 1
 				if day.part == 4 and day._been: said.foto = 1
 				await _pic()
 		elif not look and part_t % 15 == 0: main._process(DT * 15.0)
 	print("      %d s, %.0f m getrokken, bom %.1f, %d wensen, %d botsingen" % [ticks / 60, day.towed, day.splash, day.wishes, day.bumps])
 	check(day.part == 4 and day.towed >= 500.0 and day.splash > 0.0, "alle vijf de delen gedaan")
+	check(rode > 44 * 60 and aboard > 40 * 60 and main.mode == "boat" and main.plank != "", "zelf %d s achter de boot, met vrienden aan boord (%d s), %d nagedaan" % [rode / 60, aboard / 60, day.tricks])
 	check(main.world.now == "avond" or day.hour > 0.7, "het is laat geworden")
 	for i in 130:
 		await create_timer(0.02).timeout

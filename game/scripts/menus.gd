@@ -211,7 +211,7 @@ func home(s: Dictionary) -> void:
 	_card(Rect2(0, y, half, high), "jacht", "Achtervolging", s.chase, Color(0.16, 0.28, 0.58), go.emit.bind("jacht"))
 	_card(Rect2(half + gap, y, half, high), "race", "Tijdrace", "Zes banen", Look.TEAL, go.emit.bind("race"))
 	y += high + gap
-	_card(Rect2(0, y, half, high), "plank", "Achter de boot", "Trickrun van 90 s", Color(0.62, 0.26, 0.20), go.emit.bind("plank"))
+	_card(Rect2(0, y, half, high), "plank", "Achter de boot", "Doe je vriend na", Color(0.62, 0.26, 0.20), go.emit.bind("plank"))
 	_card(Rect2(half + gap, y, half, high), "vrij", "Vrij varen", "Of een hele dag samen", Color(0.28, 0.42, 0.20), go.emit.bind("vrij"))
 	y += high + gap
 	gap = 8.0

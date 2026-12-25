@@ -3,7 +3,7 @@ extends Node3D
 
 const Map = preload("res://scripts/map.gd")
 const World = preload("res://scripts/world.gd")
-const SAVE := "user://best.cfg"
+const Book = preload("res://scripts/boek.gd")
 ## Chosen by tests/find_spots.gd: you can sail to every one of them.
 const DUCKS := [Vector2(34, 14), Vector2(1054, -570), Vector2(-880, 746), Vector2(-870, -290), Vector2(-10, 878), Vector2(546, -418), Vector2(-632, 106), Vector2(330, 462), Vector2(-358, -318), Vector2(-256, 442), Vector2(-454, 874), Vector2(930, -274), Vector2(-682, 456), Vector2(300, -180), Vector2(178, 242), Vector2(680, -194), Vector2(-182, -126), Vector2(102, -170), Vector2(-142, 54), Vector2(506, -214)]
 ## The wooden shoes of Giethoorn.
@@ -46,6 +46,7 @@ const MEDALS := [
 	["sleep", 50, "Sleepdienst", "Sleep vrienden bij elkaar 5 kilometer achter je boot"],
 	["vriend", 40, "Zwieper", "Laat vrienden 40 trucs doen achter je boot"],
 	["gast", 30, "Veerdienst", "Zet 30 vrienden af waar ze heen willen"],
+	["nadoen", 25, "Aap", "Doe achter de boot 25 trucs van je vriend na"],
 	["dag", 1, "Een hele dag", "Vaar een hele dag met je vrienden, van ochtend tot avondzon"],
 	["bom", 6, "Zwembad leeg", "Doe een bommetje van 6 meter hoog bij het grote vlot"],
 	["klus", 25, "Klusjesman", "Maak 25 klusjes af"],
@@ -107,8 +108,8 @@ func setup() -> void:
 		n.position = Vector3(spots[i].x, 0, spots[i].y)
 		for m in n.find_children("*", "MeshInstance3D", true, false): m.visibility_range_end = 260.0
 		_nodes.append(n)
-	var cfg := ConfigFile.new()
-	if cfg.load(SAVE) == OK:
+	var cfg := Book.open()
+	if Book.used():
 		counts = cfg.get_value("prizes", "counts", {})
 		ducks = cfg.get_value("prizes", "ducks", {})
 		clogs = cfg.get_value("prizes", "clogs", {})
@@ -239,10 +240,9 @@ func save() -> void:
 	_since = 0.0
 	if not _dirty: return
 	_dirty = false
-	var cfg := ConfigFile.new()
-	cfg.load(SAVE)
+	var cfg := Book.open()
 	for k in ["counts", "ducks", "clogs", "letters", "day", "day_count", "day_done", "chores", "chores_done"]: cfg.set_value("prizes", k, get(k))
-	cfg.save(SAVE)
+	Book.keep()
 
 
 var _beat := 11

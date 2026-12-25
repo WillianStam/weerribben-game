@@ -341,12 +341,12 @@ func ride_pose(dt: float, s: Dictionary, handle: Vector3, at_once := false) -> v
 	var p := {}
 	match board:
 		"kneeboard":
-			p.hip = Vector3(0, 0.46 + dip * 0.4 + jig + 0.06 * air, 0.24)
-			p.turn = Vector3(-0.10 - 0.25 * tuck + 0.10 * hard, 0, 0.12 * edge)
-			p.bend = Vector3(-0.15 - 0.45 * tuck + dip, 0, 0.16 * edge)
+			p.hip = Vector3(0, 0.37 + dip * 0.4 + jig + 0.06 * air, 0.36)
+			p.turn = Vector3(-0.16 - 0.25 * tuck + 0.10 * hard, 0, 0.12 * edge)
+			p.bend = Vector3(-0.22 - 0.45 * tuck + dip, 0, 0.16 * edge)
 			p.look = Vector3(0.12 + 0.3 * tuck, 0.3 * edge, 0)
-			p.fl = Vector3(-0.11, 0.14, 0.52)
-			p.fr = Vector3(0.11, 0.14, 0.52)
+			p.fl = Vector3(-0.17, 0.14, 0.50)
+			p.fr = Vector3(0.17, 0.14, 0.50)
 			p.knee = Vector3(0, -0.6, -1)
 			p.tip = -2.0
 			p.hl = Vector3(-0.12, 0.72, -0.26) + pull * 0.18

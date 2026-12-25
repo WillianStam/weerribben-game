@@ -45,6 +45,8 @@ var air_time := 0.0
 
 ## The boat in front.
 var tow_at := 0.0
+## Where on the lap it begins, in metres.
+var from := 0.0
 var tow_pos := Vector2.ZERO
 var tow_yaw := 0.0
 var tow_speed := 0.0
@@ -60,7 +62,7 @@ var _last_surface := 0.0
 
 
 func place(_p := Vector2.ZERO, _heading := Vector2.ZERO, start_speed := 0.0) -> void:
-	tow_at = 0.0
+	tow_at = from
 	tow_speed = start_speed
 	angle = 0.0
 	swing = 0.0

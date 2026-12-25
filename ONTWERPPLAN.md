@@ -368,3 +368,15 @@ De kern van het idee, en hij zat er nog niet in: je hing altijd zelf aan het tou
 - Bij het vlot en de snackboot hoef je niet meer helemaal stil te liggen.
 - Test: `dag.gd` (ook `-- beeld`, `-- beeld staand`, `-- log`).
 - **Prestatie:** de hemel gebruikte de klok van de engine voor fonkelende sterren. Daardoor werden de spiegelingen van de lucht elk beeld opnieuw berekend, ook overdag. Nu een eigen klok die alleen 's nachts loopt: ongeveer 30% minder werk voor de grafische chip (0,71 naar 0,50 ms op de testcomputer). Nieuwe meting: `tests/gpu.gd`.
+
+## Ronde 26: samen achter de boot
+
+- **`naast.gd`:** in de trickrun hangt er een vriend naast je aan een tweede touw, op hetzelfde soort plank. Hij doet een truc voor; op een kaartje zie je hoe die heet en welke kant je op moet vegen. Doe je hem na, dan juicht hij en krijg je punten, en meer als het er een paar op rij zijn. Eerst de vier gewone trucs, daarna alles.
+- Medaille "Aap" voor 25 nagedane trucs. Op het uitslagscherm staat hoeveel je er nadeed.
+- Op het kneeboard zie je nu ook van achteren dat er geknield wordt.
+- Test: `naast.gd` (ook `-- beeld`, `-- beeld staand`).
+- **Haperingen (gemeten met `tests/hapering.gd`, die elke trage stap bij naam noemt):**
+  - Je voortgang werd elke 5 seconden onder het varen weggeschreven, en bij het afschudden nog twee keer. Nu staat alles in het geheugen (`boek.gd`) en gaat het naar schijf als je stilligt of stopt, en anders hooguit eens per halve minuut. Test: `boek.gd`.
+  - Politieboten, plankjes en kleren van vrienden werden pas gemaakt als ze nodig waren, op volle snelheid. `klaar.gd` zet ze nu vooraf klaar, een voor een, in het menu of als je stilligt.
+- **"Wisselen!" in de hele dag (`dag.gd`):** heb je je vriend 500 meter getrokken, dan ruil je van plek. Jij hangt 45 seconden op het kneeboard achter je eigen boot, je vrienden zitten erin te juichen, en wie je net trok hangt naast je. Er wordt een foto van je gemaakt terwijl je los bent van het water. Daarna sta je weer aan het roer, waar de boot dan is.
+- Bij het grote vlot, de afgemeerde bootjes en De Natte Hap draait je boeg nu ook vanzelf weg, net als bij een steiger: je raakt er niet meer klem. Riet en gras worden in halve blokken bijgebouwd.
