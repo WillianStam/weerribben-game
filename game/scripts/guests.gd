@@ -251,7 +251,9 @@ func _ride(dt: float, boat, chased: bool) -> void:
 	fun = maxf(0.0, fun - 0.006 * dt)
 	if chased: fun = minf(1.0, fun + 0.02 * dt)
 	_want(dt, boat, chased)
-	if to.distance_to(boat.pos) < (24.0 if where == "het grote vlot" else 15.0) and absf(boat.speed) < STILL:
+	# At the raft there is all the room in the world: turning in slowly is good enough.
+	var raft := where == "het grote vlot"
+	if to.distance_to(boat.pos) < (24.0 if raft else 15.0) and absf(boat.speed) < (8.0 if raft else STILL):
 		if main.game != "story" or main.story.may_land(): land()
 
 

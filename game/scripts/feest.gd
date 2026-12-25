@@ -87,6 +87,10 @@ func setup() -> void:
 			var line := World.add(self, World.cyl(0.018, a.distance_to(b)), World.material(Color(0.86, 0.80, 0.62)), (a + b) * 0.5)
 			line.basis = Basis(Quaternion(Vector3.UP, (b - a).normalized()))
 			line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The diving board, for bommetje.gd.
+	var plank := World.add(self, World.box(0.52, 0.07, 2.75), World.material(Color(0.20, 0.52, 0.66)), Vector3(MID.x + 3.1, 0.625, MID.y + 4.25))
+	World.add(plank, World.box(0.54, 0.075, 0.30), World.material(Color(0.95, 0.92, 0.84)), Vector3(0, 0, 1.24))
+	for z in [2.98, 3.66]: World.add(self, World.box(0.60, 0.18, 0.12), World.material(Color(0.36, 0.24, 0.16)), Vector3(MID.x + 3.1, 0.52, MID.y + z))
 	for who in _folk + _wet: who.visibility_range_end = NEAR + 15.0
 
 

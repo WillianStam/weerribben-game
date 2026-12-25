@@ -360,6 +360,8 @@ func _ready() -> void:
 	m.choose_board.connect(_choose_board)
 	add_child(toss)
 	toss.setup()
+	bom.setup(self)
+	add_child(bom)
 	add_child(doll)
 	doll.stop()
 	doll.wet.connect(func(at, hard):
@@ -851,6 +853,8 @@ func _shed() -> Dictionary:
 
 ## The page with all the tricks, shown by your own figure.
 var show = Showoff.new()
+## Cannonballs off the raft.
+var bom = preload("res://scripts/bommetje.gd").new()
 var _before := []
 func _tricks() -> void:
 	if not show.on:
@@ -1132,6 +1136,7 @@ func play_chase() -> void:
 
 ## Away with the menu: the game runs.
 func _off() -> void:
+	bom.leave()
 	resting = false
 	shot = {}
 	hud.menus.close()
@@ -1254,6 +1259,7 @@ func _best_text() -> String:
 
 func _pause() -> void:
 	hud.album.settle()
+	bom.leave()
 	if not started:
 		return
 	_paused()
@@ -1667,6 +1673,7 @@ func _physics_process(dt: float) -> void:
 	if not started:
 		boat.time += dt
 		life.step(dt, false)
+		bom.step(dt)
 		return
 	if countdown > 0.0:
 		var number := ceili(countdown)
@@ -1892,6 +1899,8 @@ func _show(dt: float) -> void:
 	workshop.update(dt)
 	life.update(dt)
 	if absf(boat.speed) < 5.0 and hud.album.waiting(): hud.album.settle()
+	bom.offer(dt)
+	bom.update(dt)
 	if course.on and not started: course.work(boat.pos, 7.0)
 	if menu_open:
 		# In the menu nobody sails between you and the camera.
@@ -1927,6 +1936,9 @@ func _show(dt: float) -> void:
 		scene.update(dt, boat.time)
 	if scene.on:
 		scene.shoot(cam, portrait)
+		arrow.visible = false
+	elif bom.on:
+		bom.view(cam, portrait, dt)
 		arrow.visible = false
 	elif not shot.is_empty() and not started:
 		var mid := here + Vector3(0, 0.9, 0)

@@ -349,3 +349,12 @@ De kern van het idee, en hij zat er nog niet in: je hing altijd zelf aan het tou
 - **Deel 12, Kom varen:** het verhaal eindigde zonder vrienden, terwijl het spel daarover gaat. Je hebt nu zelf drie kaarten verstuurd. Vier opdrachten: ophalen bij de kant (sfeer telt), iemand 700 meter achter de boot, vijf wensen, en op de laatste avond iedereen in een keer naar het grote vlot. Met een openingsfilm en een nieuw slot op het vlot.
 - `story.gd`: soorten `friends`, `tow` en `wish`, die `guests.gd` en `mate.gd` gebruiken. De route op het kaartje werkt nu ook in het verhaal.
 - Tests: `verhaal.gd`, `story.gd` (52 opdrachten), `scene.gd`; beelden: `verhaal_look.gd -- 48,49 [staand]`.
+
+## Ronde 24: bommetjes van het vlot
+
+- **`bommetje.gd`:** lig je stil bij het grote vlot, dan komt er een knop "Bommetje doen!". Tik om te rennen, tik aan het eind van de duikplank om te springen, houd vast om op te rollen. Opgerold draai je snel, gestrekt langzaam. Raak je opgerold en rechtop het water, dan is het een bom; anders een platte, een potlood of een snoekduik.
+- De hoogte van de plons telt: afzet, landing en een hele salto. Drie sprongen, een jury van Geert, Truus en oma (oma is niet objectief), en een record. Halverwege komt er een foto in het album.
+- Medaille "Zwembad leeg" voor zes meter.
+- Test: `bommetje.gd` (ook `-- beeld`, `-- beeld staand`).
+- Vijf te korte opdrachten zijn langer (Kerstpakketten, Lichtjes op het water, Zand erover, Het terras waait weg, Glamping), met nieuwe tijden voor de sterren.
+- Bij het vlot telt aanleggen al onder de 8 m/s: insturen terwijl je afremt is genoeg.

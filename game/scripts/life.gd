@@ -185,7 +185,7 @@ func setup(world: Node3D) -> void:
 	add_child(feest)
 	feest.setup()
 	feest.arrived.connect(func():
-		main.hud.say("Het grote vlot!", "Iedereen is er al. Leg rustig aan voor een drankje.")
+		main.hud.say("Het grote vlot!", "Iedereen is er al. Leg rustig aan voor een bommetje.")
 		main._on_event("Vrienden!", 500)
 		main.cheer = 2.0)
 	feest.moored.connect(func():
