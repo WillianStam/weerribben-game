@@ -421,3 +421,10 @@ De kern van het idee, en hij zat er nog niet in: je hing altijd zelf aan het tou
 - De wegwijzer springt niet meer over steigers; en de pijl op het rondje snijdt geen bochten over het land meer af.
 - Blind de pijl volgen op alle drie de kaarten, 240 ritten: 237 aangekomen.
 - "Dag 4: twee boten" boven de foto's, en op de startpagina je beste cijfer per soort dag.
+
+## Ronde 32: een groentje aan het roer
+
+- Een testvaarder die alleen naar de pijl kijkt, vaart de opdrachten van het verhaal (`groentje.gd`). Wat hij vond en wat nu anders is:
+  - "De fuik van Siem" en "Foldertje erbij" hadden geen pijl. Nu wijst hij naar de volgende fuikpaal, en naar de plek vlak naast de volgende boot.
+  - Ligt het doel achter je of om de hoek, dan wijst de pijl langs het water in plaats van over het land.
+  - Tegen een wachtende politieboot bleef je plakken tot je "vastgelopen" was. Nu glijdt je boeg erlangs.

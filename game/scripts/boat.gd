@@ -414,8 +414,8 @@ func _houses() -> void:
 			pos = Vector2(h[0], h[1]) + u * a + v * b
 			if h.size() > 6:
 				touched.emit(int(h[6]), dir(vel_yaw).dot(out) <= -0.6)
-			if (h.size() < 7 or h[6] >= 920 and h[6] < 990) and dir(vel_yaw).dot(out) < 0.0:
-				# The bow turns off along what you hit, towards the deeper water: nobody stays stuck against a jetty or between the boats at the raft.
+			if (h.size() < 7 or h[6] >= 910 and h[6] < 990) and dir(vel_yaw).dot(out) < 0.0:
+				# The bow turns off along what you hit, towards the deeper water: nobody stays stuck against a jetty, the police lying in wait, or between the boats at the raft.
 				var side := Vector2(-out.y, out.x)
 				var bias := 0.6 * dir(vel_yaw).dot(side) + 0.10 * (Map.water_distance(pos - side * 4.0) - Map.water_distance(pos + side * 4.0))
 				var way := (side * (1.0 if bias >= 0.0 else -1.0) + out * 0.35).normalized()

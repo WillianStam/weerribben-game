@@ -543,6 +543,8 @@ func target():
 		return Map.route[(job.at + int(job.metres / 4.0)) % n]
 	if job.type == "score" and job.mode == "boat": return _ramp()
 	if job.type == "snow": return _snowman()
+	if job.type == "poles": return _pole()
+	if job.type == "pass": return _boat_ahead()
 	if job.type == "arrest": return main.duty.target()
 	if job.type == "sail": return main.life.regatta.next(main.boat.pos)
 	if friends():
@@ -552,6 +554,42 @@ func target():
 		if mate.state in ["wait", "swim", "fly"]: return mate.pos
 		return guests.to if guests.state in ["in", "on"] and job.has("to") else null
 	return _spots[count] if count < _spots.size() else null
+
+
+## The first fyke pole ahead that still stands straight; the one closest to where you sail.
+func _pole():
+	if count >= job.need: return null
+	var n := Map.route.size()
+	var me: int = main.route_at
+	var best = null
+	var least := INF
+	for p in main.life.poles:
+		if p.shake > 0.0: continue
+		if not p.has("at"):
+			p.at = Map.nearest_route(p.p)
+			p.off = p.p.distance_to(Map.route[p.at])
+		# Just missed them: turning round is quicker than on to the next row.
+		var on := posmod(p.at - me, n)
+		var v: float = (on * 4.0 if on < n - 50 else (n - on) * 6.0) + p.off
+		if v < least:
+			least = v
+			best = p.p
+	return best
+
+
+## Close beside the next boat in front of you: that is where the leaflet goes on board.
+func _boat_ahead():
+	var boat = main.boat
+	var fwd: Vector2 = Boat.dir(boat.vel_yaw)
+	var best = null
+	var least := INF
+	for b in main.life.traffic.near(boat.pos, 170.0):
+		var rel: Vector2 = b.pos - boat.pos
+		if b.last < 4.0 or rel.dot(fwd) < 2.0 or rel.length() >= least: continue
+		least = rel.length()
+		var way: Vector2 = Boat.dir(b.yaw).orthogonal() * (main.life.traffic.KINDS[b.kind].half.x + 1.4)
+		best = b.pos + (way if Map.water_distance(b.pos + way) < Map.water_distance(b.pos - way) else -way)
+	return best
 
 
 func _snowman():

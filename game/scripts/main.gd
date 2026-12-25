@@ -2122,16 +2122,8 @@ func _show(dt: float) -> void:
 			cam.fov = minf(cam.fov + 6.0, 104.0)
 			cam.h_offset = 0.0
 			cam.v_offset = 0.0
-		var target := _aim()
 		var spot = _spot()
-		if spot != null:
-			# Along the water when the goal is on the lap, straight at it when it is near.
-			target = spot
-			if boat.pos.distance_to(spot) > 45.0:
-				var goal_at := Map.nearest_route(spot)
-				var left := posmod(goal_at - route_at, Map.route.size())
-				if game == "vrij" or course.on: target = course.ahead(boat.pos)
-				elif left < Map.route.size() / 2 or game == "story" and story.job.type == "race": target = Map.route[(route_at + mini(left, course.sight(route_at))) % Map.route.size()]
+		var target := _lead(spot)
 		arrow.visible = started and not board and (racing or spot != null)
 		beam.visible = arrow.visible and spot != null
 		# Goal in sight right behind the arrow: the pin says enough.
@@ -2208,6 +2200,32 @@ func _pin(spot: Vector2) -> Dictionary:
 
 
 ## Where you should go, when there is such a place.
+## The last goal, and where on the lap that is.
+var _lead_to := Vector2.INF
+var _lead_at := 0
+
+
+## Where the arrow points: straight at the goal when there is only water in between and it is near, else along the lap.
+func _lead(spot) -> Vector2:
+	if spot == null: return _aim()
+	var far: float = boat.pos.distance_to(spot)
+	if (game == "vrij" or course.on) and far > 45.0: return course.ahead(boat.pos)
+	if game == "vrij" or course.on or far < 14.0: return spot
+	var n := Map.route.size()
+	if _lead_to.distance_squared_to(spot) > 9.0:
+		_lead_to = spot
+		_lead_at = Map.nearest_route(spot)
+	var left := posmod(_lead_at - route_at, n)
+	var race: bool = game == "story" and story.job.type == "race"
+	if far > 45.0 and (left < n / 2 or race) or left > 3 and left < n / 2 and not course.straight(boat.pos, spot): return Map.route[(route_at + mini(left, course.sight(route_at))) % n]
+	# Behind you, round the corner: back the way you came.
+	if far > 45.0 and boat.pos.distance_to(Map.route[route_at]) < 45.0 and spot.distance_to(Map.route[_lead_at]) < 30.0 and not course.straight(boat.pos, spot):
+		var back := mini(11, n - left)
+		while back > 3 and course.sight(posmod(route_at - back, n)) < back: back -= 1
+		return Map.route[posmod(route_at - back, n)]
+	return spot
+
+
 func _spot():
 	if lesson.on: return lesson.target()
 	if duty.on: return duty.target()
