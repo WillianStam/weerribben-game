@@ -18,6 +18,8 @@ var on := false
 var buoys: Array = []
 ## The gaps without buoys: place and direction. There the double waves come.
 var gaps: Array = []
+## Every other one of those has things to slide over instead, see glij.gd.
+var slides: Array = []
 ## Sets done since the start.
 var sets := 0
 var row := 0
@@ -40,7 +42,9 @@ func setup() -> void:
 		var mid: float = (at[k] + at[k + 1]) * 0.5 + 4.0
 		if pair == 2:
 			var g := int(mid / 4.0) % n
-			gaps.append({"p": Map.circuit[g], "d": (Map.circuit[(g + 2) % n] - Map.circuit[posmod(g - 2, n)]).normalized()})
+			var into := Map.circuit[posmod(g - 1, n)] - Map.circuit[posmod(g - 6, n)]
+			var out := Map.circuit[(g + 5) % n] - Map.circuit[g]
+			gaps.append({"p": Map.circuit[g], "d": (Map.circuit[(g + 2) % n] - Map.circuit[posmod(g - 2, n)]).normalized(), "bend": absf(into.angle_to(out))})
 			continue
 		for j in 2:
 			var m := mid + (j - 0.5) * APART
@@ -50,6 +54,11 @@ func setup() -> void:
 			var side := 1.0 if (j + (k - 1) / EVERY) % 2 else -1.0
 			var o := Vector2(-d.y, d.x) * side
 			buoys.append({"p": p + o * OUT, "d": d, "o": o, "nr": pair * 2 + j, "set": (k - 1) / EVERY, "shake": 0.0, "done": false})
+	# A slide needs a straight piece: the two straightest gaps, as long as there are enough waves left.
+	var straight := gaps.duplicate()
+	straight.sort_custom(func(a, b): return a.bend < b.bend)
+	slides = straight.slice(0, 2) if gaps.size() > 3 else []
+	gaps = gaps.filter(func(g): return not g in slides)
 	# Only whole sets.
 	buoys = buoys.filter(func(b): return buoys.filter(func(c): return c.set == b.set).size() == SET)
 	var ball := SphereMesh.new()

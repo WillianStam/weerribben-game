@@ -957,3 +957,15 @@ Gevonden door alle tussenscènes na te kijken: van dichtbij waren het oranje pop
 - Het lot van de waterspelen kiest nu uit acht onderdelen, met de trailerhelling erbij.
 - 108 opdrachten, 324 sterren.
 
+## Ronde 112: glijden achter de boot
+
+- **Vier glijbanen op het meer** (`glij.gd`, modellen `glij_*`): een rioolbuis, een regenboog uit een speeltuin, tien picknicktafels op een rij en een half gezonken caravan. Steeds twee naast elkaar, op de twee rechtste stukken van de ronde. Je vaart er vanzelf tegenop, en wie bijna goed zit krijgt een zetje.
+- Een veeg bovenop is een truc die dubbel telt. Van het eind vlieg je nog net hoog genoeg voor een sprongtruc. Te laag van opzij schraap je er alleen langs, dat is geen val.
+- Alleen achter de boot: wie zelf vaart, komt ze niet tegen. Twee doelen erbij, medaille *Buizenpost*. Test: `tests/glij.gd`.
+
+## Ronde 113: de barbecue
+
+- **Bakken bij het vuur** (`bakken.gd`, model `rooster`): een half olievat met een rooster, achttien worsten, burgers en maïskolven, en vier hongerige vrienden. Alles is tikken: goud rondje, dan draait het om; nog een keer goud, dan vliegt het naar het bord. Je ziet het ook aan het eten zelf (een shader met per kant een eigen gaarheid) en je hoort het sissen (`sound/make_braden.py`).
+- Vet vat vlam: dan gaat het ruim twee keer zo snel, tot je erop tikt. En twee keer per avond komt er een eend langs.
+- Te vroeg tikken kost niets. Te laat is houtskool. Ook het negende onderdeel in de hoed van de waterspelen. Test: `tests/bakken.gd`.
+

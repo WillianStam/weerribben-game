@@ -105,6 +105,10 @@ var _bridge := -9.0
 var deck := 0.0
 var rail := 0.0
 var _rail_of := ""
+## The slides on the lake, see glij.gd.
+var slides: Node
+var _sideways := 0.0
+var _worth := 10
 var _off_rail := 0.0
 static var _trees := {}
 static var _trees_of := ""
@@ -246,6 +250,7 @@ func surface(p: Vector2) -> float:
 		var d := Map.water_distance(p)
 		# No wake on the grass, and up over the boards of the bank.
 		s = maxf(lerpf(s, Map.ground(p) + 0.14, smoothstep(-0.7, 0.3, d)), deck)
+	elif deck > 0.0: s = deck
 	return s if immune > 0.0 else maxf(s, Map.ramp(p))
 
 
@@ -302,14 +307,15 @@ func _skim(dt: float) -> void:
 	if airborne or immune > 0.0:
 		skim = ""
 		return
-	skim_t += dt / skims[skim][2]
+	# On top of a slide there is less time: there it goes quicker.
+	skim_t += dt / skims[skim][2] * (1.35 if deck > 0.0 else 1.0)
 	if skim_t < 1.0: return
 	var q: Array = skims[skim]
 	_skims.append(skim)
 	if _skims.size() > 5: _skims.pop_front()
 	skim = ""
 	flow = minf(1.0, flow + 0.03)
-	event.emit(q[0], maxi(10, int(q[1] * WORN[mini(_skims.count(_skims[-1]) - 1, 3)] / 10.0) * 10))
+	event.emit(q[0] + (" erbovenop" if deck > 0.0 else ""), (2 if deck > 0.0 else 1) * maxi(10, int(q[1] * WORN[mini(_skims.count(_skims[-1]) - 1, 3)] / 10.0) * 10))
 
 
 func trick_book() -> Dictionary: return board.tricks
@@ -382,6 +388,7 @@ func step(dt: float) -> void:
 		yaw = lerp_angle(yaw, atan2(-v.x, -v.y), 1.0 - exp(-12.0 * dt))
 
 	if canal: _find_deck(dt)
+	elif slides: _find_slide(dt)
 	var s := surface(pos)
 	if s - y > 0.6 and s - _last_surface > 0.45:
 		crash("Boem!")
@@ -391,6 +398,8 @@ func step(dt: float) -> void:
 	_since_ground += dt
 	if y <= s:
 		var rise := clampf((s - _last_surface) / dt, -4.0, 7.0)
+		# On a slide you stay on it: only the end of it, or your own jump, gets you off.
+		if deck > 0.0 and not canal: rise = 0.0
 		if rise > 2.0:
 			_since_slope = 0.0
 		# The wake alone only gives you a flat little hop. A real ramp throws you.
@@ -400,6 +409,10 @@ func step(dt: float) -> void:
 		if airborne:
 			_land()
 		airborne = false
+	elif deck > 0.0 and not canal and not airborne and y - s < 0.5:
+		y = s
+		vy = 0.0
+		_since_ground = 0.0
 	# Skimming just over the slope is still going up it.
 	elif not airborne and y - s <= 0.3 and (s - _last_surface) / dt > 2.0:
 		_since_slope = 0.0
@@ -451,6 +464,45 @@ func _find_deck(dt: float) -> void:
 		_off_rail += dt
 		if _off_rail < 0.35 and immune <= 0.0: return
 		if immune <= 0.0 and rail > 1.0: event.emit("Glijden over een " + _rail_of, 200 + 10 * int(rail))
+		rail = 0.0
+
+
+## The lake: up over the beginning of a slide, or down on top of it out of the air. The rope no longer pulls you sideways then.
+func _find_slide(dt: float) -> void:
+	var was := deck
+	deck = 0.0
+	if immune <= 0.0:
+		var r: Array = slides.under(pos)
+		if not r.is_empty() and y > r[0] - LIP:
+			if y <= r[0] + 0.12 or was > 0.0 and not airborne: deck = maxf(r[0], 0.02)
+			if deck > 0.0:
+				_rail_of = slides.KINDS[r[2]][0]
+				_worth = slides.KINDS[r[2]][2]
+				_sideways = r[1]
+		elif not r.is_empty():
+			# Too low for it, from the side: you scrape along and the rope keeps you off.
+			angle -= (1.0 if r[1] >= 0.0 else -1.0) * (slides.WIDE + 0.05 - absf(r[1])) / reach
+			swing = 0.0
+		if deck <= 0.0 and not airborne:
+			# Whoever is aiming for it gets a little help.
+			var a: Array = slides.ahead(pos)
+			if not a.is_empty(): angle += a[0] / reach * 2.4 * dt
+	if deck > 0.0:
+		angle += _sideways / reach * 7.0 * dt
+		swing *= exp(-8.0 * dt)
+		rail += speed * dt
+		_off_rail = 0.0
+	elif rail > 0.0:
+		_off_rail += dt
+		if was > 0.0 and y > 0.45 and vy < 2.0:
+			# Off the end: a bit of air for one more trick.
+			vy = 3.4
+			airborne = true
+			launched = true
+			air_time = 0.0
+			_since_ground = 1.0
+		if _off_rail < 0.2 and immune <= 0.0: return
+		if immune <= 0.0 and rail > 3.0: event.emit("Glijden over " + _rail_of, 50 + int(rail) * _worth)
 		rail = 0.0
 
 

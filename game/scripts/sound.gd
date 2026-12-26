@@ -1,8 +1,8 @@
 extends Node
 ## All sound. Loops follow the boat; short sounds are played by name. The files come from sound/make_sounds.py.
 
-const LOOPS := ["motor_boat", "motor_punter", "motor_console", "motor_moeras", "water", "wind", "slide", "reeds", "marsh", "siren", "regen", "vuur", "kikkers"]
-const SHORT := ["splash", "plop", "thud", "whoosh", "point", "bank", "gate", "beep", "go", "finish", "click", "quack", "klok", "boe", "bee", "blaf", "donder", "krat", "knal", "carbid", "pijl", "krak", "bel", "hoorn", "brabbel_a", "brabbel_e", "brabbel_i", "brabbel_o", "brabbel_u"]
+const LOOPS := ["motor_boat", "motor_punter", "motor_console", "motor_moeras", "water", "wind", "slide", "reeds", "marsh", "siren", "regen", "vuur", "kikkers", "braden"]
+const SHORT := ["splash", "sis", "plop", "thud", "whoosh", "point", "bank", "gate", "beep", "go", "finish", "click", "quack", "klok", "boe", "bee", "blaf", "donder", "krat", "knal", "carbid", "pijl", "krak", "bel", "hoorn", "brabbel_a", "brabbel_e", "brabbel_i", "brabbel_o", "brabbel_u"]
 ## How high somebody mumbles in a conversation. Whoever is not here says nothing.
 const PITCH := {"geert": 0.72, "truus": 1.26, "rinus": 1.00, "wouter": 0.84, "siem": 0.78, "sjaak": 0.88, "riet": 1.34, "loes": 1.44, "barones": 1.18, "schipper": 0.60, "harm": 0.66, "wim": 0.95, "gijs": 1.08, "oma": 1.52, "sproet": 1.12, "lange": 0.80, "krullie": 1.30, "slof": 0.92, "jij": 1.03}
 
@@ -135,6 +135,7 @@ func update(dt: float, boat, kind: String, board: bool, driving: bool, waiting: 
 		want["regen"] = extra.regen
 		want["marsh"] = 0.0
 	if extra.has("vuur") and not away: want["vuur"] = extra.vuur
+	if extra.has("braden") and not away: want["braden"] = extra.braden
 	if driving and not away and extra.has("siren"):
 		want["siren"] = extra.siren
 	for n in LOOPS:

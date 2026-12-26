@@ -22,7 +22,7 @@ const Story = preload("res://scripts/story.gd")
 const Prizes = preload("res://scripts/prizes.gd")
 const Trip = preload("res://scripts/trip.gd")
 ## Which events count for the medals: beginning of the words -> what is counted.
-const COUNTS := {"Over de boomstam": "stam", "Over de brug": "brug", "Over de ": "over", "Rakelings": "langs", "Strakke bocht": "bocht", "Mooie drift": "bocht", "Afgeschud": "los", "Politie afgeschud": "los", "Daar kan hij": "los", "Verstopt in": "los", "Door de blokkade": "blok", "Uitgegleden": "paling", "Helikopter kwijt": "heli", "Helikopter ziet": "heli", "Over het touw": "touw", "Paling bezorgd": "bezorgd"}
+const COUNTS := {"Glijden over de ": "glij", "Glijden over het ": "glij", "Over de boomstam": "stam", "Over de brug": "brug", "Over de ": "over", "Rakelings": "langs", "Strakke bocht": "bocht", "Mooie drift": "bocht", "Afgeschud": "los", "Politie afgeschud": "los", "Daar kan hij": "los", "Verstopt in": "los", "Door de blokkade": "blok", "Uitgegleden": "paling", "Helikopter kwijt": "heli", "Helikopter ziet": "heli", "Over het touw": "touw", "Paling bezorgd": "bezorgd"}
 const PAINTS := [{"name": "Zoals Ome Geert hem kreeg", "show": Color(0.13, 0.36, 0.33), "need": 0}, {"name": "Brandweerrood", "show": Color(0.72, 0.14, 0.10), "need": 2}, {"name": "Boterbloem", "show": Color(0.92, 0.66, 0.12), "need": 5}, {"name": "Delfts blauw", "show": Color(0.14, 0.27, 0.62), "need": 8}, {"name": "Roze van Rinus", "show": Color(0.86, 0.32, 0.55), "need": 12},
 	{"name": "Karnemelk", "show": Color(0.80, 0.77, 0.68), "need": 15}, {"name": "Kikkergroen", "show": Color(0.30, 0.58, 0.16), "need": 19}, {"name": "Teer en modder", "show": Color(0.13, 0.12, 0.12), "need": 23}, {"name": "Oranje boven", "show": Color(0.95, 0.42, 0.06), "need": 28}, {"name": "De Gouden Fuik", "show": Color(0.85, 0.62, 0.18), "need": 34}]
 const Craft = preload("res://scripts/craft.gd")
@@ -433,6 +433,7 @@ func _ready() -> void:
 	beside.setup(self)
 	add_child(beside)
 	add_child(slalom)
+	add_child(glij)
 	add_child(gardens)
 	add_child(banaan)
 	banaan.setup(self)
@@ -465,6 +466,7 @@ func _ready() -> void:
 	slalom.setup()
 	add_child(double)
 	double.setup(world, slalom.gaps)
+	glij.setup(slalom.slides)
 	shower.main = self
 	double.called.connect(func(first):
 		sound.one("whoosh", 0.6, 0.6)
@@ -491,6 +493,8 @@ func _ready() -> void:
 	helling.setup(self)
 	band.setup(self)
 	add_child(band)
+	add_child(bak)
+	bak.setup(self)
 	add_child(doll)
 	doll.stop()
 	doll.wet.connect(func(at, hard):
@@ -1067,6 +1071,8 @@ var ready_ := preload("res://scripts/klaar.gd").new()
 ## The friend on the rope next to yours.
 var beside = preload("res://scripts/naast.gd").new()
 var slalom = preload("res://scripts/slalom.gd").new()
+var _glij_told := false
+var glij = preload("res://scripts/glij.gd").new()
 var double = preload("res://scripts/dubbel.gd").new()
 var gardens = preload("res://scripts/tuinen.gd").new()
 var shower = preload("res://scripts/buitje.gd").new()
@@ -1103,6 +1109,7 @@ var keil = preload("res://scripts/keilen.gd").new()
 var slinger = preload("res://scripts/slinger.gd").new()
 var helling = preload("res://scripts/helling.gd").new()
 var band = preload("res://scripts/gitaar.gd").new()
+var bak = preload("res://scripts/bakken.gd").new()
 var _before := []
 func _tricks() -> void:
 	if not show.on:
@@ -1274,6 +1281,10 @@ func _page(page: String) -> void:
 				var s: Dictionary = band.SONGS[band.song]
 				var had: int = band.record(s.key)
 				m.ready_page("vrij", {"title": "Gitaar bij het vuur", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": [], "kind": kind, "info": "", "bars": [], "moods": band.SONGS.map(func(q): return [q.key, q.name]), "mood": s.key, "goal": "Kroonkurken rollen naar je duimen. Tik als er een in de ring ligt, dan speel jij de noot. Gaat het lekker, dan klappen je vrienden mee, en daarna gaan ze zingen. " + ("Op de wijs van %s." % s.tune if s.key != "vlooien" else "Snel, en met twee duimen tegelijk."), "record": ["Nog niet gespeeld", "Je beste: 1 ster", "Je beste: 2 sterren", "Je beste: 3 sterren"][had], "start": "Spelen", "begin": "gitaar"})
+				return
+			if outing == "bak":
+				world.mood("avond")
+				m.ready_page("vrij", {"title": "De barbecue", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": [], "kind": kind, "info": "", "bars": [], "goal": "Je vrienden hebben honger. Tik iets aan als het rondje goud is: eerst draait het om, dan gaat het naar het bord. Slaat de vlam erin, tik die uit. En let op de eend.", "record": "Beste: %d van de 100" % bak.record() if bak.record() > 0 else "", "start": "Aan de tang", "begin": "bak"})
 				return
 			if outing == "dag":
 				world.mood("ochtend" if day.next_sort() != "kou" else "winter")
@@ -1524,7 +1535,7 @@ func _news(what: String) -> void:
 				world.arrive(boat.pos)
 				break
 		return
-	if what in ["banaan", "sjouw", "nat", "gitaar"]:
+	if what in ["banaan", "sjouw", "nat", "gitaar", "bak"]:
 		outing = what
 		_page("vrij")
 		return
@@ -1591,6 +1602,7 @@ func _begin(what: String) -> void:
 			_page("race")
 		"jacht": play_chase()
 		"gitaar": play_guitar()
+		"bak": play_grill()
 		_:
 			# The first time out: how to sail, and what the police thinks of it.
 			var todo := ["varen", "ogen"].filter(func(k): return not lesson.known.has(k) and (k != "varen" or story.done.is_empty()))
@@ -1735,6 +1747,33 @@ func play_guitar() -> void:
 		fire.stop()
 		_main_menu()
 		outing = "gitaar"
+		_page("vrij"))
+
+
+## The barbecue, with whoever sits at the fire. Between friends the tongs go round.
+func play_grill() -> void:
+	waters = "belt"
+	if _sail_to("belt", "play_grill", []): return
+	lesson.stop()
+	pursuit.stop()
+	duty.stop()
+	hud.menus.close()
+	hud.menu_open(true)
+	menu_open = true
+	started = false
+	var five: Array = range(life.mate.FRIENDS.size())
+	if turns.on: five.erase(turns.who[turns.now])
+	var looks := five.slice(0, 4).map(func(n): return func(p): life.mate.dress(p, n, true))
+	if not fire.begin(self, Map.route[90], looks, [], Callable()):
+		_page("vrij")
+		return
+	boat.place(fire.moor, fire.out.orthogonal(), 0.0)
+	world.arrive(boat.pos)
+	world.between("avond", "nacht", 0.10)
+	bak.begin(func():
+		fire.stop()
+		_main_menu()
+		outing = "bak"
 		_page("vrij"))
 
 
@@ -1996,7 +2035,9 @@ func _off() -> void:
 	keil.leave()
 	slinger.leave()
 	helling.leave()
+	bak.leave()
 	band.stop()
+	bak.leave()
 	resting = false
 	shot = {}
 	hud.menus.close()
@@ -2022,10 +2063,13 @@ func to_start() -> void:
 	beside.stop()
 	# On so short a rope you do not get out to the buoys.
 	slalom.show_up(mode == "board" and Map.home() and plank != "surf")
+	glij.show_up(slalom.on)
 	double.show_up(mode == "board" and Map.home())
 	run_high = 0.0
 	_peak = 0.0
-	if mode == "board": boat.rollers = double.rollers
+	if mode == "board":
+		boat.rollers = double.rollers
+		boat.slides = glij
 	gardens.only = story.job.get("yard", []) if game == "story" else []
 	gardens.show_up(mode == "board" and not Map.home(), world.yard)
 	_wear_wash(false)
@@ -2156,6 +2200,7 @@ func go_on() -> void: Verder.go(self)
 func _main_menu() -> void:
 	slinger.leave()
 	helling.leave()
+	bak.leave()
 	_no_foe()
 	TRACKS.eigen = Baan.mine()
 	again.clear()
@@ -2224,6 +2269,7 @@ func _pause() -> void:
 	keil.leave()
 	slinger.leave()
 	helling.leave()
+	bak.leave()
 	if not started:
 		return
 	_paused()
@@ -2407,7 +2453,7 @@ func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 
 
 ## Weather for sailing around, and the stars that bring it.
-const OUTINGS := [["dag", "Een hele dag"], ["vrij", "Vrij varen"], ["banaan", "De banaan"], ["nat", "Het watergevecht"], ["sjouw", "De verhuizing"], ["gitaar", "Gitaar bij het vuur"], ["kamp", "De waterspelen"]]
+const OUTINGS := [["dag", "Een hele dag"], ["vrij", "Vrij varen"], ["banaan", "De banaan"], ["nat", "Het watergevecht"], ["sjouw", "De verhuizing"], ["gitaar", "Gitaar bij het vuur"], ["bak", "De barbecue"], ["kamp", "De waterspelen"]]
 ## The same on cards: a line about each, the colour and the picture.
 const OUTING_CARDS := {
 	"dag": ["Met je vrienden, van de ochtend tot het vuur", Color(0.62, 0.40, 0.12), "dag"],
@@ -2416,6 +2462,7 @@ const OUTING_CARDS := {
 	"nat": ["Vier boten, en een emmer ballonnen", Color(0.10, 0.44, 0.66), "nat"],
 	"sjouw": ["Een piano achter je boot", Color(0.62, 0.26, 0.20), "sjouw"],
 	"gitaar": ["Speel zo dat iedereen meezingt", Color(0.52, 0.26, 0.10), "gitaar"],
+	"bak": ["Goudbruin, en niet voor de eend", Color(0.60, 0.20, 0.12), "bak"],
 	"kamp": ["Met zijn allen op één telefoon", Color(0.16, 0.28, 0.58), "kamp"]}
 const MOODS := [["dag", "Overdag", 0], ["avond", "Avondzon", 3], ["mist", "Mist", 7], ["nacht", "Nacht", 12], ["storm", "Storm", 18], ["winter", "Winter", 25], ["kerstnacht", "Kerstnacht", 32], ["oudjaar", "Oudejaarsnacht", 40]]
 
@@ -2721,6 +2768,7 @@ func _physics_process(dt: float) -> void:
 		slinger.step(dt)
 		helling.step(dt)
 		band.step(dt)
+		bak.step(dt)
 		day.idle(dt)
 		if game == "story" and day.tent.on: day.tent.step(dt)
 		return
@@ -2767,6 +2815,9 @@ func _physics_process(dt: float) -> void:
 	if mode == "board":
 		_peak = maxf(_peak, boat.y) if boat.airborne else 0.0
 		slalom.step(boat)
+		if glij.on and not _glij_told and prizes.counts.get("glij", 0.0) < 1.0 and glij.rails.any(func(r): return r[0].distance_to(boat.pos) < 62.0 and (r[0] - boat.pos).dot(r[1]) > 30.0):
+			_glij_told = true
+			hud.say("Glijbaan!", "Vaar ertegenop, links of rechts. En veeg als je erop staat")
 		double.step(boat)
 		gardens.step(boat)
 		if boat.rail > 0.0 and not _on_rail: sound.one("krat", 1.6, 0.6)
@@ -3027,6 +3078,7 @@ func _show(dt: float) -> void:
 	world.ijs.update(dt, boat.time, boat)
 	fire.update(dt)
 	band.update()
+	bak.update(dt)
 	day.other.update(dt, boat.time, Vector3(boat.pos.x, boat.y + 1.0, boat.pos.y))
 	bom.offer(dt)
 	bom.update(dt)
@@ -3092,6 +3144,9 @@ func _show(dt: float) -> void:
 		arrow.visible = false
 	elif day.tent.on and not started and not (fire.on and not fire.told):
 		day.tent.view(cam, portrait, dt)
+		arrow.visible = false
+	elif bak.on:
+		bak.view(cam, portrait, dt)
 		arrow.visible = false
 	elif fire.on and not started:
 		fire.view(cam, portrait)
@@ -3327,7 +3382,7 @@ func _show(dt: float) -> void:
 		"blur": 0.0 if board or step_ >= 2 or menu_open else clampf(smoothstep(0.35, 1.0, fast) * 0.7 + 0.35 * punch + 0.25 * graze + 0.3 * roof * fast, 0.0, 1.0) * minf(options.schudden, 1.0) * (1.0 - 0.85 * towing),
 		"rush": clampf(smoothstep(0.40, 1.0, fast) * 0.75 + 0.3 * punch + (0.45 if boat.boost > 0.0 else 0.0), 0.0, 1.0) if started else 0.0,
 		"split": split if racing else NAN, "ghost": Vector2(ghost.position.x, ghost.position.z) if ghost.visible else null,
-		"dots": (slalom.dots(boat) + double.dots(boat.pos) if board and game == "run" else []) + life.dots() + banaan.dots() + nat.dots() + sjouw.dots(), "alarm": life.alarm(), "count": str(ceili(countdown)) if countdown > 0.0 else "", "target": _spot() if _spot() != null else Map.marks()[next_gate].p,
+		"dots": (slalom.dots(boat) + double.dots(boat.pos) + glij.dots(boat.pos) if board and game == "run" else []) + life.dots() + banaan.dots() + nat.dots() + sjouw.dots(), "alarm": life.alarm(), "count": str(ceili(countdown)) if countdown > 0.0 else "", "target": _spot() if _spot() != null else Map.marks()[next_gate].p,
 		"progress": 0.0 if not racing else float(posmod(next_gate - 1 - TRACKS[track].from, Map.marks().size())) / _legs(),
 	})
 	lesson.update(dt)

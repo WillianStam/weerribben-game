@@ -1,5 +1,5 @@
 extends RefCounted
-## Goals for a run behind the boat: ten for the lake and nine for each village, three open at a time. What you did stays done.
+## Goals for a run behind the boat: twelve for the lake and nine for each village, three open at a time. What you did stays done.
 
 const Book = preload("res://scripts/boek.gd")
 ## what counts, how many, the words. "run": everything in one run. The order is from easy to hard.
@@ -14,7 +14,9 @@ const GOALS := {
 		["dubbel", 1, "Doe 2 trucs in één sprong"],
 		["combo", 10, "Maak een combo van 10"],
 		["punten", 50000, "Haal 50.000 punten"],
-		["golf", 2, "Pak 2 dubbele golven in één ritje"]],
+		["golf", 2, "Pak 2 dubbele golven in één ritje"],
+		["slide", 1, "Glij over de pijp of de regenboog"],
+		["boven", 2, "Doe 2 trucs bovenop een glijbaan"]],
 	"kalenberg": [
 		["gras", 25, "Glij 25 meter door een tuin"],
 		["laundry", 1, "Neem de was mee"],
@@ -117,6 +119,7 @@ func note(kind: String, trick: bool) -> void:
 	if kind == "Perfecte afzet": add("perfect")
 	elif kind.begins_with("Door de tuin,"): most("gras", kind.to_int())
 	elif kind.begins_with("Glijden"): add("slide")
+	elif kind.ends_with(" erbovenop"): add("boven")
 	elif kind == "Over de brug": add("brug")
 	elif kind == "Slalom!": add("slalom")
 	elif kind == "Dubbele golf!": add("golf")
