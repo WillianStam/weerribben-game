@@ -1,7 +1,8 @@
 extends SceneTree
 ## Does every word fit? Every page of the menu, lying down or upright: no text beyond the screen, no button smaller than its
-## words, no line of the story too long for its card. godot --headless --path game -s tests/past.gd -- 390 844
+## words, no line of the story too long for its card. godot --headless --path game -s tests/past.gd
 const Menus := preload("res://scripts/menus.gd")
+const Map := preload("res://scripts/map.gd")
 const Look := preload("res://scripts/look.gd")
 const Story := preload("res://scripts/story.gd")
 var main: Node
@@ -32,8 +33,17 @@ func _text(c: Control) -> void:
 
 func _run() -> void:
 	# Without a screen the window keeps its own size unless you say so.
-	var a := OS.get_cmdline_user_args()
-	if a.size() > 1: root.size = Vector2i(int(a[0]), int(a[1]))
+	for shape in [Vector2i(844, 390), Vector2i(390, 844), Vector2i(1024, 768)]:
+		root.size = shape
+		await _all()
+		main.free()
+		await process_frame
+	print("KLAAR past, fouten: %d  (%d teksten)" % [bad, seen])
+	quit()
+
+
+func _all() -> void:
+	Map.go("belt")
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
@@ -54,5 +64,3 @@ func _run() -> void:
 		if at < 15:
 			bad += 1
 			print("FOUT   kaart: '%s' wordt %d groot" % [s, at])
-	print("KLAAR past, fouten: %d  (%d teksten, %s, rechtop %s)" % [bad, seen, root.get_visible_rect().size, m.tall])
-	quit()

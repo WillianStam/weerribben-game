@@ -782,7 +782,8 @@ func lessons(list: Dictionary, known: Dictionary) -> void:
 		i += 1
 
 
-func story(done: Dictionary, next: int, rank: String, stars: int) -> void:
+## at: the job to show, if that is not the next one.
+func story(done: Dictionary, next: int, rank: String, stars: int, at := -1) -> void:
 	_open("verhaal", LIST)
 	_back("home")
 	_title("Van toerist naar local", "%s, %d van %d sterren" % [rank, stars, Story.JOBS.size() * 3])
@@ -820,7 +821,7 @@ func story(done: Dictionary, next: int, rank: String, stars: int) -> void:
 		var b := Look.button("", Look.ORANGE if i == next and not done.has(i) else (Look.PAPER if may else Color(0.30, 0.34, 0.33)))
 		b.custom_minimum_size = Vector2((view.x - 2 * m.x) / grid.columns - (0 if tall else 7), 100)
 		b.disabled = not may
-		if i == next: here = b
+		if i == (next if at < 0 else at): here = b
 		# Who you do it for.
 		var who := "geert"
 		for q in j.before:
@@ -1145,7 +1146,7 @@ func album(a, share: Callable) -> void:
 	_open("album", LIST)
 	_back("home")
 	var n: int = a.photos.size()
-	_title("Fotoalbum", "Neem vrienden mee, dan komen er foto's" if n == 0 else "Tik er een aan. Alleen jij hebt ze, op deze telefoon")
+	_title("Fotoalbum", "Foto's komen vanzelf, als je vrienden meeneemt" if n == 0 else "Tik er een aan. Alleen jij hebt ze, op deze telefoon")
 	var m := margins()
 	var top := m.y + 104
 	var wide := view.x - 2 * m.x
@@ -1157,6 +1158,9 @@ func album(a, share: Callable) -> void:
 			else:
 				for i in 3: a.print_on(c, null, Vector2(c.size.x * (0.5 + (i - 1) * 0.27), c.size.y * 0.42), minf(c.size.x * 0.25, 330.0), (i - 1) * 0.09, ["Nog leeg.", "Hier ook.", "Hier kom jij."][i]))
 		_put(c, Rect2(m.x, top, wide, view.y - top))
+		var b := Look.button("Neem ze mee", Look.ORANGE, 26)
+		_press(b, go.emit.bind("water"))
+		_put(b, Rect2(view.x * 0.5 - 160, view.y - (190 if tall else 116), 320, 84))
 		return
 	var v := _scroll(Rect2(m.x, top, wide, view.y - top - (40 if tall else 14)))
 	var grid := GridContainer.new()

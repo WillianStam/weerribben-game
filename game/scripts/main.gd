@@ -1230,7 +1230,9 @@ func _news(what: String) -> void:
 		return
 	mode = "boat"
 	if what == "verhaal":
+		var j: int = Story.JOBS.find_custom(func(q): return q.name == "De inboedel van Sjaak")
 		_page("verhaal")
+		if not story.done.has(j): hud.menus.story(story.done, story.next_job(), story.rank(), story.total(), j)
 		return
 	if what in ["banaan", "sjouw"]:
 		outing = what

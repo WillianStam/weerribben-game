@@ -44,6 +44,9 @@ func _run() -> void:
 	main._page("home")
 	await process_frame
 	check(m._box.get_child_count() < before, "en het kaartje is weg van het beginscherm")
+	main._news("verhaal")
+	for i in 4: await process_frame
+	check(m.page == "verhaal" and m.panel.scroll_vertical > 3000, "het nieuws brengt je bij deel 16: %d" % m.panel.scroll_vertical)
 	main._news("sjaak")
 	await process_frame
 	check("Bijna" in _words(m) and main.story.now < 0, "Sjaak wacht tot je kunt varen")

@@ -613,3 +613,4 @@ Met de blik van iemand die het spel voor het eerst op een telefoon opent.
 - De foto van wat overboord gaat is nu schuin van achter de schuit genomen, terwijl het in de lucht hangt (`verhuis._picture`).
 - Prijzenkast: wat je bijna hebt hangt vooraan, dan wat je hebt, dan de rest (`prizes.order`).
 - Ook de foto van de banaan: van dichtbij, schuin van voren, als er twee door de lucht vliegen (`banaan._picture`).
+- Leeg fotoalbum: een knop naar Vrij varen. Vanaf Nieuws kom je in het verhaal meteen bij deel 16.
