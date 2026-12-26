@@ -8,7 +8,7 @@ const WAYS := [Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1), 
 const REACH := 75      # steps
 const PER_TICK := 420
 ## What lies in open water without being on the map: middle and half the size, with room to pass. The raft, the snack boat.
-const SOLID := {"belt": [[Vector2(1385, -325), Vector2(12.5, 7.0)], [Vector2(675, 630), Vector2(6.0, 6.0)]], "beulaker": [[Vector2(504, 599), Vector2(6.0, 6.0)]]}
+const SOLID := {"belt": [[Vector2(1385, -325), Vector2(12.5, 7.0)], [Vector2(675, 630), Vector2(6.0, 6.0)]], "beulaker": [[Vector2(504, 599), Vector2(6.0, 6.0)]], "zwartsluis": [[Vector2(108, 442), Vector2(6.0, 6.0)]]}
 
 static var _bytes: PackedByteArray
 static var _of := ""

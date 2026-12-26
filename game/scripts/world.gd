@@ -8,15 +8,24 @@ const Plants = preload("res://scripts/plants.gd")
 const LOOKUP := "
 global uniform float snow;   // 0 none, 1 everything white
 global uniform float wet;    // 0 dry, 1 a thunderstorm: higher waves, rain on the water
+global uniform vec2 lock;    // the lock at Zwartsluis: how high the water in it stands, and 1 when we are there
 uniform sampler2D tiles : filter_linear, repeat_disable;
 uniform vec4 area;
 uniform float t = 0.0;
 vec4 tile(vec2 p) { return textureLod(tiles, (p - area.xy) / area.zw, 0.0); }
 float metres(float v) { return (v * 255.0 - 128.0) / 8.0; }
+float level(vec2 p) {
+	vec2 r = p - vec2(-267.75, 186.0); vec2 way = vec2(0.1636, 0.9865);
+	float a = dot(r, way); float off = abs(r.x * way.y - r.y * way.x);
+	if (a < -92.0 || a > 33.0) return 0.0;
+	if (a > 0.0) return off < 6.0 ? lock.x : 0.0;
+	return -0.65 * smoothstep(-92.0, -30.0, a) * (1.0 - smoothstep(45.0, 60.0, off));
+}
 float wave(vec2 p, float d) {
 	float amp = 0.45 + 1.15 * clamp(-d / 16.0, 0.0, 1.0);
 	float h = (1.0 + 0.9 * wet) * amp * (0.10 * sin(p.x * 0.35 + t * 1.3) + 0.08 * sin(p.y * 0.45 - t * 1.7 + p.x * 0.1));
 	if (wet > 0.0) h += wet * smoothstep(1.26, 1.60, amp) * (0.62 * sin(p.x * 0.22 + p.y * 0.10 + t * 1.6) + 0.34 * sin(p.y * 0.27 - p.x * 0.12 + t * 2.0) + 0.16 * sin(p.x * 0.41 - p.y * 0.30 + t * 2.7));
+	if (lock.y > 0.0) h += level(p);
 	return h;
 }
 // Which way the rollers of a storm slope.

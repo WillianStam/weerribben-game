@@ -638,6 +638,14 @@ def post():
     tube([(0, -0.95, 0.10), (0, -0.90, 0.12), (0, -0.30, 0.16), (0, 0.10, 0.20), (0, 0.38, 0.24), (0, 0.52, 0.27), (0, 0.86, 0.33)], [0.20, 0.31, 0.32, 0.32, 0.22, 0.115, 0.105], glass, 18); tube([(0, 0.80, 0.318), (0, 0.90, 0.336)], [0.14, 0.14], dark, 14); tube([(0, 0.88, 0.332), (0, 1.06, 0.365)], [0.092, 0.105], cork, 12)
     tube([(0, -0.62, 0.142), (0, 0.02, 0.196)], [0.327, 0.327], paper, 18); tube([(0, -0.34, 0.165), (0, -0.25, 0.172)], [0.335, 0.335], red, 18); ball((0, -0.29, 0.50), (0.09, 0.09, 0.035), red, 12, 6)
 
+def hoepel():
+    """A lifebuoy, half on its side in the water, with the rope around it."""
+    white = mat("wit", (0.96, 0.95, 0.90)); red = mat("rood", (0.90, 0.16, 0.08)); rope = mat("touw", (0.78, 0.64, 0.38))
+    tilt = lambda a, r, z=0.0: (r * math.cos(a), r * math.sin(a) * 0.94 - z * 0.34, 0.34 + r * math.sin(a) * 0.34 + z * 0.94)
+    for q in range(4):
+        a = q * math.pi / 2; tube([tilt(a + 0.30 + k * 0.97 / 9, 0.62) for k in range(10)], [0.215] * 10, white, 12); tube([tilt(a - 0.32 + k * 0.64 / 6, 0.62) for k in range(7)], [0.232] * 7, red, 12)
+        tube([tilt(a + k * math.pi / 2 / 10, 0.86 + 0.13 * math.sin(k * math.pi / 10), 0.03) for k in range(11)], [0.030] * 11, rope, 6); tube([tilt(a - 0.05 + k * 0.05, 0.62) for k in range(3)], [0.25] * 3, rope, 12)
+
 def snackbar():
     """A chip shop on oil drums, with hatches on both sides and the biggest portion of chips in the province on its roof."""
     wood = mat("wood", (0.42, 0.31, 0.20)); wood2 = mat("wood2", (0.34, 0.25, 0.16)); red = mat("rood", (0.78, 0.10, 0.08)); white = mat("wit", (0.93, 0.92, 0.86)); drum = mat("vat", (0.10, 0.28, 0.52)); steel = mat("staal", (0.62, 0.64, 0.66), 0.35, 0.6); dark = mat("donker", (0.07, 0.06, 0.06)); chip = mat("friet", (0.96, 0.70, 0.18)); chip2 = mat("friet2", (0.88, 0.56, 0.12)); mayo = mat("mayo", (0.98, 0.95, 0.80)); teal = mat("teal", (0.10, 0.40, 0.38)); rub = mat("rubber", (0.06, 0.06, 0.07)); bulb = mat("lampje", (1.0, 0.82, 0.45), glow=2.6)
@@ -1554,7 +1562,7 @@ def onderdelen():
                 if o["group"] == n:
                     for v in o.data.vertices: v.co += Vector((-3.6 + 1.8 * (i % 5), 3.0 - 2.2 * (i // 5), 0))
 
-FLEET = {"ton": ton, "speed": speed, "rubber": rubber, "zwaan": zwaan, "ski": ski, "eiland": eiland, "onderdelen": onderdelen, "werk_gras": werk_gras, "werk_hok": werk_hok, "werk_winkel": werk_winkel, "post": post, "ijsvogel": ijsvogel, "otter": otter, "ringslang": ringslang, "roerdomp": roerdomp, "ree": ree, "zeearend": zeearend, "vuurvlinder": vuurvlinder, "ooievaar": ooievaar, "weidemolen": weidemolen, "speeltuin": speeltuin, "werk_schuur": werk_schuur, "werk_zaak": werk_zaak, "koepont": koepont, "berta": berta, "kerktoren": kerktoren, "zeilboot": zeilboot, "boei_rood": lambda: boei((0.78, 0.10, 0.08)), "boei_groen": lambda: boei((0.08, 0.42, 0.18)), "sneeuwpop": sneeuwpop, "kerstboom": kerstboom, "spuiterij": spuiterij, "eend": eend, "snackbar": snackbar, "klomp": klomp, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
+FLEET = {"ton": ton, "speed": speed, "rubber": rubber, "zwaan": zwaan, "ski": ski, "eiland": eiland, "onderdelen": onderdelen, "werk_gras": werk_gras, "werk_hok": werk_hok, "werk_winkel": werk_winkel, "post": post, "hoepel": hoepel, "ijsvogel": ijsvogel, "otter": otter, "ringslang": ringslang, "roerdomp": roerdomp, "ree": ree, "zeearend": zeearend, "vuurvlinder": vuurvlinder, "ooievaar": ooievaar, "weidemolen": weidemolen, "speeltuin": speeltuin, "werk_schuur": werk_schuur, "werk_zaak": werk_zaak, "koepont": koepont, "berta": berta, "kerktoren": kerktoren, "zeilboot": zeilboot, "boei_rood": lambda: boei((0.78, 0.10, 0.08)), "boei_groen": lambda: boei((0.08, 0.42, 0.18)), "sneeuwpop": sneeuwpop, "kerstboom": kerstboom, "spuiterij": spuiterij, "eend": eend, "snackbar": snackbar, "klomp": klomp, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
 
 # ---------------------------------------------------------------- pollard willow
 def tree(kind):

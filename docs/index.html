@@ -63,7 +63,7 @@ body { color: #fff4dc; background: #4a1a6b; overflow: hidden; touch-action: none
 </div>
 <script>
 // Every big file is kept on the phone under the fingerprint of its content: only what has changed is fetched again.
-const PRINTS = {"index.wasm": "ff9a6dd12862", "index.pck": "4ca818b2f639", "giethoorn/cover.bin": "01d6cbf41dcd", "giethoorn/ground.jpg": "b112103a108b", "giethoorn/map.json": "745722ef6ed5", "giethoorn/minimap.png": "22e1e0f242d9", "giethoorn/nav.bin": "4529df141827", "giethoorn/tiles.bin": "2f92f0b0dd90", "giethoorn/village.bin": "042c166b0367", "giethoorn/village.json": "fa75ccbb0ea2", "beulaker/cover.bin": "e2f87e72dc98", "beulaker/ground.jpg": "8233ce37adfc", "beulaker/map.json": "9f7155abdaab", "beulaker/minimap.png": "e6547de1b3a3", "beulaker/nav.bin": "eb4d43643249", "beulaker/tiles.bin": "bd82ba08bbc1", "beulaker/village.bin": "157e5b12f319", "beulaker/village.json": "d396a1a2320a"};
+const PRINTS = {"index.wasm": "ff9a6dd12862", "index.pck": "90d3cb16fecc", "giethoorn/cover.bin": "01d6cbf41dcd", "giethoorn/ground.jpg": "b112103a108b", "giethoorn/map.json": "745722ef6ed5", "giethoorn/minimap.png": "22e1e0f242d9", "giethoorn/nav.bin": "4529df141827", "giethoorn/tiles.bin": "2f92f0b0dd90", "giethoorn/village.bin": "042c166b0367", "giethoorn/village.json": "fa75ccbb0ea2", "beulaker/cover.bin": "e2f87e72dc98", "beulaker/ground.jpg": "8233ce37adfc", "beulaker/map.json": "9f7155abdaab", "beulaker/minimap.png": "e6547de1b3a3", "beulaker/nav.bin": "eb4d43643249", "beulaker/tiles.bin": "bd82ba08bbc1", "beulaker/village.bin": "157e5b12f319", "beulaker/village.json": "d396a1a2320a", "zwartsluis/cover.bin": "7fa535d1a88d", "zwartsluis/ground.jpg": "523fc2029987", "zwartsluis/map.json": "77fd08d719dd", "zwartsluis/minimap.png": "e2332d94774e", "zwartsluis/nav.bin": "4836e7e449e6", "zwartsluis/tiles.bin": "69779666317e", "zwartsluis/village.bin": "2839a950f519", "zwartsluis/village.json": "a3bb1f0c619a"};
 (() => {
 	const real = window.fetch.bind(window), base = new URL('.', location.href).href;
 	window.fetch = async (what, how) => {
@@ -107,7 +107,7 @@ const PRINTS = {"index.wasm": "ff9a6dd12862", "index.pck": "4ca818b2f639", "giet
 })();
 </script>
 <script>
-const engine = new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":17311756,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});
+const engine = new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":17996680,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});
 (() => {
 	const $ = id => document.getElementById(id), zin = $('zin'), vol = $('vol'), hoever = $('hoever');
 	const ZINNEN = ['Bootje te water laten', 'Riet kammen', 'Truus zet koffie', 'Bitterballen in het vet', 'Wouter schildert zijn bordje bij', 'Boomstammen terugleggen', 'Siem telt zijn fuiken', 'Berta krijgt een zwemvest', 'Loes zoekt formulier 12b', 'Motor zegt nog niks', 'Bruggen op de juiste hoogte zetten', 'Paling glad houden'];

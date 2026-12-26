@@ -9,11 +9,13 @@ const Nav = preload("res://scripts/nav.gd")
 const Trip = preload("res://scripts/trip.gd")
 ## at: middle of the water close to the edge, out: the way out of the map, wide: how far to either side still counts.
 const EXITS := {
-	"belt": [{"to": "beulaker", "at": Vector2(1060, -576), "out": Vector2(0.8, -0.6), "wide": 40.0}],
+	"belt": [{"to": "beulaker", "at": Vector2(1060, -576), "out": Vector2(0.8, -0.6), "wide": 40.0},
+		{"to": "zwartsluis", "at": Vector2(-490, 878), "out": Vector2(0.05, 1.0), "wide": 75.0}],
 	"beulaker": [{"to": "belt", "at": Vector2(788, 876), "out": Vector2(0.4, 1.0), "wide": 50.0},
 		{"to": "giethoorn", "at": Vector2(560, -588), "out": Vector2(0.15, -1.0), "wide": 70.0}],
-	"giethoorn": [{"to": "beulaker", "at": Vector2(-436, 890), "out": Vector2(0.0, 1.0), "wide": 150.0}]}
-const VIA := {"belt": "Giethoorn via Beulakerwijde", "beulaker": "", "giethoorn": "Belt-Schutsloot via Beulakerwijde"}
+	"giethoorn": [{"to": "beulaker", "at": Vector2(-436, 890), "out": Vector2(0.0, 1.0), "wide": 150.0}],
+	"zwartsluis": [{"to": "belt", "at": Vector2(-470, -588), "out": Vector2(-0.2, -1.0), "wide": 60.0}]}
+const VIA := {"beulaker": "Giethoorn via Beulakerwijde", "giethoorn": "Belt-Schutsloot via Beulakerwijde", "zwartsluis": "Zwartsluis, met sluis"}
 const FETCH := 700.0      # start fetching the next map from this far
 const TELL := 170.0
 
@@ -32,7 +34,7 @@ func setup() -> void:
 		exits.append({"to": e.to, "at": e.at, "out": out, "wide": e.wide})
 		var name_: String = Map.PLACES[e.to].name
 		_sign(e.at - out * 30.0, out, name_)
-		_sign(e.at - out * 170.0, out, VIA[Map.place] if VIA[Map.place] != "" else name_)
+		_sign(e.at - out * 170.0, out, VIA[Map.place if Map.place == "giethoorn" else e.to] if Map.place == "giethoorn" or Map.place == "belt" else name_)
 	# On the lap, where you turn off.
 	if Map.place == "belt": _sign(Map.route[322], (Map.route[325] - Map.route[321]).normalized(), "Giethoorn: linksaf")
 

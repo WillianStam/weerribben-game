@@ -26,7 +26,8 @@ static func unpack(data: PackedByteArray, size: int) -> PackedByteArray:
 const FILES := ["map.json", "tiles.bin", "cover.bin", "nav.bin", "village.json", "village.bin", "ground.jpg", "minimap.png"]
 ## The places you can sail. The first one is part of the game; the others are fetched when you go there.
 const PLACES := {"belt": {"name": "Belt-Schutsloot", "folder": "map"}, "giethoorn": {"name": "Giethoorn", "folder": "giethoorn", "files": FILES, "size": 4090},
-	"beulaker": {"name": "Beulakerwijde", "folder": "beulaker", "files": FILES, "size": 1392}}
+	"beulaker": {"name": "Beulakerwijde", "folder": "beulaker", "files": FILES, "size": 1392},
+	"zwartsluis": {"name": "Zwartsluis", "folder": "zwartsluis", "files": FILES, "size": 6758}}
 static var place := "belt"
 ## Files that came over the internet: place -> name -> bytes. They stay, so that sailing back goes at once.
 static var cargo := {}
@@ -255,9 +256,28 @@ static func ground(p: Vector2) -> float:
 static var swell := 1.0
 
 
+## The lock at Zwartsluis, see sluis.gd: middle of the north gates, the way through, and the water before it that lies lower.
+const LOCK_N := Vector2(-267.75, 186.0)
+const LOCK_D := Vector2(0.1636, 0.9865)
+const LOCK_LONG := 33.0
+const LOCK_LOW := -0.65
+static var lock_level := LOCK_LOW
+
+
+## How far the still water stands above or below the rest. The same sums as in the shader LOOKUP of world.gd.
+static func level(p: Vector2) -> float:
+	var r := p - LOCK_N
+	var a := r.dot(LOCK_D)
+	if a < -92.0 or a > LOCK_LONG: return 0.0
+	var off := absf(r.cross(LOCK_D))
+	if a > 0.0: return lock_level if off < 6.0 else 0.0
+	return LOCK_LOW * smoothstep(-92.0, -30.0, a) * (1.0 - smoothstep(45.0, 60.0, off))
+
+
 static func wave(p: Vector2, t: float, d := 99.0) -> float:
 	var amp := 0.45 + 1.15 * clampf(-(water_distance(p) if d > 90.0 else d) / 16.0, 0.0, 1.0)
 	var h := swell * amp * (0.10 * sin(p.x * 0.35 + t * 1.3) + 0.08 * sin(p.y * 0.45 - t * 1.7 + p.x * 0.1))
+	if place == "zwartsluis": h += level(p)
 	return h + big(p, t, amp) if swell > 1.0 else h
 
 

@@ -193,6 +193,13 @@ static func icon(on: Control, name: String, c: Vector2, k: float, ink: Color) ->
 			on.draw_line(c + Vector2(4, -3) * k, c + Vector2(17, -12) * k, ink, 6.0 * k)
 			on.draw_line(c + Vector2(15, -11) * k, c + Vector2(20, -14) * k, Color(0.55, 0.36, 0.18, ink.a), 6.5 * k)
 			on.draw_line(c + Vector2(-9, 6) * k, c + Vector2(0, 0) * k, Color(0.97, 0.92, 0.78, ink.a), 9.0 * k)
+		"sluis":
+			for s in [-1.0, 1.0]:
+				on.draw_line(c + Vector2(17 * s, -17) * k, c + Vector2(17 * s, 17) * k, ink, 5.0 * k)
+				on.draw_line(c + Vector2(17 * s, 9) * k, c + Vector2(0, -4) * k, ORANGE, 6.0 * k)
+		"hoepel":
+			on.draw_arc(c, 13.0 * k, 0.0, TAU, 28, Color(0.98, 0.95, 0.88, ink.a), 9.0 * k)
+			for i in 4: on.draw_arc(c, 13.0 * k, i * PI * 0.5 + 0.45, i * PI * 0.5 + 1.12, 8, Color(0.88, 0.16, 0.09, ink.a), 9.0 * k)
 		"friet":
 			for i in 4: on.draw_line(c + Vector2(-7 + i * 4.7, 4) * k, c + Vector2(-13 + i * 8.7, -17 + (i % 2) * 5) * k, ORANGE, 4.5 * k)
 			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-14, -4) * k, c + Vector2(14, -4) * k, c + Vector2(7, 18) * k, c + Vector2(-7, 18) * k]), ink)
@@ -247,6 +254,11 @@ static func icon(on: Control, name: String, c: Vector2, k: float, ink: Color) ->
 			else:
 				on.draw_line(d + Vector2(11, -7) * k, d + Vector2(25, 7) * k, ORANGE, 4.0 * k, true)
 				on.draw_line(d + Vector2(25, -7) * k, d + Vector2(11, 7) * k, ORANGE, 4.0 * k, true)
+		"hengel":
+			on.draw_line(c + Vector2(-17, 17) * k, c + Vector2(9, -18) * k, ink, 4.0 * k, true)
+			on.draw_line(c + Vector2(9, -18) * k, c + Vector2(15, 3) * k, ink, 1.8 * k, true)
+			on.draw_circle(c + Vector2(15, 7) * k, 5.0 * k, Color(0.86, 0.14, 0.08, ink.a))
+			on.draw_circle(c + Vector2(-8, 5) * k, 4.5 * k, ink)
 		"paling":
 			for y in [-9, 0, 9]:
 				var p := PackedVector2Array()

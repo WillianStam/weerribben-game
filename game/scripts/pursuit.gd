@@ -768,6 +768,15 @@ func _paint() -> void:
 	shaken.emit()
 
 
+## The gates of the lock went shut between you and them.
+func locked() -> void:
+	points += 300
+	prize = 300
+	_lose_them(12.0, true)
+	shakes += 1
+	shaken.emit()
+
+
 func _lose_them(seconds: float, at_once := false) -> void:
 	lost = 0.0
 	grip = 0.0

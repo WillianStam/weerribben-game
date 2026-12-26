@@ -454,9 +454,10 @@ func update(dt: float, s: Dictionary) -> void:
 	_way = s.get("way", PackedVector2Array())
 	# Lying still: say so, and say how to get going again.
 	if s.get("anchor", "") != "":
-		labels.message.text = "Stil"
-		labels.sub.text = s.anchor
-		_message = 0.25
+		if _message <= 0.3 or s.get("still", "") == "BEET!":
+			labels.message.text = s.get("still", "Stil")
+			labels.sub.text = s.anchor
+			_message = 0.25
 	_alarm = s.alarm
 	siren.visible = not _alarm.is_empty()
 	_heat = s.heat

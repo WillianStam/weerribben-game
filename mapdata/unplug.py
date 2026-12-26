@@ -1,9 +1,9 @@
 """Takes away moored boats that close off a ditch: with them there, nobody gets through. Run after village.py, then build_nav.py again. python mapdata/unplug.py"""
-import json, numpy as np
+import json, sys, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 WIDE = 1.35    # half the width that has to stay free
-for f in ('map','giethoorn')*4:
+for f in (('map','giethoorn') if len(sys.argv) < 2 else sys.argv[1:])*4:
     j=json.load(open(f'game/{f}/map.json',encoding='utf8'));v=json.load(open(f'game/{f}/village.json',encoding='utf8'))
     D=(np.array(Image.open(f'game/{f}/tiles.bin').convert('RGBA')).astype(float)[...,0]-128)/8
     B=v['blocks']; A=np.array([(b[0],b[1]) for b in B]); S=.5; R=14; out=[]

@@ -294,6 +294,8 @@ for L in lines:
         q = m2 + o * 1.15; clear = to_route(*q)
         if k - last > 4 and rng.random() < .08 and clear > 4.3 and water(*(m2 + o * 3.2)) < -1.0 and all(math.hypot(q[0] - b_[0], q[1] - b_[1]) > b_[3] / 2 + 4 for b_ in MAP["bridges"]) and all(math.hypot(q[0] - w[0], q[1] - w[1]) > w[4] / 2 + 3.5 for w in BLOCK):
             yaw = math.atan2(d[0], d[1]) + (math.pi if rng.random() < .5 else 0); MOOR.append([round(float(q[0]), 2), round(float(q[1]), 2), round(yaw, 3), int(rng.integers(3))]); BLOCK.append([*MOOR[-1][:3], 1.9, 5.4, .8]); last = k
+if NAME == "zwartsluis":                                                     # the water before the lock lies lower: nothing moored there
+    by_lock = lambda q: 88 < q[1] < 262 and -335 < q[0] < -225; MOOR = [q for q in MOOR if not by_lock(q)]; BLOCK = [q for q in BLOCK if not (q[5] == .8 and by_lock(q))]
 print("beschoeiing %d m, steigers %d, boten %d, blokken %d" % (sum(b[3] * 2 for b in BANK), jet, len(MOOR), len(BLOCK)))
 
 # ---------------------------------------------------------------- paths, and the network that people follow

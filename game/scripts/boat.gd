@@ -79,6 +79,8 @@ var pace := 1.0
 var calm := 1.0
 ## At walking pace: never faster than CRAWL, slow enough for people to step on board.
 var crawl := false
+## The lock keeper has you: no faster than this. Below zero he does not.
+var hold := -1.0
 const CRAWL := 3.9
 ## The engine of the rowing boat gets better as the story goes on.
 var tune := 1.0
@@ -123,6 +125,7 @@ func place(p: Vector2, heading: Vector2, start_speed := 0.0) -> void:
 	steer = 0.0
 	no_tricks()
 	anchored = false
+	hold = -1.0
 	immune = 0.0
 	airborne = false
 	launched = false
@@ -256,6 +259,7 @@ func _drive(dt: float) -> void:
 		rate = -0.08
 	elif near_edge and absf(steer) > 0.2:
 		rate = 0.22
+	if hold >= 0.0 or anchored: rate = 0.0
 	flow = clampf(flow + rate * dt - 0.05 * absf(steer - _last_steer), 0.0, 1.0)
 	_last_steer = steer
 
@@ -270,9 +274,10 @@ func _drive(dt: float) -> void:
 	if speed < 0.8 and _brake_t > 0.9: anchored = true
 	elif anchored and not brake and helm: anchored = false
 	if anchored: target = 0.0
+	if hold >= 0.0: target = minf(target, hold)
 	# Sliding sideways costs speed, so a drift has to be worth it.
 	target *= 1.0 - 0.10 * steer * steer - 0.22 * minf(slip * slip, 1.0)
-	speed = move_toward(speed, target, (8.0 if speed > target else type.accel) * dt)
+	speed = move_toward(speed, target, (17.0 if hold >= 0.0 and speed > hold else 8.0 if speed > target else type.accel) * dt)
 	_yaw_rate = lerpf(_yaw_rate, steer * type.turn * (1.35 if brake else 1.0) * (0.55 if crawl and speed < 7.0 else 1.0) * (1.0 - 0.45 * minf(absf(slip), 1.0)), 1.0 - exp(-type.quick * dt))
 	var turn := _yaw_rate * dt
 	yaw -= turn

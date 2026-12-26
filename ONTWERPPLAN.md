@@ -448,3 +448,16 @@ Met de blik van iemand die het spel voor het eerst op een telefoon opent.
 - **Werkt zonder internet.** Na een keer spelen start het spel ook zonder verbinding: op het water is er vaak geen bereik. De andere dorpen worden op de achtergrond alvast opgehaald, radiozenders blijven bewaard zodra je ze hebt gehoord. Zie `game/sw.js`. Met internet krijg je bij het starten altijd de nieuwste versie.
 - **Verder waar je was.** Een telefoon gooit het spel weg als je even iets anders doet. Op het beginscherm staat nu een knop die je terugzet op dezelfde plek, met je vrienden en je punten, ook midden in een dag op het water. Zie `verder.gd`.
 - **Staand scherm opgeruimd.** Klusjes, radiotekst en uitleg schuiven niet meer over elkaar; titels zijn leesbaar tegen een lichte lucht.
+
+## Ronde 36: Zwartsluis, met een sluis die werkt
+
+- **Vierde vaargebied.** Zwartsluis, ook uit de open kaarten gebouwd: het Zwarte Water, het Meppelerdiep, de Kolksluis en de oude haven. Een rondje van 4,2 km, een racebaan ("Zwarte Water"), De Natte Hap en twintig reddingsboeien om te zoeken. Vanuit Belt-Schutsloot vaar je er aan de zuidkant zo naartoe.
+- **De Arembergersluis.** Het water ervoor ligt 65 centimeter lager. Je vaart erin, de deuren gaan achter je dicht, de sluiswachter int tol met een klomp aan een hengel, het water tilt je op en de andere deuren gaan open. Je boot remt vanzelf; een vriend achter de boot mag mee. Zie `sluis.gd` en `level` in `map.gd`.
+- Zit de politie achter je aan, dan ben je ze kwijt zodra de deuren dicht zijn. Over een dichte sluisdeur springen levert 500 punten op.
+- Op de kaart staat bij elke uitgang waar het water heen gaat. Tik erop en de pijl brengt je.
+- Tests: `sluis.gd`, `zwartsluis.gd`; `doorvaar.gd` vaart nu heen en terug naar alle vier de plaatsen.
+
+## Ronde 37: een lijntje uit
+
+- Lig je stil of vaar je stapvoets, dan staat er een hengel in beeld. Een tik gooit hem uit, de dobber wiebelt, en zodra hij ondergaat heb je anderhalve seconde om te tikken. Acht soorten vis, van voorn tot meerval, en soms een laars of een politiepet. 's Avonds en 's nachts bijt de paling, in de storm de snoek. Je grootste per soort wordt onthouden. Wegvaren ruimt de hengel op. Zie `vissen.gd`.
+- Nieuwe medailles "Geduld" en "Visboer", en een klusje.

@@ -31,7 +31,7 @@ func _run() -> void:
 	main.prizes.counts.clear()
 	var many := {}
 	for a in nat.list: many[a.kind] = many.get(a.kind, 0) + 1
-	check(many.size() == 8 and many.values().min() >= (1 if Map.place == "beulaker" else 2), "ieder dier heeft een plek: %s" % many)
+	check(many.size() == (7 if Map.place == "zwartsluis" else 8) and many.values().min() >= (1 if Map.place == "beulaker" else 2), "ieder dier heeft een plek: %s" % many)
 	for a in nat.list:
 		var w := Map.water_distance(a.at)
 		if (a.kind in ["ree", "ooievaar", "roerdomp"] and w <= 0.0) or (a.kind in ["otter", "ringslang"] and w > -1.0): check(false, "%s staat verkeerd: %.1f" % [a.kind, w])

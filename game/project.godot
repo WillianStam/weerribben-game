@@ -28,6 +28,10 @@ wet={
 "type": "float",
 "value": 0.0
 }
+lock={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
 twinkle={
 "type": "float",
 "value": 0.0

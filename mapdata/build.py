@@ -45,6 +45,8 @@ gone = lambda f: NAME == "belt" and all(abs(loc(c)[0] - 245) < 4 and -196 < loc(
 water = raster(bgt) | nd.binary_erosion(raster(load("waterdeel_vlak")), iterations=5); bridge_m = raster(decks)
 # Water under a bridge is missing in the source: close it, but only below the deck itself.
 water |= bridge_m & nd.binary_dilation(water, iterations=10); water = nd.binary_closing(water, iterations=2) | water
+if NAME == "zwartsluis":          # the chamber of the lock: 6 m wide in real life, here every boat has to fit
+    a_, b_ = np.array([-268.4, 182.0]), np.array([-261.6, 223.0]); yy, xx = np.mgrid[0:HH, 0:W]; p_ = np.stack([xx * FINE + X0, yy * FINE + Z0], -1) - a_; t_ = np.clip((p_ @ (b_ - a_)) / ((b_ - a_) @ (b_ - a_)), 0, 1); water |= np.hypot(*(p_ - t_[..., None] * (b_ - a_)).transpose(2, 0, 1)) < 3.9
 sd = signed(water); road = signed(raster(load("wegdeel_vlak")))
 forest = nd.gaussian_filter(raster([f for f in load("terrein_vlak") if "bos" in str(f["properties"]["typelandgebruik"])]).astype(np.float32), 6)
 
@@ -82,6 +84,7 @@ px = lambda a, b: (198800 + a / 0.4 - OX, OY - (522300 - b / 0.4))
 WAY = [px(806, 800), px(742, 752), px(731, 700), px(880, 665), px(1010, 654), px(1099, 660), px(1100, 700), px(1200, 800), px(1090, 950), px(1010, 1010), px(945, 965), px(900, 900), px(860, 815)]
 if NAME == "giethoorn": WAY = [(-545, -450), (-560, -250), (-530, -50), (-478, 105), (-438, 250), (-402, 375), (-300, 402), (-172, 440), (-190, 590), (-228, 690), (-180, 750), (-105, 705), (-62, 620), (-40, 545), (10, 502), (400, 488), (795, 390), (709, 215), (507, -112), (330, -390), (225, -560), (0, -582), (-300, -590), (-505, -522)]
 if NAME == "beulaker": WAY = [(725, 690), (712, 560), (650, 300), (590, 100), (540, -60), (515, -230), (440, -300), (300, -440), (170, -420), (60, -330), (-350, -450), (-700, -300), (-750, 100), (-500, 450), (-150, 650), (120, 760), (240, 812), (330, 835), (400, 815), (427, 785), (440, 745), (455, 700), (470, 640), (590, 550), (650, 610)]
+if NAME == "zwartsluis": WAY = [(315, 217), (407, 156), (530, 54), (601, -68), (683, -111), (846, -91), (938, -79), (985, -125), (1035, -180), (1015, -225), (968, -205), (930, -110), (922, -48), (866, 105), (785, 268), (715, 411), (683, 554), (642, 666), (509, 626), (326, 503), (121, 462), (-83, 493), (-236, 585), (-328, 687), (-379, 779), (-440, 799), (-486, 768), (-450, 666), (-379, 574), (-246, 467), (-83, 427), (70, 406), (172, 330), (254, 268)]
 G = 2; g = sd[::int(G / FINE), ::int(G / FINE)]; gh, gw = g.shape
 cell = lambda p: (int(round((p[1] - Z0) / G)), int(round((p[0] - X0) / G)))
 def snap(p):
@@ -124,7 +127,7 @@ rng = np.random.default_rng(3); c = sd[::4, ::4]
 def blob(sig): n = nd.gaussian_filter(rng.standard_normal(c.shape), sig); return n / n.std()
 width = nd.maximum_filter(-c, 9); belt = np.clip(width * 0.32, 0.8, 3.0)
 reed = (c > -belt) & (c < 1.4) & (blob(5) > -0.7)
-reed |= (c > -26) & (c < 0) & (width > 14) & (blob(7) > 1.0)
+if NAME != "zwartsluis": reed |= (c > -26) & (c < 0) & (width > 14) & (blob(7) > 1.0)
 reed &= near_house[::4, ::4] > 24
 line = np.ones(c.shape, bool)
 for x, z in P: line[int((z - Z0) / CELL), int((x - X0) / CELL)] = 0
@@ -168,6 +171,8 @@ R = keep
 FIX = {(538, -218): [538.2, -218.6, 0.07, 14.5, 5.4, "draw", -1], (-135, -142): [-135.3, -141.8, 0.124, 14.0, 5.4, "draw", 1], (-744, 289): [-744.3, 289.0, -1.187, 46.0, 5.3, "road", 0],
        (-511, 75): [-511.2, 75.2, 0.24, 14.9, 1.8, "foot", 0], (663, -200): [663.0, -199.5, 0.53, 16.7, 1.9, "foot", 0], (-652, 349): [-651.6, 349.2, -1.222, 15.1, 2.3, "pier", 0]}
 if NAME != "belt": FIX = {}
+if NAME == "zwartsluis":          # the bridge over the Arembergersluis, the lattice bridge at the Kolksluis, the bridge in the main road over the Meppelerdiep
+    FIX = {(-262.8, 213.8): [-262.9, 211.6, -1.38, 11.5, 5.4, "road", 0], (277.5, 252.9): [277.5, 252.9, 0.559, 14.4, 6.4, "draw", 1], (720.6, 421.9): [727.5, 415.0, 1.22, 36.0, 13.0, "road", 0]}
 from fetch_bridges import deck_height
 def dress(b):
     f = next((v for k, v in FIX.items() if math.hypot(k[0] - b[0], k[1] - b[1]) < 5), None); f = f or [*b, "road" if b[4] > 4 else "foot" if b[3] >= 10 else "path", 0]
@@ -179,6 +184,10 @@ R = [dress(b) for b in R]
 used = [b for b in R if min(math.hypot(x - b[0], z - b[1]) for x, z in P) < 6]
 def gap(b):
     u = np.array([math.sin(b[2]), math.cos(b[2])]); r = P - np.array(b[:2]); a = np.maximum(np.abs(r @ u) - b[4] / 2, 0); c_ = np.maximum(np.abs(r @ [u[1], -u[0]]) - b[3] / 2, 0); return np.hypot(a, c_).min()
+if NAME == "zwartsluis":                                      # a whole town: only what you can see from the water, or a phone gives up
+    w_ = nd.binary_opening(sd[::2, ::2] < 0, iterations=3); l_, _ = nd.label(nd.binary_dilation(w_, iterations=2)); q_ = P[0]; keep_ = l_ == l_[int((q_[1] - Z0)), int((q_[0] - X0))]
+    q_ = (-400, -300); keep_ |= l_ == l_[int(q_[1] - Z0), int(q_[0] - X0)]; far_ = nd.distance_transform_edt(~keep_)
+    B = [b for b in B if (lambda d: d < 24 and b[3] * b[4] > 14 or d < 44 and b[3] * b[4] > 55 or d < 110 and b[3] * b[4] > 600)(far_[int(np.clip(b[1] - Z0, 0, far_.shape[0] - 1)), int(np.clip(b[0] - X0, 0, far_.shape[1] - 1))])]
 B = [b for b in B if gap(b) > 3.6]; print("gebouwen over", len(B))
 # ---- circuit for riding behind the boat: a big smooth loop on the open lake with its own ramps
 best = None

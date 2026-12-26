@@ -163,7 +163,7 @@ func journey(to: String) -> void:
 	_put(c, Rect2(Vector2.ZERO, view))
 	panel = c
 	_way = 0.0
-	var tip: String = ["Vergeet je zonnebrand niet.", "Rechts houden. Dat doet verder ook niemand.", "In Giethoorn zijn meer bruggen dan excuses.", "Truus geeft je een broodje mee voor onderweg.", "Op de Beulakerwijde waait het altijd net te hard."].pick_random()
+	var tip: String = ["Vergeet je zonnebrand niet.", "Rechts houden. Dat doet verder ook niemand.", "In Giethoorn zijn meer bruggen dan excuses.", "Truus geeft je een broodje mee voor onderweg.", "Op de Beulakerwijde waait het altijd net te hard.", "In Zwartsluis past de tol in een klomp."].pick_random()
 	c.draw.connect(func():
 		var mid := view * 0.5
 		c.draw_string(Look.body(), Vector2(0, mid.y - 92), "We varen naar", HORIZONTAL_ALIGNMENT_CENTER, view.x, 28, Look.CREAM)
@@ -219,7 +219,7 @@ func home(s: Dictionary) -> void:
 	y += high + gap
 	high = 148.0 if not tall else 140.0
 	_card(Rect2(0, y, half, high), "jacht", "Achtervolging", s.chase, Color(0.16, 0.28, 0.58), go.emit.bind("jacht"))
-	_card(Rect2(half + gap, y, half, high), "race", "Tijdrace", "Acht banen", Look.TEAL, go.emit.bind("race"))
+	_card(Rect2(half + gap, y, half, high), "race", "Tijdrace", "Negen banen", Look.TEAL, go.emit.bind("race"))
 	y += high + gap
 	_card(Rect2(0, y, half, high), "plank", "Achter de boot", "Doe je vriend na", Color(0.62, 0.26, 0.20), go.emit.bind("plank"))
 	_card(Rect2(half + gap, y, half, high), "vrij", "Vrij varen", "Of een hele dag samen", Color(0.28, 0.42, 0.20), go.emit.bind("vrij"))
@@ -1195,8 +1195,8 @@ func prizes(p) -> void:
 	e.mouse_filter = MOUSE_FILTER_PASS
 	e.draw.connect(func():
 		e.draw_style_box(Look.plate(Look.PAPER, 20, 0), Rect2(Vector2.ZERO, e.size))
-		e.draw_string(Look.big(), Vector2(22, 36), {"eend": "Badeendjes", "klomp": "Klompen", "post": "Flessenpost"}[p.thing()], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Look.WOOD)
-		e.draw_string(Look.body(), Vector2(150 if p.thing() == "klomp" else 194, 35), {"eend": "Truus is er 20 kwijt.", "klomp": "Gijs is er 20 kwijt.", "post": "Post uit een verdronken dorp."}[p.thing()], HORIZONTAL_ALIGNMENT_LEFT, e.size.x - 320, 17, Look.INK)
+		e.draw_string(Look.big(), Vector2(22, 36), {"eend": "Badeendjes", "klomp": "Klompen", "post": "Flessenpost", "hoepel": "Reddingsboeien"}[p.thing()], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Look.WOOD)
+		e.draw_string(Look.body(), Vector2(150 if p.thing() == "klomp" else 194, 35), {"eend": "Truus is er 20 kwijt.", "klomp": "Gijs is er 20 kwijt.", "post": "Post uit een verdronken dorp.", "hoepel": "Van de sluiswachter."}[p.thing()], HORIZONTAL_ALIGNMENT_LEFT, e.size.x - 320, 17, Look.INK)
 		for i in p.spots.size():
 			var gap: float = (e.size.x - 40) / 10.0
 			Look.icon(e, p.thing(), Vector2(20 + gap * (i % 10 + 0.5), 82 + 40 * (i / 10)), 0.80, Color(0.93, 0.66, 0.08) if p.here.has(i) else Color(Look.INK, 0.20)))
@@ -1285,7 +1285,7 @@ func chart(p, me: Vector2, yaw: float, marks: Array, back: Callable) -> void:
 	b.draw.connect(func(): Look.icon(b, "terug", b.size * 0.5 - Vector2(2, 3), 1.0, Look.CREAM))
 	_press(b, back)
 	_put(b, Rect2(m.x, m.y, 76, 76))
-	_title("Kaart", "" if tall else "Tik ergens op het water: dan wijst de pijl je de weg" if course else "%d van de 20 %s" % [p.here.size(), {"eend": "eendjes", "klomp": "klompen", "post": "flessen"}[p.thing()]])
+	_title("Kaart", "" if tall else "Tik ergens op het water: dan wijst de pijl je de weg" if course else "%d van de 20 %s" % [p.here.size(), {"eend": "eendjes", "klomp": "klompen", "post": "flessen", "hoepel": "boeien"}[p.thing()]])
 	var turned := tall   # an upright phone gets the map on its side
 	var room := Vector2(view.x - 2 * m.x, view.y - m.y - (150 if tall else 118) - 24)
 	var full := Vector2(Map.size.y, Map.size.x) if turned else Map.size
@@ -1355,6 +1355,12 @@ func chart(p, me: Vector2, yaw: float, marks: Array, back: Callable) -> void:
 			var o: Vector2 = at.call(q[0])
 			c.draw_circle(o, 13.0, Look.INK)
 			Look.icon(c, q[1], o, 0.52, Look.CREAM)
+			if q.size() < 3: continue
+			# The name of the place this water leads to, on whichever side there is room.
+			var wide := Look.big().get_string_size(q[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
+			var to := Vector2(o.x + 17 if o.x + wide + 34 < size_.x else o.x - wide - 33, o.y - 14)
+			c.draw_style_box(Look.plate(Look.INK, 9, 0), Rect2(to, Vector2(wide + 16, 28)))
+			c.draw_string(Look.big(), to + Vector2(8, 21), q[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Look.CREAM)
 		var o: Vector2 = at.call(me)
 		var d := Vector2(-sin(yaw), -cos(yaw))
 		if turned: d = Vector2(-d.y, d.x)
@@ -1368,7 +1374,7 @@ func chart(p, me: Vector2, yaw: float, marks: Array, back: Callable) -> void:
 			c.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -5), q + Vector2(-9, -26), q + Vector2(9, -26)]), Look.ORANGE)
 			c.draw_circle(q + Vector2(0, -33), 13.0, Look.ORANGE)
 			c.draw_circle(q + Vector2(0, -33), 5.0, Look.CREAM))
-	if tall and not mine: _put(Look.wrap(Look.label("%d van de 20 %s. In elke cirkel drijft er nog een." % [p.here.size(), {"eend": "eendjes", "klomp": "klompen", "post": "flessen"}[p.thing()]], 21, Look.CREAM, false, 7), room.x), Rect2(m.x, view.y - 62, room.x, 50))
+	if tall and not mine: _put(Look.wrap(Look.label("%d van de 20 %s. In elke cirkel drijft er nog een." % [p.here.size(), {"eend": "eendjes", "klomp": "klompen", "post": "flessen", "hoepel": "boeien"}[p.thing()]], 21, Look.CREAM, false, 7), room.x), Rect2(m.x, view.y - 62, room.x, 50))
 
 
 func _progress(on: Control, r: Rect2, k: float, colour: Color) -> void:

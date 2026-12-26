@@ -13,9 +13,11 @@ const Feest = preload("res://scripts/feest.gd")
 const World = preload("res://scripts/world.gd")
 ## Places on the lap: where the police lies in wait, and where the fyke poles stand.
 ## Where the police lies in wait and where the fykes stand, per village.
-const WAIT := {"belt": [30, 150, 300, 400, 660], "giethoorn": [65, 245, 500, 785, 980], "beulaker": [60, 300, 670, 930, 1050]}
-const FYKES := {"belt": [55, 262, 690, 752], "giethoorn": [262, 598, 770, 988], "beulaker": [90, 180, 990]}
+const WAIT := {"belt": [30, 150, 300, 400, 660], "giethoorn": [65, 245, 500, 785, 980], "beulaker": [60, 300, 670, 930, 1050], "zwartsluis": [150, 345, 560, 770, 930]}
+const FYKES := {"belt": [55, 262, 690, 752], "giethoorn": [262, 598, 770, 988], "beulaker": [90, 180, 990], "zwartsluis": [60, 265, 735]}
 const Beulake = preload("res://scripts/beulake.gd")
+const Sluis = preload("res://scripts/sluis.gd")
+var sluis: Node3D
 const Snack = preload("res://scripts/snack.gd")
 var snack: Node3D
 var beulake: Node3D
@@ -116,6 +118,30 @@ func setup(world: Node3D) -> void:
 		main.prizes.add("hap")
 		main._on_event("Bitterballen mee!", 300)
 		if main.game != "story": main.hud.say("Bitterballen mee!", ["\"Pas op, heet!\"", "\"Mosterd zit erbij!\"", "\"Betalen doe je op de terugweg!\"", "\"Vijf is zes, want eentje viel\""].pick_random()))
+	sluis = Sluis.new()
+	add_child(sluis)
+	sluis.setup()
+	sluis.sounded.connect(func(what):
+		var tune: Array = {"deur": ["gate", 0.45, 0.8], "water": ["splash", 0.5, 0.7], "tol": ["go", 0.8, 0.5]}[what]
+		main.sound.one(tune[0], tune[1], tune[2])
+		if what == "tol": shout.call_out(sluis.word(), sluis.mouth()))
+	sluis.toll.connect(func():
+		if not main.started: return
+		var pay: int = mini(main.score, Sluis.TOLL)
+		main.score -= pay
+		main.sound.one("krat", 1.5, 0.6)
+		main.hud.say("Tol: %d punten" % pay if pay > 0 else "Geen kleingeld", "Tik. Dat zit in de klomp." if pay > 0 else "\"Volgende keer dubbel, jongen.\""))
+	sluis.lifted.connect(func(up):
+		if not main.started: return
+		main.prizes.add("schut")
+		main._on_event("Geschut", 250)
+		if main.game != "story": main.hud.say("Omhoog!" if up else "Omlaag!", "Het Zwarte Water ligt voor je" if up else "Rechtdoor, en je bent weer thuis"))
+	sluis.shut.connect(func():
+		if main.pursuit.on:
+			main.pursuit.locked()
+			main.hud.say("Deur dicht!", "\"Politie? Die moeten ook gewoon wachten.\""))
+	sluis.hopped.connect(func():
+		if main.started: main._on_event("Over de sluisdeur!", 500))
 	landmarks = Landmarks.new()
 	add_child(landmarks)
 	landmarks.setup()
@@ -316,6 +342,7 @@ func arrive() -> void:
 	beulake.show_up(Map.place == "beulaker" or Map.home() and main.game == "story" and int(main.story.job.get("part", 0)) == 6)
 	_crumbs.clear()
 	mate.reset()
+	sluis.reset()
 	guests.reset()
 	# Sailing about freely you get to look around first.
 	_calm = 40.0 if main.game == "vrij" else 6.0
@@ -407,6 +434,8 @@ func step(dt: float, playing: bool) -> void:
 	around.append_array(regatta.blocks(boat.pos))
 	around.append_array(beulake.blocks(boat.pos))
 	around.append_array(snack.blocks(boat.pos))
+	around.append_array(sluis.blocks(boat.pos))
+	if playing: sluis.step(dt, boat, mate.pos if mate.state == "tow" else Vector2.INF)
 	if playing: snack.step(dt, boat)
 	if playing: beulake.step(dt, boat)
 	if playing:
@@ -695,6 +724,7 @@ func update(dt: float) -> void:
 	beulake.update(dt, boat.time)
 	shout.update(dt)
 	snack.update(dt, boat.time, boat)
+	sluis.update(dt, boat.time, boat)
 	police.update(dt, boat.time, me, 190.0)
 	fisher.update(dt, boat.time, me, 150.0)
 	for p in poles:

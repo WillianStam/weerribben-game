@@ -100,7 +100,7 @@ func _run() -> void:
 	main.play(false)
 	main.boat.place(Map.route[320], Map.route[323] - Map.route[320], 14.0)
 	var at := "belt"
-	for to in ["beulaker", "giethoorn", "beulaker", "belt"]:
+	for to in ["zwartsluis", "belt", "beulaker", "giethoorn", "beulaker", "belt"]:
 		main.score = 1234
 		await sail(to, 200.0)
 		if main.started: break
