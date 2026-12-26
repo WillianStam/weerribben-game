@@ -73,6 +73,7 @@ const MEDALS := [
 	["dag", 1, "Een hele dag", "Vaar een hele dag met je vrienden, van ochtend tot avondzon"],
 	["dag", 4, "De hele zomer", "Beleef vier hele dagen met je vrienden"],
 	["bom", 6, "Zwembad leeg", "Doe een bommetje van 6 meter hoog bij het grote vlot"],
+	["samenlucht", 3, "Luchtpost", "Spring 3 keer tegelijk met een kitesurfer"],
 	["bruggen", 3, "Bruggenspringer", "Spring met je vrienden van 3 verschillende bruggen"],
 	["dag_hitte", 1, "Tropenrooster", "Beleef een bloedhete dag met je vrienden"],
 	["dag_kou", 1, "Nieuwjaarsduik", "Beleef een ijskoude dag met je vrienden"],

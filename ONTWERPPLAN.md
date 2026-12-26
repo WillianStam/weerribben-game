@@ -817,3 +817,9 @@ Gevonden door alle tussenscènes na te kijken: van dichtbij waren het oranje pop
 - **Van de brug** (`bommetje.gd`): lig stil bij een hoge brug (vrij varen, in elk dorp; niet de ophaalbruggen) en klim met twee vrienden op de reling. Aftellen, springen op "NU!", oprollen. Tegelijk geeft een meter extra; wie blijft staan krijgt een duw. Prijs Bruggenspringer en een nieuw klusje. Proef: `tests/brug.gd` (met de naam van een dorp erachter kijkt hij daar).
 - **Wat is er nieuw?**: liggend vielen de laatste regels van een kaart af. De kaarten zijn nu zo hoog als de langste tekst nodig heeft, en een proef let daarop.
 
+## Ronde 91: de wind op het meer
+
+- **Kitesurfers en windsurfers** (`surfers.gd`) op de Beulaker, en een paar op De Wijde en bij Zwartsluis. Ze varen heen en weer dwars op de wind, op de klok, en kiters springen vanzelf. Rakelings langs geeft punten, tegelijk in de lucht 400 en de prijs Luchtpost. Vaar je ze omver, dan liggen ze even in het water en gaan ze daarna verder. Bij storm en in het donker is iedereen thuis.
+- **De tjalk**: een zeilschip van achttien meter met bruine zeilen, roef, luiken, zwaarden en drie mensen aan boord, dat zijn ronde over de Beulaker vaart.
+- Modellen in `make_models.py`: `tjalk`, `vlieger_*`, `surf_*`. Proef: `tests/surfers.gd`.
+

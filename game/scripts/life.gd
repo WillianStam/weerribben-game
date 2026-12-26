@@ -39,6 +39,8 @@ const Shout = preload("res://scripts/shout.gd")
 var shout: Node3D
 const Regatta = preload("res://scripts/regatta.gd")
 var regatta: Node3D
+const Surfers = preload("res://scripts/surfers.gd")
+var surfers: Node3D
 const SAILORS := ["Ruimte! RUIMTE!", "Stuurboord heeft voorrang!", "Dat was de derde dit uur!", "Mijn wind! Hij pikt mijn wind!", "Protest! Ik dien protest in!"]
 const RUDE := 100     # points for sailing over a canoe
 const SINK := 18.0    # head on into another boat faster than this, and you spring a leak
@@ -102,6 +104,20 @@ func setup(world: Node3D) -> void:
 		main.hud.say("Regatta geslalomd!", "\"%s\"" % SAILORS[_shout % SAILORS.size()])
 		main.sound.one("finish", 1.0, 0.7)
 		_shout += 1)
+	surfers = Surfers.new()
+	add_child(surfers)
+	surfers.setup(main.world)
+	surfers.passed.connect(func(kind):
+		main._on_event({"vlieger": "Rakelings langs een kitesurfer", "surf": "Rakelings langs een windsurfer", "tjalk": "Langs de oude tjalk"}[kind], 75)
+		if kind == "tjalk" and main.game != "story" and main.hud._message <= 0.0: main.hud.say("\"Goeie vaart!\"", "Een tjalk van 1908. Vroeger vol turf, nu vol koffie")
+		if main.game == "story": main.story.note("langs"))
+	surfers.together.connect(func():
+		main.prizes.add("samenlucht")
+		main._on_event("Samen in de lucht", 400))
+	surfers.fell.connect(func(_kind, at):
+		main._drip(at, 0.8)
+		main.sound.one("splash", 1.2, 0.7)
+		shout.call_out(["Hé!", "Voorrang!", "Mijn zonnebril!", "Lekker water!"].pick_random(), at + Vector3(0, 1.8, 0)))
 	beulake = Beulake.new()
 	add_child(beulake)
 	beulake.setup()
@@ -277,7 +293,7 @@ func setup(world: Node3D) -> void:
 	_build_poles()
 	_build_signs()
 	for n in get_children():
-		if n not in [traffic, birds, party, feest, mate, guests, police, fisher, regatta, shout]:
+		if n not in [traffic, birds, party, feest, mate, guests, police, fisher, regatta, surfers, shout]:
 			World._until(n, 130.0)
 			if n is GeometryInstance3D: n.visibility_range_end = 130.0
 	var puff := World.puff(5.0, Color(1, 1, 1, 0.95))
@@ -413,6 +429,7 @@ func step(dt: float, playing: bool) -> void:
 		traffic.visible = not alone
 	if not alone: traffic.step(dt, clock, boat.pos)
 	regatta.step(dt, clock, boat.pos)
+	surfers.step(dt, clock, boat if playing and main.mode == "boat" else null)
 	party.step(dt, clock, boat.pos, playing and _free() and not main.pursuit.on)
 	feest.step(dt, boat, playing and _free() and not main.pursuit.on)
 	var friends: bool = main.game == "story" and main.story.friends()
@@ -459,6 +476,7 @@ func step(dt: float, playing: bool) -> void:
 	around.append_array(main.nat.blocks(boat.pos))
 	around.append_array(main.vlot.blocks(boat.pos))
 	around.append_array(regatta.blocks(boat.pos))
+	around.append_array(surfers.blocks(boat.pos))
 	around.append_array(beulake.blocks(boat.pos))
 	around.append_array(snack.blocks(boat.pos))
 	around.append_array(stil.blocks(boat.pos))
@@ -548,6 +566,10 @@ func touched(id: int, hard: bool) -> void:
 		main.hud.say("Bots!", "\"%s\"" % SAILORS[_shout % SAILORS.size()])
 		_shout += 1
 		if hard and main.boat.speed > SINK: main.leak()
+	if id == Surfers.BARGE and surfers.barge.last > 1.5:
+		main.sound.one("thud", 0.6, 0.8)
+		main.hud.say("Bonk!", "\"Die planken zijn ouder dan jij!\"")
+		surfers.barge.last = 0.0
 	if id < 0 or id >= traffic.boats.size(): return
 	var b: Dictionary = traffic.boats[id]
 	var away: Vector2 = b.pos - main.boat.pos
@@ -754,6 +776,8 @@ func update(dt: float) -> void:
 	guests.update(dt, main.boat)
 	feest.update(dt, boat.time, me)
 	regatta.update(dt, boat.time, me)
+	surfers.away = main.world.now in ["nacht", "oudjaar", "kerstnacht", "storm"]
+	surfers.update(dt, boat.time, me)
 	beulake.update(dt, boat.time)
 	shout.update(dt)
 	snack.update(dt, boat.time, boat)
@@ -790,6 +814,7 @@ func dots() -> Array:
 	var out := []
 	for b in ([] if alone else traffic.near(main.boat.pos, 160.0)): out.append([b.pos, Color(0.95, 0.93, 0.85), 3.0])
 	for b in regatta.near(main.boat.pos, 160.0): out.append([b.pos, Color(1.0, 1.0, 1.0), 4.0])
+	for q in surfers.near(main.boat.pos, 160.0): out.append([q, Color(1.0, 0.72, 0.30), 3.5])
 	if not main.pursuit.on and (not main.racing or police.pos.distance_to(main.boat.pos) < 160.0):
 		var blink: bool = police.busy and fmod(clock, 0.4) < 0.2
 		if police.pos.distance_to(main.boat.pos) < 160.0: out.append([police.pos, Color(0.95, 0.20, 0.18) if blink else Color(0.25, 0.50, 1.0), 6.0 if police.busy else 5.0])
