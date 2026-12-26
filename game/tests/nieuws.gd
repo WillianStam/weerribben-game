@@ -39,7 +39,7 @@ func _run() -> void:
 		root.get_texture().get_image().save_png("res://../blender/preview/page_nieuwthuis%s.png" % ("_t" if root.size.y > root.size.x else ""))
 	main._page("nieuw")
 	await process_frame
-	check(m.page == "nieuw" and "Een nieuw dorp" in _words(m) and "Vol gas" in _words(m), "de pagina staat er")
+	check(m.page == "nieuw" and "Sjaak is verliefd" in _words(m) and "Vol gas" in _words(m), "de pagina staat er")
 	check(not Nieuws.fresh(), "gezien is gezien")
 	main._page("home")
 	await process_frame

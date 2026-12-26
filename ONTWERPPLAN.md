@@ -592,3 +592,14 @@ Met de blik van iemand die het spel voor het eerst op een telefoon opent.
 - Een vriend zit op de bank, waar die ook heen gaat.
 - Verre wilgen en elzen zijn dezelfde vorm in een andere kleur, en gaan nu in een keer: 385 naar 355 tekenopdrachten in het dorp, zonder zichtbaar verschil.
 - Prijzen: Erkend verhuizer en Alles droog over. `tests/verhuis.gd` (`beeld`).
+
+## Ronde 65: Vrij varen op kaarten
+
+- Vrij varen opent met vijf kaarten met een foto uit het spel: een hele dag, vrij varen, de banaan, de verhuizing en de driekamp (`menus.water`, `OUTING_CARDS`). Na afloop kom je daar ook weer uit. De foto's maakt `tests/ui_varen.gd`.
+- De lichtbundel boven een doel vervaagt van dichtbij, en de aanwijspijl blijft van de knoppen af.
+
+## Ronde 66: verhaal deel 16, "Links bij links"
+
+- Riet vindt alleen linkerlaarzen, Sjaak verliest alleen linkerklompen: hij gaat bij haar wonen. Vier opdrachten (65 t/m 68): de inboedel van Sjaak, uitnodigingen in Giethoorn, het vrijgezellenfeest op de banaan, en de piano naar Kalenberg. Met een filmpje vooraf.
+- Twee nieuwe soorten opdracht: `move` (de schuit van `verhuis.gd`, `keep` is een stuk dat er echt bij moet zijn) en `banana` (`banaan.gd`). `main._hitch()` hangt ze achter de boot.
+- Nieuwe rang bij 194 sterren: Verhuizer van de Wieden.

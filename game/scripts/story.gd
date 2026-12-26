@@ -7,8 +7,8 @@ const World = preload("res://scripts/world.gd")
 const Person = preload("res://scripts/person.gd")
 const Rival = preload("res://scripts/rival.gd")
 const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "sjaak": "Sjaak Fuik", "riet": "Riet", "loes": "Loes van de Gemeente", "barones": "Barones van Beulake", "schipper": "De bleke schipper", "harm": "Boer Harm", "berta": "Berta", "wim": "Weerman Wim", "gijs": "Gids Gijs", "oma": "Oma", "jij": "Jij"}
-const PARTS := ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter", "De Grote Regatta", "De klok van Beulake", "De koe van Harm", "Code paars", "De geitenhoorn", "Het eten staat klaar", "Kom varen", "De klomp van Sjaak", "Eén laars", "De bonte was"]
-const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"], [118, "Hoornblazer van Giethoorn"], [133, "Kleinkind van Beulake"], [146, "Schipper van de zomer"], [158, "Schutpatroon van Zwartsluis"], [170, "Fluisteraar van het riet"], [182, "Drager van de vlag"]]
+const PARTS := ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter", "De Grote Regatta", "De klok van Beulake", "De koe van Harm", "Code paars", "De geitenhoorn", "Het eten staat klaar", "Kom varen", "De klomp van Sjaak", "Eén laars", "De bonte was", "Links bij links"]
+const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"], [118, "Hoornblazer van Giethoorn"], [133, "Kleinkind van Beulake"], [146, "Schipper van de zomer"], [158, "Schutpatroon van Zwartsluis"], [170, "Fluisteraar van het riet"], [182, "Drager van de vlag"], [194, "Verhuizer van de Wieden"]]
 
 ## at: where on the lap you start. way: 1 along, -1 against. Everything with three numbers is for one, two and three stars.
 const JOBS := [
@@ -208,6 +208,18 @@ const JOBS := [
 	{"part": 14, "name": "De vlag in top", "goal": "Laat de vlag zien aan de hele Wieden", "type": "score", "flag": true, "mode": "board", "kind": "boat", "plank": "kneeboard", "at": 0, "limit": 75.0, "stars": [2500, 7000, 15000], "unit": "punten",
 		"before": [["truus", "Heel Belt-Schutsloot zit op de steiger. Ik heb gezegd dat de vlag komt."], ["geert", "Bind hem om, neef. Als een cape.", 1], ["jij", "Hij is wel een beetje klein."], ["truus", "Zestig graden.", 1], ["geert", "Hij is niet klein. Hij is van dichtbij."]],
 		"after": [["truus", "Staande ovatie! Nou ja, ze wilden toch al naar huis.", 1], ["geert", "In 1987 was hij groter dan mijn boot.", 2], ["oma", "In 1987 was jij ook groter dan je boot, jongen. Tenminste, dat zei je.", 1], ["jij", "Zal ik hem in de mast hangen?"], ["geert", "Nee. Hou jij hem maar. Hij past jou precies.", 1], ["riet", "Mooi.", 1]]},
+	{"part": 15, "past": 3, "name": "De inboedel van Sjaak", "goal": "Breng minstens drie stukken huisraad over", "type": "move", "mode": "boat", "kind": "boat", "at": 57, "stars": [3, 5, 6], "unit": "stukken",
+		"before": [["sjaak", "IK GA VERHUIZEN!", 1], ["jij", "Waar naartoe?"], ["sjaak", "Nee, niet morgen. Vandaag!", 2], ["geert", "Naar Riet. In Kalenberg. Zij vindt alleen linkerlaarzen, hij verliest alleen linkerklompen. Dat moest er een keer van komen.", 1], ["riet", "Links.", 1], ["siem", "ZIJN SPULLEN STAAN AL VIJFTIG JAAR IN MIJN SCHUUR. NEEM DE PIANO MAAR MEE.", 2], ["jij", "Is alles goed vastgebonden?"], ["siem", "NEE."]],
+		"after": [["jij", "Aan de overkant! Bijna alles is nog droog.", 1], ["sjaak", "Mooi klokje, hè? Hij loopt al vijftig jaar achter."], ["geert", "Net als jij, Sjaak.", 1], ["sjaak", "Wat zeg je?", 2], ["geert", "NIKS."]]},
+	{"part": 15, "place": "giethoorn", "name": "U bent uitgenodigd", "goal": "Gooi bij zes huizen de uitnodiging op de kant", "type": "deliver", "mode": "boat", "kind": "boat", "at": 90, "spots": [108, 128, 150, 172, 196, 220], "limit": 80.0, "stars": [80, 34, 27], "unit": "tijd", "gift": "Uitnodiging!", "bag": Color(0.92, 0.62, 0.70), "thanks": ["Is er taart?", "Wie is Sjaak?", "Mag de hond ook mee?", "Ik neem een linkersok mee!", "Au! Dat is dik papier!", "Ik ken ze niet, maar ik kom!"],
+		"before": [["truus", "Een housewarming. In een rietdekkershuis. Ik noem het liever een brandoefening.", 1], ["jij", "Wie komen er allemaal?"], ["riet", "Zes."], ["sjaak", "ZESTIG? Gezellig!", 1], ["truus", "Zes uitnodigingen, neef. Voor haar familie in Giethoorn. Er staat niets op, behalve 'Kom'.", 1]],
+		"after": [["jij", "Zes keer raak. Ze komen allemaal.", 1], ["riet", "Oei.", 2], ["gijs", "En hier ziet u een echte lokale uitnodiging! Vijf euro per foto!", 1], ["jij", "Gijs heeft er tachtig bijgedrukt.", 2]]},
+	{"part": 15, "name": "Het vrijgezellenfeest", "goal": "Gooi de feestgangers van de banaan", "type": "banana", "mode": "boat", "kind": "boat", "at": 0, "limit": 75.0, "stars": [1200, 4500, 10000], "unit": "punten",
+		"before": [["siem", "MIJN BROER GAAT DE DEUR UIT. DAAR HOORT EEN FEEST BIJ.", 1], ["rinus", "Ik heb een banaan geregeld! Opblaasbaar. Vier personen. Bijna geen gat.", 1], ["jij", "En wat is de bedoeling?"], ["rinus", "Dat ze er na afloop NIET meer op zitten.", 1], ["wouter", "Is daar een vergunning voor?", 2], ["loes", "Voor fruit niet.", 1]],
+		"after": [["jij", "Iedereen is nat. Ik denk dat het geslaagd is.", 1], ["sjaak", "WAT EEN MOOIE BANAAN!", 1], ["siem", "DAT ZEI IK IN 1974 AL.", 1], ["geert", "Ze praten weer hoor. Al is het over fruit.", 1]]},
+	{"part": 15, "place": "kalenberg", "name": "Links bij links", "goal": "Breng de piano en de rest naar het huis van Riet", "type": "move", "keep": "piano", "mode": "boat", "kind": "boat", "at": 22, "limit": 130.0, "stars": [4, 5, 6], "unit": "stukken",
+		"before": [["riet", "Piano.", 1], ["jij", "Speelt u?"], ["riet", "Nee."], ["sjaak", "Ik wel! Heel hard. Dan hoor ik het zelf ook.", 1], ["geert", "Nog een keer door de bocht, neef. En die piano MOET droog blijven. Anders zegt ze straks een hele zin.", 2]],
+		"after": [["sjaak", "Hij past precies naast het raam. En mijn klomp past precies naast jouw laars.", 1], ["riet", "Allebei links.", 1], ["sjaak", "Dat hoorde ik.", 1], ["oma", "Kijk. Dat je zolang iets kwijt bent, en dat iemand anders het al die tijd staat te bewaren.", 1], ["geert", "Zit u te huilen, moeder?", 2], ["oma", "Er zit een otter in mijn oog.", 1], ["wouter", "Ik wil niet storen, maar er staan tachtig toeristen voor de deur.", 2], ["riet", "Kom.", 1]]},
 ]
 const COLUMN := "
 shader_type spatial;
@@ -219,6 +231,8 @@ void fragment() { ALBEDO = paint; ALPHA = pow(clamp(UV.y * 2.0, 0.0, 1.0), 2.2) 
 
 ## One new thing at a time: what each job teaches, told when it starts.
 const LEARN := {
+	"De inboedel van Sjaak": "Niets staat vast. Valt er iets af? Gas los, en vaar er vlak langs",
+	"Het vrijgezellenfeest": "Hard erin en scherp de bocht om. Zwemmers haal je op met je gas los",
 	"Aangespoeld": "Beide duimen tegelijk is springen: zo kom je over een boomstam",
 	"Krentenbrood": "Duim laag op het scherm stuurt scherp, halverwege stuurt flauw",
 	"Zes is zes": "Tweede duim erbij houden remt. Blijf vasthouden en je ligt stil",
@@ -602,6 +616,8 @@ func target():
 		return Map.route[(job.at + int(job.metres / 4.0)) % n]
 	if job.type == "score" and job.mode == "boat": return _ramp()
 	if job.type == "yard": return main.gardens.next(main.boat)
+	if job.type == "move": return main.sjouw.target()
+	if job.type == "banana": return main.banaan.target()
 	if job.type == "snow": return _snowman()
 	if job.type == "poles": return _pole()
 	if job.type == "pass": return _boat_ahead()
@@ -752,6 +768,18 @@ func step(dt: float) -> void:
 				if main.score >= job.stars[0]: _win()
 				else: _lose("%d van de %d punten" % [main.score, job.stars[0]])
 				return
+		"move":
+			if main.sjouw.there(boat):
+				if job.has("keep") and not main.sjouw.has(job.keep): _lose("De %s ligt nog in het water" % job.keep)
+				elif main.sjouw.aboard() < job.stars[0]: _lose("Er is maar %d van de %d over" % [main.sjouw.aboard(), main.sjouw.GOODS.size()])
+				else: _win()
+				return
+		"banana":
+			if time >= job.limit and not boat.airborne:
+				main.banaan.finish()
+				if main.score >= job.stars[0]: _win()
+				else: _lose("%d van de %d punten" % [main.score, job.stars[0]])
+				return
 		"tow":
 			var mate = main.life.mate
 			if mate.state == "tow":
@@ -773,7 +801,7 @@ func step(dt: float) -> void:
 			if count >= job.need:
 				_win()
 				return
-	if job.has("limit") and job.type not in ["score", "chase"] and time > job.limit: _lose("De tijd is om")
+	if job.has("limit") and job.type not in ["score", "chase", "banana"] and time > job.limit: _lose("De tijd is om")
 
 
 ## Something happened that a job may be waiting for.
@@ -829,6 +857,7 @@ func _win() -> void:
 	var stars := 1
 	if job.unit == "punten": v = main.score + (main.pursuit.points if job.type == "chase" else 0.0)
 	if job.unit == "ballen": v = left()
+	if job.unit == "stukken": v = main.sjouw.aboard()
 	if job.unit == "sfeer": v = roundf(_glad * 100.0)
 	if job.unit == "voorsprong":
 		v = 99.0
@@ -866,6 +895,8 @@ func line() -> String:
 		"pass": return "Folders %d / %d" % [count, job.need]
 		"race": return "Plek %d van %d" % [_place, rivals.size() + 1]
 		"yard": return "%s %d / %d" % [job.word, count, job.need]
+		"move": return main.sjouw.line()
+		"banana": return "%s   doel %d" % [main.banaan.line(), job.stars[0] if main.score < job.stars[0] else job.stars[1] if main.score < job.stars[1] else job.stars[2]]
 		"score": return "Doel %d" % (job.stars[0] if main.score < job.stars[0] else job.stars[1] if main.score < job.stars[1] else job.stars[2])
 		"chase": return "Volhouden"
 	return ""
@@ -880,6 +911,7 @@ func text(v: float) -> String:
 		"tijd": return "%.1f s" % v
 		"punten": return "%d punten" % v
 		"ballen": return "%d bitterballen heel" % v
+		"stukken": return "%d van de 6 stukken over" % v
 		"sfeer": return "%d%% sfeer" % v
 	return "%.1f s voor" % v
 

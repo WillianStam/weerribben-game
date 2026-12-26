@@ -214,7 +214,7 @@ func home(s: Dictionary) -> void:
 		card.draw.connect(func():
 			Look.icon(card, "bank", Vector2(42, 40), 1.0, Look.CREAM)
 			card.draw_string(Look.big(), Vector2(82, 36), "Nieuw!", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Look.GOLD)
-			card.draw_string(Look.body(), Vector2(82, 62), "Een piano achter je boot", HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 90, 20, Look.CREAM))
+			card.draw_string(Look.body(), Vector2(82, 62), "Deel 16, en een piano op reis", HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 90, 20, Look.CREAM))
 		_press(card, go.emit.bind("nieuw"))
 		_put(card, Rect2(m.x, m.y + (186 if s.get("on", "") == "" else 276), 380, 78))
 	var r := _side(596.0 if tall else 612.0)
@@ -233,7 +233,7 @@ func home(s: Dictionary) -> void:
 	_card(Rect2(half + gap, y, half, high), "race", "Tijdrace", "Tien banen", Look.TEAL, go.emit.bind("race"))
 	y += high + gap
 	_card(Rect2(0, y, half, high), "plank", "Achter de boot", "Of dwars door het dorp", Color(0.62, 0.26, 0.20), go.emit.bind("plank"))
-	_card(Rect2(half + gap, y, half, high), "vrij", "Vrij varen", "Een dag, een banaan, een piano", Color(0.28, 0.42, 0.20), go.emit.bind("vrij"))
+	_card(Rect2(half + gap, y, half, high), "vrij", "Vrij varen", "Een dag, een banaan, een piano", Color(0.28, 0.42, 0.20), go.emit.bind("water"))
 	y += high + gap
 	gap = 8.0
 	var part := (w - 5 * gap) / 6.0
@@ -260,6 +260,33 @@ func _logo(c: Control) -> void:
 	c.draw_style_box(Look.plate(Look.ORANGE, 10, 0), Rect2(0, 0, 318, 42))
 	c.draw_string(f, Vector2(0, 31), "VOLLE BAK DOOR HET RIET", HORIZONTAL_ALIGNMENT_CENTER, 318, 25, Look.INK)
 	c.draw_set_transform(Vector2.ZERO)
+
+
+## What there is to do on the water without a story: a picture for each. list: [key, name, what it is, colour, picture]
+func water(list: Array) -> void:
+	_open("water", 0.35)
+	_back("home")
+	_title("Vrij varen")
+	var m := margins()
+	var gap := 16.0
+	var top := m.y + 96.0
+	var r := Rect2(m.x, top, view.x - 2 * m.x, view.y - top - maxf(m.y, 24.0) - (20.0 if tall else 0.0))
+	panel = Control.new()
+	panel.mouse_filter = MOUSE_FILTER_IGNORE
+	_put(panel, r)
+	for i in list.size():
+		var q: Array = list[i]
+		var at: Rect2
+		if tall:
+			var h := minf(270.0, (r.size.y - gap * (list.size() - 1)) / list.size())
+			at = Rect2(0, r.size.y - (list.size() - i) * (h + gap) + gap, r.size.x, h)
+		else:
+			# Two above, the rest below.
+			var row := 0 if i < 2 else 1
+			var many := 2 if row == 0 else list.size() - 2
+			var w := (r.size.x - gap * (many - 1)) / many
+			at = Rect2((i - row * 2) * (w + gap), row * (r.size.y + gap) * 0.5, w, (r.size.y - gap) * 0.5)
+		_card(at, q[4], q[1], q[2], q[3], choose_level.emit.bind(q[0]))
 
 
 ## A big button with a picture.
@@ -334,7 +361,7 @@ func _bars(into: Container, rows: Array, wide: float) -> void:
 ## The page before you start: which boat, what is the idea, what is your best.
 func ready_page(what: String, d: Dictionary) -> void:
 	_open(what, 0.0)
-	_back("home")
+	_back("water" if what == "vrij" else "home")
 	_title(d.title)
 	var r := _side((720.0 if d.has("boards") else 640.0 if d.has("levels") or d.has("moods") else 560.0) if tall else 0.0)
 	var v := _paper(r)

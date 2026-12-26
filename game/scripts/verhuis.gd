@@ -115,6 +115,9 @@ func _put_behind(boat) -> void:
 func _hook(boat) -> Vector2: return boat.pos - Boat.dir(boat.yaw) * 2.2
 
 
+func has(what: String) -> bool: return goods.any(func(g): return GOODS[g.i][0] == what and g.state in ["on", "climb"])
+
+
 func aboard() -> int: return goods.filter(func(g): return g.state in ["on", "climb"]).size()
 
 

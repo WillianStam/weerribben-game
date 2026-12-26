@@ -77,6 +77,17 @@ func job(i: int) -> Dictionary:
 				var s = main.story.target()
 				if s != null and boat.pos.distance_to(s) < 45.0 and boat.pos.distance_to(s) > 3.0: _aim(s)
 			if j.type in ["friends", "tow", "wish"]: _with_friends(k)
+			if j.type == "move":
+				var left: float = boat.pos.distance_to(main.sjouw.end())
+				boat.brake = boat.brake or boat.speed > (9.0 if left < 45.0 else 13.0)
+			if j.type == "banana":
+				# Wild for a while, then fetch them.
+				var s = main.story.target()
+				boat.steer = signf(sin(k * DT * 1.3)) * 0.8
+				boat.brake = false
+				if s != null and main.banaan.aboard() < 2:
+					_aim(s)
+					boat.brake = boat.speed > (9.0 if boat.pos.distance_to(s) < 25.0 else 16.0)
 			if j.type == "poles" and main.story.count < j.need: _seek(main.life.poles)
 		if end.is_empty() and k % 15 == 0: main._process(DT * 15)
 		main.life.step(DT, true)
@@ -84,6 +95,7 @@ func job(i: int) -> Dictionary:
 		if main.mode == "board": main.gardens.step(boat)
 		main.pursuit.step(DT)
 		main.duty.step(DT)
+		for q in [main.banaan, main.sjouw]: if q.on: q.step(DT, boat)
 		main.story.step(DT)
 		if main.course.on: main.course.step(DT, boat.pos)
 		main.route_at = Map.nearest_route(boat.pos, main.route_at)

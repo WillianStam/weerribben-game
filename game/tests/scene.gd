@@ -21,7 +21,7 @@ func _run() -> void:
 	root.add_child(main)
 	main.set_process(false)
 	main.set_physics_process(false)
-	for w in {"belt": [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, "vlot"], "zwartsluis": [12], "kalenberg": [13], "giethoorn": [9], "beulaker": [10, "slot"]}[where]:
+	for w in {"belt": [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 15, "vlot"], "zwartsluis": [12], "kalenberg": [13, 14], "giethoorn": [9], "beulaker": [10, "slot"]}[where]:
 		var ended := [0]
 		main.game = "story"
 		main.menu_open = true
