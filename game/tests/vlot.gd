@@ -82,6 +82,13 @@ func _run() -> void:
 		many += 1
 	check(main.vlot.shown.size() == 24 and main.vlot._folk.size() > 7, "aan het eind is alles er: %d stukken, %d mensen" % [main.vlot.shown.size(), main.vlot._folk.size()])
 	check(main.story.after(f + 23) == -1, "daarna is het verhaal uit")
+	var off: Array = main.hud.menus.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree() and "Koffer" in b.text)
+	check(off.size() == 1, "en er is een knop om met De Koffer te varen")
+	if off:
+		off[0].pressed.emit()
+		for q in 5: _see(0.05)
+		check(main.kind == "koffer" and main.game == "vrij" and Map.place == "belt", "en dan vaar je ermee")
+		main._choose("boat", "boat")
 	# Home.
 	main._main_menu()
 	main._process(0.05)

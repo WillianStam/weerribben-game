@@ -486,11 +486,11 @@ void fragment() {
 	float small = texture(noise, w.xz * 1.1 + big * 0.35).r;
 	float n = big * 0.6 + small * 0.4;
 	// Behind the motor it boils and is nearly closed; the older it gets, the more it is only threads.
-	float web = 1.0 - smoothstep(0.02, 0.17, abs(small - 0.5));
-	float closed = smoothstep(0.22, 0.72, n + 0.34 - UV.x * 1.25);
+	float web = 1.0 - smoothstep(0.0, 0.26, abs(small - 0.5));
+	float closed = smoothstep(0.12, 0.92, n + 0.36 - UV.x * 1.25);
 	float edge = smoothstep(0.62, 0.90, side) * smoothstep(1.0, 0.93, side);
 	float core = smoothstep(0.42, 0.0, side) * (1.0 - UV.x);
-	float a = (edge * 0.75 + core * 0.95) * clamp(closed * (0.72 + 0.28 * small) + web * (0.22 + 0.45 * UV.x), 0.0, 1.0);
+	float a = (edge * 0.75 + core * 0.95) * clamp(closed * (0.72 + 0.28 * small) + web * 0.24 * (1.0 - UV.x), 0.0, 1.0);
 	// The crest itself: water that stands up, white on top when it is a big one.
 	a = a * min(power * 2.6, 1.0) * pow(1.0 - UV.x, 1.3) * 0.85;
 	a = max(a, smoothstep(0.30, 0.70, high) * smoothstep(0.72, 0.97, face) * smoothstep(0.34, 0.70, n) * 0.85);

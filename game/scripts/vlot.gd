@@ -50,6 +50,8 @@ var _loose := false
 var _wash: Array = []
 var _light: OmniLight3D
 var _flame: MeshInstance3D
+## How loud the fire in the basket sounds from here.
+var warm := 0.0
 var _after := Callable()
 var _turn := 0.0
 var _gap := 0.0     # seconds between two pieces that land
@@ -179,6 +181,7 @@ func blocks(at: Vector2) -> Array:
 func _process(dt: float) -> void:
 	if not main or not _whole or not on and done.is_empty() and not _bare: return
 	var eye: Vector3 = main.cam.position
+	warm = 0.0
 	var far := MID.distance_to(Vector2(eye.x, eye.z))
 	visible = on or Map.place == "belt" and far < FAR
 	if not visible: return
@@ -203,6 +206,7 @@ func _process(dt: float) -> void:
 	if _light: _light.visible = lit
 	# A fire in the basket from the evening on.
 	var burns: bool = shown.has("vuurkorf") and far < NEAR and main.world.now in ["avond", "nacht", "kerstnacht", "oudjaar"]
+	warm = 0.45 * clampf(1.0 - far / 34.0, 0.0, 1.0) if burns else 0.0
 	if burns and not _flame:
 		_flame = MeshInstance3D.new()
 		_flame.mesh = CylinderMesh.new()

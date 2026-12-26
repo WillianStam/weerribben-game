@@ -1,8 +1,10 @@
 extends Node
 ## All sound. Loops follow the boat; short sounds are played by name. The files come from sound/make_sounds.py.
 
-const LOOPS := ["motor_boat", "motor_punter", "motor_console", "motor_moeras", "water", "wind", "slide", "reeds", "marsh", "siren", "regen", "vuur"]
-const SHORT := ["splash", "plop", "thud", "whoosh", "point", "bank", "gate", "beep", "go", "finish", "click", "quack", "klok", "boe", "donder", "krat", "knal", "carbid", "pijl", "krak"]
+const LOOPS := ["motor_boat", "motor_punter", "motor_console", "motor_moeras", "water", "wind", "slide", "reeds", "marsh", "siren", "regen", "vuur", "kikkers"]
+const SHORT := ["splash", "plop", "thud", "whoosh", "point", "bank", "gate", "beep", "go", "finish", "click", "quack", "klok", "boe", "donder", "krat", "knal", "carbid", "pijl", "krak", "brabbel_a", "brabbel_e", "brabbel_i", "brabbel_o", "brabbel_u"]
+## How high somebody mumbles in a conversation. Whoever is not here says nothing.
+const PITCH := {"geert": 0.72, "truus": 1.26, "rinus": 1.00, "wouter": 0.84, "siem": 0.78, "sjaak": 0.88, "riet": 1.34, "loes": 1.44, "barones": 1.18, "schipper": 0.60, "harm": 0.66, "wim": 0.95, "gijs": 1.08, "oma": 1.52, "sproet": 1.12, "lange": 0.80, "krullie": 1.30, "jij": 1.03}
 
 var players := {}
 var level := {}
@@ -93,6 +95,11 @@ func one(n: String, pitch := 1.0, volume := 1.0) -> void:
 	p.play()
 
 
+## One syllable of what somebody says. lift: up at the end of a question.
+func mumble(who: String, letter: String, lift: float) -> void:
+	if PITCH.has(who): one("brabbel_" + letter, PITCH[who] * lift * randf_range(0.95, 1.06), 0.34)
+
+
 ## driving: the game runs. waiting: counting down.
 func update(dt: float, boat, kind: String, board: bool, driving: bool, waiting: bool, away: bool) -> void:
 	var want := {"marsh": 0.0 if away else (0.30 if driving else 0.6)}
@@ -118,7 +125,13 @@ func update(dt: float, boat, kind: String, board: bool, driving: bool, waiting: 
 		want["motor_" + kind] *= 1.0 - 0.85 * still
 		want["marsh"] = lerpf(want.marsh, 0.95, still)
 		want["reeds"] = maxf(want.get("reeds", 0.0), 0.22 * still)
+	# After sunset the birds make room for the frogs.
+	var late: float = extra.get("avond", 0.0)
+	if late > 0.0:
+		want["kikkers"] = want.marsh * 1.1 * late
+		want["marsh"] *= 1.0 - 0.85 * late
 	if extra.get("regen", 0.0) > 0.0 and not away:
+		want["kikkers"] = 0.0
 		want["regen"] = extra.regen
 		want["marsh"] = 0.0
 	if extra.has("vuur") and not away: want["vuur"] = extra.vuur

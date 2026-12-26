@@ -398,7 +398,7 @@ func show_radio(seconds: float) -> void:
 
 func set_radio(dt: float, station: int, text: Array, may: bool) -> void:
 	# A message in the middle of the screen goes first; the name of the song waits.
-	var wait: bool = labels.message.visible
+	var wait: bool = labels.message.visible or tall and heat.visible
 	if not wait: _radio_show = maxf(0.0, _radio_show - dt)
 	if station != _station:
 		_station = station
@@ -469,6 +469,8 @@ func update(dt: float, s: Dictionary) -> void:
 	_zone = s.zone
 	_chase = s.chase
 	heat.visible = not _heat.is_empty()
+	# Upright the stars of a chase stand where the little jobs are: those can wait.
+	if tall and heat.visible and chores.visible: chores.hide_now()
 	heat.queue_redraw()
 	goal.text = s.goal
 	# White, orange, red: what lies on the barge has a hard time.

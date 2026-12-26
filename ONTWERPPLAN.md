@@ -640,3 +640,11 @@ Met de blik van iemand die het spel voor het eerst op een telefoon opent.
 - **Foto per weekend:** aan het eind van elk weekend komt er een foto van het vlot in het album (`vlot.PHOTO`).
 - **In beeld:** het aftelcijfer staat niet meer door de tekst, de radiotekst wacht op wat er midden in beeld staat, en vijf opdrachten begonnen met een brug voor de camera.
 - **Schuim:** het spoor achter elke boot kolkt vlak achter de motor en lost verderop op in draden; het leek op berkenbast (`WAKE` in `world.gd`).
+
+## Ronde 70: De Koffer vaart
+
+- **Nieuwe boot: De Koffer** (`koffer` in `boat.gd`, `craft.gd`, model `koffer`): een stuk van je eigen vlot met rieten dak, de bank van Truus aan het roer en de koffer als tafel. Je krijgt hem niet met sterren, maar als alle 24 opdrachten van het vlot af zijn (`summer`, `_lack`). Na de laatste opdracht kun je er meteen mee wegvaren.
+- **Brabbelstemmen** (`sound/make_brabbel.py`, `Sound.mumble`): in gesprekken en filmpjes brabbelt iedereen mee met de tekst, elk op een eigen toonhoogte. `tests/brabbel.gd`.
+- **Schuim** rustiger, ook ver achter de boot waar je op de plank staat.
+- **Staand scherm:** in een achtervolging gaan de klussen en de radiotekst weg voor de sterren.
+- **Na zonsondergang** hoor je kikkers en krekels in plaats van vogels (`sound/make_avond.py`, `kikkers`), en de vuurkorf op je vlot knettert als je dichtbij bent. `tests/avond.gd`.

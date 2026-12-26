@@ -23,15 +23,15 @@ void fragment() { ALBEDO = paint; ROUGHNESS = 0.9; }
 ## Where the motor hangs, where its tiller ends (from there), and how far it turns.
 const MOTOR := {"boat": [Vector3(0, 0.62, 2.03), Vector3(0, 0.27, -0.62), 0.50], "punter": [Vector3(0, 0.56, 2.93), Vector3(0, 0.25, -0.44), 0.42], "console": [Vector3(0, 0.86, 2.50), Vector3.ZERO, 0.42],
 	"politie": [Vector3(0, 0.72, 2.98), Vector3.ZERO, 0.42], "visser": [Vector3(0, 0.60, 2.68), Vector3(0, 0.26, -0.60), 0.50],
-	"fluister": [Vector3(0, 0.52, 2.44), Vector3(0, 0.20, -0.44), 0.50], "rubber": [Vector3(0, 0.62, 2.02), Vector3(0, 0.28, -0.62), 0.50], "ton": [Vector3(0, 0.62, 2.17), Vector3(0, 0.26, -0.60), 0.50], "speed": [Vector3(0, 0.70, 2.92), Vector3.ZERO, 0.42], "zwaan": [Vector3(0, 0.56, 1.92), Vector3.ZERO, 0.42]}
+	"fluister": [Vector3(0, 0.52, 2.44), Vector3(0, 0.20, -0.44), 0.50], "rubber": [Vector3(0, 0.62, 2.02), Vector3(0, 0.28, -0.62), 0.50], "ton": [Vector3(0, 0.62, 2.17), Vector3(0, 0.26, -0.60), 0.50], "koffer": [Vector3(0, 0.62, 2.17), Vector3(0, 0.26, -0.60), 0.50], "speed": [Vector3(0, 0.70, 2.92), Vector3.ZERO, 0.42], "zwaan": [Vector3(0, 0.56, 1.92), Vector3.ZERO, 0.42]}
 ## Where you sit at the tiller, and how high the floor is.
-const SEAT := {"boat": [Vector3(0.44, 0.49, 1.20), 0.07], "visser": [Vector3(0.44, 0.49, 1.55), 0.07], "fluister": [Vector3(0.42, 0.43, 1.78), 0.07], "rubber": [Vector3(0.60, 0.56, 1.14), 0.06], "ton": [Vector3(0.44, 0.64, 1.27), 0.36]}
+const SEAT := {"boat": [Vector3(0.44, 0.49, 1.20), 0.07], "visser": [Vector3(0.44, 0.49, 1.55), 0.07], "fluister": [Vector3(0.42, 0.43, 1.78), 0.07], "rubber": [Vector3(0.60, 0.56, 1.14), 0.06], "ton": [Vector3(0.44, 0.64, 1.27), 0.36], "koffer": [Vector3(0.44, 0.71, 1.27), 0.36]}
 ## Standing at a wheel: its middle, which way is up on it, its axle, the floor, how big it is.
 const WHEEL := {"console": [Vector3(0, 1.12, 0.03), Vector3(0, 0.92, -0.39), Vector3(0, 0.39, 0.92), 0.30, 0.19], "politie": [Vector3(0, 1.14, 0.08), Vector3(0, 0.92, -0.39), Vector3(0, 0.39, 0.92), 0.22, 0.19],
 	"sloep": [Vector3(0.32, 1.05, 1.52), Vector3(0, 1, 0), Vector3(0, 0, 1), 0.105, 0.20]}
 
 ## The floor to lie down on.
-const FLAT_ON := {"boat": 0.07, "ton": 0.36, "punter": 0.05, "console": 0.18, "ski": 0.62, "moeras": 0.05}
+const FLAT_ON := {"boat": 0.07, "ton": 0.36, "koffer": 0.36, "punter": 0.05, "console": 0.18, "ski": 0.62, "moeras": 0.05}
 
 var who: Person
 var kind := ""

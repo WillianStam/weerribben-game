@@ -761,7 +761,8 @@ func update(dt: float) -> void:
 	var loud := 0.0
 	if main.started and (police.busy or police.holding > 0.0):
 		loud = 0.10 + 0.45 * clampf(1.0 - police.pos.distance_to(boat.pos) / 80.0, 0.0, 1.0)
-	main.sound.extra = {"siren": maxf(loud, maxf(main.pursuit.siren(), main.duty.siren())), "regen": 0.55 if main.world.storm.on else 0.0, "stil": stil.calm}
+	main.sound.extra = {"siren": maxf(loud, maxf(main.pursuit.siren(), main.duty.siren())), "regen": 0.55 if main.world.storm.on else 0.0, "stil": stil.calm, "avond": {"avond": 0.55, "nacht": 1.0}.get(main.world.now, 0.0)}
+	if main.vlot.warm > 0.0: main.sound.extra["vuur"] = main.vlot.warm
 	if main.pursuit.on: police.visible = false
 
 

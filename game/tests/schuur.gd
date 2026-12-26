@@ -82,6 +82,13 @@ func _run() -> void:
 	check(main.parts.boat.get("motor", "") == "", "en weer afgegeven bij de deur")
 	# A boat that is not yours yet can be looked at.
 	main._choose_tab("boot")
+	var had: Dictionary = main.story.done.duplicate()
+	main.story.done = {}
+	for k in 23: main.story.done[main.Story.FIRST + k] = 1
+	check(not main._owned("koffer") and "nog 1 opdracht." in main._lack("koffer"), "De Koffer komt pas als het vlot af is")
+	main.story.done[main.Story.FIRST + 23] = 1
+	check(main._owned("koffer"), "en dan is hij van jou")
+	main.story.done = had
 	main._choose_item("speed")
 	check(main.workshop._what == "speed" and main.kind == "boat", "speedboot bekeken, roeiboot blijft van jou")
 	main._choose_tab("ik")

@@ -28,6 +28,8 @@ const TYPES := {
 		"cruise": 20.5, "flow": 8.5, "accel": 11.0, "turn": 4.1, "quick": 14.0, "grip": 3.6, "lean": 0.36, "reeds": 0.86, "wake": 0.36, "tow": Vector3(0, 0.75, 2.2)},
 	"ton": {"name": "Tonnenvlot", "info": "Acht blauwe tonnen en een tuinstoel. Hier kan alles op.", "bars": [0.20, 0.40, 0.95], "need": 23,
 		"cruise": 16.8, "flow": 7.0, "accel": 6.5, "turn": 3.85, "quick": 9.5, "grip": 2.8, "lean": 0.08, "reeds": 0.72, "wake": 0.50, "tow": Vector3(0, 0.85, 2.3)},
+	"koffer": {"name": "De Koffer", "info": "Een stuk van je eigen vlot, met de motor van Geert. Hij deed het al die tijd.", "bars": [0.35, 0.60, 0.95], "summer": true,
+		"cruise": 18.0, "flow": 7.5, "accel": 7.5, "turn": 4.0, "quick": 10.5, "grip": 2.9, "lean": 0.10, "reeds": 0.80, "wake": 0.50, "tow": Vector3(0, 0.85, 2.3)},
 	"ski": {"name": "Waterscooter", "info": "Klein, fel en overal te horen.", "bars": [0.85, 1.0, 0.60], "need": 26,
 		"cruise": 22.8, "flow": 8.5, "accel": 12.0, "turn": 4.3, "quick": 15.0, "grip": 4.2, "lean": 0.48, "reeds": 0.70, "wake": 0.34, "tow": Vector3(0, 0.95, 1.6)},
 	"moeras": {"name": "Moerasboot", "info": "Propeller achterop. Vliegt over riet en gras, maar luistert half.", "bars": [0.8, 0.55, 1.0], "need": 30,

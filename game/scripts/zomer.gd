@@ -105,7 +105,7 @@ const JOBS := [
 	{"part": 21, "week": 5, "eve": true, "name": "Zes borden", "goal": "Breng iedereen naar jullie vlot, voor het eten koud is", "type": "friends", "mode": "boat", "kind": "boat", "at": 346, "quay": 372, "swim": 392, "who": 1, "to": "ons", "where": "jullie vlot", "limit": 180.0, "mood": "avond", "stars": [0, 30, 60], "unit": "sfeer", "film": "koffer",
 		"before": [["oma", "Het eten staat klaar. Waar is iedereen?", 0], ["jij", "Drie op de steiger. En Lange ligt in het meer.", 1], ["oma", "Dan haal je ze. Ik wacht niet nóg vijftig jaar.", 1], ["geert", "Ik ga mee."], ["oma", "Jij blijft zitten.", 2]],
 		"after": [["oma", "Zes borden. En twaalf mensen.", 1], ["sproet", "Dan eten we om de beurt."], ["geert", "Neef. Dat weekendje van jou. Hoe zit het daarmee?", 1], ["jij", "Welk weekendje?", 1]],
-		"raft": [["oma", "Eten!"]]},
+		"raft": [["oma", "Eten!"], ["lange", "Zeg. Zit er op die motor geen knopje?"], ["geert", "O ja. Aan en uit."]]},
 ]
 ## What each job teaches; told when it starts.
 const LEARN := {

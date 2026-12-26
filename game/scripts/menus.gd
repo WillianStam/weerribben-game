@@ -12,6 +12,7 @@ const Swipe = preload("res://scripts/swipe.gd")
 const Colours = preload("res://scripts/colours.gd")
 
 signal go(page: String)            # another page
+signal mumble(who: String, letter: String, lift: float)
 signal choose(mode: String, kind: String)
 signal choose_board(board: String)
 signal choose_tab(which: String)     # in the shed: boot, bouw, ik or plank
@@ -41,6 +42,9 @@ var _box: Control
 var _talk: Array = []
 var _line := 0
 var _letters := 0.0
+## Up to which letter you heard somebody talk, and who says what in a film.
+var _heard := 0
+var _film := ["", ""]
 var _words: Label
 var _after := Callable()
 ## Your own drawing: "jij" when you have just arrived, "jij2" once you belong here. main sets it.
@@ -911,6 +915,9 @@ func film(say: Array, part, end: Array, tap_: Callable, skip_: Callable) -> void
 		c.draw_rect(Rect2(0, 0, view.x, bar), Color(0.02, 0.04, 0.05))
 		c.draw_rect(Rect2(0, view.y - bar * 1.35, view.x, bar * 1.35), Color(0.02, 0.04, 0.05)))
 	var m := margins()
+	_film = say if say.size() == 2 else ["", ""]
+	_letters = 0.0
+	_heard = 0
 	if say.size() == 2:
 		var words := Look.wrap(Look.label(say[1], 29, Look.CREAM, false, 8), view.x - 2 * m.x)
 		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1081,6 +1088,7 @@ func _next_line() -> void:
 	_words.size = Vector2(r.size.x - 84.0, 100)
 	_words.visible_ratio = 0.0
 	_letters = 0.0
+	_heard = 0
 
 
 # --- Results, pause ----------------------------------------------------------
@@ -1692,11 +1700,25 @@ static func _knob() -> ImageTexture:
 	return _dot
 
 
+## A sound along with the words: about every sixth letter, with the vowel that stands there.
+func _mumble(who: String, text: String) -> void:
+	if _letters >= text.length() or _letters < _heard: return
+	for i in range(_heard, text.length()):
+		var c := text[i].to_lower()
+		if not c in "aeiou": continue
+		_heard = i + 6
+		var last := text.length() - i < 12
+		mumble.emit(who, c, 1.16 if last and text.ends_with("?") else 0.92 if last and not text.ends_with("!") else 1.0)
+		return
+	_heard = text.length()
+
+
 func _process(dt: float) -> void:
 	if page == "trucs" and _live.is_valid(): _live.call()
 	if page == "praat" and is_instance_valid(_words):
 		_letters += dt * 48.0
 		_words.visible_ratio = clampf(_letters / maxf(_words.text.length(), 1.0), 0.0, 1.0)
+		_mumble(_talk[_line][0], _words.text)
 		for side in _cast:
 			var a: Dictionary = _cast[side]
 			a.t += dt
@@ -1704,6 +1726,9 @@ func _process(dt: float) -> void:
 			a.lit = move_toward(a.lit, 1.0 if a.who == _talk[_line][0] else 0.0, dt * 6.0)
 		_stage.queue_redraw()
 		panel.queue_redraw()
+	elif page == "film" and _film[0] != "":
+		_letters += dt * 40.0
+		_mumble(_film[0], _film[1])
 	elif page == "uitslag" and _box:
 		_pop += dt
 		if _pop < 2.0 and is_instance_valid(panel):

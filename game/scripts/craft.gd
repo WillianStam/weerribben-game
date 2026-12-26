@@ -29,12 +29,14 @@ const BOATS := {
 		"mounts": {"boeg": [Vector3(0, 0.64, -2.20), 1.0], "binnen": [Vector3(0, 0.02, -1.15), 0.95]}},
 	"ton": {"coat": Color(0.66, 0.50, 0.32), "duck": Vector3(0, 0.38, -1.75), "guest": Vector3(0, 0.38, -1.4), "room": 0.75, "place": "werk_gras", "high": 1.3, "outboard": true,
 		"mounts": {"motor": [Vector3(0, 0.62, 2.17), 0.95], "boeg": [Vector3(0, 0.50, -2.05), 1.0], "achter": [Vector3(0, 0.36, 1.75), 1.0], "dak": [Vector3(0, 0.36, 0.45), 1.15], "binnen": [Vector3(0, 0.36, -0.25), 1.0]}},
+	"koffer": {"coat": Color(0.74, 0.55, 0.33), "duck": Vector3(-0.45, 0.38, -1.80), "guest": Vector3(0, 0.38, -1.75), "room": 0.35, "place": "werk_gras", "high": 2.45, "outboard": true,
+		"mounts": {"motor": [Vector3(0, 0.62, 2.17), 0.95], "boeg": [Vector3(0, 0.50, -2.05), 1.0], "achter": [Vector3(0, 0.36, 1.85), 0.9]}},
 	"speed": {"coat": Color(0.78, 0.12, 0.16), "duck": Vector3(0, 0.90, -1.9), "guest": Vector3(0, 0.88, -1.4), "room": 0.40, "place": "werk_zaak", "high": 1.2, "outboard": true,
 		"mounts": {"motor": [Vector3(0, 0.70, 2.92), 1.15], "boeg": [Vector3(0, 0.84, -2.45), 0.9], "achter": [Vector3(0, 0.66, 2.30), 1.0], "dak": [Vector3(0, 0.09, 0.80), 1.05]}},
 }
 
 ## Which of the four first boats it is most like: for the sound of the engine and the trick in a chase.
-const LIKE := {"fluister": "punter", "zwaan": "boat", "visser": "boat", "sloep": "punter", "rubber": "boat", "ton": "boat", "ski": "console", "speed": "console"}
+const LIKE := {"fluister": "punter", "zwaan": "boat", "visser": "boat", "sloep": "punter", "rubber": "boat", "ton": "boat", "koffer": "boat", "ski": "console", "speed": "console"}
 
 const SLOTS := {"motor": "Motor", "boeg": "Voorop", "achter": "Achterop", "dak": "Dak", "binnen": "Aan boord", "verf": "Kleur"}
 ## What goes where: name, what it does, stars you need, and what changes: speed, accel, turn, grip, wake as factors,

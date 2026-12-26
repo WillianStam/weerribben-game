@@ -384,6 +384,7 @@ func _ready() -> void:
 	hud.radio.connect(_next_station)
 	var m: Control = hud.menus
 	m.clicked.connect(func(): sound.one("click"))
+	m.mumble.connect(sound.mumble)
 	m.go.connect(_page)
 	m.choose.connect(_choose)
 	m.choose_board.connect(_choose_board)
@@ -896,7 +897,7 @@ func _shed() -> Dictionary:
 			d.bars = [["Snelheid", b[0]], ["Sturen", b[1]], ["Drift", b[2]]]
 			d.low = _low(now.high)
 			if wish == "" and not _from_shed.is_valid(): d.go = "Varen"
-			else: d.coming = "Nog %d sterren uit het verhaal." % (t_need(look_at) - story.total())
+			else: d.coming = _lack(look_at)
 		"bouw":
 			var free: Array = Craft.SLOTS.keys().filter(func(k): return k == "verf" or not Craft.fits(kind, k).is_empty())
 			if not free.has(slot): slot = free[0]
@@ -997,6 +998,13 @@ func _no_tricks() -> void:
 	show.clear()
 	plank = _before[1]
 	mode = ""          # the page that comes now sets up its own
+
+
+## For the raft with the engine there is no number of stars: it comes at the end of the summer.
+func _lack(which: String) -> String:
+	var left: int = Story.Zomer.JOBS.size() - story.summer().size()
+	if Boat.TYPES[which].has("summer"): return "Die krijg je als het vlot af is: nog %d opdracht%s." % [left, "" if left == 1 else "en"]
+	return "Nog %d sterren uit het verhaal." % (t_need(which) - story.total())
 
 
 func t_need(which: String) -> int:
@@ -1842,6 +1850,12 @@ func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 		var buttons := []
 		var on_: int = story.after(i)
 		if good and on_ >= 0: buttons.append(["Volgende", true, play_job.bind(on_)])
+		# The end of the summer: off with the raft itself.
+		elif good and i >= Story.FIRST and _owned("koffer"): buttons.append(["De Koffer varen", true, func():
+			_main_menu()
+			_choose("boat", "koffer")
+			waters = "belt"
+			play(false)])
 		buttons.append(["Opnieuw", not good, play_job.bind(i, false)])
 		buttons.append(["Verhaal", false, func():
 			_main_menu()
@@ -1861,6 +1875,7 @@ func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 		for k in Boat.TYPES:
 			var need: int = Boat.TYPES[k].get("need", 0)
 			if had < need and story.total() >= need and not all_boats: gifts.append("Nieuw in de schuur: de %s!" % Boat.TYPES[k].name.to_lower())
+		if first and i >= Story.FIRST and _owned("koffer"): gifts.push_front("De motor doet het! De Koffer ligt in de schuur")
 		var raft: String = vlot.PIECES[i - Story.FIRST][1] if i >= Story.FIRST else ""
 		if raft != "" and first: gifts.append("Op het vlot: %s" % (raft.left(1).to_lower() + raft.substr(1)))
 		if first and Story.Zomer.OPENS.has(j.name): gifts.append("Nieuw in Vrij varen: %s" % Story.Zomer.OPENS[j.name].left(1).to_lower() + Story.Zomer.OPENS[j.name].substr(1))
@@ -1908,7 +1923,7 @@ func _next_mood() -> String:
 
 
 func _owned(which: String) -> bool:
-	return all_boats or story.total() >= Boat.TYPES[which].get("need", 0)
+	return all_boats or (story.summer().size() >= Story.Zomer.JOBS.size() if Boat.TYPES[which].has("summer") else story.total() >= Boat.TYPES[which].get("need", 0))
 
 
 ## Your shift with the police is over.
