@@ -327,4 +327,5 @@ func update(dt: float, t: float, boat) -> void:
 	var span := end - tip
 	_thread.position = tip + span * 0.5
 	var far := maxf(span.length(), 0.01)
-	_thread.basis = Basis(Quaternion(Vector3.UP, span / far)).scaled_local(Vector3(1.0, far, 1.0))
+	_thread.visible = far > 0.02
+	if far > 0.02: _thread.basis = Basis(Quaternion(Vector3.UP, span / far)).scaled_local(Vector3(1.0, far, 1.0))

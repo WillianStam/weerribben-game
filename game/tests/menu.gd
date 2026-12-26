@@ -28,7 +28,7 @@ func _run() -> void:
 		root.size = size
 		for i in 6: await process_frame
 		var view: Rect2 = root.get_visible_rect()
-		for page in ["home", "race", "vrij", "jacht", "plank", "schuur", "verhaal", "lessen", "prijzen", "kaart", "radio", "album", "opties"]:
+		for page in ["home", "race", "vrij", "jacht", "plank", "schuur", "verhaal", "lessen", "prijzen", "kaart", "radio", "album", "opties", "nieuw", "doelen", "kopie", "natuur", "trucs"]:
 			main._page(page)
 			for i in 4: await process_frame
 			var out := []

@@ -2,6 +2,7 @@ extends SceneTree
 ## Plays all twelve jobs with the automatic skipper: each must be possible, and the stars must be spread sensibly.
 ## Run: godot --headless --path game -s tests/story.gd  (JOBS=0,3,5 plays only those)
 const Map = preload("res://scripts/map.gd")
+const Boat = preload("res://scripts/boat.gd")
 const Pilot = preload("res://tests/pilot.gd")
 const DT := 1.0 / 60.0
 var bad := 0
@@ -42,8 +43,9 @@ func job(i: int) -> Dictionary:
 	for k in 60 * 200:
 		if main.mode == "board":
 			boat.steer = signf(sin(k * DT * 1.6))
-			if k % 150 == 100: boat.jump()
-			if boat.airborne and k % 20 == 0 and boat.trick == "" and boat._air_left() > 0.6: main._trick(["left", "right", "up"][k / 20 % 3])
+			if j.type == "yard": _behind(j)
+			elif k % 150 == 100: boat.jump()
+			if boat.airborne and j.type != "yard" and k % 20 == 0 and boat.trick == "" and boat._air_left() > 0.6: main._trick(["left", "right", "up"][k / 20 % 3])
 		else:
 			p.drive(boat, DT, "weave" if main.pursuit.wouter.state == "on" else "hop" if j.type == "score" and k % 600 < 420 and not _near_ramp(boat) else "clean")
 			var g: Dictionary = main.pursuit._gate
@@ -79,6 +81,7 @@ func job(i: int) -> Dictionary:
 		if end.is_empty() and k % 15 == 0: main._process(DT * 15)
 		main.life.step(DT, true)
 		boat.step(DT)
+		if main.mode == "board": main.gardens.step(boat)
 		main.pursuit.step(DT)
 		main.duty.step(DT)
 		main.story.step(DT)
@@ -100,6 +103,19 @@ func job(i: int) -> Dictionary:
 func _near_ramp(boat) -> bool:
 	var r = main.story.target()
 	return r != null and not boat.airborne and boat.pos.distance_to(r) < 18.0 and boat.pos.distance_to(r) > 4.5
+
+
+## On the board through a village: to the next thing, or over the wave again and again with a jump on top of it.
+func _behind(j: Dictionary) -> void:
+	var b = main.boat
+	var at = main.story.target()
+	if j.has("yard"):
+		b.steer = 0.0
+		if at == null: return
+		var gap: Vector2 = at - b.tow_pos
+		var ahead: float = gap.dot(Boat.dir(b.tow_yaw))
+		if ahead < 24.0: b.steer = clampf((asin(clampf(gap.dot(Vector2(cos(b.tow_yaw), -sin(b.tow_yaw))) / 15.0, -0.95, 0.95)) - b.angle) * 5.0, -1.0, 1.0)
+	elif not b.airborne and absf(absf(sin(b.angle)) * 15.0 - b.crest()) < 0.4: b.jump()
 
 
 func _aim(at: Vector2) -> void:

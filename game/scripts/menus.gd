@@ -212,7 +212,7 @@ func home(s: Dictionary) -> void:
 	if s.get("fresh", false):
 		var card := Look.button("", Look.TEAL)
 		card.draw.connect(func():
-			Look.icon(card, "sluis", Vector2(42, 36), 1.0, Look.CREAM)
+			Look.icon(card, "trampoline", Vector2(42, 38), 1.0, Look.CREAM)
 			card.draw_string(Look.big(), Vector2(82, 36), "Nieuw!", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Look.GOLD)
 			card.draw_string(Look.body(), Vector2(82, 62), "Achter de boot door de tuin", HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 90, 20, Look.CREAM))
 		_press(card, go.emit.bind("nieuw"))
@@ -352,11 +352,20 @@ func ready_page(what: String, d: Dictionary) -> void:
 	line.custom_minimum_size = Vector2(wide, 3)
 	v.add_child(line)
 	v.add_child(Look.wrap(Look.label(d.goal, 20, Look.INK, false), wide))
-	if d.record != "":
+	if d.record != "" or d.has("goals"):
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 16)
 		v.add_child(row)
-		row.add_child(Look.label(d.record, 26, Look.WOOD))
+		if d.has("goals"):
+			# Tap it to see all of them.
+			var all := Look.button(d.goals, Look.WOOD, 22)
+			all.custom_minimum_size = Vector2(0, 56)
+			_press(all, go.emit.bind("doelen"))
+			row.add_child(all)
+			var had := Look.label(d.record, 24, Look.WOOD)
+			had.size_flags_vertical = SIZE_SHRINK_CENTER
+			row.add_child(had)
+		else: row.add_child(Look.label(d.record, 26, Look.WOOD))
 		if d.has("medals"): row.add_child(Look.stars(d.medals, 12))
 	var room := Control.new()
 	room.size_flags_vertical = SIZE_EXPAND_FILL
@@ -678,6 +687,42 @@ func news(list: Array) -> void:
 			b.position = Vector2(w - 144, 84)
 			b.size = Vector2(130, 66)
 		grid.add_child(c)
+
+
+## Everything there is to do behind the boat, per water. lists: [title, [[words, done]...], place]
+func goals(lists: Array) -> void:
+	_open("doelen", LIST)
+	_back("plank")
+	var n := 0
+	var all := 0
+	for l in lists:
+		all += l[1].size()
+		n += l[1].filter(func(q): return q[1]).size()
+	_title("Doelen", "%d van de %d gehaald. Per ritje staan er drie klaar" % [n, all])
+	var m := margins()
+	var cols := 1 if tall else lists.size()
+	var w := (view.x - 2 * m.x - (cols - 1) * 16.0) / cols
+	var step := 41.0 if tall else 54.0
+	var high: float = 62.0 + lists[0][1].size() * step + 10.0
+	for i in lists.size():
+		var l: Array = lists[i]
+		var card := Control.new()
+		card.mouse_filter = MOUSE_FILTER_IGNORE
+		card.draw.connect(func():
+			card.draw_style_box(Look.plate(Look.PAPER, 20, 0, 6, Look.WOOD), Rect2(Vector2.ZERO, card.size))
+			var pen := Look.Pen.new()
+			for k in l[1].size():
+				var c := Vector2(32, 62 + (k + 0.5) * step)
+				pen.draw_circle(c, 13.0, Color(0.16, 0.60, 0.52) if l[1][k][1] else Color(Look.INK, 0.16))
+				if l[1][k][1]: pen.draw_polyline(PackedVector2Array([c + Vector2(-6, 0), c + Vector2(-1.5, 5), c + Vector2(6.5, -5)]), Look.CREAM, 3.5)
+			pen.flush(card)
+			card.draw_string(Look.big(), Vector2(20, 44), l[0], HORIZONTAL_ALIGNMENT_LEFT, w - 90, 28, Look.WOOD)
+			card.draw_string(Look.big(), Vector2(20, 44), "%d / %d" % [l[1].filter(func(q): return q[1]).size(), l[1].size()], HORIZONTAL_ALIGNMENT_RIGHT, w - 40, 24, Look.WOOD)
+			for k in l[1].size():
+				var size := 21
+				while size > 14 and Look.body().get_string_size(l[1][k][0], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > w - 74: size -= 1
+				card.draw_string(Look.body(), Vector2(56, 62 + (k + 0.5) * step + 7), l[1][k][0], HORIZONTAL_ALIGNMENT_LEFT, w - 66, size, Look.INK if not l[1][k][1] else Color(Look.INK, 0.6)))
+		_put(card, Rect2(m.x + (i % cols) * (w + 16), m.y + 112 + (i / cols) * (high + 14), w, high))
 
 
 func lessons(list: Dictionary, known: Dictionary) -> void:

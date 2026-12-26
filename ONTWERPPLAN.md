@@ -547,3 +547,22 @@ Met de blik van iemand die het spel voor het eerst op een telefoon opent.
 ## Ronde 56: les achter de boot
 - De kern van het spel had als enige geen oefening. Lesje "Achter de boot" (`lesson.gd`, "plank"): naar buiten over de golf, terug en precies op de golf springen, en dan een veeg. Op de golf gaat de tijd langzamer, zodat je beide duimen kunt vinden. Komt vanzelf bij de eerste trickrun, en staat tussen de andere lesjes.
 - Elk ritje achter de boot op een ander uur: dag, avondzon, vroege ochtend (`LIGHT` in `main.gd`).
+
+## Ronde 57: verhaal deel 15, "De bonte was"
+- Vier opdrachten achter de boot, met de spullen van ronde 53 t/m 55: vijf waslijnen in Kalenberg, vier terrasjes in Giethoorn, over twee bruggen springen, en een slotshow met de vlag als cape. Nieuw soort opdracht `yard` (`story.gd`), `tuinen.gd` legt dan alleen neer wat de opdracht vraagt (`only`). Film 14, rang "Drager van de vlag".
+- Lichter: de nieuwste plaatjes en tien modellen stonden nog op de standaardinstellingen van de motor (geen compressie, tangenten, schaduwkopie). Rechtgezet, ruim 4 MB minder te downloaden. `quality.gd` bewaakt het.
+
+## Ronde 58: alle doelen op een rij
+
+- Op het startblad achter de boot staat een knop "Doelen 3 / 9". Die opent een pagina met alle 27 doelen, per water een kaart, met een vinkje bij wat gehaald is.
+- Achter de boot in een dorp kijkt het menu langs het water in plaats van rond de rider: anders staat er riet of een boom in beeld.
+
+## Ronde 59: ook het dorp in de trucs
+
+- De pagina Trucs heeft voor alles achter de boot een blok "In het dorp": je eigen poppetje springt van een trampoline, glijdt over een steiger en gaat over een brug (`showoff.gd`, `YARD`). De decorstukken komen alleen op dat moment op het water.
+
+## Ronde 60: de aap
+
+- `tests/aap.gd`: een aap met een telefoon. Drukt lukraak (het liefst op wat hij nog niet kent), stuurt, springt, veegt, draait het scherm en reist. `-- <zaad> <seconden> <dorp>`; een even zaad heeft het verhaal al uit.
+- Gevonden en hersteld: de knoppen Slalom, Samen en Gaan bij Nieuw lieten de boot staan waar de plank hoorde; een hengellijn van nul lang.
+- `menu.gd` controleert nu ook Nieuw, Doelen, Kopie, Natuurkaart en Trucs op passen.

@@ -22,15 +22,15 @@ func _run() -> void:
 	var score: int = main.score
 	main._page("trucs")
 	if DisplayServer.get_name() != "headless":
-		for q in [["boat", "1", 2, 0.55], ["boat", "combo", 3, 1.0], ["wakeboard", "2", 6, 0.8], ["kneeboard", "1", 4, 0.45], ["boat", "basis", 1, 1.4], ["band", "3", 0, 0.7], ["kneeboard", "water", 0, 0.55], ["kneeboard", "water", 3, 1.0], ["wakeboard", "water", 2, 0.6]]:
+		for q in [["boat", "1", 2, 0.55], ["boat", "combo", 3, 1.0], ["wakeboard", "2", 6, 0.8], ["kneeboard", "1", 4, 0.45], ["boat", "basis", 1, 1.4], ["band", "3", 0, 0.7], ["kneeboard", "water", 0, 0.55], ["kneeboard", "water", 3, 1.0], ["wakeboard", "water", 2, 0.6], ["wakeboard", "dorp", 0, 0.5], ["kneeboard", "dorp", 1, 0.5], ["plank", "dorp", 2, 0.05]]:
 			main._trick_with(q[0])
 			main.show.turn_to(q[1])
 			main.show.choose(q[2])
 			main.hud.menus.tricks(main.show)
-			for i in 400:
+			for i in 4000:
 				await process_frame
 				if main.show.t > q[3]: break
-			await snap("%s_%s" % [q[0], q[1]])
+			await snap("%s_%s" % [q[0], q[1]] if q[1] != "dorp" else "dorp_%d" % q[2])
 	# All of them, quickly.
 	var made := {}
 	for who in ["boat", "plank", "kneeboard", "wakeboard", "band"]:
@@ -49,7 +49,7 @@ func _run() -> void:
 					turns = maxf(turns, main.boat.tricks_in_air)
 					top = maxf(top, main.boat.y)
 					if main.show.t > main.show._long + 0.1: break
-				var want: int = 2 if k[0] == "combo" else int(k[0]) if k[0] != "basis" else 1 if i == 2 else 0
+				var want: int = 2 if k[0] == "combo" else int(i != 1) if k[0] == "dorp" else int(k[0]) if k[0] != "basis" else 1 if i == 2 else 0
 				if int(turns) != want:
 					faults += 1
 					print("FOUT ", who, " ", k[0], " ", main.show.title(), " draait ", turns, " van ", want)

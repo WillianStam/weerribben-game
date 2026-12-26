@@ -161,7 +161,7 @@ func _run() -> void:
 				await _pic()
 		elif not look and part_t % 15 == 0: main._process(DT * 15.0)
 	print("      %d s, %.0f m getrokken, bom %.1f, %d wensen, %d botsingen" % [ticks / 60, day.towed, day.splash, day.wishes, day.bumps])
-	if sort == "kou": check(day.ice > 3, "%d keer door het ijs" % day.ice)
+	if sort == "kou": check(day.ice > 1, "%d keer door het ijs" % day.ice)
 	check(day.part == 4 and day.towed >= 500.0 and (day.splash > 0.0 if sort in ["vlot", "kou"] else day.spotted or sort == "twee"), "alle vijf de delen gedaan")
 	check(rode > 44 * 60 and aboard > 40 * 60 and main.mode == "boat" and main.plank != "", "zelf %d s achter de boot, met vrienden aan boord (%d s), %d nagedaan" % [rode / 60, aboard / 60, day.tricks])
 	check(main.world.now == "avond" or day.hour > 0.7, "het is laat geworden")

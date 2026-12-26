@@ -16,11 +16,19 @@ const CRY := {"laundry": ["\"Mijn goeie laken!\"", "\"Die was net droog!\"", "\"
 	"terrace": ["\"Die was nog warm!\"", "\"En de rekening?\"", "\"Suiker erbij?\""]}
 signal hit(kind: String)
 
+## Only these kinds, for a job of the story. Empty: all of them.
+var only: Array = []
+var _laid: Array = []
 var list: Array = []       # {kind, p, node, t}
 
 
 func show_up(on: bool, meshes: Dictionary) -> void:
-	if on and list.is_empty(): _lay(meshes)
+	if _laid != only:
+		for q in list: q.node.queue_free()
+		list = []
+	if on and list.is_empty():
+		_laid = only
+		_lay(meshes)
 	visible = on and not list.is_empty()
 	for q in list:
 		q.t = -1.0
@@ -31,6 +39,22 @@ func _lay(meshes: Dictionary) -> void:
 	var line := Rider.line()
 	var n := line.size()
 	var from := int(float(Rider.START.get(Map.place, 0.0)) / 4.0)
+	if only == ["brug"]:
+		# A trampoline in front of every bridge, afloat beside the boat, so far that you are at your highest when you get there.
+		var last := -9
+		var side := 1.0
+		for i in range(from + 14, from + 330):
+			if i - last < 6 or Map.bridge_at(line[i % n]).is_empty(): continue
+			var d := (line[i % n] - line[(i - 2) % n]).normalized()
+			var out := Vector2(-d.y, d.x) * side
+			var p := line[i % n] - d * 8.0 + out * 4.0
+			if Map.near(p, "block").any(func(h): return Vector2(h[0], h[1]).distance_to(p) < 3.5): continue
+			last = i
+			side = -side
+			_put("trampoline", p, atan2(-d.x, -d.y), meshes, out)
+			list[-1].node.position.y = -0.32
+			list[-1].form = list[-1].node.transform
+		return
 	var k := 0
 	for i in range(from + 18, from + 330, EVERY):
 		for try in 24:
@@ -39,7 +63,7 @@ func _lay(meshes: Dictionary) -> void:
 			var side := 1.0 if (try + k) % 2 else -1.0
 			var p := _grass(line[at], Vector2(-d.y, d.x) * side)
 			if p == Vector2.INF: continue
-			_put(KINDS[k % KINDS.size()], p, atan2(-d.x, -d.y), meshes, Vector2(-d.y, d.x) * side)
+			_put(only[k % only.size()] if only else KINDS[k % KINDS.size()], p, atan2(-d.x, -d.y), meshes, Vector2(-d.y, d.x) * side)
 			k += 1
 			break
 
@@ -83,6 +107,19 @@ func _put(kind: String, p: Vector2, yaw: float, meshes: Dictionary, out: Vector2
 	list.append({"kind": kind, "p": p, "node": n, "form": n.transform, "t": -1.0, "way": Vector2.ZERO, "out": out})
 
 
+## The first one ahead that still stands.
+func next(boat):
+	var fwd := Vector2(-sin(boat.tow_yaw), -cos(boat.tow_yaw))
+	var best = null
+	var near := 1e9
+	for q in list:
+		var d: float = (q.p - boat.pos).dot(fwd)
+		if q.t < 0.0 and d > -1.0 and boat.pos.distance_to(q.p) < near:
+			near = boat.pos.distance_to(q.p)
+			best = q.p
+	return best
+
+
 ## What you slide through now, or "".
 func step(boat) -> void:
 	if not visible or boat.immune > 0.0: return
@@ -90,7 +127,7 @@ func step(boat) -> void:
 		if q.t >= 0.0 or boat.y > 2.0 or q.p.distance_to(boat.pos) > WIDE[q.kind]: continue
 		q.t = 0.0
 		q.way = Vector2(sin(boat.vel_yaw), cos(boat.vel_yaw)) * -1.0
-		if q.kind == "trampoline": boat.bounce(8.4)
+		if q.kind == "trampoline": boat.bounce(9.0)
 		hit.emit(q.kind)
 
 

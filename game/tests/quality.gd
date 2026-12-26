@@ -46,5 +46,13 @@ func _run() -> void:
 			if c:
 				for m in c.get_children(): stems += m.multimesh.visible_instance_count
 		print("      detail %d: %d planten" % [n, stems])
+	# What is new comes in with the settings of the engine, and those are far too heavy to download.
+	var fat := []
+	for dir in ["models", "ui", "ui/figuren"]:
+		for n in DirAccess.get_files_at("res://" + dir):
+			if not n.ends_with(".import"): continue
+			var text := FileAccess.get_file_as_string("res://%s/%s" % [dir, n])
+			if "ensure_tangents=true" in text or dir != "models" and (".jpg" in n or ".webp" in n) and "compress/mode=0" in text: fat.append(n.trim_suffix(".import"))
+	check(fat.is_empty(), "niets onnodig zwaar ingepakt %s" % [fat])
 	print("KLAAR snelheid, fouten: ", bad)
 	quit()

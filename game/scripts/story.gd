@@ -7,8 +7,8 @@ const World = preload("res://scripts/world.gd")
 const Person = preload("res://scripts/person.gd")
 const Rival = preload("res://scripts/rival.gd")
 const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "sjaak": "Sjaak Fuik", "riet": "Riet", "loes": "Loes van de Gemeente", "barones": "Barones van Beulake", "schipper": "De bleke schipper", "harm": "Boer Harm", "berta": "Berta", "wim": "Weerman Wim", "gijs": "Gids Gijs", "oma": "Oma", "jij": "Jij"}
-const PARTS := ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter", "De Grote Regatta", "De klok van Beulake", "De koe van Harm", "Code paars", "De geitenhoorn", "Het eten staat klaar", "Kom varen", "De klomp van Sjaak", "Eén laars"]
-const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"], [118, "Hoornblazer van Giethoorn"], [133, "Kleinkind van Beulake"], [146, "Schipper van de zomer"], [158, "Schutpatroon van Zwartsluis"], [170, "Fluisteraar van het riet"]]
+const PARTS := ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter", "De Grote Regatta", "De klok van Beulake", "De koe van Harm", "Code paars", "De geitenhoorn", "Het eten staat klaar", "Kom varen", "De klomp van Sjaak", "Eén laars", "De bonte was"]
+const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"], [118, "Hoornblazer van Giethoorn"], [133, "Kleinkind van Beulake"], [146, "Schipper van de zomer"], [158, "Schutpatroon van Zwartsluis"], [170, "Fluisteraar van het riet"], [182, "Drager van de vlag"]]
 
 ## at: where on the lap you start. way: 1 along, -1 against. Everything with three numbers is for one, two and three stars.
 const JOBS := [
@@ -196,6 +196,18 @@ const JOBS := [
 	{"part": 13, "place": "kalenberg", "name": "Otterland", "goal": "Wees eerder bij Loes dan Rinus", "type": "race", "mode": "boat", "kind": "boat", "at": 10, "metres": 900, "rivals": [["rinus", 24.6, 2.4]], "stars": [0, 1.5, 4], "unit": "voorsprong",
 		"before": [["rinus", "Een achtbaan, popcorn, en elk uur otterworstelen. Ik haal nu de vergunning!", 1], ["riet", "NEE.", 2], ["geert", "Zo hard heb ik haar nog nooit gehoord.", 2], ["loes", "Wie het eerst bij mijn boot is, krijgt het eerste formulier. Zo staat het in de regels."], ["riet", "Vaar.", 2]],
 		"after": [["loes", "De neef is eerst. Dan schrijf ik op: stil gebied. Geen achtbaan. Maximaal zes.", 1], ["wouter", "Zes? ZES? Daar heb ik toevallig een bordje voor.", 1], ["jij", "En uw laarzen, Riet?"], ["riet", "Het riet praat de hele dag, jongen. Je moet alleen je motor even uitzetten.", 1], ["geert", "Veertien woorden. Dat was haar hele jaarvoorraad.", 2], ["jij", "Ze heeft wel gelijk. Luister maar."], ["riet", "Ssst.", 1]]},
+	{"part": 14, "place": "kalenberg", "name": "De bonte was", "goal": "Haal achter de boot vijf waslijnen leeg", "type": "yard", "yard": ["laundry"], "what": "laundry", "word": "Waslijnen", "need": 5, "mode": "board", "kind": "boat", "plank": "kneeboard", "at": 0, "limit": 95.0, "stars": [95, 72, 54], "unit": "tijd",
+		"before": [["truus", "Ik had alles in één keer gewassen. Tafelkleden, gordijnen, en Geerts vlag van de Gouden Fuik."], ["geert", "MIJN VLAG? Op hoeveel graden?", 2], ["truus", "Zestig.", 1], ["jij", "En waar is hij nu?"], ["truus", "Weggewaaid. Naar Kalenberg. Daar hangen ze alles wat ze vinden netjes aan de lijn."], ["riet", "Netjes."], ["jij", "Dan bel ik even aan."], ["geert", "Aanbellen? Pak je plank.", 1]],
+		"after": [["jij", "Vijf lijnen. Drie lakens, een gordijn, en iets heel groots met bloemetjes.", 1], ["oma", "Dat zocht ik al sinds Pasen!", 1], ["geert", "En mijn vlag?", 2], ["riet", "Giethoorn."], ["geert", "Eén woord, en het is meteen raak.", 1]]},
+	{"part": 14, "place": "giethoorn", "name": "Een vlag op tafel", "goal": "Trek op vier terrasjes het kleed van tafel", "type": "yard", "yard": ["terrace"], "what": "terrace", "word": "Terrasjes", "need": 4, "mode": "board", "kind": "boat", "plank": "plank", "at": 0, "limit": 95.0, "stars": [95, 62, 46], "unit": "tijd",
+		"before": [["gijs", "En hier links ziet u een antiek tafelkleed. Met een fuik erop. Zeventiende eeuw!"], ["geert", "Dat is mijn vlag! Uit 1987!", 2], ["jij", "Op welk terras lag hij?"], ["gijs", "Dat zeg ik niet. Dat is de grote tour, die kost twaalf euro."], ["truus", "Dan trek je ze gewoon allemaal van tafel. Doe ik na sluitingstijd ook.", 1]],
+		"after": [["jij", "Vier terrasjes. Geen vlag. Wel drie stukken appeltaart.", 1], ["geert", "Met slagroom?", 1], ["gijs", "Die vlag? Die hangt allang aan de brug. Voor de foto's."], ["jij", "Welke brug?"], ["gijs", "Dat is de héle grote tour.", 1]]},
+	{"part": 14, "place": "giethoorn", "name": "Over de brug", "goal": "Spring over drie bruggen en gris de vlag mee", "type": "yard", "yard": ["brug"], "what": "brug", "word": "Bruggen", "need": 3, "mode": "board", "kind": "boat", "plank": "wakeboard", "at": 0, "limit": 95.0, "stars": [95, 55, 33], "unit": "tijd",
+		"before": [["geert", "Een vlag aan een brugleuning. Daar kom je niet bij."], ["oma", "Met een theeblad wel. Ik deed het in 1961.", 1], ["jij", "Over een brug? Achter een boot?", 2], ["oma", "Truus heeft trampolines neergezet. Drijvende. Vlak voor de brug. En niet naar beneden kijken, daar staan toeristen."], ["truus", "Geleend. Van kinderen die toch op school zitten.", 1]],
+		"after": [["jij", "HEBBES!", 1], ["wouter", "Over een brug springen. Daar heb ik geen bordje voor.", 2], ["loes", "Dan mag het dus.", 1], ["wouter", "Nog niet. Ik heb nog GEEN bordje.", 2], ["geert", "Kom maar gauw hier met die vlag.", 1]]},
+	{"part": 14, "name": "De vlag in top", "goal": "Laat de vlag zien aan de hele Wieden", "type": "score", "flag": true, "mode": "board", "kind": "boat", "plank": "kneeboard", "at": 0, "limit": 75.0, "stars": [2500, 7000, 15000], "unit": "punten",
+		"before": [["truus", "Heel Belt-Schutsloot zit op de steiger. Ik heb gezegd dat de vlag komt."], ["geert", "Bind hem om, neef. Als een cape.", 1], ["jij", "Hij is wel een beetje klein."], ["truus", "Zestig graden.", 1], ["geert", "Hij is niet klein. Hij is van dichtbij."]],
+		"after": [["truus", "Staande ovatie! Nou ja, ze wilden toch al naar huis.", 1], ["geert", "In 1987 was hij groter dan mijn boot.", 2], ["oma", "In 1987 was jij ook groter dan je boot, jongen. Tenminste, dat zei je.", 1], ["jij", "Zal ik hem in de mast hangen?"], ["geert", "Nee. Hou jij hem maar. Hij past jou precies.", 1], ["riet", "Mooi.", 1]]},
 ]
 const COLUMN := "
 shader_type spatial;
@@ -224,6 +236,9 @@ const LEARN := {
 	"Eén klomp": "Neem de bochten ruim, dan ligt de volgende klomp al recht voor je",
 	"Zwart water, zwart geld": "De sluis ligt vlakbij, zie het kaartje. Als de deuren achter jou dichtgaan, staan zij buiten",
 	"Allemaal links": "In open water mag het gas erop. Kijk al naar de volgende laars",
+	"De bonte was": "De lichtzuil wijst de volgende lijn aan. Over de kant glijden mag, tegen een boom niet",
+	"Een vlag op tafel": "Stuur vroeg naar buiten: het touw brengt je tot in de tuin",
+	"Over de brug": "Glij over de trampoline onder de lichtzuil: die gooit je over de brug",
 	"Gepiep in de nacht": "De sloten zijn smal en donker. Volg het licht en stuur vroeg in",
 	"Iedereen wil wat": "Bovenin staat wat ze willen. Een drift is hard insturen en even vasthouden",
 }
@@ -586,6 +601,7 @@ func target():
 		var n := Map.route.size()
 		return Map.route[(job.at + int(job.metres / 4.0)) % n]
 	if job.type == "score" and job.mode == "boat": return _ramp()
+	if job.type == "yard": return main.gardens.next(main.boat)
 	if job.type == "snow": return _snowman()
 	if job.type == "poles": return _pole()
 	if job.type == "pass": return _boat_ahead()
@@ -753,7 +769,7 @@ func step(dt: float) -> void:
 			if count >= job.need and not main.life.fisher.busy:
 				_win()
 				return
-		"pass", "snow", "arrest", "sail":
+		"pass", "snow", "arrest", "sail", "yard":
 			if count >= job.need:
 				_win()
 				return
@@ -773,6 +789,8 @@ func note(what: String) -> void:
 	elif what == "pop" and job.type == "snow":
 		count += 1
 		main.hud.say("Sneeuwpop %d van %d" % [count, job.need])
+	elif job.type == "yard" and what == job.what:
+		count += 1
 	elif what == "arrest" and job.type == "arrest": count += 1
 	elif what == "wens" and job.type == "wish":
 		count += 1
@@ -847,6 +865,7 @@ func line() -> String:
 		"cargo": return "Bitterballen %d   punt %d / %d" % [left(), count, _spots.size()]
 		"pass": return "Folders %d / %d" % [count, job.need]
 		"race": return "Plek %d van %d" % [_place, rivals.size() + 1]
+		"yard": return "%s %d / %d" % [job.word, count, job.need]
 		"score": return "Doel %d" % (job.stars[0] if main.score < job.stars[0] else job.stars[1] if main.score < job.stars[1] else job.stars[2])
 		"chase": return "Volhouden"
 	return ""

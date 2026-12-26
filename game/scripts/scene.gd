@@ -80,6 +80,10 @@ const FILMS := {
 		{"sec": 4.2, "cam": [[-24, 1.0, 7], [-10, 0.8, 4.5]], "see": [[30, 0, 1.0], [30, 0, 1.0]], "say": ["", "Zwartsluis. Hier houdt de sloot op en begint de wereld. Als de sluis opengaat."], "put": {"jij": [6, -1.4, 1.0], "geert": [2, 1.5, 1.0]}},
 		{"sec": 3.8, "cam": [[21.5, -1.0, 1.3], [21, -0.8, 1.3]], "see": "sjaak", "fov": 44, "say": ["sjaak", "GESLOTEN! Klomp kwijt!"], "sound": ["boe", 1.2], "put": {"sjaak": [17, 0.6, 0.0, "zwaai"], "jij": [6, -1.6, 0.0], "geert": [5, 1.6, 0.0]}},
 		{"sec": 3.8, "cam": [[13, 0.4, 1.8], [12, 0.3, 1.7]], "see": [[5, 0, 1.1], [5, 0, 1.1]], "fov": 50, "say": ["jij", "Is dat Siem?"], "title": true, "put": {"sjaak": [60, 0, 0.0]}}]},
+	14: {"at": 30, "mood": "dag", "shots": [
+		{"sec": 4.0, "cam": [[-22, 2, 7], [-8, 1.5, 4.5]], "see": [[44, 0, 1.0], [48, 0, 1.0]], "say": ["", "Een dag na de storm. In Kalenberg hangt overal was. Alleen niet van henzelf."], "put": {"jij": [8, -1.6, 2.0], "geert": [4, 1.6, 2.0]}},
+		{"sec": 3.8, "cam": [[25.5, -1.0, 1.7], [25, -0.8, 1.6]], "see": "truus", "fov": 44, "say": ["truus", "Dat laken is van mij. En dat ook. En dat is... o jee."], "put": {"truus": [20, 0.6, 0.0], "jij": [6, -1.6, 0.0], "geert": [5, 1.6, 0.0]}},
+		{"sec": 3.8, "cam": [[13, 1.8, 1.8], [12, 1.7, 1.7]], "see": "geert", "fov": 44, "say": ["geert", "Truus. Waar is mijn vlag?"], "title": true, "put": {"truus": [30, 0, 0.0], "geert": [5, 1.6, 0.0], "jij": [-3, -1.8, 0.0]}}]},
 	13: {"at": 30, "mood": "dag", "shots": [
 		{"sec": 4.2, "cam": [[-30, 2, 9], [-14, 1.5, 6]], "see": [[40, 0, 1.0], [44, 0, 1.0]], "say": ["", "Kalenberg. Een gracht, een brug, en verder riet. Ergens daarin woont Riet."], "put": {"jij": [6, -1.6, 2.0], "geert": [2, 1.6, 2.0]}},
 		{"sec": 3.8, "cam": [[37.5, -1.0, 1.7], [37, -0.8, 1.6]], "see": "riet", "fov": 44, "say": ["riet", "Laars."], "put": {"riet": [32, 0.6, 0.0], "jij": [16, -1.6, 0.0], "geert": [15, 1.6, 0.0]}},

@@ -11,12 +11,16 @@ signal left_water
 signal back_on_water
 
 const WAYS := ["left", "right", "up", "down", "up_left", "up_right", "down_left", "down_right"]
-const KINDS := [["1", "Trucs"], ["2", "Dubbel"], ["3", "Driedubbel"], ["combo", "Combo's"], ["water", "Op het water"], ["basis", "Basis"]]
+const KINDS := [["1", "Trucs"], ["2", "Dubbel"], ["3", "Driedubbel"], ["combo", "Combo's"], ["water", "Op het water"], ["dorp", "In het dorp"], ["basis", "Basis"]]
 const PAIRS := [["left", "up"], ["right", "down"], ["up", "down"], ["up_left", "up_right"], ["down", "up_left"], ["up_right", "left"], ["down_left", "right"], ["down_right", "up"]]
 const BASICS := {
 	"boat": [["Springen", "Beide duimen tegelijk", "tap"], ["Driften", "Duim onderin en vasthouden", "hold"], ["Strak landen", "Klaar vlak voor het water: bonus", "tidy"]],
 	"board": [["Springen", "Beide duimen, boven op de golf", "tap"], ["Snijden", "Duim onderin en vasthouden", "hold"], ["Strak landen", "Klaar vlak voor het water: bonus", "tidy"]],
 }
+## Only behind the boat: what the villages are good for. [name, how, points, prop, how long]
+const YARD := [["Trampoline", "Vaar eroverheen, hij gooit je omhoog", 200, "trampoline", 1.75], ["Glijden", "Spring op een steiger of een bootje", 300, "steiger", 1.25], ["Over de brug", "Hoog genoeg, dan ga je eroverheen", 400, "brug", 1.45]]
+const World = preload("res://scripts/world.gd")
+const DECK := 0.75
 const G := 14.0
 const REST := 1.0
 
@@ -33,6 +37,10 @@ var _swipes: Array = []
 var _done := 0
 var _at := 0.0
 var _rounds := 0
+## Where the props go, and the ones the world has made already.
+var room: Node3D
+var yard := {}
+var _props := {}
 
 
 func start(which: String) -> void:
@@ -45,7 +53,7 @@ func start(which: String) -> void:
 
 
 ## A boat has nothing to do flat on the water but sail.
-func kinds() -> Array: return KINDS.filter(func(k): return k[0] != "water" or what != "boat")
+func kinds() -> Array: return KINDS.filter(func(k): return not k[0] in ["water", "dorp"] or what != "boat")
 
 
 func book() -> Dictionary: return Boat.TRICKS if what == "boat" else Rider.BOARDS[what].tricks
@@ -55,6 +63,7 @@ func book() -> Dictionary: return Boat.TRICKS if what == "boat" else Rider.BOARD
 func list() -> Array:
 	var b := book()
 	if kind == "basis": return BASICS["boat" if what == "boat" else "board"].map(func(q): return [q[0], q[1], 0, []])
+	if kind == "dorp": return YARD.map(func(q): return [q[0], "", q[2], []])
 	if kind == "water": return Rider.SKIMS.keys().map(func(w): return [Rider.SKIMS[w][0], "", Rider.SKIMS[w][1], [w]])
 	if kind == "combo":
 		return PAIRS.map(func(p):
@@ -78,7 +87,7 @@ func turn_to(new_kind: String) -> void:
 
 func with(new_what: String) -> void:
 	what = new_what
-	if what == "boat" and kind == "water": kind = "1"
+	if what == "boat" and kind in ["water", "dorp"]: kind = "1"
 	pick = mini(pick, list().size() - 1)
 	_again()
 
@@ -99,6 +108,7 @@ func hand() -> Array:
 	if kind == "basis":
 		var sort: String = BASICS["boat" if what == "boat" else "board"][pick][2]
 		if sort == "hold": return ["hold", "", clampf(t / 0.3, 0.0, 1.0)] if t > 0.0 and t < 2.2 else []
+	if kind == "dorp" and pick == 0 and t < 0.12: return []
 	if kind != "water" and t > -0.35 and t < 0.10: return ["tap", "", (t + 0.35) / 0.45]
 	for s in _swipes:
 		if t > s[0] - 0.05 and t < s[0] + 0.32: return ["swipe", s[1], clampf((t - s[0] + 0.05) / 0.25, 0.0, 1.0)]
@@ -107,13 +117,14 @@ func hand() -> Array:
 
 func words() -> String:
 	if kind == "basis": return list()[pick][1]
+	if kind == "dorp": return YARD[pick][1]
 	if kind == "water": return "Veeg op het water: zo blijft je combo lopen"
 	if kind == "combo": return "Veeg, en nog in de lucht een andere kant op"
 	return ["", "Een keer vegen", "Twee keer dezelfde kant op", "Drie keer dezelfde kant op"][int(kind)]
 
 
 func _again() -> void:
-	t = -0.9
+	t = -0.9 if kind != "dorp" else -1.7
 	_rounds = 0
 	_plan()
 
@@ -127,6 +138,10 @@ func _plan() -> void:
 		var sort: String = BASICS["boat" if what == "boat" else "board"][pick][2]
 		if sort == "tidy": _swipes = [[0.12, "up"]]
 		_long = 2.4 if sort == "hold" else 0.9 if sort == "tap" else 0.12 + one * b.up[3] + 0.12
+		return
+	if kind == "dorp":
+		_long = YARD[pick][4]
+		if YARD[pick][3] != "steiger": _swipes = [[0.22, "up" if pick == 0 else "left"]]
 		return
 	var ways: Array = list()[pick][3]
 	var need := 0.12
@@ -169,7 +184,13 @@ func step(dt: float, boat) -> void:
 		boat._since_ground = 0.0
 		boat.do_trick(_swipes[0][1])
 	if what != "boat": boat._skim(dt)
-	if not holds and kind != "water" and was <= 0.0 and t > 0.0:
+	var glide: bool = kind == "dorp" and YARD[pick][3] == "steiger"
+	_set_out(boat)
+	if glide and not boat.airborne:
+		var lies := t > 0.0 and t < _long
+		boat.y = DECK + 0.04 if lies else DECK * sin(clampf((t + 0.32) / 0.32, 0.0, 1.0) * PI * 0.5) if t <= 0.0 else DECK * (1.0 - pow(minf((t - _long) / 0.28, 1.0), 2.0))
+		if was <= -0.32 and t > -0.32: left_water.emit()
+	if not holds and not glide and kind != "water" and was <= _off() and t > _off():
 		boat.no_tricks()
 		boat._last.clear()
 		boat.airborne = true
@@ -194,7 +215,7 @@ func step(dt: float, boat) -> void:
 			boat.airborne = false
 			boat.launched = false
 			back_on_water.emit()
-	else: boat.y = Map.wave(boat.pos, boat.time) * 0.6
+	elif not glide or t < -0.32 or t > _long + 0.28: boat.y = Map.wave(boat.pos, boat.time) * 0.6
 	boat.set_block_signals(false)
 	if t > _long + REST and not boat.airborne:
 		t = -0.45
@@ -205,7 +226,60 @@ func step(dt: float, boat) -> void:
 				pick = 0
 				var names := kinds().map(func(k): return k[0])
 				kind = names[(names.find(kind) + 1) % names.size()]
+		if kind == "dorp": t = -1.7
 		_plan()
+
+
+## You jump well before the bridge, but only on the trampoline itself.
+func _off() -> float: return -0.62 if kind == "dorp" and pick == 2 else 0.0
+
+
+## The jetty, the bridge or the trampoline, straight ahead of you.
+func _set_out(boat) -> void:
+	var need: String = YARD[pick][3] if kind == "dorp" and on else ""
+	for k in _props: _props[k].visible = k == need
+	if need == "" or not room: return
+	if not _props.has(need):
+		_props[need] = _build(need)
+		room.add_child(_props[need])
+	var n: Node3D = _props[need]
+	if t < -0.4:
+		var way := Boat.dir(boat.tow_yaw)
+		var p: Vector2 = boat.tow_pos - way * Rider.ROPE + way * 11.0 * -t
+		n.position = Vector3(p.x, -0.32 if need == "trampoline" else 0.0, p.y)
+		n.rotation.y = boat.tow_yaw
+		n.scale = Vector3.ONE * smoothstep(-1.7, -1.35, t) + Vector3.ONE * 0.01
+
+
+func clear() -> void:
+	on = false
+	for k in _props: _props[k].queue_free()
+	_props.clear()
+
+
+func _build(need: String) -> Node3D:
+	var n := Node3D.new()
+	if need == "trampoline":
+		var m := MeshInstance3D.new()
+		m.mesh = yard.get("trampoline")
+		m.material_override = yard.get("paint")
+		n.add_child(m)
+		return n
+	var wood := World.material(Color(0.46, 0.33, 0.22))
+	var pale := World.material(Color(0.62, 0.50, 0.36))
+	if need == "steiger":
+		var long := 11.0 * float(YARD[1][4])
+		for i in 24: World.add(n, World.box(1.7, 0.07, long / 24.0 - 0.05), pale, Vector3(0, DECK - 0.04, -(i + 0.5) * long / 24.0))
+		for i in 5:
+			for s: float in [-0.8, 0.8]: World.add(n, World.cyl(0.09, 1.9), wood, Vector3(s, 0.0, -0.2 - i * (long - 0.4) / 4.0))
+		return n
+	for s: float in [-0.75, 0.75]:
+		World.add(n, World.box(11.0, 0.22, 0.14), wood, Vector3(0, 1.45, s))
+		World.add(n, World.box(11.0, 0.07, 0.07), pale, Vector3(0, 2.25, s))
+		for i in 7: World.add(n, World.box(0.07, 0.8, 0.07), pale, Vector3(-5.1 + i * 1.7, 1.9, s))
+		for x: float in [-4.6, 4.6]: World.add(n, World.cyl(0.12, 3.0), wood, Vector3(x, 0.4, s))
+	World.add(n, World.box(11.0, 0.07, 1.6), pale, Vector3(0, 1.58, 0))
+	return n
 
 
 ## Along the round on the lake where the planks are always towed.
