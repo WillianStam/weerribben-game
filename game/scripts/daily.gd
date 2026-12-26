@@ -5,8 +5,8 @@ const Nav = preload("res://scripts/nav.gd")
 const STEP := 4.0          # metres between two points of the way
 const LEG := 30            # points between two gates
 const LEAD := 8            # points before the start
-const PLACES := ["belt", "beulaker", "giethoorn"]
-const WHERE := {"belt": "Belt-Schutsloot", "beulaker": "de Beulakerwijde", "giethoorn": "Giethoorn"}
+const PLACES := ["belt", "beulaker", "giethoorn", "kalenberg"]
+const WHERE := {"belt": "Belt-Schutsloot", "beulaker": "de Beulakerwijde", "giethoorn": "Giethoorn", "kalenberg": "Kalenberg"}
 static var _kept := {}
 const MOODS := ["dag", "avond", "dag", "mist", "dag", "avond"]
 
@@ -14,7 +14,7 @@ const MOODS := ["dag", "avond", "dag", "mist", "dag", "avond"]
 ## What is known before you are there: the place, the weather and the length.
 static func card(day: int) -> Dictionary:
 	var gates := 9 + posmod(day * 5, 6)
-	var where: String = PLACES[posmod(day, 3)]
+	var where: String = PLACES[posmod(day, PLACES.size())]
 	return {"name": "Vandaag", "day": day, "place": where, "from": 0, "to": gates, "far": gates * LEG * STEP, "ease": 0.96, "mood": MOODS[posmod(day * 7 + day / 6, MOODS.size())],
 		"say": "De baan van vandaag: %d meter door %s. Morgen ligt er een andere." % [gates * LEG * int(STEP), WHERE[where]]}
 
@@ -30,10 +30,17 @@ static func lay(card_: Dictionary) -> void:
 	var nav := Nav.new()
 	var need: int = LEAD + card_.to * LEG + 14
 	var best := PackedVector2Array()
-	for attempt in 22:
+	for attempt in 10:
 		var way := _wander(nav, rng, need)
 		if way.size() > best.size(): best = way
 		if best.size() >= need: break
+	# Between narrow ditches there is not always a long enough way: then a part of the lap, from anywhere, either way round.
+	if best.size() < LEAD + card_.to * LEG + 3:
+		var n := Map.route.size()
+		var from := rng.randi_range(0, n - 1)
+		var turn := 1 if rng.randf() < 0.5 else -1
+		best = PackedVector2Array()
+		for i in need: best.append(Map.route[posmod(from + i * turn, n)])
 	Map.way = best
 	Map.course = []
 	for k in card_.to + 1:

@@ -3,7 +3,7 @@
 import os, zlib
 import zstandard
 GAME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "game")
-for d in ("map", "giethoorn", "beulaker", "zwartsluis"):
+for d in ("map", "giethoorn", "beulaker", "zwartsluis", "kalenberg"):
     f = os.path.join(GAME, d, "village.bin")
     if not os.path.exists(f): continue
     b = open(f, "rb").read()

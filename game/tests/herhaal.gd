@@ -1,0 +1,70 @@
+extends "res://tests/moods.gd"
+## At the end of a trick run your best jump comes by once more, in slow motion, and then the points. "beeld": pictures.
+var bad := 0
+func check(ok: bool, text: String) -> void:
+	if not ok: bad += 1
+	print("OK    " if ok else "FOUT  ", text)
+
+
+func _run() -> void:
+	var look := "beeld" in OS.get_cmdline_user_args()
+	var name_ := "her" + ("t" if root.size.y > root.size.x else "")
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	await process_frame
+	main.set_process(false)
+	main.set_physics_process(false)
+	main.mode = "board"
+	main.plank = "kneeboard"
+	main._set_player()
+	main.play(true)
+	var ways := ["left", "up", "right", "down"]
+	var n := 0
+	var cost := 0
+	var made := []
+	main.boat.event.connect(func(k, _p): if main.boat.is_trick(k): made.append(k))
+	while main.started and n < 60 * 100:
+		var b = main.boat
+		b.steer = signf(sin(n * DT * 1.4))
+		if not b.airborne and absf(absf(sin(b.angle)) * 15.0 - b.crest()) < 0.4: b.jump()
+		if b.airborne and b.air_time > 0.06 and b.trick == "" and b.tricks_in_air == 0: b.do_trick(ways[made.size() % 4])
+		main._physics_process(DT)
+		n += 1
+		if n % 4 == 0: main._process(DT * 4)
+	var a = main.again
+	check(made.size() > 3 and a.ready(), "%d trucs, de beste: %s (%.0f), %d beelden" % [made.size(), a.name_, a.worth, a._clip.size()])
+	check(a.on and main.hud.menus.page == "herhaal", "eerst de herhaling")
+	var real: Vector2 = a._keep[0]
+	var top := 0.0
+	var spun := 0.0
+	var t := 0.0
+	var pics := 0
+	while a.on and t < 20.0:
+		main._physics_process(DT)
+		main._process(DT)
+		t += DT
+		top = maxf(top, main.boat.y)
+		spun = maxf(spun, main.boat.trick_t)
+		if look and pics < 4 and t > 0.8 + pics * 0.8:
+			await process_frame
+			await _shot(name_ + str(pics))
+			pics += 1
+	check(top > 0.6 and spun > 0.6 and t > 1.5 and t < 9.0, "%.1f s, %.1f m hoog, %.1f rond" % [t, top, spun])
+	check(main.hud.menus.page == "uitslag" and main.boat.pos == real, "dan de uitslag, en je staat weer waar je was")
+	main.play(true)
+	check(not a.on and not a.ready(), "een nieuwe run begint leeg")
+	for i in 400: main._physics_process(DT)
+	main._result(100.0, false)
+	check(main.hud.menus.page == "uitslag", "zonder truc geen herhaling")
+	# Skipped with a tap.
+	a._clip = range(60).map(func(_i): return a.WHAT.map(func(k): return main.boat.get(k)))
+	main._result(100.0, false)
+	check(a.on, "met een sprong wel")
+	main.hud.menus.find_children("*", "Button", true, false).filter(func(q): return q.size.x > 600)[-1].pressed.emit()
+	await process_frame
+	check(not a.on and main.hud.menus.page == "uitslag", "een tik slaat hem over")
+	var u := Time.get_ticks_usec()
+	for i in 1000: a.record(main.boat)
+	print("      %.1f us per beeld" % ((Time.get_ticks_usec() - u) / 1000.0))
+	print("KLAAR herhaal, fouten: ", bad)
+	quit()

@@ -12,9 +12,11 @@ const EXITS := {
 	"belt": [{"to": "beulaker", "at": Vector2(1060, -576), "out": Vector2(0.8, -0.6), "wide": 40.0},
 		{"to": "zwartsluis", "at": Vector2(-490, 878), "out": Vector2(0.05, 1.0), "wide": 75.0}],
 	"beulaker": [{"to": "belt", "at": Vector2(788, 876), "out": Vector2(0.4, 1.0), "wide": 50.0},
-		{"to": "giethoorn", "at": Vector2(560, -588), "out": Vector2(0.15, -1.0), "wide": 70.0}],
+		{"to": "giethoorn", "at": Vector2(560, -588), "out": Vector2(0.15, -1.0), "wide": 70.0},
+		{"to": "kalenberg", "at": Vector2(-480, -588), "out": Vector2(-0.3, -1.0), "wide": 220.0}],
 	"giethoorn": [{"to": "beulaker", "at": Vector2(-436, 890), "out": Vector2(0.0, 1.0), "wide": 150.0}],
-	"zwartsluis": [{"to": "belt", "at": Vector2(-470, -588), "out": Vector2(-0.2, -1.0), "wide": 60.0}]}
+	"zwartsluis": [{"to": "belt", "at": Vector2(-470, -588), "out": Vector2(-0.2, -1.0), "wide": 60.0}],
+	"kalenberg": [{"to": "beulaker", "at": Vector2(1378, 70), "out": Vector2(0.72, -0.69), "wide": 40.0}]}
 const VIA := {"beulaker": "Giethoorn via Beulakerwijde", "giethoorn": "Belt-Schutsloot via Beulakerwijde", "zwartsluis": "Zwartsluis, met sluis"}
 const FETCH := 700.0      # start fetching the next map from this far
 const TELL := 170.0
@@ -48,7 +50,8 @@ func _sign(p: Vector2, way: Vector2, text: String) -> void:
 		for s in [1.0, -1.0]:
 			var q: Vector2 = p + side * s * k
 			if spot == Vector2.INF and Map.water_distance(q) > 1.4: spot = q
-	if spot == Vector2.INF: return
+	# Out on a lake it stands in the water, beside the way.
+	if spot == Vector2.INF: spot = p + side * 16.0
 	var n := Node3D.new()
 	add_child(n)
 	n.position = Vector3(spot.x, maxf(Map.ground(spot), 0.15), spot.y)

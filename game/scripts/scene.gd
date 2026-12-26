@@ -22,6 +22,7 @@ const CAST := {
 	"loes": ["politieski", "woman", {0: Color(0.74, 0.54, 0.44), 1: Color(0.14, 0.20, 0.36), 2: Color(0.20, 0.22, 0.28), 4: Color(0.30, 0.30, 0.33)}],
 	"siem": ["visser", "fisher", {0: Color(0.68, 0.45, 0.33), 1: Color(0.42, 0.44, 0.40), 2: Color(0.22, 0.30, 0.20), 4: Color(0.62, 0.60, 0.57), 5: Color(0.80, 0.68, 0.42)}],
 	"sjaak": ["visser", "fisher", {0: Color(0.68, 0.45, 0.33), 1: Color(0.42, 0.44, 0.40), 2: Color(0.10, 0.20, 0.52), 4: Color(0.62, 0.60, 0.57), 5: Color(0.80, 0.68, 0.42)}],
+	"riet": ["punter", "woman", {0: Color(0.76, 0.52, 0.40), 1: Color(0.14, 0.28, 0.18), 2: Color(0.40, 0.25, 0.14), 4: Color(0.66, 0.65, 0.62)}],
 	"barones": ["zeilboot", "woman", {0: Color(0.90, 0.72, 0.62), 1: Color(0.42, 0.16, 0.42), 2: Color(0.88, 0.86, 0.80), 4: Color(0.88, 0.86, 0.82)}],
 	"schipper": ["punter", "man", {}],
 	"berta": ["berta", "koe", {}],
@@ -79,6 +80,10 @@ const FILMS := {
 		{"sec": 4.2, "cam": [[-24, 1.0, 7], [-10, 0.8, 4.5]], "see": [[30, 0, 1.0], [30, 0, 1.0]], "say": ["", "Zwartsluis. Hier houdt de sloot op en begint de wereld. Als de sluis opengaat."], "put": {"jij": [6, -1.4, 1.0], "geert": [2, 1.5, 1.0]}},
 		{"sec": 3.8, "cam": [[21.5, -1.0, 1.3], [21, -0.8, 1.3]], "see": "sjaak", "fov": 44, "say": ["sjaak", "GESLOTEN! Klomp kwijt!"], "sound": ["boe", 1.2], "put": {"sjaak": [17, 0.6, 0.0, "zwaai"], "jij": [6, -1.6, 0.0], "geert": [5, 1.6, 0.0]}},
 		{"sec": 3.8, "cam": [[13, 0.4, 1.8], [12, 0.3, 1.7]], "see": [[5, 0, 1.1], [5, 0, 1.1]], "fov": 50, "say": ["jij", "Is dat Siem?"], "title": true, "put": {"sjaak": [60, 0, 0.0]}}]},
+	13: {"at": 30, "mood": "dag", "shots": [
+		{"sec": 4.2, "cam": [[-30, 2, 9], [-14, 1.5, 6]], "see": [[40, 0, 1.0], [44, 0, 1.0]], "say": ["", "Kalenberg. Een gracht, een brug, en verder riet. Ergens daarin woont Riet."], "put": {"jij": [6, -1.6, 2.0], "geert": [2, 1.6, 2.0]}},
+		{"sec": 3.8, "cam": [[37.5, -1.0, 1.7], [37, -0.8, 1.6]], "see": "riet", "fov": 44, "say": ["riet", "Laars."], "put": {"riet": [32, 0.6, 0.0], "jij": [16, -1.6, 0.0], "geert": [15, 1.6, 0.0]}},
+		{"sec": 3.8, "cam": [[24, 0.4, 1.8], [23, 0.3, 1.7]], "see": [[15, 0, 1.1], [15, 0, 1.1]], "fov": 50, "say": ["jij", "Is dat een groet?"], "title": true, "put": {"riet": [70, 0, 0.0]}}]},
 	"vlot": {"line": [Vector2(1385, -325), Vector2(1, 0)], "at": 437, "mood": "avond", "shots": [
 		{"sec": 4.6, "cam": [[-46, 40, 9], [-26, 26, 5]], "see": [[0, 0, 1.5], [0, 0, 1.5]], "fov": 50, "say": ["", "Alle boten. Alle koffers. Iedereen die ooit op een kaart stond."],
 			"put": {"jij": [-26, 15, 5.0, "juich"], "geert": [-34, 19, 4.0], "truus": [14, 13, 0.0, "juich"], "oma": [-4, 10.5, 0.0, "juich"], "siem": [24, 7, 0.4], "rinus": [22, -8, 0.0, "juich"], "wouter": [-20, -9, 1.0, "zwaai"], "loes": [-18, 6, 0.4], "berta": [30, 14, 0.4], "gijs": [6, 17, 0.0], "barones": [-14, -26, 1.0]}},

@@ -14,7 +14,7 @@ func _run() -> void:
 	var slow := 0
 	var keep := {}
 	for k in 30:
-		var card: Dictionary = Daily.card(20800 - 20800 % 3 + first + k * 3)
+		var card: Dictionary = Daily.card(20800 + first + k * 4)
 		var t0 := Time.get_ticks_msec()
 		Daily.lay(card)
 		slow = maxi(slow, Time.get_ticks_msec() - t0)
@@ -25,11 +25,11 @@ func _run() -> void:
 		keep[k] = Map.way.duplicate()
 	check(short == 0, "%s: 30 dagen, %d te kort, langzaamst %d ms" % [where, short, slow])
 	check(dry == 0, "%d punten op het droge" % dry)
-	Daily.lay(Daily.card(20800 - 20800 % 3 + first))
+	Daily.lay(Daily.card(20800 + first))
 	check(Map.way == keep[0] and keep[0] != keep[1], "zelfde dag zelfde baan, andere dag andere baan")
 	var lap := Map.route
 	for q in [[0, "boat"], [1, "punter"], [2, "console"], [3, "boat"]]:
-		main.TRACKS.dag = Daily.card(20800 - 20800 % 3 + first + q[0] * 3)
+		main.TRACKS.dag = Daily.card(20800 + first + q[0] * 4)
 		main.lap = "dag"
 		main.game = "race"
 		main.kind = q[1]

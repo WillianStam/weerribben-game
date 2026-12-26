@@ -1,14 +1,14 @@
 extends Node3D
-## From tourist to local in twelve jobs, five more in the snow, four with the cap of the police, four around the regatta, four around a drowned village and four around a cow five in a storm five in Giethoorn, five with your grandmother, four with your own friends and four at the lock of Zwartsluis. What happens in each job stands in JOBS; the rest of this file plays them.
+## From tourist to local in twelve jobs, five more in the snow, four with the cap of the police, four around the regatta, four around a drowned village and four around a cow five in a storm five in Giethoorn, five with your grandmother, four with your own friends four at the lock of Zwartsluis and four in the reed of Kalenberg. What happens in each job stands in JOBS; the rest of this file plays them.
 
 const Map = preload("res://scripts/map.gd")
 const Boat = preload("res://scripts/boat.gd")
 const World = preload("res://scripts/world.gd")
 const Person = preload("res://scripts/person.gd")
 const Rival = preload("res://scripts/rival.gd")
-const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "sjaak": "Sjaak Fuik", "loes": "Loes van de Gemeente", "barones": "Barones van Beulake", "schipper": "De bleke schipper", "harm": "Boer Harm", "berta": "Berta", "wim": "Weerman Wim", "gijs": "Gids Gijs", "oma": "Oma", "jij": "Jij"}
-const PARTS := ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter", "De Grote Regatta", "De klok van Beulake", "De koe van Harm", "Code paars", "De geitenhoorn", "Het eten staat klaar", "Kom varen", "De klomp van Sjaak"]
-const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"], [118, "Hoornblazer van Giethoorn"], [133, "Kleinkind van Beulake"], [146, "Schipper van de zomer"], [158, "Schutpatroon van Zwartsluis"]]
+const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "sjaak": "Sjaak Fuik", "riet": "Riet", "loes": "Loes van de Gemeente", "barones": "Barones van Beulake", "schipper": "De bleke schipper", "harm": "Boer Harm", "berta": "Berta", "wim": "Weerman Wim", "gijs": "Gids Gijs", "oma": "Oma", "jij": "Jij"}
+const PARTS := ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter", "De Grote Regatta", "De klok van Beulake", "De koe van Harm", "Code paars", "De geitenhoorn", "Het eten staat klaar", "Kom varen", "De klomp van Sjaak", "Eén laars"]
+const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"], [118, "Hoornblazer van Giethoorn"], [133, "Kleinkind van Beulake"], [146, "Schipper van de zomer"], [158, "Schutpatroon van Zwartsluis"], [170, "Fluisteraar van het riet"]]
 
 ## at: where on the lap you start. way: 1 along, -1 against. Everything with three numbers is for one, two and three stars.
 const JOBS := [
@@ -182,6 +182,20 @@ const JOBS := [
 	{"part": 12, "place": "zwartsluis", "name": "De broers Fuik", "goal": "Wees eerder bij de sluis dan Siem en Sjaak", "type": "race", "mode": "boat", "kind": "boat", "at": 700, "metres": 1180, "rivals": [["siem", 24.6, 2.4], ["sjaak", 23.2, -2.4]], "stars": [0, 2, 5], "unit": "voorsprong",
 		"before": [["siem", "IK HEB HEM GELEEND. IN 1974.", 2], ["sjaak", "WAT ZEGT HIJ?", 2], ["jij", "Dat hij hem geleend heeft!"], ["sjaak", "Vijftig jaar niet gesproken, en dan dit!", 2], ["siem", "HIJ HOORDE MIJ GEWOON NIET.", 2], ["truus", "Wie het eerst bij de sluis is, krijgt de klomp. Dan is het maar klaar.", 1]],
 		"after": [["jij", "Eerste! Alstublieft, Sjaak. Uw linker.", 1], ["sjaak", "Er zit nog een paling in.", 1], ["siem", "DIE IS VOOR JOU. HIJ HEET SJAAK.", 1], ["sjaak", "...Dat hoorde ik.", 1], ["geert", "Vijftig jaar. Allebei even eigenwijs."], ["oma", "Van wie zou jij dat toch kennen, Geert?", 1], ["sjaak", "Vooruit. De sluis is open. Voor de neef gratis!", 1], ["jij", "Echt?", 1], ["sjaak", "Vijftig, zei ik!", 2]]},
+	{"part": 13, "past": 3, "place": "kalenberg", "name": "Allemaal links", "goal": "Vis de zes laarzen van Riet uit de petgaten", "type": "trip", "mode": "boat", "kind": "boat", "at": 330, "spots": [360, 390, 420, 448, 476, 500], "props": "laars", "limit": 80.0, "stars": [80, 42, 34], "unit": "tijd",
+		"hits": ["Links: Er zit een sok in", "Links: Er zit een halve vis in", "Links: Er zit een kikker in", "Rechts! O nee: Hij lag op zijn kop", "Links: Nog warm", "Links: Met kleine tandjes erin"],
+		"before": [["geert", "Kalenberg, neef. De gracht is hier de hoofdstraat, en het riet de hoofdzaak."], ["jij", "Goedemorgen! Bent u Riet?"], ["riet", "Ja."], ["geert", "Rietsnijder. Al vijfenveertig jaar. Ze zegt één woord per keer, dan gaat ze langer mee.", 1], ["riet", "Laars.", 2], ["jij", "Eerst een klomp en nu een laars. Raakt hier ooit iemand iets rechts kwijt?", 1], ["riet", "Nee."]],
+		"after": [["jij", "Zes laarzen, allemaal links. En er staan tandjes in.", 2], ["truus", "Kleine tandjes. Dan is het Siem niet, die heeft er nog maar twee.", 1], ["riet", "Hm.", 1], ["geert", "Zo! Ze heeft een praatbui.", 1]]},
+	{"part": 13, "place": "kalenberg", "name": "Zes daken", "goal": "Gooi bij zes huizen een bos riet op de kant", "type": "deliver", "mode": "boat", "kind": "boat", "at": 8, "spots": [26, 48, 70, 96, 118, 136], "limit": 80.0, "stars": [80, 34, 27], "unit": "tijd", "gift": "Riet!", "bag": Color(0.86, 0.70, 0.34), "thanks": ["Au! Dat prikt!", "Er zit een muis in!", "Eindelijk weer droog!", "Ik heb dakpannen!", "Recht in de soep!", "Kan dat ook zachter?"],
+		"before": [["riet", "Dak."], ["jij", "Dak?"], ["geert", "Zes huizen met een gat in het dak. Zij snijdt, jij bezorgt."], ["truus", "Gewoon op de kant gooien. Als ze Au roepen is het aangekomen.", 1], ["riet", "Raak."], ["jij", "Was dat een vraag?"], ["riet", "Nee."]],
+		"after": [["jij", "Zes keer raak. Een mevrouw heeft dakpannen. Nu heeft ze ook riet.", 1], ["riet", "Mooi.", 1], ["wouter", "Goedemiddag. Er is aangifte gedaan van gepiep. Vannacht. Uit een laars.", 2], ["riet", "Hm.", 2]]},
+	{"part": 13, "place": "kalenberg", "name": "Gepiep in de nacht", "goal": "Volg het spoor van de laarzendief", "type": "trip", "mode": "boat", "kind": "boat", "at": 556, "spots": [590, 624, 658, 694, 730, 766], "limit": 90.0, "mood": "nacht", "stars": [90, 48, 39], "unit": "tijd",
+		"hits": ["Een spoor: Natte pootjes", "Een spoor: Een halve vis", "Een spoor: De andere helft", "Een spoor: Wol van een sok", "Een spoor: Gepiep in het riet", "Gevonden!: Daar beweegt iets"],
+		"before": [["jij", "Vannacht liggen we op de loer. Heel stil."], ["riet", "Zacht."], ["jij", "Praten?"], ["riet", "Motor.", 2], ["geert", "Volg het spoor, neef. En niet gillen als het een monster is.", 1]],
+		"after": [["jij", "Het is een otter! Met zes kleintjes. En ze slapen elk in een laars.", 1], ["geert", "Otters. Jarenlang zat er hier niet een meer. En nu zijn ze terug.", 1], ["jij", "Maar waarom altijd de linker?"], ["riet", "Rechts tocht.", 1], ["geert", "Twee woorden!", 2], ["rinus", "Baby-otters? OTTERLAND! Met een achtbaan!", 1]]},
+	{"part": 13, "place": "kalenberg", "name": "Otterland", "goal": "Wees eerder bij Loes dan Rinus", "type": "race", "mode": "boat", "kind": "boat", "at": 10, "metres": 900, "rivals": [["rinus", 24.6, 2.4]], "stars": [0, 1.5, 4], "unit": "voorsprong",
+		"before": [["rinus", "Een achtbaan, popcorn, en elk uur otterworstelen. Ik haal nu de vergunning!", 1], ["riet", "NEE.", 2], ["geert", "Zo hard heb ik haar nog nooit gehoord.", 2], ["loes", "Wie het eerst bij mijn boot is, krijgt het eerste formulier. Zo staat het in de regels."], ["riet", "Vaar.", 2]],
+		"after": [["loes", "De neef is eerst. Dan schrijf ik op: stil gebied. Geen achtbaan. Maximaal zes.", 1], ["wouter", "Zes? ZES? Daar heb ik toevallig een bordje voor.", 1], ["jij", "En uw laarzen, Riet?"], ["riet", "Het riet praat de hele dag, jongen. Je moet alleen je motor even uitzetten.", 1], ["geert", "Veertien woorden. Dat was haar hele jaarvoorraad.", 2], ["jij", "Ze heeft wel gelijk. Luister maar."], ["riet", "Ssst.", 1]]},
 ]
 const COLUMN := "
 shader_type spatial;
@@ -209,6 +223,8 @@ const LEARN := {
 	"Wat kan die bak?": "Te hard getrokken? Stuur recht zolang je vriend in de lucht hangt",
 	"Eén klomp": "Neem de bochten ruim, dan ligt de volgende klomp al recht voor je",
 	"Zwart water, zwart geld": "De sluis ligt vlakbij, zie het kaartje. Als de deuren achter jou dichtgaan, staan zij buiten",
+	"Allemaal links": "In open water mag het gas erop. Kijk al naar de volgende laars",
+	"Gepiep in de nacht": "De sloten zijn smal en donker. Volg het licht en stuur vroeg in",
 	"Iedereen wil wat": "Bovenin staat wat ze willen. Een drift is hard insturen en even vasthouden",
 }
 const OMA := {0: Color(0.86, 0.66, 0.56), 1: Color(0.36, 0.30, 0.62), 2: Color(0.36, 0.30, 0.62), 4: Color(0.94, 0.94, 0.95)}
@@ -342,7 +358,7 @@ func prepare(i: int) -> void:
 	_far = 0.0
 	for s in job.get("spots", []): _spots.append(Vector2(s[0], s[1]) if s is Array else Map.route[s])
 	if job.has("props"):
-		for p in _spots: _props.append(_horn(p) if job.props is String and job.props == "hoorn" else _parasol(p) if job.props is String and job.props == "parasol" else _bottle(p) if job.props is String and job.props == "fles" else _shoe(p) if job.props is String and job.props == "klomp" else _camper(p) if job.props is String else _lantern(p))
+		for p in _spots: _props.append(_horn(p) if job.props is String and job.props == "hoorn" else _parasol(p) if job.props is String and job.props == "parasol" else _bottle(p) if job.props is String and job.props == "fles" else _shoe(p, job.props) if job.props is String and job.props in ["klomp", "laars"] else _camper(p) if job.props is String else _lantern(p))
 	if job.type == "deliver":
 		for k in job.spots.size(): _folk.append(_customer(job.spots[k], k))
 	if job.type == "race":
@@ -448,12 +464,12 @@ func _bottle(p: Vector2) -> Node3D:
 	return n
 
 
-## A clog as big as a bucket, half sunk.
-func _shoe(p: Vector2) -> Node3D:
+## A clog or a boot as big as a bucket, half sunk.
+func _shoe(p: Vector2, what: String) -> Node3D:
 	var n := Node3D.new()
 	add_child(n)
 	n.position = Vector3(p.x, 0, p.y)
-	var shoe: Node3D = load("res://models/klomp.glb").instantiate()
+	var shoe: Node3D = load("res://models/%s.glb" % ("klomp" if what == "klomp" else "kaplaars")).instantiate()
 	n.add_child(shoe)
 	shoe.scale = Vector3.ONE * 1.3
 	shoe.rotation = Vector3(0.12, 0, 0.10)

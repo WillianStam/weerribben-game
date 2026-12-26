@@ -197,6 +197,11 @@ static func icon(on: Control, name: String, c: Vector2, k: float, ink: Color) ->
 			for s in [-1.0, 1.0]:
 				on.draw_line(c + Vector2(17 * s, -17) * k, c + Vector2(17 * s, 17) * k, ink, 5.0 * k)
 				on.draw_line(c + Vector2(17 * s, 9) * k, c + Vector2(0, -4) * k, ORANGE, 6.0 * k)
+		"kaplaars":
+			var boot := Color(ink, ink.a)
+			on.draw_colored_polygon(PackedVector2Array([Vector2(-11, -19), Vector2(5, -19), Vector2(5, 2), Vector2(16, 6), Vector2(18, 14), Vector2(-11, 14)].map(func(q): return c + q * k)), boot)
+			on.draw_rect(Rect2(c + Vector2(-12, 15) * k, Vector2(31, 4) * k), Color(0.55, 0.16, 0.08, ink.a))
+			on.draw_line(c + Vector2(-11, -13) * k, c + Vector2(5, -13) * k, Color(0.98, 0.95, 0.88, ink.a), 3.0 * k)
 		"hoepel":
 			on.draw_arc(c, 13.0 * k, 0.0, TAU, 28, Color(0.98, 0.95, 0.88, ink.a), 9.0 * k)
 			for i in 4: on.draw_arc(c, 13.0 * k, i * PI * 0.5 + 0.45, i * PI * 0.5 + 1.12, 8, Color(0.88, 0.16, 0.09, ink.a), 9.0 * k)

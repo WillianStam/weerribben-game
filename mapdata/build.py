@@ -47,6 +47,10 @@ water = raster(bgt) | nd.binary_erosion(raster(load("waterdeel_vlak")), iteratio
 water |= bridge_m & nd.binary_dilation(water, iterations=10); water = nd.binary_closing(water, iterations=2) | water
 if NAME == "zwartsluis":          # the chamber of the lock: 6 m wide in real life, here every boat has to fit
     a_, b_ = np.array([-268.4, 182.0]), np.array([-261.6, 223.0]); yy, xx = np.mgrid[0:HH, 0:W]; p_ = np.stack([xx * FINE + X0, yy * FINE + Z0], -1) - a_; t_ = np.clip((p_ @ (b_ - a_)) / ((b_ - a_) @ (b_ - a_)), 0, 1); water |= np.hypot(*(p_ - t_[..., None] * (b_ - a_)).transpose(2, 0, 1)) < 3.9
+if NAME == "kalenberg":           # two ditches of the lap that are only three metres wide: a little more room
+    im_ = Image.new("1", (W, HH)); d_ = ImageDraw.Draw(im_)
+    for l_ in ([(-662, 366), (-637, 392), (-500, 406), (-428, 416), (-385, 460), (-325, 512)], [(-18, 536), (12, 556), (70, 590)]): d_.line([((a - X0) / FINE, (b - Z0) / FINE) for a, b in l_], fill=1, width=12)
+    water |= np.array(im_)
 sd = signed(water); road = signed(raster(load("wegdeel_vlak")))
 forest = nd.gaussian_filter(raster([f for f in load("terrein_vlak") if "bos" in str(f["properties"]["typelandgebruik"])]).astype(np.float32), 6)
 
@@ -85,6 +89,7 @@ WAY = [px(806, 800), px(742, 752), px(731, 700), px(880, 665), px(1010, 654), px
 if NAME == "giethoorn": WAY = [(-545, -450), (-560, -250), (-530, -50), (-478, 105), (-438, 250), (-402, 375), (-300, 402), (-172, 440), (-190, 590), (-228, 690), (-180, 750), (-105, 705), (-62, 620), (-40, 545), (10, 502), (400, 488), (795, 390), (709, 215), (507, -112), (330, -390), (225, -560), (0, -582), (-300, -590), (-505, -522)]
 if NAME == "beulaker": WAY = [(725, 690), (712, 560), (650, 300), (590, 100), (540, -60), (515, -230), (440, -300), (300, -440), (170, -420), (60, -330), (-350, -450), (-700, -300), (-750, 100), (-500, 450), (-150, 650), (120, 760), (240, 812), (330, 835), (400, 815), (427, 785), (440, 745), (455, 700), (470, 640), (590, 550), (650, 610)]
 if NAME == "zwartsluis": WAY = [(315, 217), (407, 156), (530, 54), (601, -68), (683, -111), (846, -91), (938, -79), (985, -125), (1035, -180), (1015, -225), (968, -205), (930, -110), (922, -48), (866, 105), (785, 268), (715, 411), (683, 554), (642, 666), (509, 626), (326, 503), (121, 462), (-83, 493), (-236, 585), (-328, 687), (-379, 779), (-440, 799), (-486, 768), (-450, 666), (-379, 574), (-246, 467), (-83, 427), (70, 406), (172, 330), (254, 268)]
+if NAME == "kalenberg": WAY = [(-150, 5), (0, 20), (110, 80), (240, 120), (330, 170), (270, 356), (194, 470), (108, 588), (30, 565), (-10, 510), (0, 430), (-60, 420), (-160, 568), (-250, 650), (-330, 720), (-480, 705), (-420, 590), (-350, 500), (-428, 416), (-500, 406), (-637, 392), (-690, 335), (-560, 220), (-430, 80), (-330, -30), (-270, -75), (-210, -20)]
 G = 2; g = sd[::int(G / FINE), ::int(G / FINE)]; gh, gw = g.shape
 cell = lambda p: (int(round((p[1] - Z0) / G)), int(round((p[0] - X0) / G)))
 def snap(p):
@@ -150,7 +155,7 @@ bend = np.array([max(abs(T[i][0] * T[(i + k) % n][1] - T[i][1] * T[(i + k) % n][
 bd = np.array([min(math.hypot(x - b[0], z - b[1]) for b in R) for x, z in P])
 ramps, logs, last = [], [], 5
 for i in range(8, n - 6):
-    if i - last < 34 or bd[i] < 30 or bend[i] > 0.3 or clear[i] < 3.6: continue
+    if i - last < 34 or bd[i] < 30 or bend[i] > 0.3 or clear[i] < (7.0 if NAME == "kalenberg" else 3.6): continue
     d = T[i]; side = np.array([-d[1], d[0]]); 
     if NAME == "belt" and clear[i] < 6.5 and len(logs) * 3 <= len(ramps): logs.append([*(round(float(v), 1) for v in P[i]), round(math.atan2(-d[0], -d[1]), 3), round(float(clear[i]) + 1.5, 1)])
     else:
@@ -173,6 +178,7 @@ FIX = {(538, -218): [538.2, -218.6, 0.07, 14.5, 5.4, "draw", -1], (-135, -142): 
 if NAME != "belt": FIX = {}
 if NAME == "zwartsluis":          # the bridge over the Arembergersluis, the lattice bridge at the Kolksluis, the bridge in the main road over the Meppelerdiep
     FIX = {(-262.8, 213.8): [-262.9, 211.6, -1.38, 11.5, 5.4, "road", 0], (277.5, 252.9): [277.5, 252.9, 0.559, 14.4, 6.4, "draw", 1], (720.6, 421.9): [727.5, 415.0, 1.22, 36.0, 13.0, "road", 0]}
+if NAME == "kalenberg": FIX = {(207.2, 121.7): [207.2, 121.7, -0.314, 14.5, 2.8, "draw", 1]}      # the white drawbridge in the middle of the village
 from fetch_bridges import deck_height
 def dress(b):
     f = next((v for k, v in FIX.items() if math.hypot(k[0] - b[0], k[1] - b[1]) < 5), None); f = f or [*b, "road" if b[4] > 4 else "foot" if b[3] >= 10 else "path", 0]

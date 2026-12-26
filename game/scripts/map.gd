@@ -27,7 +27,8 @@ const FILES := ["map.json", "tiles.bin", "cover.bin", "nav.bin", "village.json",
 ## The places you can sail. The first one is part of the game; the others are fetched when you go there.
 const PLACES := {"belt": {"name": "Belt-Schutsloot", "folder": "map"}, "giethoorn": {"name": "Giethoorn", "folder": "giethoorn", "files": FILES, "size": 4090},
 	"beulaker": {"name": "Beulakerwijde", "folder": "beulaker", "files": FILES, "size": 1392},
-	"zwartsluis": {"name": "Zwartsluis", "folder": "zwartsluis", "files": FILES, "size": 6758}}
+	"zwartsluis": {"name": "Zwartsluis", "folder": "zwartsluis", "files": FILES, "size": 6758},
+	"kalenberg": {"name": "Kalenberg", "folder": "kalenberg", "files": FILES, "size": 3720}}
 static var place := "belt"
 ## Files that came over the internet: place -> name -> bytes. They stay, so that sailing back goes at once.
 static var cargo := {}

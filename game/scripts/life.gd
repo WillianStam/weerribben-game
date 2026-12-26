@@ -13,8 +13,8 @@ const Feest = preload("res://scripts/feest.gd")
 const World = preload("res://scripts/world.gd")
 ## Places on the lap: where the police lies in wait, and where the fyke poles stand.
 ## Where the police lies in wait and where the fykes stand, per village.
-const WAIT := {"belt": [30, 150, 300, 400, 660], "giethoorn": [65, 245, 500, 785, 980], "beulaker": [60, 300, 670, 930, 1050], "zwartsluis": [150, 345, 560, 770, 930]}
-const FYKES := {"belt": [55, 262, 690, 752], "giethoorn": [262, 598, 770, 988], "beulaker": [90, 180, 990], "zwartsluis": [60, 265, 735]}
+const WAIT := {"belt": [30, 150, 300, 400, 660], "giethoorn": [65, 245, 500, 785, 980], "beulaker": [60, 300, 670, 930, 1050], "zwartsluis": [150, 345, 560, 770, 930], "kalenberg": [90, 225, 400, 565, 780]}
+const FYKES := {"belt": [55, 262, 690, 752], "giethoorn": [262, 598, 770, 988], "beulaker": [90, 180, 990], "zwartsluis": [60, 265, 735], "kalenberg": [212, 402, 566]}
 const Beulake = preload("res://scripts/beulake.gd")
 const Sluis = preload("res://scripts/sluis.gd")
 var sluis: Node3D

@@ -166,7 +166,7 @@ func journey(to: String) -> void:
 	_put(c, Rect2(Vector2.ZERO, view))
 	panel = c
 	_way = 0.0
-	var tip: String = ["Vergeet je zonnebrand niet.", "Rechts houden. Dat doet verder ook niemand.", "In Giethoorn zijn meer bruggen dan excuses.", "Truus geeft je een broodje mee voor onderweg.", "Op de Beulakerwijde waait het altijd net te hard.", "In Zwartsluis past de tol in een klomp."].pick_random()
+	var tip: String = ["Vergeet je zonnebrand niet.", "Rechts houden. Dat doet verder ook niemand.", "In Giethoorn zijn meer bruggen dan excuses.", "Truus geeft je een broodje mee voor onderweg.", "Op de Beulakerwijde waait het altijd net te hard.", "In Zwartsluis past de tol in een klomp.", "In Kalenberg is de gracht de hoofdstraat."].pick_random()
 	c.draw.connect(func():
 		var mid := view * 0.5
 		c.draw_string(Look.body(), Vector2(0, mid.y - 92), "We varen naar", HORIZONTAL_ALIGNMENT_CENTER, view.x, 28, Look.CREAM)
@@ -214,7 +214,7 @@ func home(s: Dictionary) -> void:
 		card.draw.connect(func():
 			Look.icon(card, "sluis", Vector2(42, 36), 1.0, Look.CREAM)
 			card.draw_string(Look.big(), Vector2(82, 36), "Nieuw!", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Look.GOLD)
-			card.draw_string(Look.body(), Vector2(82, 62), "Om de beurt, en ijsbreken", HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 90, 20, Look.CREAM))
+			card.draw_string(Look.body(), Vector2(82, 62), "Kalenberg, een nieuw dorp", HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 90, 20, Look.CREAM))
 		_press(card, go.emit.bind("nieuw"))
 		_put(card, Rect2(m.x, m.y + (186 if s.get("on", "") == "" else 276), 380, 78))
 	var r := _side(596.0 if tall else 612.0)
@@ -230,7 +230,7 @@ func home(s: Dictionary) -> void:
 	y += high + gap
 	high = 148.0 if not tall else 140.0
 	_card(Rect2(0, y, half, high), "jacht", "Achtervolging", s.chase, Color(0.16, 0.28, 0.58), go.emit.bind("jacht"))
-	_card(Rect2(half + gap, y, half, high), "race", "Tijdrace", "Negen banen", Look.TEAL, go.emit.bind("race"))
+	_card(Rect2(half + gap, y, half, high), "race", "Tijdrace", "Tien banen", Look.TEAL, go.emit.bind("race"))
 	y += high + gap
 	_card(Rect2(0, y, half, high), "plank", "Achter de boot", "Alleen of om de beurt", Color(0.62, 0.26, 0.20), go.emit.bind("plank"))
 	_card(Rect2(half + gap, y, half, high), "vrij", "Vrij varen", "Of een hele dag samen", Color(0.28, 0.42, 0.20), go.emit.bind("vrij"))
@@ -1244,8 +1244,8 @@ func prizes(p) -> void:
 	e.mouse_filter = MOUSE_FILTER_PASS
 	e.draw.connect(func():
 		e.draw_style_box(Look.plate(Look.PAPER, 20, 0), Rect2(Vector2.ZERO, e.size))
-		e.draw_string(Look.big(), Vector2(22, 36), {"eend": "Badeendjes", "klomp": "Klompen", "post": "Flessenpost", "hoepel": "Reddingsboeien"}[p.thing()], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Look.WOOD)
-		e.draw_string(Look.body(), Vector2(150 if p.thing() == "klomp" else 194, 35), {"eend": "Truus is er 20 kwijt.", "klomp": "Gijs is er 20 kwijt.", "post": "Post uit een verdronken dorp.", "hoepel": "Van de sluiswachter."}[p.thing()], HORIZONTAL_ALIGNMENT_LEFT, e.size.x - 320, 17, Look.INK)
+		e.draw_string(Look.big(), Vector2(22, 36), {"eend": "Badeendjes", "klomp": "Klompen", "post": "Flessenpost", "hoepel": "Reddingsboeien", "kaplaars": "Kaplaarzen"}[p.thing()], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Look.WOOD)
+		e.draw_string(Look.body(), Vector2(150 if p.thing() == "klomp" else 194, 35), {"eend": "Truus is er 20 kwijt.", "klomp": "Gijs is er 20 kwijt.", "post": "Post uit een verdronken dorp.", "hoepel": "Van de sluiswachter.", "kaplaars": "Van de rietsnijder. Allemaal links."}[p.thing()], HORIZONTAL_ALIGNMENT_LEFT, e.size.x - 320, 17, Look.INK)
 		for i in p.spots.size():
 			var gap: float = (e.size.x - 40) / 10.0
 			Look.icon(e, p.thing(), Vector2(20 + gap * (i % 10 + 0.5), 82 + 40 * (i / 10)), 0.80, Color(0.93, 0.66, 0.08) if p.here.has(i) else Color(Look.INK, 0.20)))
@@ -1357,7 +1357,7 @@ func chart(p, me: Vector2, yaw: float, marks: Array, back: Callable) -> void:
 	b.draw.connect(func(): Look.icon(b, "terug", b.size * 0.5 - Vector2(2, 3), 1.0, Look.CREAM))
 	_press(b, back)
 	_put(b, Rect2(m.x, m.y, 76, 76))
-	_title("Kaart", "" if tall else "Tik ergens op het water: dan wijst de pijl je de weg" if course else "%d van de 20 %s" % [p.here.size(), {"eend": "eendjes", "klomp": "klompen", "post": "flessen", "hoepel": "boeien"}[p.thing()]])
+	_title("Kaart", "" if tall else "Tik ergens op het water: dan wijst de pijl je de weg" if course else "%d van de 20 %s" % [p.here.size(), {"eend": "eendjes", "klomp": "klompen", "post": "flessen", "hoepel": "boeien", "kaplaars": "laarzen"}[p.thing()]])
 	var turned := tall   # an upright phone gets the map on its side
 	var room := Vector2(view.x - 2 * m.x, view.y - m.y - (150 if tall else 118) - 24)
 	var full := Vector2(Map.size.y, Map.size.x) if turned else Map.size
@@ -1446,12 +1446,34 @@ func chart(p, me: Vector2, yaw: float, marks: Array, back: Callable) -> void:
 			c.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -5), q + Vector2(-9, -26), q + Vector2(9, -26)]), Look.ORANGE)
 			c.draw_circle(q + Vector2(0, -33), 13.0, Look.ORANGE)
 			c.draw_circle(q + Vector2(0, -33), 5.0, Look.CREAM))
-	if tall and not mine: _put(Look.wrap(Look.label("%d van de 20 %s. In elke cirkel drijft er nog een." % [p.here.size(), {"eend": "eendjes", "klomp": "klompen", "post": "flessen", "hoepel": "boeien"}[p.thing()]], 21, Look.CREAM, false, 7), room.x), Rect2(m.x, view.y - 62, room.x, 50))
+	if tall and not mine: _put(Look.wrap(Look.label("%d van de 20 %s. In elke cirkel drijft er nog een." % [p.here.size(), {"eend": "eendjes", "klomp": "klompen", "post": "flessen", "hoepel": "boeien", "kaplaars": "laarzen"}[p.thing()]], 21, Look.CREAM, false, 7), room.x), Rect2(m.x, view.y - 62, room.x, 50))
 
 
 func _progress(on: Control, r: Rect2, k: float, colour: Color) -> void:
 	on.draw_style_box(Look.plate(Color(0, 0, 0, 0.25), int(r.size.y * 0.5), 0), r)
 	if k > 0.0: on.draw_style_box(Look.plate(colour, int(r.size.y * 0.5), 0), Rect2(r.position, Vector2(maxf(r.size.x * clampf(k, 0.0, 1.0), r.size.y), r.size.y)))
+
+
+## Your best jump once more: only two bars, what it was, and a tap goes on.
+func again(what: String, skip: Callable) -> void:
+	_open("herhaal", 0.0)
+	var tap := Button.new()
+	tap.flat = true
+	tap.focus_mode = FOCUS_NONE
+	for s in ["normal", "hover", "pressed"]: tap.add_theme_stylebox_override(s, StyleBoxEmpty.new())
+	tap.pressed.connect(skip)
+	_put(tap, Rect2(Vector2.ZERO, view))
+	var high := 84.0 if not tall else 170.0
+	for y in [0.0, view.y - high]:
+		var bar := ColorRect.new()
+		bar.color = Color(0.03, 0.05, 0.06)
+		bar.mouse_filter = MOUSE_FILTER_IGNORE
+		_put(bar, Rect2(0, y, view.x, high))
+	for d in [["Je mooiste sprong", 34, Look.CREAM, high - 62], [what, 30, Look.GOLD, view.y - high + 14]]:
+		var l := Look.label(d[0], d[1], d[2])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.mouse_filter = MOUSE_FILTER_IGNORE
+		_put(l, Rect2(20, d[3], view.x - 40, 48))
 
 
 ## Your progress as a file, and back again. say: what to tell; buttons: [text, main, action].

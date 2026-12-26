@@ -12,7 +12,7 @@ func check(ok: bool, text: String) -> void:
 	print("OK    " if ok else "FOUT  ", text)
 
 func _run() -> void:
-	for place in ["belt", "giethoorn", "beulaker", "zwartsluis"]:
+	for place in ["belt", "giethoorn", "beulaker", "zwartsluis", "kalenberg"]:
 		Map.go(place)
 		var main = load("res://main.tscn").instantiate()
 		root.add_child(main)

@@ -507,3 +507,17 @@ Met de blik van iemand die het spel voor het eerst op een telefoon opent.
 - Achter de boot kun je nu ook vegen terwijl je op het water ligt (`rider.gd`, SKIMS): platte draai links en rechts, een hand los, en een stukje achterstevoren. Ze houden je combo vast tussen twee sprongen, hooguit twee achter elkaar; de combo groeit er niet van. Steeds hetzelfde levert steeds minder op.
 - Een veeg op het water moet lang, snel en recht zijn, zodat gewoon sturen er nooit een wordt (`controls.gd`, FLAT).
 - Op de pagina Trucs staan ze onder "Op het water". Medaille "Tolletje". Test: `plat.gd`.
+
+## Ronde 48: je mooiste sprong
+- Aan het eind van een trickrun komt je beste sprong nog een keer langs, van opzij en in slow motion, en dan pas de punten. Een tik slaat hem over (`herhaal.gd`). Het bijhouden kost 6 microseconden per beeld. Bij Om de beurt blijft hij weg: dan wil de volgende. Test: `herhaal.gd` (ook `-- beeld`).
+
+## Ronde 49: Kalenberg
+- **Vijfde vaargebied**, midden in de echte Weerribben, uit dezelfde open kaarten: een dorp van anderhalve kilometer langs één gracht, met een ophaalbrug, en daarachter petgaten en rietsloten. Een rondje van 3,5 km, tijdrace "Kalenberg", achtervolging "De petgaten" (mist, slootjes die doodlopen), De Natte Hap, een molen, twee tjaskers en een uitkijktoren.
+- Twintig **kaplaarzen** van de rietsnijder om te vinden, allemaal links (`BOOTS` in `prizes.gd`, model `kaplaars`). Medailles "Natte sokken" en "Goed gelaarsd".
+- Je vaart er zelf heen: vanaf de Beulakerwijde naar het noordwesten. In de smalle sloten liggen geen schansen.
+- Bouwen: `PLACE=kalenberg`, dan achter elkaar `fetch.py`, `fetch_photo.py`, `fetch_houses.py`, `fetch_houses.py photo`, `fetch_trees.py`, `build.py`, `build_cover.py`, `village.py`, `build_nav.py`, `unplug.py kalenberg`, `build_nav.py`, `trunks.py`, `real.py`, `riet.py`, `build_nav.py`, `bomen.py kalenberg 8`, `build_nav.py`, en met de Python van Blender `slim.py`. Test: `kalenberg.gd`; `doorvaar.gd` vaart er ook heen.
+
+## Ronde 50: Riet van het riet
+- **Deel 14 van het verhaal**, "Eén laars", in Kalenberg: vier opdrachten en een film (`scene.gd`, `13`). Rietsnijder Riet zegt één woord per keer, en aan het eind veertien. Wie steelt er elk jaar haar linker laarzen? Open na deel 1 (`past`). Nieuwe rang bij 170 sterren.
+- Haar figuren zijn getekend met ChatGPT in de stijl van de anderen en uitgeknipt met `figures/cut.py`. Test: `story.gd` (56 t/m 59), `scene.gd -- kalenberg`.
+- **Dagrace ook in Kalenberg** (`daily.gd`): vier plekken om de beurt. Vinden de smalle sloten geen baan die lang genoeg is, dan wordt het een stuk van de grote ronde, vanaf een willekeurig punt en in een willekeurige richting.

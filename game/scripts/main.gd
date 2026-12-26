@@ -41,13 +41,15 @@ var TRACKS := {
 	"giet": {"name": "Giethoorn", "place": "giethoorn", "from": 0, "to": 0, "far": 4492.0, "say": "Het hele rondje om Giethoorn: gracht, meer en rietland."},
 	"gracht": {"name": "Dorpsgracht", "place": "giethoorn", "from": 1, "to": 5, "far": 960.0, "say": "Dwars door het dorp, onder acht bruggen door. Sorry zeggen mag."},
 	"meer": {"name": "Beulaker", "place": "beulaker", "from": 0, "to": 0, "far": 4768.0, "say": "Volgas over het grote meer, om de strekdam heen en langs de verdronken kerk."},
-	"sluis": {"name": "Zwarte Water", "place": "zwartsluis", "from": 0, "to": 0, "far": 4208.0, "say": "Door de Kolksluis, het Meppelerdiep op en over het Zwarte Water terug."}}
+	"sluis": {"name": "Zwarte Water", "place": "zwartsluis", "from": 0, "to": 0, "far": 4208.0, "say": "Door de Kolksluis, het Meppelerdiep op en over het Zwarte Water terug."},
+	"petgat": {"name": "Kalenberg", "place": "kalenberg", "from": 0, "to": 0, "far": 3552.0, "say": "Door het dorp, onder de ophaalbrug door en langs de petgaten terug."}}
 const PACE := [0.1, 0.76, 0.88]      # part of the top speed, for one, two and three stars
 const TRACK := "belt_schutsloot_v4_"
 const RUN_TIME := 90.0
 const Beurt = preload("res://scripts/beurt.gd")
 ## Friends on one phone, each in turn.
 var turns := Beurt.new()
+var again = preload("res://scripts/herhaal.gd").new()
 var players := 1
 const COMBO_TIME := 2.5
 const RING := "
@@ -317,7 +319,7 @@ func _ready() -> void:
 	add_child(prizes)
 	prizes.setup()
 	prizes.found.connect(func(n):
-		hud.say({"eend": "Badeendje!", "klomp": "Klomp!", "post": "Flessenpost!", "hoepel": "Reddingsboei!"}[Prizes.thing()], "%d van de %d, +%d" % [n, Prizes.DUCKS.size(), Prizes.DUCK_POINTS])
+		hud.say({"eend": "Badeendje!", "klomp": "Klomp!", "post": "Flessenpost!", "hoepel": "Reddingsboei!", "kaplaars": "Kaplaars!"}[Prizes.thing()], "%d van de %d, +%d" % [n, Prizes.DUCKS.size(), Prizes.DUCK_POINTS])
 		if Map.home(): sound.one("quack", 1.5)
 		else: sound.one("thud", 1.9, 0.7)
 		sound.one("bank", 1.3, 0.6)
@@ -577,12 +579,12 @@ func _come_in(from: String, speed: float, points: int) -> void:
 	world.arrive(boat.pos)
 	life.arrive()
 	cam.position = Vector3(boat.pos.x - a[1].x * 8.0, 3.6, boat.pos.y - a[1].y * 8.0)
-	hud.say(Map.PLACES[Map.place].name, {"belt": "Weer thuis. Truus heeft koffie", "beulaker": "Giethoorn ligt aan het eind van de vaargeul, naar het noorden", "zwartsluis": "Rechtdoor naar de sluis. Heb je kleingeld?", "giethoorn": "Rechtdoor, het meer over, en dan zie je de bruggen"}[Map.place])
+	hud.say(Map.PLACES[Map.place].name, {"belt": "Weer thuis. Truus heeft koffie", "beulaker": "Giethoorn ligt aan het eind van de vaargeul, naar het noorden", "kalenberg": "Volg de gracht naar links, dan kom je vanzelf in het dorp", "zwartsluis": "Rechtdoor naar de sluis. Heb je kleingeld?", "giethoorn": "Rechtdoor, het meer over, en dan zie je de bruggen"}[Map.place])
 
 
 ## The whole lap of the place where we are.
 func _round() -> String:
-	return {"belt": "rond", "giethoorn": "giet", "beulaker": "meer", "zwartsluis": "sluis"}[Map.place]
+	return {"belt": "rond", "giethoorn": "giet", "beulaker": "meer", "zwartsluis": "sluis", "kalenberg": "petgat"}[Map.place]
 
 
 func _place_of(which: String) -> String:
@@ -1047,7 +1049,7 @@ func _page(page: String) -> void:
 				world.mood("ochtend" if day.next_sort() != "kou" else "winter")
 				m.ready_page("vrij", {"title": "Een dag op het water", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": "Haal je vrienden op, trek er een achter de boot, ruil van plek en eet patat. Geen klok, geen politie. Wel foto's, en een vuurtje toe. " + day.SORTS[day.next_sort()][1], "record": day.summer(), "start": "Kom varen", "begin": "dag"})
 				return
-			m.ready_page("vrij", {"levels": OUTINGS, "level": outing, "title": "Vrij varen", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": [], "places": Map.PLACES.keys().map(func(q): return [q, Map.PLACES[q].name]), "place": begin_at, "goal": {"belt": "Thuis, tussen de rietkragen.", "giethoorn": "Vol bruggen, vol toeristen.", "beulaker": "Een groot meer, met een dorp op de bodem.", "zwartsluis": "Groot water achter een sluis."}[begin_at] + " Zie je vrienden zwaaien? Neem ze mee." + _next_mood(), "moods": MOODS.map(func(q): return [q[0], q[1], not _mood_open(q[0])]), "mood": mood, "record": "", "start": "Varen", "begin": "vrij"})
+			m.ready_page("vrij", {"levels": OUTINGS, "level": outing, "title": "Vrij varen", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": [], "places": Map.PLACES.keys().map(func(q): return [q, Map.PLACES[q].name]), "place": begin_at, "goal": {"belt": "Thuis, tussen de rietkragen.", "giethoorn": "Vol bruggen, vol toeristen.", "beulaker": "Een groot meer, met een dorp op de bodem.", "zwartsluis": "Groot water achter een sluis.", "kalenberg": "Een gracht, en verder alleen riet."}[begin_at] + " Zie je vrienden zwaaien? Neem ze mee." + _next_mood(), "moods": MOODS.map(func(q): return [q[0], q[1], not _mood_open(q[0])]), "mood": mood, "record": "", "start": "Varen", "begin": "vrij"})
 		"jacht":
 			var lv: Dictionary = Pursuit.LEVELS[pursuit.level]
 			var had: float = jacht_times.get(pursuit.level, 0.0)
@@ -1160,7 +1162,7 @@ func _news(what: String) -> void:
 		if story.open(i): play_job(i)
 		else: hud.menus.result({"title": "Bijna", "rows": ["Doe eerst de vier opdrachten van deel 1. Dan staat Sjaak te wachten."], "buttons": [["Naar het verhaal", true, _page.bind("verhaal")], ["Terug", false, _page.bind("nieuw")]]})
 		return
-	begin_at = "zwartsluis" if what == "zwartsluis" else "belt"
+	begin_at = what if Map.PLACES.has(what) else "belt"
 	waters = begin_at
 	if what in ["oudjaar", "winter"]: mood = what
 	if not _mood_open(mood): mood = "dag"
@@ -1353,6 +1355,7 @@ func play(race: bool) -> void:
 		duty.aboard = false
 		_set_player()
 	story.clear()
+	again.clear()
 	if game == "vrij": hud.chores.show_all()
 	else: hud.chores.hide_now()
 	if game == "vrij" and mood == "oudjaar" and world.now == "oudjaar": world.jaar.show_up(true)
@@ -1390,6 +1393,7 @@ func go_on() -> void: Verder.go(self)
 
 
 func _main_menu() -> void:
+	again.clear()
 	turns.stop()
 	hud.album.settle()
 	scene.stop()
@@ -1899,7 +1903,9 @@ func _physics_process(dt: float) -> void:
 	_throttle(dt)
 	if game != "race" and mode == "boat" and not duty.aboard and not pursuit.on: life.nature.step(dt, boat, life.birds.groups)
 	boat.step(dt)
-	if mode == "board": slalom.step(boat)
+	if mode == "board":
+		slalom.step(boat)
+		if game == "run": again.record(boat)
 	else: world.ijs.step(dt, boat)
 	pursuit.step(dt)
 	duty.step(dt)
@@ -2027,6 +2033,7 @@ func _process(dt: float) -> void:
 
 func _show(dt: float) -> void:
 	if show.on: show.step(dt, boat)
+	if again.on: again.step(dt, boat)
 	if OS.has_feature("web"):
 		_keep_up(dt)
 	var board := mode == "board"
@@ -2169,6 +2176,9 @@ func _show(dt: float) -> void:
 	elif menu_open and workshop.on:
 		workshop.view(cam, portrait)
 		hud.menus.show_rings(_rings(), slot)
+		arrow.visible = false
+	elif again.on:
+		again.view(cam, boat, portrait)
 		arrow.visible = false
 	elif menu_open and show.on:
 		show.view(cam, boat, portrait, dt)
@@ -2562,6 +2572,7 @@ func _on_event(kind: String, points: int) -> void:
 		sound.one("point", 0.84, 0.5)
 		return
 	_flat_row = 0
+	if game == "run": again.note(kind, points, boat.is_trick(kind))
 	combo += 1
 	pending += points
 	combo_left = COMBO_TIME
@@ -2672,6 +2683,7 @@ func _on_crash(reason: String) -> void:
 
 ## air: seconds off the water. A hop only plops, a real jump comes down with a wall of water.
 func _on_landed(air: float) -> void:
+	if game == "run" and mode == "board": again.landed(air)
 	toss.landed()
 	var power := clampf((air - 0.3) / 0.9, 0.0, 1.0)
 	dip_speed -= 1.2 + 2.6 * power
@@ -2801,7 +2813,16 @@ func _result(value: float, better: bool) -> void:
 			Book.keep()
 		rows.append("%d %s op rij de dagrace gevaren" % [row, "dag" if row == 1 else "dagen"])
 	hud.menu_open(true)
-	hud.menus.result({"title": "Nieuw record!" if better and value > 0.0 else "Gehaald!", "value": Hud.clock(value) if mode == "boat" else "%d punten" % value, "rows": rows, "stars": _race_stars(value) if mode == "boat" else -1, "radio": _to_radio(), "buttons": [["Nog een keer", true, play.bind(true)], ["Andere baan" if mode == "boat" else "Ander plankje", false, _elsewhere], ["Menu", false, _main_menu]]})
+	var page: Callable = hud.menus.result.bind({"title": "Nieuw record!" if better and value > 0.0 else "Gehaald!", "value": Hud.clock(value) if mode == "boat" else "%d punten" % value, "rows": rows, "stars": _race_stars(value) if mode == "boat" else -1, "radio": _to_radio(), "buttons": [["Nog een keer", true, play.bind(true)], ["Andere baan" if mode == "boat" else "Ander plankje", false, _elsewhere], ["Menu", false, _main_menu]]})
+	if mode != "board" or not again.ready():
+		page.call()
+		return
+	# First your best jump again. A tap skips it.
+	trail.clear()
+	again.begin(boat, func():
+		trail.clear()
+		page.call())
+	hud.menus.again(again.name_, func(): again.done(boat))
 
 
 # --- Building ----------------------------------------------------------------

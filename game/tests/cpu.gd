@@ -16,7 +16,7 @@ func _call(o: Object, f: String, a: Array, name := "") -> void:
 
 
 func _run() -> void:
-	var where: String = "giethoorn" if "giethoorn" in OS.get_cmdline_user_args() else "zwartsluis" if "zwartsluis" in OS.get_cmdline_user_args() else "belt"
+	var where: String = "giethoorn" if "giethoorn" in OS.get_cmdline_user_args() else "zwartsluis" if "zwartsluis" in OS.get_cmdline_user_args() else "kalenberg" if "kalenberg" in OS.get_cmdline_user_args() else "belt"
 	if where != "belt": Map.go(where)
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)

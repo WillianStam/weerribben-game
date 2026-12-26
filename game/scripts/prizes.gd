@@ -10,6 +10,8 @@ const DUCKS := [Vector2(34, 14), Vector2(1054, -570), Vector2(-880, 746), Vector
 const CLOGS := [Vector2(18, 30), Vector2(1256, 876), Vector2(-500, -520), Vector2(-446, 878), Vector2(866, -312), Vector2(350, 738), Vector2(-558, 50), Vector2(872, 386), Vector2(-250, -504), Vector2(-106, 538), Vector2(498, 84), Vector2(1370, 414), Vector2(1142, 34), Vector2(302, -450), Vector2(-582, -222), Vector2(-398, 310), Vector2(534, 454), Vector2(202, 458), Vector2(36, -578), Vector2(466, -206)]
 ## Bottles with a letter in them, on the Beulakerwijde.
 const LETTERS := [Vector2(224, -292), Vector2(790, 836), Vector2(586, 258), Vector2(244, 872), Vector2(646, -560), Vector2(532, 664), Vector2(790, 562), Vector2(475, -376), Vector2(528, 60), Vector2(442, 862), Vector2(664, 616), Vector2(684, 336), Vector2(338, 834), Vector2(-250, -60), Vector2(-640, -520), Vector2(-840, 60), Vector2(-420, 120), Vector2(-60, 480), Vector2(-330, 730), Vector2(60, 150)]
+## Boots the reed cutter of Kalenberg has lost. All left ones.
+const BOOTS := [Vector2(-50, 10), Vector2(-888, 842), Vector2(1006, 498), Vector2(116, 880), Vector2(730, -406), Vector2(-888, -3), Vector2(-466, -566), Vector2(-386, 510), Vector2(454, 306), Vector2(66, -590), Vector2(1022, -2), Vector2(-468, -108), Vector2(26, 446), Vector2(420, -46), Vector2(-794, 438), Vector2(518, 870), Vector2(-338, 890), Vector2(-182, -326), Vector2(-534, 214), Vector2(-604, 762)]
 ## Lifebuoys the lock keeper at Zwartsluis has lost.
 const HOOPS := [Vector2(-22, -2), Vector2(1378, -522), Vector2(798, 876), Vector2(-546, 878), Vector2(912, 104), Vector2(-770, -184), Vector2(274, -578), Vector2(274, 542), Vector2(-323, -580), Vector2(-644, 342), Vector2(-192, 420), Vector2(1014, -306), Vector2(510, 202), Vector2(710, 514), Vector2(650, -118), Vector2(-419, 609), Vector2(226, 258), Vector2(754, 282), Vector2(868, -106), Vector2(534, 22)]
 ## what is counted, how many, name, what it takes
@@ -22,6 +24,8 @@ const MEDALS := [
 	["post", 20, "Verdronken post", "Vind ze alle 20. Er vaart er een mee op je boeg"],
 	["hoepel", 5, "Man overboord", "Vind 5 reddingsboeien in Zwartsluis"],
 	["hoepel", 20, "Reddingsbrigade", "Vind ze alle 20. Er vaart er een mee op je boeg"],
+	["kaplaars", 5, "Natte sokken", "Vind 5 kaplaarzen in Kalenberg"],
+	["kaplaars", 20, "Goed gelaarsd", "Vind ze alle 20. Er vaart er een mee op je boeg"],
 	["schut", 5, "Sluiswachter", "Laat je 5 keer schutten in de sluis van Zwartsluis"],
 	["vis", 10, "Geduld", "Vang 10 vissen vanuit je boot. Lig stil en pak je hengel"],
 	["vissoort", 8, "Visboer", "Vang alle 8 soorten vis"],
@@ -98,6 +102,7 @@ var ducks := {}          # index -> true
 var clogs := {}
 var letters := {}
 var hoops := {}
+var boots := {}
 ## What there is to find in this village: the places, the ones found, the model and its name.
 var spots: Array: get = _spots
 var here: Dictionary: get = _here
@@ -114,9 +119,9 @@ var _since := 0.0
 var _wait := 0.0
 
 
-func _spots() -> Array: return {"eend": DUCKS, "klomp": CLOGS, "post": LETTERS, "hoepel": HOOPS}[thing()]
-func _here() -> Dictionary: return {"eend": ducks, "klomp": clogs, "post": letters, "hoepel": hoops}[thing()]
-static func thing() -> String: return {"belt": "eend", "giethoorn": "klomp", "beulaker": "post", "zwartsluis": "hoepel"}[Map.place]
+func _spots() -> Array: return {"eend": DUCKS, "klomp": CLOGS, "post": LETTERS, "hoepel": HOOPS, "kaplaars": BOOTS}[thing()]
+func _here() -> Dictionary: return {"eend": ducks, "klomp": clogs, "post": letters, "hoepel": hoops, "kaplaars": boots}[thing()]
+static func thing() -> String: return {"belt": "eend", "giethoorn": "klomp", "beulaker": "post", "zwartsluis": "hoepel", "kalenberg": "kaplaars"}[Map.place]
 
 
 func setup() -> void:
@@ -133,6 +138,7 @@ func setup() -> void:
 		clogs = cfg.get_value("prizes", "clogs", {})
 		letters = cfg.get_value("prizes", "letters", {})
 		hoops = cfg.get_value("prizes", "hoops", {})
+		boots = cfg.get_value("prizes", "boots", {})
 		day = cfg.get_value("prizes", "day", 0)
 		day_count = cfg.get_value("prizes", "day_count", 0.0)
 		day_done = cfg.get_value("prizes", "day_done", false)
@@ -266,7 +272,7 @@ func save() -> void:
 	if not _dirty: return
 	_dirty = false
 	var cfg := Book.open()
-	for k in ["counts", "ducks", "clogs", "letters", "hoops", "day", "day_count", "day_done", "chores", "chores_done"]: cfg.set_value("prizes", k, get(k))
+	for k in ["counts", "ducks", "clogs", "letters", "hoops", "boots", "day", "day_count", "day_done", "chores", "chores_done"]: cfg.set_value("prizes", k, get(k))
 	Book.keep()
 
 

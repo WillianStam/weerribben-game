@@ -25,6 +25,7 @@ const LEVELS := {
 	"giethoorn": {"name": "Giethoorn", "free": true, "place": "giethoorn", "at": 90, "mood": "dag", "from": 2, "goal": "Zes bruggen, smalle grachten en overal fluisterboten. Ook de politie zit klem tussen de toeristen. Zwaai terug: dat hoort hier."},
 	"meer": {"name": "Het meer", "free": true, "place": "beulaker", "at": 60, "mood": "avond", "from": 2, "goal": "Open water, nergens een slootje. Maar ze kijken tegen de lage zon in: pak een voorsprong en duik achter de dam."},
 	"sluis": {"name": "De sluis", "free": true, "place": "zwartsluis", "at": 868, "mood": "avond", "from": 2, "goal": "Op het Zwarte Water halen ze je in, maar jij kent de sluiswachter. Vaar de sluis in en de deur gaat achter je dicht. Twee keer achter elkaar telt niet."},
+	"petgat": {"name": "De petgaten", "free": true, "place": "kalenberg", "at": 330, "mood": "mist", "from": 2, "goal": "Mist boven Kalenberg. Honderd smalle slootjes tussen het riet, en jij weet welke doodlopen. Zij niet."},
 	"smokkel": {"name": "Smokkel", "free": true, "drops": true, "at": 205, "mood": "avond", "from": 1, "times": [5, 10, 16], "goal": "Siem verkoopt paling zonder bon. Gooi bij elk adres een pakket op de kant, met de politie achter je aan. Elke klant houdt ze even op."},
 	"dienst": {"name": "Politie", "free": true, "cop": true, "at": 100, "mood": "dag", "from": 0, "times": [2, 4, 7], "goal": "Nu ben jij de politie. Blijf vlak achter een vluchter of ram hem tot hij stopt. Elke aanhouding geeft extra tijd."},
 }
