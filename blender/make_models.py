@@ -411,6 +411,25 @@ def deur():
     for y, z in ((0.18, 0.01), (-0.48, 0.03)): tube([(0.17 * math.cos(q * math.pi / 8), y, z + 0.125 * math.sin(q * math.pi / 8)) for q in range(9)], [0.016] * 9, rope, 6)
     for y in (-0.80, 0.30): box((-0.385, y, 0.0), (0.02, 0.13, 0.055), brass, 0.004)
 
+def surf():
+    """Short, wide at the back and with a pointed nose; somebody drew a sun on it."""
+    v, f = [], []; ring = 10; n = 21; L = 0.80; W = 0.265; thick = 0.055
+    top = mat("white", (0.92, 0.92, 0.90)); rim = mat("orange", (0.93, 0.42, 0.07)); teal = mat("teal", (0.08, 0.46, 0.50)); pad = mat("pad", (0.16, 0.17, 0.20))
+    for i in range(n):
+        u = math.sin(math.pi * (i / (n - 1) - 0.5)); y = u * L
+        w = max(W * ((1 - abs(u) ** 2.0) ** 0.72 if u > 0 else (1 - abs(u) ** 5.0) ** 0.42), 0.02); h = 0.17 * max(u, 0) ** 2.6 + 0.03 * max(-u, 0) ** 2
+        for k in range(ring): a = 2 * math.pi * k / ring; v.append((w * math.copysign(abs(math.cos(a)) ** 0.5, math.cos(a)), y, h - thick / 2 + thick / 2 * math.copysign(abs(math.sin(a)) ** 0.7, math.sin(a))))
+    idx = []
+    for i in range(n - 1):
+        for k in range(ring): f.append((i * ring + k, i * ring + (k + 1) % ring, (i + 1) * ring + (k + 1) % ring, (i + 1) * ring + k)); idx.append((2 if i in (13, 15) else 0) if k in (1, 2, 3) else 1)
+    f += [tuple(range(ring)), tuple(range((n - 1) * ring, n * ring))]; idx += [1, 1]; obj("deck", v, f, None, mats=[top, rim, teal], idx=idx, smooth=50)
+    # Grip under the back foot, a stringer down the middle, and three fins.
+    for x in (-0.095, 0.0, 0.095): box((x, -0.44, 0.004), (0.080, 0.34, 0.012), pad, 0.004)
+    box((0, -0.62, 0.014), (0.26, 0.030, 0.030), pad, 0.008); box((0, 0.02, 0.001), (0.010, 0.52, 0.004), teal, 0)
+    for a in range(8): t = a * math.pi / 4; box((0.075 * math.cos(t), 0.27 + 0.075 * math.sin(t), 0.008), (0.045, 0.012, 0.004), rim, 0, ("Z", t))
+    ball((0, 0.27, 0.004), (0.042, 0.042, 0.007), rim, 14, 5)
+    for x, y in ((-0.15, -0.55), (0.15, -0.55), (0, -0.70)): box((x, y, -0.085), (0.010, 0.10, 0.11), teal, 0.003, ("X", -0.35))
+
 def banaan():
     yel = mat("yellow", (0.94, 0.66, 0.05), 0.45); tip = mat("tip", (0.30, 0.22, 0.08), 0.6); seam = mat("orange", (0.90, 0.52, 0.04), 0.5); w = mat("white", (0.92, 0.92, 0.90)); blk = mat("rubber", (0.075, 0.075, 0.08), 0.8)
     body = [(0, -2.05, 0.52), (0, -1.95, 0.46), (0, -1.6, 0.38), (0, -0.8, 0.34), (0, 0.2, 0.34), (0, 1.0, 0.36), (0, 1.6, 0.46), (0, 2.05, 0.66), (0, 2.35, 0.90)]
@@ -2050,7 +2069,7 @@ def onderdelen():
                 if o["group"] == n:
                     for v in o.data.vertices: v.co += Vector((-3.6 + 1.8 * (i % 5), 3.0 - 2.2 * (i // 5), 0))
 
-FLEET = {"deur": deur, "tjalk": tjalk, "gitaar": gitaar, "vlieger_rood": lambda: vlieger((0.90, 0.20, 0.12)), "vlieger_blauw": lambda: vlieger((0.10, 0.45, 0.85)), "vlieger_geel": lambda: vlieger((0.98, 0.72, 0.10)), "surf_roze": lambda: windsurf((0.92, 0.22, 0.48)), "surf_groen": lambda: windsurf((0.20, 0.66, 0.42)), "moeras": lambda: moeras(), "console": console, "ton": ton, "koffer": koffer, "speed": speed, "rubber": rubber, "zwaan": zwaan, "ski": ski, "eiland": eiland, "bouwsel": bouwsel, "onderdelen": onderdelen, "werk_gras": werk_gras, "werk_hok": werk_hok, "werk_winkel": werk_winkel, "post": post, "hoepel": hoepel, "kaplaars": kaplaars, "ijsvogel": ijsvogel, "otter": otter, "ringslang": ringslang, "otternest": otternest, "roerdomp": roerdomp, "ree": ree, "zeearend": zeearend, "vuurvlinder": vuurvlinder, "ooievaar": ooievaar, "weidemolen": weidemolen, "speeltuin": speeltuin, "werk_schuur": werk_schuur, "werk_zaak": werk_zaak, "koepont": koepont, "berta": berta, "kerktoren": kerktoren, "zeilboot": zeilboot, "boei_rood": lambda: boei((0.78, 0.10, 0.08)), "boei_groen": lambda: boei((0.08, 0.42, 0.18)), "sneeuwpop": sneeuwpop, "kerstboom": kerstboom, "spuiterij": spuiterij, "eend": eend, "snackbar": snackbar, "klomp": klomp, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "banaan": banaan, "verhuizing": verhuizing, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
+FLEET = {"deur": deur, "surf": surf, "tjalk": tjalk, "gitaar": gitaar, "vlieger_rood": lambda: vlieger((0.90, 0.20, 0.12)), "vlieger_blauw": lambda: vlieger((0.10, 0.45, 0.85)), "vlieger_geel": lambda: vlieger((0.98, 0.72, 0.10)), "surf_roze": lambda: windsurf((0.92, 0.22, 0.48)), "surf_groen": lambda: windsurf((0.20, 0.66, 0.42)), "moeras": lambda: moeras(), "console": console, "ton": ton, "koffer": koffer, "speed": speed, "rubber": rubber, "zwaan": zwaan, "ski": ski, "eiland": eiland, "bouwsel": bouwsel, "onderdelen": onderdelen, "werk_gras": werk_gras, "werk_hok": werk_hok, "werk_winkel": werk_winkel, "post": post, "hoepel": hoepel, "kaplaars": kaplaars, "ijsvogel": ijsvogel, "otter": otter, "ringslang": ringslang, "otternest": otternest, "roerdomp": roerdomp, "ree": ree, "zeearend": zeearend, "vuurvlinder": vuurvlinder, "ooievaar": ooievaar, "weidemolen": weidemolen, "speeltuin": speeltuin, "werk_schuur": werk_schuur, "werk_zaak": werk_zaak, "koepont": koepont, "berta": berta, "kerktoren": kerktoren, "zeilboot": zeilboot, "boei_rood": lambda: boei((0.78, 0.10, 0.08)), "boei_groen": lambda: boei((0.08, 0.42, 0.18)), "sneeuwpop": sneeuwpop, "kerstboom": kerstboom, "spuiterij": spuiterij, "eend": eend, "snackbar": snackbar, "klomp": klomp, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "banaan": banaan, "verhuizing": verhuizing, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
 
 # ---------------------------------------------------------------- pollard willow
 def tree(kind):

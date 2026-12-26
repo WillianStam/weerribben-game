@@ -105,6 +105,17 @@ func finish(t: float, key: String) -> bool:
 	return true
 
 
+## The run with which a course was laid out: always kept, with the times at its gates.
+func keep_as(t: float, key: String, marks: Array) -> void:
+	total = 0.0
+	_new_splits = PackedFloat32Array()
+	var i := 0
+	for g in marks.slice(1, -1):
+		while i < _new.size() - 4 and Vector2(_new[i], _new[i + 2]).distance_to(g.p) > g.half + 5.0: i += 4
+		_new_splits.append(i / 4 * STEP)
+	finish(t, key)
+
+
 func spot(t: float) -> Vector3:
 	var i := clampi(int(t / STEP), 0, frames.size() / 4 - 2) * 4
 	var a := Vector3(frames[i], frames[i + 1], frames[i + 2])

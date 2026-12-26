@@ -118,7 +118,8 @@ func _run() -> void:
 		elif main.bom.on:
 			var b = main.bom
 			if b.state == "sta" and b.t > 0.4: b.press()
-			elif b.state == "ren" and b._z > 5.35: b.press()
+			elif b.state == "ren" and (b._z > 5.35 or not b.bridge.is_empty() and b.t > 2.1): b.press()
+			elif b.state == "lucht" and not b.bridge.is_empty(): b.held = b.t < 0.95
 			elif b.state == "lucht": b.held = b.t < 0.42 or b.t > 1.35
 			elif b.state == "nat" and b.t > 1.8: b.press()
 			elif b.state == "klaar": b.leave()
@@ -153,7 +154,7 @@ func _run() -> void:
 						_aim(to + (way * 9.0 - way.orthogonal() * signf((to - main.boat.pos).dot(way.orthogonal()) + 0.01) * 9.0 if to.distance_to(main.boat.pos) < 16.0 else Vector2.ZERO))
 						if Map.water_distance(main.boat.pos + way * 22.0) > -8.0: _aim(Map.circuit[Map.circuit.size() / 2])
 						main.boat.brake = main.boat.speed > 14.0
-				3 when sort == "stil": _sail(40.0, 20.0)
+				3 when sort in ["stil", "brug"]: _sail(40.0, 20.0 if sort == "stil" else 9.0)
 				3 when sort == "dier":
 					_sail(30.0, 0.0)
 					main.boat.brake = main.boat.brake or main.boat.speed > 12.0
@@ -178,7 +179,7 @@ func _run() -> void:
 	if ticks >= limit: print("      vast op %s bij punt %d, %.1f van de kant, snelheid %.1f, deel %d, doel %s, hoogte %s, vriend %s bij %s, gast %s, weg %s" % [main.boat.pos, main.route_at, Map.water_distance(main.boat.pos), main.boat.speed, day.part, day.place(), main.boat.y, main.life.mate.state, main.life.mate.pos, main.life.guests.state, main.astray])
 	print("      %d s, %.0f m getrokken, bom %.1f, %d wensen, %d botsingen" % [ticks / 60, day.towed, day.splash, day.wishes, day.bumps])
 	if sort == "kou": check(day.ice > 1, "%d keer door het ijs" % day.ice)
-	check(day.part == 4 and day.towed >= 500.0 and (day.splash > 0.0 if sort in ["vlot", "kou"] else day.spotted or sort == "twee"), "alle vijf de delen gedaan")
+	check(day.part == 4 and day.towed >= 500.0 and (day.splash > 0.0 if sort in ["vlot", "kou", "brug"] else day.spotted or sort == "twee"), "alle vijf de delen gedaan")
 	check(rode > 44 * 60 and aboard > 40 * 60 and main.mode == "boat" and main.plank != "", "zelf %d s achter de boot, met vrienden aan boord (%d s), %d nagedaan" % [rode / 60, aboard / 60, day.tricks])
 	check(main.world.now == "avond" or day.hour > 0.7, "het is laat geworden")
 	if sort == "hitte": check(day.soaked >= 3 and not main.nat.visible and main.life.guests._who.all(func(w): return w.visible), "drie boten drijfnat (zelf %d keer), en daarna zit iedereen gewoon in de boot" % day.hits)

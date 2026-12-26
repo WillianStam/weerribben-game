@@ -866,3 +866,12 @@ Gevonden door alle tussenscènes na te kijken: van dichtbij waren het oranje pop
 - **Vijfde plank achter de boot: de voordeur** (`rider.gd`, `deur`; model `deur()` in `make_models.py`). Huisnummer 13, brievenbus, deurknop, raampje en een deurmat voor de grip. Hij springt niet hoog, maar plat op het water tellen de draaien dubbel (`DOOR`): draaideur, achterdeur, en aanbellen met een echte bel (`sound/make_bel.py`).
 - Eigen houding, wijd en laag, met een voet op de mat. Acht luchttrucs van tochtdeur tot met de deur in huis. Ook in de schuur, bij de trucs en in uitdagingen.
 
+## Ronde 98: brugspringen
+
+- **Achtste soort dag: "Brugspringen"** (`dag.gd`, `brug`). Na de patat naar de hoge voetbrug op de terugweg. Stil liggen is genoeg: het doek valt en jullie staan met zijn drieën op de leuning, met de vrienden die vandaag aan boord zijn. Drie sprongen, een foto, en door naar huis. Eigen praatje bij het vuur, eigen regel bij het cijfer en eigen medaille.
+
+## Ronde 99: je eigen racebaan
+
+- **Eigen baan** (`baan.gd`), de laatste baan bij Tijdrace. Kies een dorp, vaar vrij rond, tik op Start hier en vaar de baan voor tot Finish hier (240 tot 2400 meter). Jouw rit is meteen de eerste tijd en de eerste geest. Een punt per twaalf meter is alles wat bewaard wordt; poorten, pijl en lijn volgen daaruit.
+- **De hele baan past in de link** (`uitdaging.gd`, soort 3, hooguit zo'n 1750 tekens). Een vriend krijgt dezelfde baan, dezelfde boot en jouw geest. Wat van buiten komt wordt nagekeken: de punten moeten in het water liggen. Jouw eigen baan blijft staan.
+

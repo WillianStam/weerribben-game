@@ -25,6 +25,7 @@ const SORTS := {
 	"dier": ["Mist", "Weerbericht: mist in de ochtend, daarna stil en helder. Goed weer om dieren te kijken.", "Zoek een %s en vaar er rustig langs", "wakeboard"],
 	"twee": ["Twee boten", "Weerbericht: mooi vaarweer. Een van je vrienden heeft vandaag een eigen boot bij zich.", "Wees eerder bij het vlot dan %s", "plank"],
 	"hitte": ["Hitte", "Weerbericht: 33 graden en geen wolk. Neem een emmer mee.", "Watergevecht! Gooi %d boten drijfnat", "wakeboard"],
+	"brug": ["Brugspringen", "Weerbericht: 28 graden. De hoge brug staat al vol met natte voetstappen.", "Leg stil voor de hoge brug", "band"],
 	"stil": ["Windstil", "Weerbericht: geen zuchtje wind. Het water is een spiegel, zonde om er doorheen te varen.", "Leg stil op open water en win met keilen van %s", "kneeboard"],
 	"kou": ["IJskoud", "Weerbericht: vorst en zon. Wie durft de nieuwjaarsduik?", "Nieuwjaarsduik! Een bommetje van het grote vlot", "band"],
 }
@@ -59,6 +60,7 @@ var tricks := 0
 ## The cloth that comes across when you change places: seconds, and what to do when it covers everything.
 var _cloth: ColorRect
 var _cloth_t := -1.0
+var _word: Label
 var _under: Callable
 var _plank := ""
 var sort := "vlot"
@@ -83,6 +85,8 @@ var stones: Array = [0, 0]
 ## Fields of ice you broke through.
 var ice := 0
 var _bridge: Array = []
+## The bridge with a railing to jump off: [bridge, foot of the railing, way out].
+var _spot: Array = []
 var _mark := 0.0
 var _best := 0.0
 var _animal := {}
@@ -107,6 +111,7 @@ func setup(new_main: Node) -> void:
 	_cloth.visible = false
 	_cloth.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var word := Look.label("Wisselen!", 64)
+	_word = word
 	word.set_anchors_preset(Control.PRESET_FULL_RECT)
 	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -164,6 +169,9 @@ func begin(kept := {}) -> void:
 		_bridge = _nearest_bridge(Map.route[364])
 		# The bridge is close to home: after the shower there is still an evening to sail.
 		_last = _nearest(guests._quays, func(q): return q.distance_to(Map.route[204]))
+	if sort == "brug":
+		_spot = _railing(Map.route[181])
+		_last = _nearest(guests._quays, func(q): return q.distance_to(Map.route[226]))
 	# Somewhere on the way to the chips there is somebody in the water.
 	_swim = _nearest(main.life.mate._spots, func(q): return q.distance_to(_home) + q.distance_to(Snack.at) + (900.0 if q.distance_to(_home) < 130.0 or q.distance_to(Snack.at) < 160.0 else 0.0) + (0.0 if Map.water_distance(q) < -4.0 else 400.0))
 	main.life._calm = 9999.0
@@ -209,6 +217,20 @@ static func _nearest_bridge(at: Vector2) -> Array:
 		if p.distance_to(at) < least:
 			least = p.distance_to(at)
 			best = b
+	return best
+
+
+## The high footbridge nearest to here with deep water beside it.
+func _railing(at: Vector2) -> Array:
+	var best := []
+	var least := INF
+	for b in Map.bridges:
+		var p := Vector2(b[0], b[1])
+		if b[6] != "foot" or p.distance_to(at) > least or p.distance_to(Map.route[Map.nearest_route(p)]) > 4.0: continue
+		var spot: Array = main.bom.edge(b)
+		if spot.is_empty(): continue
+		least = p.distance_to(at)
+		best = spot
 	return best
 
 
@@ -303,6 +325,7 @@ func place() -> Vector2:
 				var them = main.nat.nearest()
 				return them if them != null else _arena()
 			if sort == "stil": return _far
+			if sort == "brug": return _spot[1] + _spot[2] * 7.0
 			if sort == "dier": return _view if not _animal.is_empty() else _last
 			return Feest.MID + Vector2(0.0, 13.0)
 	return _home if part < 4 else _last
@@ -324,6 +347,9 @@ func wish() -> void: wishes += 1
 func jumped(metres: float) -> void:
 	if not on: return
 	splash = maxf(splash, metres)
+	if sort == "brug" and metres > 0.0 and part == 3:
+		main.life.guests.caption = "Drie natte koppen, één brug."
+		main.life.guests._photo(main.boat)
 	if part == 3: _next()
 
 
@@ -377,7 +403,11 @@ func step(dt: float) -> void:
 		3 when sort == "hitte": _soak(dt, boat)
 		3 when sort == "stil": _lie(dt, boat)
 		3:
-			var d: float = boat.pos.distance_to(Feest.MID)
+			var d: float = boat.pos.distance_to(Feest.MID if sort != "brug" else place())
+			if sort == "brug":
+				# Lying still in front of it is enough: the two beside you are already climbing.
+				_still = _still + dt if d < 13.0 and absf(boat.speed) < 7.5 and not boat.airborne else 0.0
+				if _still > 0.5 and _cloth_t < 0.0: _change(func(): main.bom.begin(Vector2.ZERO, _spot), "Klimmen!")
 			if d < 26.0: _been = true
 			# Not in the mood for a swim: that is fine too.
 			if _been and d > 75.0: _next()
@@ -388,8 +418,9 @@ func step(dt: float) -> void:
 				guests._photo(boat)
 
 
-func _change(what: Callable) -> void:
+func _change(what: Callable, word := "Wisselen!") -> void:
 	_under = what
+	_word.text = word
 	_cloth_t = 0.0
 	main.sound.one("whoosh", 0.8, 0.8)
 
@@ -633,6 +664,8 @@ func line() -> String:
 	if riding: return "Achter de boot  nog %d s" % maxi(0, ceili(RIDE - ridden))
 	match part:
 		1: return "Achter de boot  %d / %d m" % [mini(int(towed / 10.0) * 10, TOW), TOW] if main.life.mate.state == "tow" else PARTS[1][1]
+	# No longer than fits between the buttons and the little map.
+	if part == 3 and sort == "stil": return "Leg stil op open water en keil"
 	return _todo()
 
 
@@ -657,7 +690,7 @@ func done() -> void:
 	# A moment to see them jump off. Then it is dark, and nobody feels like going to bed.
 	await get_tree().create_timer(1.3).timeout
 	if not on or main.menu_open: return
-	_change(_evening)
+	_change(_evening, "Naar het vuur")
 
 
 func _evening() -> void:
@@ -689,7 +722,8 @@ func _talk() -> Array:
 	var wet: String = Mate.FRIENDS[swimmer].name
 	var out := []
 	if towed > 0.0: out.append([wet, "Ik heb nog steeds water in mijn oor." if towed < 700.0 else "Ik voel mijn armen niet meer. Morgen weer."])
-	if splash > 0.0 and sort != "kou": out.append([n[0], "Een bommetje van %s meter. Daar praten ze volgend jaar nog over." % ("%.1f" % splash).replace(".", ",") if splash >= 4.0 else "Dat was geen bommetje. Dat was een theezakje."])
+	if splash > 0.0 and sort not in ["kou", "brug"]: out.append([n[0], "Een bommetje van %s meter. Daar praten ze volgend jaar nog over." % ("%.1f" % splash).replace(".", ",") if splash >= 4.0 else "Dat was geen bommetje. Dat was een theezakje."])
+	if sort == "brug": out.append([n[1], "Ik telde tot drie. Jij sprong op twee." if splash > 0.0 and splash < 4.0 else "Van beneden leek hij lager." if splash > 0.0 else "We hadden moeten springen. Volgend jaar."])
 	elif sort == "bui": out.append([n[0], "Met zijn allen onder één brug. Beter dan zon." if spotted else "Ik ben nog nat. Overal."])
 	elif sort == "hitte": out.append([n[0], "Drieëndertig graden, en ik heb het koud." if hits >= 4 else "Wij droog, zij nat. Zo hoort het." if spotted and hits == 0 else "Iedereen nat. Eindelijk even afgekoeld." if spotted else "Volgende keer neem ik een grotere emmer mee."])
 	elif sort == "stil" and stones[0] > 0: out.append([n[0], "%d keer stuiteren. Ik had last van de wind." % stones[0] if spotted else "Een goede steen kies je niet. Die kiest jou."])
@@ -716,7 +750,7 @@ func _page() -> void:
 	main.sound.one("finish", 1.0)
 	var rows := []
 	if towed > 0.0: rows.append("%d meter achter de boot" % (int(towed / 10.0) * 10))
-	if splash > 0.0: rows.append((("Bommetje" if sort != "kou" else "Nieuwjaarsduik") + " van %.1f meter" % splash).replace(".", ","))
+	if splash > 0.0: rows.append((("Nieuwjaarsduik" if sort == "kou" else "Van de brug, plons" if sort == "brug" else "Bommetje") + " van %.1f meter" % splash).replace(".", ","))
 	if ice > 0: rows.append("%d keer dwars door het ijs" % ice)
 	if sort == "bui": rows.append("Droog gebleven onder de brug" if spotted else "Kletsnat geworden")
 	if sort == "dier" and spotted: rows.append("Een %s gezien" % _animal.kind)

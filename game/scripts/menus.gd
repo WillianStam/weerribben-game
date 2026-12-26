@@ -424,6 +424,7 @@ func ready_page(what: String, d: Dictionary) -> void:
 	v.add_child(line)
 	v.add_child(Look.wrap(Look.label(d.goal, 20, Look.INK, false), wide))
 	if d.record != "" or d.has("goals") or d.has("paste"):
+		# Your own course can make way for another.
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 16)
 		v.add_child(row)
@@ -444,7 +445,13 @@ func ready_page(what: String, d: Dictionary) -> void:
 				had.add_theme_font_size_override("font_size", 21)
 				Look.wrap(had, wide)
 		if d.has("medals") and d.record != "": row.add_child(Look.stars(d.medals, 12))
-		if d.has("paste"):
+		if d.has("fresh"):
+			var other := Look.button("Nieuwe baan", Look.WOOD, 20)
+			other.custom_minimum_size = Vector2(0, 50)
+			other.size_flags_horizontal = SIZE_EXPAND | SIZE_SHRINK_END
+			_press(other, d.fresh)
+			row.add_child(other)
+		elif d.has("paste"):
 			var got := Look.button("Link plakken", Look.WOOD, 20)
 			got.custom_minimum_size = Vector2(0, 50)
 			got.size_flags_horizontal = SIZE_EXPAND | SIZE_SHRINK_END
