@@ -60,6 +60,8 @@ const MEDALS := [
 	["km", 100, "Honderd kilometer", "Vaar bij elkaar 100 kilometer"],
 	["sleep", 50, "Sleepdienst", "Sleep vrienden bij elkaar 5 kilometer achter je boot"],
 	["vriend", 40, "Zwieper", "Laat vrienden 40 trucs doen achter je boot"],
+	["banaan", 60, "Bananenschudder", "Gooi 60 vrienden van de banaan"],
+	["strike", 1, "Strike", "Gooi alle vier tegelijk van de banaan"],
 	["gast", 30, "Veerdienst", "Zet 30 vrienden af waar ze heen willen"],
 	["nadoen", 25, "Aap", "Doe achter de boot 25 trucs van je vriend na"],
 	["dag", 1, "Een hele dag", "Vaar een hele dag met je vrienden, van ochtend tot avondzon"],

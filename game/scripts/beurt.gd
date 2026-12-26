@@ -1,5 +1,6 @@
 extends RefCounted
-## Taking turns on one phone: everybody gets a run behind the boat of a minute, as one of the friends, and the phone goes round.
+## Taking turns on one phone: everybody gets a minute behind the boat, or a minute of throwing the others off the banana, as
+## one of the friends, and the phone goes round.
 ## Whoever has the least fetches the chips. Nothing of it counts for your own record.
 
 const Look = preload("res://scripts/look.gd")
@@ -14,10 +15,12 @@ var on := false
 var who: Array = []
 var had: Array = []
 var now := 0
+var banana := false
 
 
-func begin(new_main: Node, many: int) -> void:
+func begin(new_main: Node, many: int, with_banana := false) -> void:
 	main = new_main
+	banana = with_banana
 	var five := range(Mate.FRIENDS.size())
 	five.shuffle()
 	who = five.slice(0, many)
@@ -54,12 +57,16 @@ func line() -> String:
 func _pass_on() -> void:
 	main.hud.menu_open(true)
 	var best := order()
-	var rows := ["Geef de telefoon aan speler %d. Een minuut, zo veel mogelijk punten." % (now + 1)]
+	var rows := ["Geef de telefoon aan speler %d. %s" % [now + 1, "Een minuut lang de anderen van de banaan gooien." if banana else "Een minuut, zo veel mogelijk punten."]]
 	if not best.is_empty(): rows.append("%s staat voor met %d." % [name_(best[0]), had[best[0]]])
 	main.hud.menus.result({"title": "%s is aan de beurt" % name_(now), "rows": rows, "buttons": [["Klaar voor de start", true, go], ["Stoppen", false, main._main_menu]]})
 
 
 func go() -> void:
+	if banana:
+		main.play_banana()
+		Mate.dress(main.crew.who, who[now], true)
+		return
 	main.play(true)
 	Mate.dress(main.crew.who, who[now])
 	# The one beside you is somebody who does not play. In a village there is no room for two.

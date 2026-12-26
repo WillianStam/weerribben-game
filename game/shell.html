@@ -64,10 +64,29 @@ $GODOT_HEAD_INCLUDE
 <script>
 // Every big file is kept on the phone under the fingerprint of its content: only what has changed is fetched again.
 const PRINTS = {/*PRINTS*/};
+// The game itself comes in pieces (art/knip.py), put together again here: after an update most of them are on the phone already.
+const STUKS = [/*STUKS*/];
 (() => {
 	const real = window.fetch.bind(window), base = new URL('.', location.href).href;
+	const haal = async (name) => {
+		for (let i = 0; ; i++) try {
+			const got = await window.fetch(name); if (!got.ok) throw new Error(name + ' ' + got.status);
+			return new Uint8Array(await got.arrayBuffer());
+		} catch (e) { if (i > 2) throw e; await new Promise(r => setTimeout(r, 600 * (i + 1))); }
+	};
+	const samen = () => {
+		const wait = STUKS.map(() => { const w = {}; w.p = new Promise((yes, no) => { w.yes = yes; w.no = no; }); w.p.catch(() => {}); return w; });
+		let next = 0, at = 0;
+		const work = async () => { while (next < STUKS.length) { const i = next++; try { wait[i].yes(await haal(STUKS[i])); } catch (e) { wait[i].no(e); } } };
+		for (let i = 0; i < 8; i++) work();
+		return new Response(new ReadableStream({ async pull(c) {
+			if (at === wait.length) { c.close(); return; }
+			try { c.enqueue(await wait[at].p); wait[at++] = null; } catch (e) { c.error(e); }
+		} }), { status: 200, headers: { 'Content-Type': 'application/octet-stream' } });
+	};
 	window.fetch = async (what, how) => {
-		const url = new URL(typeof what === 'string' ? what : what.url, location.href), print = url.href.startsWith(base) && PRINTS[url.href.slice(base.length).split('?')[0]];
+		const url = new URL(typeof what === 'string' ? what : what.url, location.href); if (STUKS.length && url.href.split('?')[0] === base + 'index.pck') return samen();
+		const print = url.href.startsWith(base) && PRINTS[url.href.slice(base.length).split('?')[0]];
 		if (!print || !window.caches || how && how.method && how.method !== 'GET') return real(what, how);
 		url.search = '?p=' + print;
 		let box; try { box = await caches.open('weerribben'); const old = await box.match(url.href); if (old) return old; } catch (e) { box = null; }

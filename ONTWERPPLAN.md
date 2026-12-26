@@ -566,3 +566,16 @@ Met de blik van iemand die het spel voor het eerst op een telefoon opent.
 - `tests/aap.gd`: een aap met een telefoon. Drukt lukraak (het liefst op wat hij nog niet kent), stuurt, springt, veegt, draait het scherm en reist. `-- <zaad> <seconden> <dorp>`; een even zaad heeft het verhaal al uit.
 - Gevonden en hersteld: de knoppen Slalom, Samen en Gaan bij Nieuw lieten de boot staan waar de plank hoorde; een hengellijn van nul lang.
 - `menu.gd` controleert nu ook Nieuw, Doelen, Kopie, Natuurkaart en Trucs op passen.
+
+## Ronde 61: de banaan
+
+- Derde keus bij Vrij varen (`banaan.gd`, model `banaan`): vier vrienden op een opblaasbanaan achter je eigen boot, 90 seconden op de wijde. In een harde bocht zwiept hij uit en raakt ieders grip op, de achterste het eerst. Hoe meer er tegelijk af vliegen, hoe meer punten (200, 600, 1200, strike 2500). Tegen de kant telt niet.
+- Wie in het water ligt haal je op met je gas los: dat maakt van de standen van het gas een spelletje.
+- Sterren bij 3000, 8000 en 15000; prijzen Bananenschudder en Strike; een foto in het album; een kaartje bij Nieuw.
+- `tests/banaan.gd` (`beeld`): drie soorten schippers, drie boten.
+- Ook om de beurt: met twee, drie of vier op één telefoon, ieder een minuut aan het roer terwijl de rest op de banaan zit (`beurt.gd`, `banana`).
+
+## Ronde 62: updates van een paar MB
+
+- Het pakket van het spel (`index.pck`, 17 MB) gaat in ruim vijftig stukken online (`art/knip.py`, `docs/stuk/`), geknipt op de grenzen van bestanden en genoemd naar hun inhoud. De laadpagina plakt ze weer aan elkaar. Na een update haalt een telefoon alleen de stukken op die anders zijn: 2 tot 5 MB in plaats van alles. De stukken van de versie die nu online staat blijven een keer langer liggen, voor wie net aan het laden is.
+- `index.pck` zelf staat na het exporteren in `blender/preview/` (niet in git), om de online stukken mee te vergelijken.

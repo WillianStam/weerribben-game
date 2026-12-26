@@ -227,6 +227,12 @@ static func _icon(on: Pen, name: String, c: Vector2, k: float, ink: Color) -> vo
 			on.draw_colored_polygon(PackedVector2Array([Vector2(-11, -19), Vector2(5, -19), Vector2(5, 2), Vector2(16, 6), Vector2(18, 14), Vector2(-11, 14)].map(func(q): return c + q * k)), boot)
 			on.draw_rect(Rect2(c + Vector2(-12, 15) * k, Vector2(31, 4) * k), Color(0.55, 0.16, 0.08, ink.a))
 			on.draw_line(c + Vector2(-11, -13) * k, c + Vector2(5, -13) * k, Color(0.98, 0.95, 0.88, ink.a), 3.0 * k)
+		"banaan":
+			var peel := PackedVector2Array()
+			for i in 9: peel.append(c + Vector2(cos(0.25 + i * 0.33), sin(0.25 + i * 0.33)) * Vector2(20, 17) * k + Vector2(0, -5) * k)
+			for i in 9: peel.append(c + Vector2(cos(2.89 - i * 0.33), sin(2.89 - i * 0.33)) * Vector2(17, 7) * k + Vector2(0, -6) * k)
+			on.draw_colored_polygon(peel, ink)
+			on.draw_line(c + Vector2(18, -3) * k, c + Vector2(21, -12) * k, ink, 4.5 * k)
 		"trampoline":
 			on.draw_polyline(PackedVector2Array([c + Vector2(-20, 4) * k, c + Vector2(0, 9) * k, c + Vector2(20, 4) * k]), ink, 5.0 * k)
 			for x in [-16, 16]: on.draw_line(c + Vector2(x, 5) * k, c + Vector2(x * 1.1, 18) * k, ink, 3.5 * k)

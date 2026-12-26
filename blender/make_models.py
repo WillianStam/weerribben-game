@@ -333,6 +333,16 @@ def band():
     for sx in (-1, 1): tube([(sx * 0.13, 0.48, 0.36), (sx * 0.14, 0.50, 0.44), (sx * 0.30, 0.42, 0.44), (sx * 0.31, 0.40, 0.35)], [0.02] * 4, w, 6)
     box((0, -0.74, 0.22), (0.05, 0.03, 0.09), w, 0.01)
 
+def banaan():
+    yel = mat("yellow", (0.96, 0.74, 0.06), 0.45); tip = mat("tip", (0.30, 0.22, 0.08), 0.6); seam = mat("orange", (0.90, 0.52, 0.04), 0.5); w = mat("white", (0.92, 0.92, 0.90)); blk = mat("rubber", (0.075, 0.075, 0.08), 0.8)
+    body = [(0, -2.05, 0.52), (0, -1.95, 0.46), (0, -1.6, 0.38), (0, -0.8, 0.34), (0, 0.2, 0.34), (0, 1.0, 0.36), (0, 1.6, 0.46), (0, 2.05, 0.66), (0, 2.35, 0.90)]
+    tube(body, [0.10, 0.20, 0.27, 0.30, 0.30, 0.29, 0.26, 0.20, 0.12], yel, 14, uv=1.0); tube([(0, 2.33, 0.88), (0, 2.46, 1.02)], [0.115, 0.07], tip, 10); tube([(0, -2.04, 0.515), (0, -2.12, 0.57)], [0.09, 0.05], tip, 10)
+    for sx in (-1, 1):
+        tube([(sx * 0.44, -1.75, 0.16), (sx * 0.46, -1.2, 0.12), (sx * 0.46, 1.0, 0.12), (sx * 0.40, 1.65, 0.20), (sx * 0.28, 1.95, 0.32)], [0.11, 0.15, 0.15, 0.13, 0.08], yel, 12)
+        tube([(sx * 0.275, -1.6, 0.42), (sx * 0.295, -0.8, 0.40), (sx * 0.295, 0.9, 0.42), (sx * 0.25, 1.6, 0.52)], [0.014] * 4, seam, 5)
+    for y in (-1.35, -0.55, 0.25, 1.05): tube([(-0.17, y + 0.42, 0.60), (-0.12, y + 0.44, 0.72), (0.12, y + 0.44, 0.72), (0.17, y + 0.42, 0.60)], [0.020] * 4, w, 6); box((0, y + 0.42, 0.635), (0.36, 0.08, 0.02), blk, 0.008)
+    tube([(-0.26, 1.7, 0.36), (0, 2.25, 0.42), (0.26, 1.7, 0.36)], [0.022] * 3, blk, 6)
+
 # ---------------------------------------------------------------- other boats. Seats are listed in game/scripts/traffic.gd
 def shell(L, B, sheer, bow, mats, back=0.25, flat=0.6, keel=-0.16, rim=0.03, floor=0.06, point=2.2, rise=0.72, rimmat=None):
     def shape(u, s, inner):
@@ -1612,7 +1622,7 @@ def onderdelen():
                 if o["group"] == n:
                     for v in o.data.vertices: v.co += Vector((-3.6 + 1.8 * (i % 5), 3.0 - 2.2 * (i // 5), 0))
 
-FLEET = {"ton": ton, "speed": speed, "rubber": rubber, "zwaan": zwaan, "ski": ski, "eiland": eiland, "onderdelen": onderdelen, "werk_gras": werk_gras, "werk_hok": werk_hok, "werk_winkel": werk_winkel, "post": post, "hoepel": hoepel, "kaplaars": kaplaars, "ijsvogel": ijsvogel, "otter": otter, "ringslang": ringslang, "otternest": otternest, "roerdomp": roerdomp, "ree": ree, "zeearend": zeearend, "vuurvlinder": vuurvlinder, "ooievaar": ooievaar, "weidemolen": weidemolen, "speeltuin": speeltuin, "werk_schuur": werk_schuur, "werk_zaak": werk_zaak, "koepont": koepont, "berta": berta, "kerktoren": kerktoren, "zeilboot": zeilboot, "boei_rood": lambda: boei((0.78, 0.10, 0.08)), "boei_groen": lambda: boei((0.08, 0.42, 0.18)), "sneeuwpop": sneeuwpop, "kerstboom": kerstboom, "spuiterij": spuiterij, "eend": eend, "snackbar": snackbar, "klomp": klomp, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
+FLEET = {"ton": ton, "speed": speed, "rubber": rubber, "zwaan": zwaan, "ski": ski, "eiland": eiland, "onderdelen": onderdelen, "werk_gras": werk_gras, "werk_hok": werk_hok, "werk_winkel": werk_winkel, "post": post, "hoepel": hoepel, "kaplaars": kaplaars, "ijsvogel": ijsvogel, "otter": otter, "ringslang": ringslang, "otternest": otternest, "roerdomp": roerdomp, "ree": ree, "zeearend": zeearend, "vuurvlinder": vuurvlinder, "ooievaar": ooievaar, "weidemolen": weidemolen, "speeltuin": speeltuin, "werk_schuur": werk_schuur, "werk_zaak": werk_zaak, "koepont": koepont, "berta": berta, "kerktoren": kerktoren, "zeilboot": zeilboot, "boei_rood": lambda: boei((0.78, 0.10, 0.08)), "boei_groen": lambda: boei((0.08, 0.42, 0.18)), "sneeuwpop": sneeuwpop, "kerstboom": kerstboom, "spuiterij": spuiterij, "eend": eend, "snackbar": snackbar, "klomp": klomp, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "banaan": banaan, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
 
 # ---------------------------------------------------------------- pollard willow
 def tree(kind):

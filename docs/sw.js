@@ -36,7 +36,7 @@ const good = async (d) => {
 	const box = await caches.open(SHELL), big = await caches.open(BIG);
 	try {
 		const got = await fetch(HOME, { cache: 'no-cache' }), text = await got.clone().text();
-		if (got.ok && text.includes(d.js) && text.includes(d.prints['index.pck'])) await box.put(HOME, got);
+		if (got.ok && text.includes(d.js) && Object.values(d.prints).every(p => text.includes(p))) await box.put(HOME, got);
 		else return;
 		for (const f of [d.js].concat(d.rest)) { const u = new URL(f, HOME).href; if (!await box.match(u)) { const g = await fetch(u); if (g.ok) await box.put(u, g); } }
 	} catch (err) { return; }

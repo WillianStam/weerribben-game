@@ -1,6 +1,6 @@
 extends SceneTree
 ## A monkey with a phone: presses whatever there is to press, steers, jumps, swipes, turns the screen and travels.
-## Finds the errors that nobody would look for. Run: godot --headless --fixed-fps 60 --path game -s tests/aap.gd -- <seed> <seconds>
+## Finds the errors that nobody would look for. Run: godot --headless --fixed-fps 60 --path game -s tests/aap.gd -- <seed> <seconds> <place> <what to call first>
 const Map = preload("res://scripts/map.gd")
 var rng := RandomNumberGenerator.new()
 var held := {}
@@ -41,6 +41,8 @@ func _run() -> void:
 	if rng.seed % 2 == 0:
 		for i in current_scene.story.JOBS.size(): current_scene.story.done[i] = 3
 		current_scene.all_boats = true
+	# Something to start with, like play_banana.
+	if a.size() > 3: current_scene.call(a[3])
 	var began := Time.get_ticks_msec()
 	var turns := 0
 	var same := 0
