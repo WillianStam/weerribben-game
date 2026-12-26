@@ -112,7 +112,22 @@ func job(i: int) -> Dictionary:
 						_aim(f.r.pos + (way * 9.0 - way.orthogonal() * signf((f.r.pos - boat.pos).dot(way.orthogonal()) + 0.01) * 9.0 if far < 16.0 else Vector2.ZERO))
 				if Map.water_distance(boat.pos + Boat.dir(boat.vel_yaw) * 22.0) > -8.0: _aim(Map.circuit[Map.circuit.size() / 2])
 				boat.brake = boat.speed > 14.0
-			if j.type in ["plons", "vis", "dier"]: _quietly(j, k)
+			if j.type in ["plons", "vis", "dier", "brug", "keil"]: _quietly(j, k)
+			if j.type == "surf":
+				# Past them, not through them.
+				var s = main.story.target()
+				if s != null:
+					var side: Vector2 = (s - boat.pos).normalized().orthogonal() * 4.6
+					if boat.pos.distance_to(s) > 5.0: _aim(s + side)
+					var d: Vector2 = s - boat.pos
+					boat.brake = boat.speed > 14.0 and absf(angle_difference(boat.vel_yaw, atan2(-d.x, -d.y))) > 0.75
+			if j.type == "tjalk":
+				var b: Dictionary = main.life.surfers.barge
+				var way := Boat.dir(b.yaw)
+				var gap: Vector2 = boat.pos - b.pos
+				var side: float = signf(gap.dot(way.orthogonal()) + 0.01)
+				_aim(b.pos + way.orthogonal() * side * 7.5 + way * clampf(gap.dot(way) + 9.0, -14.0, 12.0))
+				boat.brake = gap.length() < 22.0 and boat.speed > 5.0
 			if j.type == "poles" and main.story.count < j.need: _seek(main.life.poles)
 		if end.is_empty() and k % 15 == 0: main._process(DT * 15)
 		main.life.step(DT, true)
@@ -123,6 +138,7 @@ func job(i: int) -> Dictionary:
 		main.duty.step(DT)
 		for q in [main.banaan, main.sjouw, main.nat]: if q.on: q.step(DT, boat)
 		if main.bom.on: main.bom.step(DT)
+		if main.keil.on: main.keil.step(DT)
 		if main.vissen.on(): main.vissen.step(DT, main)
 		if j.type == "dier": main.life.nature.step(DT, boat, main.life.birds.groups)
 		main.story.step(DT)
@@ -210,18 +226,27 @@ func _quietly(j: Dictionary, k: int) -> void:
 	if bom.on:
 		match bom.state:
 			"sta", "nat": bom.press()
-			"ren": if bom._z > bom.EDGE - 0.35: bom.press()
+			"ren": if (bom.t > bom.NOW if not bom.bridge.is_empty() else bom._z > bom.EDGE - 0.35): bom.press()
 			"lucht":
 				# One turn and then stretched out just before the water.
 				if not bom.held: bom.press()
 			"klaar": bom.leave()
 		return
+	var keil = main.keil
+	if keil.on:
+		match keil.state:
+			"gooi": if keil.mine and keil.t > 0.5: keil.throw(0.85)
+			"vlucht": if keil.mine and keil.left < 0.05 and not keil._tapped: keil.press()
+			"zonk": if keil.mine and keil.t > 1.0: keil.press()
+			"klaar": if keil.t > 0.5: keil.leave()
+		return
 	var at = main.story.target()
-	if at != null and (j.type != "dier" or boat.pos.distance_to(at) < 60.0):
+	if j.type == "keil" and at == null: boat.brake = true
+	if at != null and (j.type not in ["dier", "brug"] or boat.pos.distance_to(at) < (60.0 if j.type == "dier" else 26.0)):
 		_aim(at)
 		var d: Vector2 = at - boat.pos
 		var most := 12.0 if j.type == "dier" and main.story.count >= j.spots.size() else 14.0
-		if j.type != "dier" and d.length() < 22.0: most = 4.0
+		if j.type != "dier" and d.length() < 26.0: most = 4.0
 		boat.brake = boat.speed > most or absf(angle_difference(boat.vel_yaw, atan2(-d.x, -d.y))) > 0.75
 	if j.type == "dier" and OS.has_environment("LOG") and k % 240 == 0: print("      ", main.story.count, " ", boat.pos.round(), " ", boat.speed, " ", at, " ", main.story._animal)
 	if j.type == "vis" and at == null:

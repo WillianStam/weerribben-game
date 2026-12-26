@@ -42,7 +42,7 @@ func _run() -> void:
 		return
 	var kites: Array = s.riders.filter(func(r): return r.kind == "vlieger")
 	var had := {}
-	s.passed.connect(func(k): had[k] = true)
+	s.passed.connect(func(k, _who): had[k] = true)
 	s.together.connect(func(): had.samen = true)
 	s.fell.connect(func(k, _at): had["plons " + k] = true)
 	# In the air at the same time.
@@ -79,6 +79,22 @@ func _run() -> void:
 	main.boat.pos = s.barge.pos + Vector2(9, 0)
 	_tick(2)
 	check(main.boat.around.any(func(b): return b[6] == s.BARGE), "door de tjalk vaar je niet heen")
+	# What the story asks of them.
+	var way: Vector2 = main.boat.dir(s.barge.yaw)
+	check(absf(s.beside(s.barge.pos + way.orthogonal() * 6.0 + way * 5.0) - 6.0) < 0.1, "zes meter naast de tjalk is zes meter")
+	var goal: Vector2 = s.barge.pos + Vector2(0, 0)
+	s.meet(Map.route[234 % Map.route.size()], main.life.clock)
+	check(s.barge.pos.distance_to(goal) > 1.0 and Map.water_distance(s.barge.pos) < -4.0, "de tjalk vaart langs waar je hem wilt, en op diep water")
+	s.board(true)
+	var all: int = s.barge.crew.size()
+	s.board(false)
+	check((not s.barge.node or all == 6) and s.barge.crew.size() in [0, 3], "je vrienden gaan aan boord, en weer eraf")
+	s.met.clear()
+	var one = s.next(main.boat.pos)
+	for q in s.riders:
+		if q.pos == one: s.met[q.id] = true
+	check(one != null and s.next(main.boat.pos) != one, "wie je gehad hebt wijst hij niet meer aan")
+	s.met.clear()
 	s.away = true
 	check(s.blocks(main.boat.pos).is_empty() and s.near(main.boat.pos, 200.0).is_empty(), "bij storm en in het donker is iedereen thuis")
 	s.away = false

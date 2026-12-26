@@ -891,12 +891,13 @@ func story(done: Dictionary, next: int, rank: String, stars: int, at := -1, old 
 			b.draw_rect(box.grow(3), Look.WOOD if may else Color(0.12, 0.15, 0.15))
 			b.draw_texture_rect(face, box, false, Color.WHITE if may else Color(0.30, 0.36, 0.37))
 			b.draw_string(Look.big(), Vector2(104, 42), "%d  %s" % [i + 1 if old else i + 1 - Story.FIRST, j.name], HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 250, 27, ink)
-			var wide := b.size.x - 116 - (134 if may else 60)
+			# Under the stars there is room as well.
+			var wide := b.size.x - 116 - (10 if may else 60)
 			var goal: String = j.goal if may else "Eerst de andere drie van dit weekend" if j.has("eve") and Story.may(i - 1, done) else "Nog op slot"
 			var size := maxi(16, fit(Look.body(), goal, wide, 18))
 			b.draw_string(Look.body(), Vector2(104, 70), short(Look.body(), goal, wide, size), HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(ink, 0.85))
 			if may:
-				for k in 3: Look.star(b, Vector2(b.size.x - 122 + k * 40, 42), 15, k < done.get(i, 0))
+				for k in 3: Look.star(b, Vector2(b.size.x - 122 + k * 40, 34), 15, k < done.get(i, 0))
 			else: Look.icon(b, "slot", Vector2(b.size.x - 50, 42), 1.1, ink))
 		if may: _press(b, play_job.emit.bind(i))
 		grid.add_child(b)

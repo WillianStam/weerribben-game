@@ -2,9 +2,10 @@ extends RefCounted
 ## What came with the last updates, for whoever played before. NO goes up by one with every new list; the card on the
 ## home page stays until you have looked.
 const Book = preload("res://scripts/boek.gd")
-const NO := 21
+const NO := 22
 ## icon, title, text, and what the button does: "" for nothing, or a word for main._news().
 const LIST := [
+	["vlag", "Weekend 7: Nazomer", "Het vlot krijgt een toegift. Van de brug, keilen om de afwas, en waar blijft die vijfde vriend? Vier opdrachten.", "Verhaal", "vlot"],
 	["steen", "Steentje keilen", "Lig stil op open water. Veeg een platte steen weg en tik mee op elke stuiter. Je vriend is na jou.", "Keilen", "keil"],
 	["vlieger", "Wind op de Beulaker", "Kitesurfers, windsurfers en een tjalk van honderd jaar oud. Spring tegelijk met een kiter de lucht in.", "Varen", "beulaker"],
 	["brug", "Van de brug", "Stop bij een hoge brug en klim met je vrienden op de reling. Drie, twee, één, nu! Wie blijft staan, krijgt een duw.", "Springen", "brug"],
@@ -14,7 +15,7 @@ const LIST := [
 	["hoepel", "Zonder klok", "Achter de boot zolang je wilt. Geen tijd, geen record, en de zon zakt langzaam in het meer.", "Aanhaken", "los"],
 	["salto", "De dubbele golf", "Achter de boot start je nu in het water. En roept je maat 'dubbele golf', spring dan bovenop: hoger kom je nergens.", "Varen", "slalom"],
 	["beker", "Daag een vriend uit", "Stuur je race als link. Je vriend vaart tegen jouw geest, in dezelfde boot.", "Racen", "race"],
-	["vlag", "Het vlot", "Een nieuw verhaal: bouw met je vrienden een zomer lang aan je eigen vlot. 24 opdrachten.", "Beginnen", "vlot"],
+	["vlag", "Het vlot", "Een nieuw verhaal: bouw met je vrienden een zomer lang aan je eigen vlot. 28 opdrachten.", "Beginnen", "vlot"],
 	["bank", "Je vlot, jouw smaak", "Ga op je vlot even zitten en kies een vlag, een glijbaan of een hottub. Wie opstaat, haalt patat.", "Bekijken", "thuis"],
 	["kwast", "Een naam op je boot", "Achterop staat nu hoe je boot heet, op beide kanten van de motor. Kies in de schuur wat er komt te staan.", "Schuur", "naam"],
 	["beker", "De jury", "Doe een truc vlak langs je eigen vlot, varend of achter de boot. Je vrienden geven cijfers. Wouter altijd een zes.", "Proberen", "thuis"],

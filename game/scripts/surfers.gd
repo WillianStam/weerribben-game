@@ -7,6 +7,7 @@ const Map = preload("res://scripts/map.gd")
 const Person = preload("res://scripts/person.gd")
 const World = preload("res://scripts/world.gd")
 const Traffic = preload("res://scripts/traffic.gd")
+const Mate = preload("res://scripts/mate.gd")
 const WIND := Vector2(0.86, 0.50)
 const ACROSS := Vector2(-0.50, 0.86)
 ## Beside these points of the lap: [point, kind, colour].
@@ -44,13 +45,16 @@ void fragment() {
 }
 "
 signal fell(kind: String, at: Vector3)
-signal passed(kind: String)
+signal passed(kind: String, who: int)
 signal together
 
 var riders: Array = []
 var barge := {}
 ## In the dark and in a storm everybody is at home.
 var away := false
+## The ones you have sailed close by in this job, and where on its round the barge began.
+var met := {}
+var _turned := 5.6
 var _foam: ShaderMaterial
 
 
@@ -97,7 +101,7 @@ func step(dt: float, clock: float, boat) -> void:
 		var u: float = fposmod(clock + r.seed * 2.3, REST) / HANG
 		r.y = HIGH * 4.0 * u * (1.0 - u) if r.kind == "vlieger" and u < 1.0 and absf(r.go) > 0.35 else 0.0
 	if not barge.is_empty():
-		var a := clock / LAP * TAU + 5.6
+		var a := clock / LAP * TAU + _turned
 		barge.pos = ROUND.position + Vector2(cos(a), sin(a)) * ROUND.size
 		var run := Vector2(-sin(a), cos(a)) * ROUND.size
 		barge.yaw = atan2(-run.x, -run.y)
@@ -122,10 +126,44 @@ func _look(boat) -> void:
 			together.emit()
 		elif far < 49.0 and boat.speed > 12.0:
 			r.last = 0.0
-			passed.emit(r.kind)
+			passed.emit(r.kind, r.id)
 	if not barge.is_empty() and barge.last > 20.0 and barge.pos.distance_squared_to(boat.pos) < 130.0 and boat.speed > 10.0:
 		barge.last = 0.0
-		passed.emit("tjalk")
+		passed.emit("tjalk", -1)
+
+
+## On their way home: your five friends instead of the crew.
+func board(friends: bool) -> void:
+	if barge.is_empty() or barge.get("friends", false) == friends: return
+	barge.friends = friends
+	if barge.node: _crew()
+
+
+## The nearest one you have not been to yet, or null.
+func next(me: Vector2):
+	var best = null
+	var least := INF
+	for r in riders:
+		var far: float = r.pos.distance_squared_to(me)
+		if not met.has(r.id) and r.down <= 0.0 and far < least:
+			least = far
+			best = r.pos
+	return best
+
+
+## Lets the barge sail past this place right now.
+func meet(at: Vector2, clock: float) -> void:
+	if barge.is_empty(): return
+	var off := (at - ROUND.position) / ROUND.size
+	_turned = off.angle() - clock / LAP * TAU
+	step(0.0, clock, null)
+
+
+## How far it is from here to the side of the barge.
+func beside(me: Vector2) -> float:
+	if barge.is_empty(): return INF
+	var way := Vector2(-sin(barge.yaw), -cos(barge.yaw))
+	return me.distance_to(Geometry2D.get_closest_point_to_segment(me, barge.pos - way * 7.0, barge.pos + way * 7.0))
 
 
 func blocks(me: Vector2) -> Array:
@@ -217,12 +255,21 @@ func _barge() -> void:
 	add_child(n)
 	barge.node = n
 	barge.sail = n.find_child("sail*", true, false)
-	for k in 3:
+	_crew()
+
+
+## The skipper at the helm, and whoever sails along.
+func _crew() -> void:
+	for c in barge.crew: c.who.queue_free()
+	barge.crew.clear()
+	var friends: bool = barge.get("friends", false)
+	for k in 6 if friends else 3:
 		var who := Person.new()
-		n.add_child(who)
-		who.wear(["man", "woman", "man"][k], {0: Traffic.SKINS[k], 1: [Color(0.16, 0.24, 0.40), Color(0.72, 0.20, 0.16), Color(0.85, 0.82, 0.74)][k], 2: Color(0.22, 0.22, 0.26), 4: [Color(0.75, 0.73, 0.70), Color(0.40, 0.24, 0.12), Color(0.85, 0.66, 0.36)][k]})
-		who.position = [Vector3(0.2, 1.14, 6.75), Vector3(-0.8, 0.86, -5.6), Vector3(0.75, 0.86, -6.3)][k]
-		who.rotation.y = [0.0, 0.7, -0.6][k]
+		barge.node.add_child(who)
+		if friends and k > 0: Mate.dress(who, k - 1, true)
+		else: who.wear(["man", "woman", "man"][k], {0: Traffic.SKINS[k], 1: [Color(0.16, 0.24, 0.40), Color(0.72, 0.20, 0.16), Color(0.85, 0.82, 0.74)][k], 2: Color(0.22, 0.22, 0.26), 4: [Color(0.75, 0.73, 0.70), Color(0.40, 0.24, 0.12), Color(0.85, 0.66, 0.36)][k]})
+		who.position = [Vector3(0.2, 1.14, 6.75), Vector3(-0.8, 0.86, -5.6), Vector3(0.75, 0.86, -6.3), Vector3(0.0, 0.86, -5.0), Vector3(-1.62, 0.95, 1.6), Vector3(1.62, 0.95, 0.4)][k]
+		who.rotation.y = [0.0, 0.7, -0.6, 0.1, PI * 0.5, -PI * 0.5][k]
 		barge.crew.append({"who": who, "k": k})
 
 

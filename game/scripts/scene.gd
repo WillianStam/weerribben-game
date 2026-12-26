@@ -30,6 +30,7 @@ const CAST := {
 	"sproet": ["fluister", "tourist", {0: Color(0.88, 0.67, 0.54), 1: Color(0.85, 0.24, 0.18), 2: Color(0.94, 0.90, 0.80), 4: Color(0.70, 0.32, 0.12), 6: Color(0.92, 0.88, 0.70)}],
 	"lange": ["fluister", "man", {0: Color(0.80, 0.58, 0.45), 1: Color(0.24, 0.42, 0.66), 2: Color(0.90, 0.88, 0.80), 4: Color(0.78, 0.60, 0.30)}],
 	"krullie": ["fluister", "woman", {0: Color(0.58, 0.38, 0.26), 1: Color(0.94, 0.70, 0.14), 2: Color(0.16, 0.22, 0.38), 4: Color(0.12, 0.09, 0.07)}],
+	"slof": ["fluister", "man", {0: Color(0.82, 0.58, 0.42), 1: Color(0.40, 0.20, 0.46), 2: Color(0.40, 0.20, 0.46), 4: Color(0.60, 0.42, 0.22)}],
 	"oma": ["boat", "woman", {0: Color(0.86, 0.66, 0.56), 1: Color(0.36, 0.30, 0.62), 2: Color(0.36, 0.30, 0.62), 4: Color(0.94, 0.94, 0.95)}],
 }
 ## By number of the part; "slot" comes after the last job.
@@ -112,6 +113,9 @@ const FILMS := {
 		{"sec": 4.4, "cam": [[-24, 20, 5], [-14, 12, 2.6]], "see": [[0, 0, 1.6], [0, 0, 1.6]], "fov": 48, "say": ["", "Elke avond zet Geert een bord te veel neer. Niemand vraagt waarom."], "put": {"geert": [-6, 7.2, 0.0]}},
 		{"sec": 3.6, "cam": [[0.6, 9.6, 1.8], [-0.4, 9.4, 1.7]], "see": "geert", "fov": 42, "say": ["krullie", "Voor wie is dat bord, Geert?"]},
 		{"sec": 4.0, "cam": [[-0.4, 9.4, 1.7], [-1.0, 9.2, 1.65]], "see": "geert", "fov": 38, "say": ["geert", "Voor als er iemand komt."], "title": true}]},
+	22: {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "avond", "shots": [
+		{"sec": 4.4, "cam": [[-26, 20, 6], [-15, 12, 3]], "see": [[0, 0, 1.6], [0, 0, 1.6]], "fov": 48, "say": ["", "September. De toeristen zijn weg. Het riet kleurt. En niemand zegt hardop dat het bijna voorbij is."]},
+		{"sec": 4.0, "cam": [[0.6, 9.6, 1.8], [-0.4, 9.4, 1.7]], "see": [[0, 0, 1.2], [0, 0, 1.2]], "fov": 44, "say": ["sproet", "Zeg. Een weekendje. Hoeveel dagen heeft dat eigenlijk?"], "title": true}]},
 	21: {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "dag", "shots": [
 		{"sec": 4.6, "cam": [[-20, 18, 7], [-12, 11, 3]], "see": [[0, 0, 0.8], [0, 0, 0.8]], "fov": 48, "say": ["", "Maandag. Zes vaten, een bank, en vier mensen die een tijdje niks zeggen."], "put": {"truus": [60, 10, 0.0]}},
 		{"sec": 4.0, "cam": [[24, 4.4, 2.0], [23.2, 4.6, 1.9]], "see": "truus", "fov": 50, "say": ["truus", "WIE VAN JULLIE MIST ER EEN PIANO?"], "sound": ["boe", 1.2], "title": true, "put": {"truus": [34, 8.6, -1.6, "juich"]}}]},
@@ -239,7 +243,7 @@ func _put(id: String, p: Array) -> void:
 		a._wake.material_override = main.world._shader(World.WAKE)
 		if id == "schipper": Rival.ghostly(a.body)
 		if id == "oma": Rival.tray(a)
-		if id in ["neef", "sproet", "lange", "krullie"]:
+		if id in ["neef", "sproet", "lange", "krullie", "slof"]:
 			# The famous suitcase.
 			var red := World.material(Color(0.80, 0.16, 0.14))
 			World.add(a.body, World.box(0.46, 0.66, 0.28), red, Vector3(0.12, 0.72, -0.75))

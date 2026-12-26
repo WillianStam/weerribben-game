@@ -18,8 +18,8 @@ var boat_name := ""
 var _named := 0
 ## What makes the sound of it: call_out(text, volume).
 var voice: Node
-## A panel on the glass that nobody shouts through: a Control, or null.
-var panel: Control
+## What stands on the glass and nobody shouts through.
+var panels: Array = []
 
 
 func _ready() -> void:
@@ -67,19 +67,25 @@ func fit(wide: float, far: float) -> float:
 	return clampf(0.5 * seen / maxf(wide, 0.1), 0.05, 1.0)
 
 
-## How far to move a balloon, in metres to the right, so that it stays clear of the panel.
+## How far to move a balloon, in metres to the right, so that it stays clear of the panels and on the glass.
 func beside(l: Label3D, wide: float) -> float:
 	var cam := get_viewport().get_camera_3d()
-	if not cam or not panel or not panel.is_visible_in_tree() or cam.is_position_behind(l.global_position): return 0.0
+	if not cam or cam.is_position_behind(l.global_position): return 0.0
 	var glass := get_viewport().get_visible_rect().size
-	var on := panel.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, panel.size)
 	var mid := cam.unproject_position(l.global_position)
+	# Whoever is not in the picture himself has nothing to say in it.
+	if mid.x < 0.0 or mid.x > glass.x: return 0.0
 	var metre := mid.distance_to(cam.unproject_position(l.global_position + cam.global_basis.x))
 	var half := 0.5 * wide * metre + 8.0
 	var high := 0.4 * l.scale.y * metre + 4.0
-	if mid.y + high < on.position.y or mid.y - high > on.end.y or mid.x + half < on.position.x or mid.x - half > on.end.x: return 0.0
-	# To the open side of the glass, but not off it.
-	return (maxf(on.position.x - half, minf(half, glass.x * 0.5)) - mid.x) / maxf(metre, 0.01)
+	var x := clampf(mid.x, minf(half, glass.x * 0.5), maxf(glass.x - half, glass.x * 0.5))
+	for p in panels:
+		if not p or not p.is_visible_in_tree(): continue
+		var on: Rect2 = p.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, p.size)
+		if mid.y + high < on.position.y or mid.y - high > on.end.y or x + half < on.position.x or x - half > on.end.x: continue
+		# To the open side.
+		x = maxf(on.position.x - half, minf(half, glass.x * 0.5))
+	return (x - mid.x) / maxf(metre, 0.01)
 
 
 func update(dt: float) -> void:
@@ -94,5 +100,5 @@ func update(dt: float) -> void:
 		var small := 1.0
 		if cam: small = fit(p[0].get_meta("wide", 1.0), -cam.to_local(p[0].global_position).z)
 		p[0].scale = Vector3.ONE * minf(1.0, age * 7.0) * small
-		if cam and panel: p[0].position += cam.global_basis.x * beside(p[0], p[0].get_meta("wide", 1.0) * p[0].scale.x)
+		if cam: p[0].position += cam.global_basis.x * beside(p[0], p[0].get_meta("wide", 1.0) * p[0].scale.x)
 		p[0].modulate.a = clampf(p[1] * 3.0, 0.0, 1.0)

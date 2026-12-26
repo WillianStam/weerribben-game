@@ -1,9 +1,11 @@
 extends RefCounted
-## The story of the raft: one summer, six weekends, twenty-four jobs. Every job adds a piece to your own raft (vlot.gd).
+## The story of the raft: one summer, six weekends, twenty-four jobs, and four more for who does not want to go home. Every job adds a piece to your own raft (vlot.gd).
 ## The first three jobs of a weekend may be done in any order; the fourth is the evening on the raft.
 ## How a job is played stands in story.gd. raft: what they say about the new piece.
 
-const WEEKENDS := ["Drie vaten en een plank", "Het theeblad", "Hout van een ander", "Een dak erop", "De piano", "De laatste avond"]
+const WEEKENDS := ["Drie vaten en een plank", "Het theeblad", "Hout van een ander", "Een dak erop", "De piano", "De laatste avond", "Nazomer"]
+## So many jobs until the raft is finished and the summer is over; what comes after that is an encore.
+const SUMMER := 24
 const JOBS := [
 	{"part": 16, "week": 0, "name": "De rolkoffer", "goal": "Vaar langs de ringen naar het vlot", "type": "trip", "mode": "boat", "kind": "boat", "at": 284, "spots": [312, 346, 380, [839, 88]], "stars": [150, 46, 34], "unit": "tijd",
 		"before": [["geert", "Hé! Neef! Ben jij die met die rolkoffer?"], ["jij", "Oom Geert. Ik kom een weekendje."], ["geert", "Een weekendje. Dat zei ik in 1974 ook.", 1], ["geert", "Pak mijn oude bak maar. Achter op het meer ligt een vlot. Nou ja. Vier vaten en een mening."], ["jij", "Is dat van iemand?"], ["geert", "Nog niet. Duim links of rechts om te sturen, allebei tegelijk is springen.", 1]],
@@ -106,6 +108,23 @@ const JOBS := [
 		"before": [["oma", "Het eten staat klaar. Waar is iedereen?", 0], ["jij", "Drie op de steiger. En Lange ligt in het meer.", 1], ["oma", "Dan haal je ze. Ik wacht niet nóg vijftig jaar.", 1], ["geert", "Ik ga mee."], ["oma", "Jij blijft zitten.", 2]],
 		"after": [["oma", "Zes borden. En twaalf mensen.", 1], ["sproet", "Dan eten we om de beurt."], ["geert", "Neef. Dat weekendje van jou. Hoe zit het daarmee?", 1], ["jij", "Welk weekendje?", 1]],
 		"raft": [["oma", "Eten!"], ["lange", "Zeg. Zit er op die motor geen knopje?"], ["geert", "O ja. Aan en uit."]]},
+
+	{"part": 22, "week": 6, "name": "Drie, twee, één", "goal": "Spring met Sproet en Lange van de brug", "type": "brug", "mode": "boat", "kind": "boat", "at": 158, "stars": [0, 3.0, 4.5], "unit": "plons",
+		"before": [["sproet", "September. Het water is nog warm. Wat hebben we nog niet gedaan?", 1], ["lange", "Van de brug.", 0], ["sproet", "Van de brug!", 1], ["lange", "Ik zei het om te zeggen dat we dat niet doen.", 2], ["jij", "We tellen af. Drie, twee, één, nu."], ["lange", "Is het op één of op nu?", 2]],
+		"after": [["lange", "Ik sprong op één.", 0], ["sproet", "Je sprong op 'moeder'.", 1], ["jij", "En het trapje? Hoe komen we weer op het vlot?"], ["lange", "Ik heb er een. Het zat los aan de brug.", 1], ["sproet", "Zat.", 1]],
+		"raft": [["lange", "Een zwemtrap. Nu hoef ik niet meer via Sproet."]]},
+	{"part": 22, "week": 6, "name": "Platte stenen", "goal": "Win met keilen van Krullie", "type": "keil", "pal": 2, "mode": "boat", "kind": "boat", "at": 408, "stars": [0, 11, 15], "unit": "stuiters",
+		"before": [["krullie", "Vroeger bij Rinus keilde ik in de pauze. Met de visitekaartjes van de zaak.", 1], ["jij", "Gaan die ver?"], ["krullie", "Verder dan de zaak.", 1], ["jij", "Drie stenen elk. Wie verliest, wast af."], ["krullie", "Veeg snel, en tik mee als hij het water raakt. Dat zeg ik één keer."]],
+		"after": [["krullie", "Beginnersgeluk.", 0], ["jij", "Drie keer?"], ["krullie", "Dan is het een begin met heel veel geluk.", 1], ["oma", "Wie wast er af?"], ["krullie", "...Waar ligt de spons.", 0]],
+		"raft": [["krullie", "Een emmer stenen. Alleen de platte. Dat was een maand werk."], ["sproet", "Ik dacht al, wat zakken we diep."]]},
+	{"part": 22, "week": 6, "place": "beulaker", "name": "De vijfde kaart", "goal": "Vind Slof: scheer langs vijf verschillende surfers", "type": "surf", "need": 5, "mode": "boat", "kind": "boat", "at": 30, "limit": 120.0, "stars": [120, 62, 48], "unit": "tijd",
+		"before": [["jij", "Ik had vijf kaarten verstuurd. In mei.", 0], ["krullie", "Wij zijn met zijn vieren."], ["jij", "Slof heeft nooit geantwoord."], ["lange", "Slof is altijd wat later.", 1], ["sproet", "Er staat al maanden iemand op de Beulaker te surfen. Die roept naar elke boot of het al mei is.", 2], ["jij", "Dan varen we ze langs. Allemaal. Vlak langs."]],
+		"after": [["slof", "HÉ! Ik had een kaart gekregen!", 1], ["jij", "Slof. Die was van mei."], ["slof", "Ja. Ik ben er. Ik wachtte op de wind.", 0], ["jij", "Vier maanden?"], ["slof", "Het was goede wind.", 1], ["slof", "Hoe laat is het eigenlijk?", 2]],
+		"raft": [["slof", "Ik zet hem hier even neer. Mijn vlieger. Dan zien jullie waar jullie wonen."], ["lange", "Het vlot trekt een beetje. Is dat erg?"]]},
+	{"part": 22, "week": 6, "eve": true, "place": "beulaker", "name": "Vijf koffers", "goal": "Haal de tjalk in en gooi vijf koffers aan boord", "type": "tjalk", "need": 5, "mode": "boat", "kind": "boat", "at": 200, "limit": 100.0, "mood": "avond", "stars": [100, 48, 36], "unit": "tijd",
+		"before": [["krullie", "Daar gaat de tjalk. Naar het station. Met iedereen erop.", 0], ["jij", "Het was een mooie zomer."], ["geert", "Zeg neef. Van wie zijn die vijf koffers?"], ["jij", "...", 2], ["geert", "Gas, jongen. Gooien gaat vanzelf, als je er vlak naast blijft.", 1]],
+		"after": [["lange", "Dank je! Al mijn spullen!", 1], ["sproet", "Wacht. Hebben we nu alles?"], ["slof", "Ja."], ["sproet", "Dan hebben we niks meer om voor terug te gaan.", 2], ["geert", "Vijf plonsen. En vijf koffers.", 2], ["jij", "Oom. Ze zwemmen terug.", 1], ["geert", "Dat zei ik in 1974 ook. Een weekendje.", 1]],
+		"raft": [["sproet", "Nog één weekendje."], ["lange", "Eentje."], ["slof", "Welke maand is het?"], ["oma", "Eten!"]]},
 ]
 ## What each job teaches; told when it starts.
 const LEARN := {
@@ -129,6 +148,10 @@ const LEARN := {
 	"Wie niet betaalt": "De sluisdeuren gaan achter je dicht. Voor hen ook",
 	"Om de mooiste plek": "Je vrienden gooien vanzelf. Blijf uit de rode ringen, en vaar rustig om de emmer te vullen",
 	"Er luidt iets": "Hoe harder de klok, hoe dichterbij",
+	"Drie, twee, één": "Leg stil voor de hoge brug. Tik om af te tellen, tik op nu, en houd vast om op te rollen",
+	"Platte stenen": "Leg stil op het meer. Snel vegen is ver gooien, en elke stuiter wil een tik",
+	"De vijfde kaart": "Vlak langs, met vaart. Eroverheen of ertegenaan telt niet",
+	"Vijf koffers": "Blijf naast de tjalk varen, dan gooien ze er een voor een op",
 	"Het slaat los": "De wind duwt van opzij. Stuur flauw, en gebruik niet je volle gas",
 }
 ## What you can do in free roam from then on.

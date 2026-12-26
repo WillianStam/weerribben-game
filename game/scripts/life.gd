@@ -107,9 +107,12 @@ func setup(world: Node3D) -> void:
 	surfers = Surfers.new()
 	add_child(surfers)
 	surfers.setup(main.world)
-	surfers.passed.connect(func(kind):
+	surfers.passed.connect(func(kind, who):
 		main._on_event({"vlieger": "Rakelings langs een kitesurfer", "surf": "Rakelings langs een windsurfer", "tjalk": "Langs de oude tjalk"}[kind], 75)
 		if kind == "tjalk" and main.game != "story" and main.hud._message <= 0.0: main.hud.say("\"Goeie vaart!\"", "Een tjalk van 1908. Vroeger vol turf, nu vol koffie")
+		if who >= 0 and not surfers.met.has(who):
+			surfers.met[who] = true
+			if main.game == "story": main.story.note("surfer")
 		if main.game == "story": main.story.note("langs"))
 	surfers.together.connect(func():
 		main.prizes.add("samenlucht")

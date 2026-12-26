@@ -828,3 +828,13 @@ Gevonden door alle tussenscènes na te kijken: van dichtbij waren het oranje pop
 - **Steentjes keilen** (`keilen.gd`): lig stil waar minstens 42 meter water voor je ligt en er komt een knop. Je staat met een vriend in de boot. Snel vegen is hard gooien. Daarna is het ritme: elke stuiter heeft één tik, op tijd houdt de steen zijn vaart. Zonder tikken een keer of zes, op tijd twaalf tot twintig. Trommelen helpt niet. Drie stenen elk, de beste telt.
 - De ring op het water sluit zich waar de steen neerkomt. Raak je een boot, dan roept er iemand terug.
 - Prijzen Keilkoning en Steenrijk, een klus, een kaart bij Nieuw. Proef: `tests/keilen.gd`.
+
+## Ronde 93: Weekend 7, Nazomer
+
+- **Een toegift van vier opdrachten** na De laatste avond (`zomer.gd`, `SUMMER := 24` blijft het einde van de zomer en de prijs De Koffer). Alles wat er sinds het verhaal bij kwam, komt er nu in terug:
+  - *Drie, twee, één*: met Sproet en Lange van de brug (`brug`, telt in meters plons).
+  - *Platte stenen*: keilen tegen Krullie, wie verliest wast af (`keil`). Na elke keer verliezen gooit Krullie iets minder ver.
+  - *De vijfde kaart*: Slof is al maanden op de Beulaker aan het surfen. Scheer langs vijf verschillende surfers (`surf`).
+  - *Vijf koffers*: iedereen gaat naar huis met de tjalk, en vergeet zijn koffer (`tjalk`). Blijf ernaast varen, dan vliegen ze aan boord. Daarna springen ze er alle vijf weer af.
+- Vier stukken op het vlot: zwemtrap, emmer stenen, de vlieger van Slof, vijf natte koffers. Slof heeft een gezicht en een stem.
+- Uitroepen blijven nu ook van het kaartje en binnen het beeld (`shout.gd`, `panels`).

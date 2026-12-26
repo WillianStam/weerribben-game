@@ -154,7 +154,7 @@ func begin(to: Vector2) -> void:
 	if not _you: _build()
 	var me: Array = Dress.parts(false)
 	_you.wear("jij", me[1], me[2], me[0], me[3])
-	pal = randi() % Mate.FRIENDS.size()
+	pal = main.story.job.pal if main.game == "story" else randi() % Mate.FRIENDS.size()
 	Mate.dress(_friend, pal, true)
 	_eye = Vector3.ZERO
 	mine = true
@@ -207,6 +207,10 @@ func leave() -> void:
 	if best[0] > 0:
 		main._on_event("Keilen: %d keer" % best[0], best[0] * 50)
 		main.prizes.add("keilen")
+	if main.game == "story" and state == "klaar": main.story.skipped(best[0], best[1])
+
+
+func friend() -> String: return Mate.FRIENDS[pal].name
 
 
 ## The next stone: first yours, then the one of your friend.
@@ -356,6 +360,13 @@ func _finish() -> void:
 	var view_: Vector2 = main.hud.play_ui.size
 	var w := minf(view_.x - 60.0, 560.0)
 	var y := view_.y * (0.60 if main.hud.tall else 0.70)
+	# In the story it counts at once.
+	if main.game == "story":
+		var on_ := Look.button("Verder", Look.ORANGE, 28, leave)
+		on_.size = Vector2(w * 0.5, 80)
+		on_.position = Vector2((view_.x - w * 0.5) * 0.5, y)
+		_end.add_child(on_)
+		return
 	for d in [["Nog eens", Look.ORANGE, func():
 		turn = 0
 		_record = maxf(_record, best[0])
@@ -402,7 +413,8 @@ func step(dt: float) -> void:
 	match state:
 		"gooi":
 			if not mine and t > 0.9:
-				_skill = randf_range(0.82, 0.915)
+				# In the story your friend gets milder every time you lose.
+				_skill = randf_range(0.82, 0.915) - (0.02 * main.story.mild() if main.game == "story" else 0.0)
 				throw(randf_range(0.7, 1.0), randf_range(-0.1, 0.1))
 		"vlucht":
 			_vy -= (HOP if hops > 0 else G) * dt

@@ -242,6 +242,8 @@ func _friends() -> void:
 	pals.clear()
 	var five := range(Mate.FRIENDS.size())
 	five.shuffle()
+	# In the story it is these two.
+	if main.game == "story": five = [0, 1]
 	for i in 2:
 		var p := Person.new()
 		add_child(p)
@@ -272,6 +274,7 @@ func leave() -> void:
 				main.prizes.counts[key] = 1.0
 				main.prizes.add("bruggen")
 			main.prizes.add("brugsprong")
+			main.story.jumped(best)
 			return
 		main.day.jumped(best)
 		main.story.jumped(best)

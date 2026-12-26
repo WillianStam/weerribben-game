@@ -29,6 +29,11 @@ const TALKS := [
 	[22, [["oma", "Eet je wel genoeg, jongen?"], ["jij", "Ja, oma."], ["oma", "Ik had het tegen Geert."]]],
 	[23, [["geert", "Weet je wat het mooiste is van een vlot?"], ["jij", "Nou?"], ["geert", "Je hoeft nergens heen. Je bent er al."]]],
 	[23, [["sproet", "Volgend jaar weer?"], ["lange", "Volgend jaar weer."], ["krullie", "Volgend jaar weer."], ["jij", "Ik ga eerst morgen eens doen."]]],
+	[24, [["lange", "Op één, of op nu?"], ["sproet", "Lange. Dat was vorige week."], ["lange", "Ik wil het gewoon weten."]]],
+	[25, [["sproet", "Waarom staat die emmer vol stenen op een vlot?"], ["krullie", "Voor als we te licht worden."], ["lange", "Dat gaat niet gebeuren."]]],
+	[26, [["slof", "Hoe laat is het?"], ["jij", "Half negen."], ["slof", "Welke dag?"], ["jij", "..."], ["slof", "Laat maar. Ik ben op tijd."]]],
+	[26, [["lange", "Slof, je vlieger trekt."], ["slof", "Waar gaan we heen?"], ["lange", "Naar links."], ["slof", "Dan is de wind goed."]]],
+	[27, [["krullie", "Mijn baas belde. Wanneer ik terugkom."], ["sproet", "Je hebt geen baas meer."], ["krullie", "Dat vond hij ook zo gek."]]],
 	# About what you put beside it yourself.
 	[7, [["sproet", "Hoe heet hij?"], ["lange", "Flamingo."], ["sproet", "Dat is wat hij is."], ["lange", "Dan heeft hij geluk gehad."]], "flamingo"],
 	[7, [["lange", "Hij kijkt naar me."], ["sproet", "Zijn ogen zijn opgeplakt."], ["lange", "Daarom juist."]], "flamingo"],

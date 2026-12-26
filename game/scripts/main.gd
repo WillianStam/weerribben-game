@@ -366,7 +366,7 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	hud.build()
-	life.shout.panel = hud.chores
+	life.shout.panels = [hud.chores, hud.mini_button]
 	story = Story.new()
 	add_child(story)
 	story.setup(self)
@@ -1085,7 +1085,7 @@ func _no_tricks() -> void:
 
 ## For the raft with the engine there is no number of stars: it comes at the end of the summer.
 func _lack(which: String) -> String:
-	var left: int = Story.Zomer.JOBS.size() - story.summer().size()
+	var left: int = Story.Zomer.SUMMER - range(Story.Zomer.SUMMER).filter(func(k): return story.done.has(Story.FIRST + k)).size()
 	if Boat.TYPES[which].has("summer"): return "Die krijg je als het vlot af is: nog %d opdracht%s." % [left, "" if left == 1 else "en"]
 	return "Nog %d sterren uit het verhaal." % (t_need(which) - story.total())
 
@@ -2131,7 +2131,7 @@ func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 			_page("verhaal" if i >= Story.FIRST else "dorp")])
 		var rows := [j.goal] if not good else []
 		if kinder != "": rows.append(kinder)
-		if good and stars < 3 and j.unit != "voorsprong": rows.append("Drie sterren: %s" % ("binnen %d s" % j.stars[2] if j.unit == "tijd" else "alle %d bitterballen heel" % j.stars[2] if j.unit == "ballen" else "alle zes over" if j.unit == "stukken" else "%d%% sfeer" % j.stars[2] if j.unit == "sfeer" else "een plons van %.1f meter" % j.stars[2] if j.unit == "plons" else "%d punten" % j.stars[2]))
+		if good and stars < 3 and j.unit != "voorsprong": rows.append("Drie sterren: %s" % ("binnen %d s" % j.stars[2] if j.unit == "tijd" else "alle %d bitterballen heel" % j.stars[2] if j.unit == "ballen" else "alle zes over" if j.unit == "stukken" else "%d%% sfeer" % j.stars[2] if j.unit == "sfeer" else "een plons van %.1f meter" % j.stars[2] if j.unit == "plons" else "%d keer stuiteren" % j.stars[2] if j.unit == "stuiters" else "%d punten" % j.stars[2]))
 		elif good and stars < 3: rows.append("Drie sterren: win met %d s voorsprong" % j.stars[2])
 		rows.append_array(gifts)
 		if not held.is_empty(): rows.append("Onderweg: %s%s" % [", ".join(held.slice(0, 3)), " en nog %d" % (held.size() - 3) if held.size() > 3 else ""])
@@ -2148,7 +2148,7 @@ func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 		for k in Boat.TYPES:
 			var need: int = Boat.TYPES[k].get("need", 0)
 			if had < need and story.total() >= need and not all_boats: shed.append(Boat.TYPES[k].name if Boat.TYPES[k].name.begins_with("De ") else Boat.TYPES[k].name.to_lower())
-		if first and i >= Story.FIRST and _owned("koffer"): gifts.push_front("De motor doet het! De Koffer ligt in de schuur")
+		if first and i == Story.FIRST + Story.Zomer.SUMMER - 1: gifts.push_front("De motor doet het! De Koffer ligt in de schuur")
 		var raft: String = vlot.PIECES[i - Story.FIRST][1] if i >= Story.FIRST else ""
 		if raft != "" and first: gifts.append("Op het vlot: %s" % (raft.left(1).to_lower() + raft.substr(1)))
 		var choice: String = vlot.news(story.summer().size()) if first and i >= Story.FIRST else ""
@@ -2201,7 +2201,7 @@ func _next_mood() -> String:
 
 
 func _owned(which: String) -> bool:
-	return all_boats or (story.summer().size() >= Story.Zomer.JOBS.size() if Boat.TYPES[which].has("summer") else story.total() >= Boat.TYPES[which].get("need", 0))
+	return all_boats or (story.summer_over() if Boat.TYPES[which].has("summer") else story.total() >= Boat.TYPES[which].get("need", 0))
 
 
 ## Your shift with the police is over.
