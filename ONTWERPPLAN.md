@@ -603,3 +603,13 @@ Met de blik van iemand die het spel voor het eerst op een telefoon opent.
 - Riet vindt alleen linkerlaarzen, Sjaak verliest alleen linkerklompen: hij gaat bij haar wonen. Vier opdrachten (65 t/m 68): de inboedel van Sjaak, uitnodigingen in Giethoorn, het vrijgezellenfeest op de banaan, en de piano naar Kalenberg. Met een filmpje vooraf.
 - Twee nieuwe soorten opdracht: `move` (de schuit van `verhuis.gd`, `keep` is een stuk dat er echt bij moet zijn) en `banana` (`banaan.gd`). `main._hitch()` hangt ze achter de boot.
 - Nieuwe rang bij 194 sterren: Verhuizer van de Wieden.
+
+## Ronde 67: teksten die passen, lading die waarschuwt
+
+- `tests/past.gd` loopt alle menupagina's na, liggend en rechtop, met en zonder sterren: niets buiten beeld, geen knop kleiner dan zijn tekst. Op de grote kaarten krimpt de letter als een regel te lang is (`Menus.fit`).
+- De verhuizing: "Aan boord 6 / 6" kleurt oranje en rood zodra de lading het zwaar krijgt (`verhuis.strain`, 1 = het schuift), met "het schuift!" erbij voor wie geen kleuren ziet. Giethoorn krijgt 70 seconden.
+- Een nieuw spel begint zonder meldingen van het vorige.
+- `tests/tijd.gd` meet wat een stap en een beeld kosten in alle dorpen en spellen, ook de traagste beelden.
+- De foto van wat overboord gaat is nu schuin van achter de schuit genomen, terwijl het in de lucht hangt (`verhuis._picture`).
+- Prijzenkast: wat je bijna hebt hangt vooraan, dan wat je hebt, dan de rest (`prizes.order`).
+- Ook de foto van de banaan: van dichtbij, schuin van voren, als er twee door de lucht vliegen (`banaan._picture`).

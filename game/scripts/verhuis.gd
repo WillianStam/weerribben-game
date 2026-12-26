@@ -17,7 +17,7 @@ const CALM := 11.0
 ## From where to where along the route, and the seconds that are fine.
 const TRIPS := {
 	"belt": {"name": "Belt-Schutsloot", "from": 57, "to": 252, "par": 56.0, "who": "Sjaak"},
-	"giethoorn": {"name": "Giethoorn", "from": 72, "to": 262, "par": 66.0, "who": "Tante Truus"},
+	"giethoorn": {"name": "Giethoorn", "from": 72, "to": 262, "par": 70.0, "who": "Tante Truus"},
 	"kalenberg": {"name": "Kalenberg", "from": 22, "to": 218, "par": 66.0, "who": "De brugwachter"},
 }
 ## What there is to move: where it stands, how much of a push it can take, what it is worth, and what it stands on.
@@ -49,6 +49,8 @@ var _was := Vector2.ZERO
 var _was_yaw := 0.0
 var _v := Vector2.ZERO
 var _push := Vector2.ZERO
+## How hard it is for what holds on least: from 1 it slides. Quick to rise, slow to fall, so that you see it.
+var strain := 0.0
 var _said := 0.0
 var _hurry := 0.0
 var _hit := 0.0
@@ -87,6 +89,7 @@ func begin(boat) -> void:
 	trip = TRIPS[Map.place]
 	time = 0.0
 	lost = 0
+	strain = 0.0
 	_said = 0.0
 	_told = false
 	_shot = false
@@ -127,7 +130,9 @@ func step(dt: float, boat) -> void:
 	_said = maxf(0.0, _said - dt)
 	_hit = maxf(0.0, _hit - dt)
 	_pull(dt, boat)
+	var now := 0.0
 	for g in goods:
+		if g.state == "on": now = maxf(now, _push.length() / GOODS[g.i][3])
 		g.t += dt
 		g.was = g.pos
 		g.was_y = g.y
@@ -137,6 +142,7 @@ func step(dt: float, boat) -> void:
 			"swim": _swim(g, boat)
 			"climb":
 				if g.t > 0.6: g.state = "on"
+	strain = maxf(now, strain - 0.9 * dt)
 
 
 ## The barge follows like a trailer, and feels every bend, every tug and every bank.
@@ -241,10 +247,18 @@ func _over(g: Dictionary) -> void:
 	lost += 1
 	main.sound.one("whoosh", 0.8, 0.6)
 	main.hud.say("%s gaat overboord!" % GOODS[g.i][1], LOST[GOODS[g.i][0]][_rng.randi() % LOST[GOODS[g.i][0]].size()])
-	if not _shot:
-		_shot = true
-		var from: Vector3 = main.body.global_transform * ((main.boat.type.tow as Vector3) + Vector3(0.5, 1.1, 0.2))
-		main.hud.album.take(from, Vector3(g.pos.x, 1.3, g.pos.y).lerp(Vector3(pos.x, 1.0, pos.y), 0.45), 50.0, "%s, vlak voor de plons." % GOODS[g.i][1])
+
+
+## Seen from behind the barge, on the side where it falls: there everything shows its face, and the piece hangs in the air.
+func _picture(g: Dictionary) -> void:
+	_shot = true
+	var f := Boat.dir(yaw)
+	var side: Vector2 = Vector2(-f.y, f.x) * g.spin
+	var from: Vector2 = pos - f * 5.4 + side * 2.6
+	if Map.water_distance(from) > -0.6: from = pos - f * 5.4 + side * 0.4
+	var on_it: Vector2 = (g.pos as Vector2).lerp(pos, 0.45)
+	main.sound.one("click", 0.7)
+	main.hud.album.take(Vector3(from.x, 2.5, from.y), Vector3(on_it.x, 1.0, on_it.y), 46.0, "%s, vlak voor de plons." % GOODS[g.i][1])
 
 
 func _height(g: Dictionary) -> float:
@@ -253,6 +267,7 @@ func _height(g: Dictionary) -> float:
 
 
 func _fly(g: Dictionary, dt: float) -> void:
+	if not _shot and g.t > 0.16: _picture(g)
 	g.vy -= Boat.GRAVITY * dt
 	g.y += g.vy * dt
 	var next: Vector2 = g.pos + g.w * dt
@@ -331,7 +346,7 @@ func dots() -> Array:
 	return goods.filter(func(g): return g.state in ["swim", "fly"]).map(func(g): return [g.pos, Color(1.0, 0.55, 0.13), 6.0]) + [[end(), Color(0.45, 0.85, 0.45), 7.0]]
 
 
-func line() -> String: return "Aan boord  %d / %d" % [aboard(), GOODS.size()]
+func line() -> String: return "Aan boord  %d / %d%s" % [aboard(), GOODS.size(), "   het schuift!" if strain > 1.0 else ""]
 
 
 func room() -> float: return 0.95 if visible else 0.0

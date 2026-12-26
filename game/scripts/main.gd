@@ -1557,7 +1557,10 @@ func to_start() -> void:
 	pending = 0
 	combo = 0
 	trail.clear()
-	if hud: hud.praise.clear()
+	if hud:
+		# What was shouted in the last game is over.
+		hud.praise.clear()
+		hud._message = 0.0
 	astray = {}
 	gear = 2
 	_town = false
@@ -2626,7 +2629,7 @@ func _show(dt: float) -> void:
 	hud.update(dt, {
 		"way": Map.way if racing or countdown > 0.0 else course.line if course.on else PackedVector2Array(), "boat": boat, "speed": boat.tow_speed if board else boat.speed, "score": score + int(pursuit.points) + (duty.points if duty.on else 0), "pending": pending, "combo": combo, "clock": clock,
 		"cones": pursuit.cones() if pursuit.on else life.cones(), "still": vissen.title, "anchor": ("Je ligt stil en ze zoeken je. Tik om te varen" if pursuit.on else vissen.line if vissen.on() else "Je ligt stil. Tik om te varen, of pak je hengel" if vissen.may(self) else "Je ligt stil. Tik om te varen") if mode == "boat" and boat.anchored else "",
-		"record": turns.line() if turns.on else "Record " + _best_text() if racing and best > 0.0 else "", "show_next": (racing or arrow.visible or beam.visible) and not board, "goal": story.line() if game == "story" else _hanging().line() if _hanging() else "Aangehouden %d" % duty.count if duty.on else "Bezorgd %d" % pursuit.dropped if not pursuit.drop.is_empty() else "Afgeschud %d van %d" % [pursuit.shakes, Pursuit.NEED] if game == "jacht" and pursuit.on else " · ".join([day.line()] if day.on and life.guests._wish < 0 else [life.guests.line(), life.mate.line()].filter(func(q): return q != "")), "heat": [pursuit.stars, pursuit.grip, pursuit.wouter.swing, pursuit.wouter.left / 9.0] if pursuit.on and pursuit.wouter.aboard() else [pursuit.stars, pursuit.grip] if pursuit.on else [-1, duty.grip] if duty.on else [], "pin": pin if started and not menu_open else {}, "danger": smoothstep(0.30, 1.0, pursuit.grip) if pursuit.on and calm_eyes() else 0.0, "chase": [pursuit.rising(), pursuit.shakes, Pursuit.NEED], "hiding": pursuit.hiding(), "zone": [pursuit.known, 16.0 + minf(pursuit.unseen, 9.0) * 5.0] if pursuit.on and pursuit.hiding()[0] == 1 else [], "item": "vuurpijl" if _rockets() else "hengel" if vissen.on() or vissen.may(self) else pursuit.item if pursuit.on else "", "touches": controls.touches.values(),
+		"record": turns.line() if turns.on else "Record " + _best_text() if racing and best > 0.0 else "", "strain": sjouw.strain if sjouw.on else 0.0, "show_next": (racing or arrow.visible or beam.visible) and not board, "goal": story.line() if game == "story" else _hanging().line() if _hanging() else "Aangehouden %d" % duty.count if duty.on else "Bezorgd %d" % pursuit.dropped if not pursuit.drop.is_empty() else "Afgeschud %d van %d" % [pursuit.shakes, Pursuit.NEED] if game == "jacht" and pursuit.on else " · ".join([day.line()] if day.on and life.guests._wish < 0 else [life.guests.line(), life.mate.line()].filter(func(q): return q != "")), "heat": [pursuit.stars, pursuit.grip, pursuit.wouter.swing, pursuit.wouter.left / 9.0] if pursuit.on and pursuit.wouter.aboard() else [pursuit.stars, pursuit.grip] if pursuit.on else [-1, duty.grip] if duty.on else [], "pin": pin if started and not menu_open else {}, "danger": smoothstep(0.30, 1.0, pursuit.grip) if pursuit.on and calm_eyes() else 0.0, "chase": [pursuit.rising(), pursuit.shakes, Pursuit.NEED], "hiding": pursuit.hiding(), "zone": [pursuit.known, 16.0 + minf(pursuit.unseen, 9.0) * 5.0] if pursuit.on and pursuit.hiding()[0] == 1 else [], "item": "vuurpijl" if _rockets() else "hengel" if vissen.on() or vissen.may(self) else pursuit.item if pursuit.on else "", "touches": controls.touches.values(),
 		"blur": 0.0 if board or step_ >= 2 or menu_open else clampf(smoothstep(0.35, 1.0, fast) * 0.7 + 0.35 * punch + 0.25 * graze + 0.3 * roof * fast, 0.0, 1.0) * minf(options.schudden, 1.0),
 		"rush": clampf(smoothstep(0.40, 1.0, fast) * 0.75 + 0.3 * punch + (0.45 if boat.boost > 0.0 else 0.0), 0.0, 1.0) if started else 0.0,
 		"split": split if racing else NAN, "ghost": Vector2(ghost.position.x, ghost.position.z) if ghost.visible else null,

@@ -82,6 +82,11 @@ func _run() -> void:
 	root.add_child(q)
 	q.day = p.day
 	q.setup()
+	var row: Array = q.order()
+	var groups: Array = row.map(func(i): return 1 if q.has(i) else 0 if q.counts.get(q.MEDALS[i][0], 0.0) / q.MEDALS[i][1] >= 0.5 else 2)
+	var sorted_: Array = groups.duplicate()
+	sorted_.sort()
+	check(row.size() == q.MEDALS.size() and groups == sorted_, "in de kast: bijna binnen, binnen, de rest")
 	check(q.ducks.size() == 20 and q.medals() == p.medals() and q.medals() > 2, "bewaard: %d eendjes, %d medailles" % [q.ducks.size(), q.medals()])
 	if keep.is_empty(): DirAccess.remove_absolute(ProjectSettings.globalize_path("user://best.cfg"))
 	else: FileAccess.open("user://best.cfg", FileAccess.WRITE).store_buffer(keep)

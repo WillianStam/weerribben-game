@@ -469,6 +469,10 @@ func update(dt: float, s: Dictionary) -> void:
 	heat.visible = not _heat.is_empty()
 	heat.queue_redraw()
 	goal.text = s.goal
+	# White, orange, red: what lies on the barge has a hard time.
+	var tight: float = s.get("strain", 0.0)
+	var tint := Color.WHITE.lerp(Color(1.0, 0.66, 0.22), smoothstep(0.55, 0.85, tight)).lerp(Color(1.0, 0.34, 0.24), smoothstep(0.9, 1.1, tight))
+	goal.modulate = Color(tint, goal.modulate.a)
 	# The big card says the same thing.
 	goal.modulate.a = move_toward(goal.modulate.a, 0.0 if praise.busy() else 1.0, 5.0 * dt)
 	if _item != s.item:

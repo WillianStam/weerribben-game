@@ -179,6 +179,17 @@ func has(i: int) -> bool:
 	return counts.get(MEDALS[i][0], 0.0) >= MEDALS[i][1]
 
 
+## How they hang in the cabinet: what you nearly have first, then what you have, then the rest, the furthest on in front.
+func order() -> Array:
+	var rank := func(i: int) -> float:
+		if has(i): return 1.0 - i * 0.0001
+		var part: float = counts.get(MEDALS[i][0], 0.0) / MEDALS[i][1]
+		return (2.0 if part >= 0.5 else 0.0) + part * 0.9 - i * 0.0001
+	var all := range(MEDALS.size())
+	all.sort_custom(func(a, b): return rank.call(a) > rank.call(b))
+	return all
+
+
 func medals() -> int:
 	return range(MEDALS.size()).filter(has).size()
 

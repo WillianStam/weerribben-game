@@ -19,6 +19,7 @@ func _measure(name: String, secs: float) -> void:
 		main._process(DT)
 		step.append(b - a)
 		frame.append(Time.get_ticks_usec() - b)
+		if frame[-1] > 6000: print("     beeld %d: %.1f ms, '%s'" % [i, frame[-1] / 1000.0, main.hud.labels.message.text])
 		if i % 10 == 0: await process_frame
 	step.sort()
 	frame.sort()

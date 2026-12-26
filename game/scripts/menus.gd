@@ -233,7 +233,7 @@ func home(s: Dictionary) -> void:
 	_card(Rect2(half + gap, y, half, high), "race", "Tijdrace", "Tien banen", Look.TEAL, go.emit.bind("race"))
 	y += high + gap
 	_card(Rect2(0, y, half, high), "plank", "Achter de boot", "Of dwars door het dorp", Color(0.62, 0.26, 0.20), go.emit.bind("plank"))
-	_card(Rect2(half + gap, y, half, high), "vrij", "Vrij varen", "Een dag, een banaan, een piano", Color(0.28, 0.42, 0.20), go.emit.bind("water"))
+	_card(Rect2(half + gap, y, half, high), "vrij", "Vrij varen", "Een dag, banaan of piano", Color(0.28, 0.42, 0.20), go.emit.bind("water"))
 	y += high + gap
 	gap = 8.0
 	var part := (w - 5 * gap) / 6.0
@@ -290,6 +290,12 @@ func water(list: Array) -> void:
 
 
 ## A big button with a picture.
+## The size at which this still fits on one line: a word that falls off helps nobody.
+static func fit(font: Font, text: String, wide: float, size: int) -> int:
+	while size > 12 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > wide: size -= 1
+	return size
+
+
 func _card(r: Rect2, picture: String, title: String, sub: String, colour: Color, action: Callable, main := false) -> Button:
 	var b := Look.button("", colour)
 	b.clip_contents = true
@@ -305,8 +311,8 @@ func _card(r: Rect2, picture: String, title: String, sub: String, colour: Color,
 			b.draw_texture_rect_region(img, over, Rect2((img.get_size() - part) * Vector2(0.5, 0.62), part))
 		var low := Rect2(in_.position.x, in_.end.y - strip, in_.size.x, strip)
 		b.draw_rect(low, colour.darkened(0.30))
-		b.draw_string(Look.big(), low.position + Vector2(14, 36 if main else 29), title, HORIZONTAL_ALIGNMENT_LEFT, low.size.x - 20, 34 if main else 26, Look.CREAM)
-		b.draw_string(Look.body(), low.position + Vector2(14, 62 if main else 50), sub, HORIZONTAL_ALIGNMENT_LEFT, low.size.x - 20, 20 if main else 17, Color(Look.CREAM, 0.92))
+		b.draw_string(Look.big(), low.position + Vector2(14, 36 if main else 29), title, HORIZONTAL_ALIGNMENT_LEFT, low.size.x - 20, fit(Look.big(), title, low.size.x - 20, 34 if main else 26), Look.CREAM)
+		b.draw_string(Look.body(), low.position + Vector2(14, 62 if main else 50), sub, HORIZONTAL_ALIGNMENT_LEFT, low.size.x - 20, fit(Look.body(), sub, low.size.x - (80 if main else 20), 20 if main else 17), Color(Look.CREAM, 0.92))
 		if main: b.draw_colored_polygon(PackedVector2Array([low.end + Vector2(-46, -56), low.end + Vector2(-16, -37), low.end + Vector2(-46, -18)]), Look.CREAM))
 	_press(b, action)
 	panel.add_child(b)
@@ -1339,7 +1345,7 @@ func prizes(p) -> void:
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 12)
 	v.add_child(grid)
-	for i in p.MEDALS.size():
+	for i in p.order():
 		var q: Array = p.MEDALS[i]
 		var c := Control.new()
 		c.custom_minimum_size = Vector2(box.x, 88)

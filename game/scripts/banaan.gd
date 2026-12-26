@@ -277,12 +277,6 @@ func _off(f: Dictionary) -> void:
 	_row = mini(_row + 1, 4)
 	_row_t = TOGETHER
 	main.prizes.add("banaan")
-	# The one at the back of the boat has the camera.
-	if _row == 2 and not _shot:
-		_shot = true
-		var from: Vector3 = main.body.global_transform * ((main.boat.type.tow as Vector3) + Vector3(0.5, 1.1, 0.2))
-		main.sound.one("click", 0.7)
-		main.hud.album.take(from, Vector3(pos.x, y + 0.9, pos.y), 38.0, SNAPS[_rng.randi() % SNAPS.size()])
 	main.sound.one("whoosh", _rng.randf_range(0.75, 1.05), 0.7)
 
 
@@ -303,7 +297,19 @@ func _bump(why: String, many: int, boat) -> void:
 	main.sound.one("thud", 0.8, 0.7)
 
 
+## From close by, in front and on the side where they fly: two in the air and the rest with their eyes shut.
+func _picture(f: Dictionary) -> void:
+	_shot = true
+	var way := Boat.dir(_yaw)
+	var out := way.orthogonal() * signf((f.pos - pos).dot(way.orthogonal()) + 0.001)
+	var from: Vector2 = pos + way * 5.2 + out * 3.4
+	var mid: Vector2 = pos.lerp(f.pos, 0.35)
+	main.sound.one("click", 0.7)
+	main.hud.album.take(Vector3(from.x, y + 1.5, from.y), Vector3(mid.x, y + 0.95, mid.y), 36.0, SNAPS[_rng.randi() % SNAPS.size()])
+
+
 func _fly(f: Dictionary, dt: float) -> void:
+	if _row >= 2 and not _shot and f.t > 0.2: _picture(f)
 	f.vy -= Boat.GRAVITY * dt
 	f.y += f.vy * dt
 	var next: Vector2 = f.pos + f.v * dt
