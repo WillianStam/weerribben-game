@@ -96,6 +96,8 @@ var _ditch_rest := 0.0
 ## Which way you seem to be going, and seconds until they fall for a feint again.
 var _lean := 0.0
 var _wise := 0.0
+## Caught because he stood on your boat and turned the key.
+var motor_off := false
 ## How open the water around you is, 0 to 1.
 var open := 0.0
 ## They have come close since they started looking. Before that somebody on the bank tells them where you are.
@@ -214,6 +216,7 @@ func start(from := 1, top := 5) -> void:
 	_next_rope = 9.0
 	dropped = 0
 	wouter.stop()
+	motor_off = false
 	wouter.thrown = 0
 	heli.away = 0.0
 	sheds.reset()
@@ -738,6 +741,7 @@ func step(dt: float) -> void:
 			distract(3.8)
 			main.hud.say("Oeh! Aah!", "De politie kijkt omhoog")
 	if wouter.step(dt, boat):
+		motor_off = true
 		main.hud.say("Motor uit!", "\"Zo. En nu de papieren.\"")
 		grip = 1.0
 	if grip >= 1.0:

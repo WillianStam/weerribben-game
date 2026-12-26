@@ -29,6 +29,11 @@ func show_all(seconds := 12.0) -> void:
 	_left = seconds
 
 
+## Something is being said that needs the room: out of the way for as long as that takes.
+var aside := false
+var _room := 1.0
+
+
 func hide_now() -> void:
 	_left = 0.0
 	visible = false
@@ -45,7 +50,8 @@ func _process(dt: float) -> void:
 	if _left <= 0.0: return
 	_left -= dt
 	visible = _left > 0.0
-	modulate.a = clampf(_left * 2.5, 0.0, 1.0)
+	_room = move_toward(_room, 0.0 if aside else 1.0, dt * 6.0)
+	modulate.a = clampf(_left * 2.5, 0.0, 1.0) * _room
 	queue_redraw()
 
 

@@ -18,6 +18,7 @@ uniform float t = 0.0;
 uniform vec4 track[6];
 uniform float height = 2.4;
 uniform float push = 1.0;
+uniform vec4 rink = vec4(0.0);   // where the ice of the rink lies: middle and long side; nothing grows through it
 uniform vec3 young : source_color = vec3(0.80, 1.0, 0.62);
 uniform vec3 ripe : source_color = vec3(1.0, 0.93, 0.74);
 varying vec3 tint;
@@ -46,6 +47,11 @@ void vertex() {
 	tint = mix(young, ripe, clamp(patch_ * 0.7 + own * 0.4, 0.0, 1.0)) * (0.80 + 0.38 * own) * (1.0 + 0.10 * gust * h);
 	tint = mix(tint, vec3(1.0), COLOR.a);
 	cold = snow * smoothstep(0.30, 1.0, h + 0.35 * own) * 0.85;
+	if (dot(rink.zw, rink.zw) > 0.5) {
+		vec2 r = root.xz - rink.xy;
+		vec2 q = abs(vec2(dot(r, rink.zw), r.x * rink.w - r.y * rink.z)) / vec2(18.6, 10.6);
+		if (q.x * q.x * q.x + q.y * q.y * q.y < 1.0) VERTEX = root;
+	}
 }
 void fragment() {
 	// In winter the stems are straw, with snow on the plumes.

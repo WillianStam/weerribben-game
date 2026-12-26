@@ -238,6 +238,15 @@ static func reeds(p: Vector2) -> bool:
 	return _sample(p, 3) > 150.0
 
 
+## The skating rink in winter: p, d (its long side), half, y. Empty when there is none.
+static var rink := {}
+static func icy(p: Vector2, more := 0.0) -> bool:
+	if rink.is_empty(): return false
+	var r: Vector2 = p - rink.p
+	var h: Vector2 = rink.half + Vector2(more, more)
+	return pow(absf(r.dot(rink.d) / h.x), 3.0) + pow(absf(r.cross(rink.d) / h.y), 3.0) < 1.0
+
+
 ## Direction in which the bank gets closer.
 static func to_bank(p: Vector2) -> Vector2:
 	return Vector2(

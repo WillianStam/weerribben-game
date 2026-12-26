@@ -63,7 +63,8 @@ def ring_stack(part, rows, slot, bones, seg=14, square=2.3, ends=(True, True)):
 
 spine = lambda y: (HIPS, CHEST, float(np.clip((y - 1.0) / .20, 0, 1)))
 # ---------------------------------------------------------------- body
-p = Part("torso"); rows = [(.95, .165, .122, 0), (1.02, .176, .134, -.008), (1.10, .180, .142, -.014), (1.19, .186, .138, -.010), (1.28, .200, .130, 0), (1.36, .205, .120, .004), (1.42, .178, .102, .006), (1.462, .112, .078, .008), (1.485, .070, .062, .006)]
+TR_ = [(.95, .160, .120, 0), (1.02, .166, .130, -.008), (1.10, .170, .138, -.014), (1.19, .180, .137, -.010), (1.28, .195, .131, 0), (1.35, .200, .121, .004), (1.40, .184, .106, .006), (1.435, .148, .090, .008), (1.462, .106, .076, .008), (1.485, .070, .062, .006)]
+p = Part("torso"); rows = TR_
 ring_stack(p, rows, TOP, [spine(r[0]) for r in rows], 16)
 p.loft([(0, 1.45, .005), (0, 1.50, 0), (0, 1.56, -.008)], [.062, .056, .058], SKIN, [CHEST, (CHEST, HEAD, .6), HEAD], 10, round_=(False, False))
 p = Part("pelvis"); rows = [(.845, .120, .095, .005), (.875, .160, .120, .004), (.92, .176, .130, .002), (.98, .177, .134, -.003), (1.03, .180, .138, -.008)]
@@ -75,8 +76,8 @@ ring_stack(p, rows, SKIN, [(HEAD, HEAD, 0)] * len(rows), 14, 2.15)
 p.loft([(0, 1.672, -.112), (0, 1.645, -.134), (0, 1.627, -.136), (0, 1.618, -.112)], [.011, .017, .021, .012], SKIN, HEAD, 8)
 for s in (-1, 1): p.ball((s * .110, 1.645, .006), (.014, .032, .022), SKIN, HEAD, 8, 5)
 p = Part("eyes")
-for s in (-1, 1): p.ball((s * .042, 1.668, -.112), (.019, .016, .010), LIGHT, HEAD, 8, 5); p.ball((s * .042, 1.667, -.1205), (.0085, .0095, .005), DARK, HEAD, 6, 4); p.loft([(s * .022, 1.698, -.116), (s * .066, 1.697, -.104)], [.007, .005], HAIR, HEAD, 5)
-p.loft([(-.030, 1.586, -.121), (0, 1.580, -.127), (.030, 1.586, -.121)], [.005, .007, .005], ACCENT, HEAD, 5)
+for s in (-1, 1): p.ball((s * .042, 1.668, -.112), (.019, .016, .010), LIGHT, HEAD, 8, 5); p.ball((s * .041, 1.667, -.1200), (.0105, .0118, .0055), DARK, HEAD, 8, 4); p.loft([(s * .020, 1.678, -.1175), (s * .042, 1.6845, -.1215), (s * .064, 1.677, -.111)], [.0055, .0072, .0050], SKIN, HEAD, 6); p.loft([(s * .017, 1.7035, -.1195), (s * .044, 1.7105, -.1185), (s * .073, 1.700, -.1045)], [.0050, .0068, .0032], HAIR, HEAD, 6)
+p.loft([(-.036, 1.5925, -.1165), (-.017, 1.5850, -.1245), (0, 1.5830, -.1265), (.017, 1.5850, -.1245), (.036, 1.5925, -.1165)], [.0030, .0060, .0072, .0060, .0030], SKIN, HEAD, 6)
 p = Part("shades")
 for s in (-1, 1): p.loft([(s * .046, 1.666, -.110), (s * .044, 1.666, -.126)], [(.038, .028)] * 2, DARK, HEAD, 12); p.loft([(s * .080, 1.676, -.105), (s * .110, 1.676, -.055), (s * .116, 1.670, .01)], [.006] * 3, DARK, HEAD, 5)
 p.loft([(-.014, 1.675, -.122), (.014, 1.675, -.122)], [.006] * 2, DARK, HEAD, 5)
@@ -94,22 +95,41 @@ def skull(part, slot, lo, grow, back=0.0, cut=None):
         for a in np.linspace(0, 2 * math.pi, 16, False): r.append(c + V((.112 + grow) * q * math.cos(a), (.122 + grow) * z, -(.120 + grow) * q * math.sin(a) + back))
         R.append(r)
     part.grid(R, slot, [(HEAD, HEAD, 0)] * 7)
-p = Part("hair"); skull(p, HAIR, .30, .008, .004)
-R = [[V(.121 * math.cos(a), y, .012 - .122 * math.sin(a)) for a in np.linspace(math.pi * 1.02, math.pi * 1.98, 9)] for y in (1.57, 1.62, 1.68, 1.73)]; p.grid(R, HAIR, [(HEAD, HEAD, 0)] * 4, False, (False, False))
-p = Part("crop"); skull(p, HAIR, .22, .015, .006)  # without a hat: fuller, with a quiff
-R = [[V(.128 * math.cos(a), y, .012 - .129 * math.sin(a)) for a in np.linspace(math.pi * 1.0, math.pi * 2.0, 9)] for y in (1.57, 1.62, 1.68, 1.73)]; p.grid(R, HAIR, [(HEAD, HEAD, 0)] * 4, False, (False, False))
-for x, y, z, s_ in ((-.055, 1.776, -.075, .036), (0, 1.790, -.082, .042), (.055, 1.780, -.070, .038), (.02, 1.808, -.02, .045), (-.05, 1.800, .0, .040)): p.ball((x, y, z), (s_ * 1.3, s_ * .62, s_), HAIR, HEAD, 8, 5)
+def mane(part, grow, front, side, back, puff=.010, hat=False):
+    """Hair with a real hairline: high over the forehead, down past the ears and into the neck, in ridges like combed locks."""
+    c = V(0, 1.672, .004); N = 26; R = []
+    for t in (-1, 0, .12, .28, .46, .64, .80, .92, 1.0):
+        r = []
+        for k, a in enumerate(np.linspace(0, 2 * math.pi, N, False)):
+            q = math.sin(a); line = side + (front - side) * max(q, 0) ** 1.4 + (back - side) * max(-q, 0) ** .7 + .007 * math.sin(k * 2.9) * (q > .15)
+            u = max(t, 0); up = math.asin(np.clip(line / .124, -.98, .98)); e = up + (math.pi / 2 - up) * u
+            g = (grow if t >= 0 else -.004) + (.0045 * math.sin(k * 2.42 + u * 4) + puff * max(q, 0) ** 2 * math.sin(math.pi * min(1, u * 1.6 + .15))) * (t >= 0) * (1 - .6 * u ** 3)
+            if t >= 0: g = max(g, .015 * min(1, u * 3))
+            if hat: g += (-.008 - g) * float(np.clip((.120 * math.sin(e) - .012) / .022, 0, 1))  # flat under a hat
+            w = math.sqrt(max(1 - (1.0 if e > 0 else .58) * math.sin(e) ** 2, .0015)); r.append(c + V((.111 + g) * w * math.cos(a), (.126 + g) * math.sin(e), -(.119 + g) * w * q + .007 * max(-q, 0) * (e > 0)))
+        R.append(r)
+    part.grid(R, HAIR, [(HEAD, HEAD, 0)] * len(R), True, (False, True))
+p = Part("hair"); mane(p, .008, .050, .0, -.10, .004, True)
+p = Part("crop"); mane(p, .014, .058, .004, -.112, .014)  # without a hat: fuller, combed to one side
+for k in range(7):
+    x = -.078 + .024 * k; h = .012 * math.cos((x - .01) * 16)
+    p.loft([(x * .8, 1.786 + h, .020), (x, 1.800 + h, -.045), (x + .016, 1.788 + h, -.098), (x + .034, 1.752 + h * .5, -.124 + .5 * abs(x + .034) ** 1.5)], [.012, .021, .019, .005], HAIR, HEAD, 6)
 p = Part("mullet")  # follows the head at the top and swings free lower down
-rows = [(1.70, 1.0, 0, 0), (1.62, 1.04, .010, .15), (1.54, 1.08, .024, .5), (1.46, 1.10, .036, .85), (1.38, 1.02, .044, 1), (1.32, .80, .046, 1)]
+rows = [(1.70, 1.0, 0, 0), (1.63, 1.03, .008, .12), (1.56, 1.02, .020, .4), (1.49, .98, .036, .75), (1.42, .90, .052, 1), (1.35, .76, .064, 1), (1.29, .55, .070, 1)]
 for lay in (0, 1):
     R = []
-    for i, (y, w, z, b) in enumerate(rows): R.append([V((.116 + .008 * lay) * w * math.cos(a) * (1 + .03 * math.sin(k * 2.4 + i)), y - (.045 * (k % 2) if i == 5 else 0), .010 + z + (.116 + .012 * lay) * -math.sin(a) * (1 + .05 * math.cos(k * 2.1))) for k, a in enumerate(np.linspace(math.pi * .97, math.pi * 2.03, 15))])
+    for i, (y, w, z, b) in enumerate(rows):
+        R.append([V((.115 + .008 * lay) * w * math.cos(a) * (1 + .022 * i * math.sin(k * 2.4 + i * .4)), y - (.050 * (k % 2) + .022 * math.sin(k * 1.7) if i == 6 else .012 * math.sin(k * 2.4) * (i > 2)), .010 + z + (.115 + .012 * lay) * -math.sin(a) * (1 - .035 * i) * (1 + (.03 + .012 * i) * math.sin(k * 2.4 + i * .4))) for k, a in enumerate(np.linspace(math.pi * .97, math.pi * 2.03, 19))])
     if lay == 0: R = [r[::-1] for r in R]
     p.grid(R, HAIR, [(HEAD, TAIL, r[3]) for r in rows], False, (False, False))
-p = Part("long"); rows = [(1.74, 1.0, 0, 0), (1.62, 1.10, .014, .2), (1.50, 1.22, .030, .7), (1.38, 1.25, .040, 1), (1.27, .95, .040, 1)]; skull(p, HAIR, .1, .017, .006)
-for lay in (0, 1):
-    R = [[V((.115 + .01 * lay) * w * math.cos(a), y, .005 + z - (.115 + .02 * lay) * math.sin(a)) for a in np.linspace(math.pi * .92, math.pi * 2.08, 13)] for y, w, z, b in rows]
-    p.grid([r[::-1] for r in R] if lay == 0 else R, HAIR, [(HEAD, TAIL, r[3]) for r in rows], False, (False, False))
+def long_(name, hat):
+    p = Part(name); rows = [(1.75, 1.0, 0, 0), (1.68, 1.07, .008, .1), (1.60, 1.10, .016, .3), (1.51, 1.13, .026, .7), (1.42, 1.17, .034, 1), (1.34, 1.12, .038, 1), (1.27, .92, .040, 1)]; mane(p, .014, .062, .010, -.06, .010, hat); n = 2 if hat else 0
+    for s in (-1, 1): p.loft([(s * .012, 1.792, -.060), (s * .062, 1.768, -.104), (s * .104, 1.690, -.080), (s * .121, 1.620, -.040), (s * .126, 1.520, -.018), (s * .112, 1.440, -.020)][n:], [.013, .020, .017, .019, .017, .005][n:], HAIR, [HEAD, HEAD, HEAD, (HEAD, TAIL, .2), (HEAD, TAIL, .5), (HEAD, TAIL, .8)][n:], 7)
+    if hat: rows = [(1.685, 1.02, .004, .1)] + rows[2:]
+    for lay in (0, 1):
+        R = [[V((.115 + .010 * lay) * w * math.cos(a) * (1 + .030 * math.sin(k * 2.4 + i * .5)), y - (.035 * (k % 2) + .02 * math.sin(k) if y < 1.3 else 0), .005 + z - (.115 + .02 * lay) * math.sin(a) * (1 + .045 * math.sin(k * 2.4 + i * .5))) for k, a in enumerate(np.linspace(math.pi * .93, math.pi * 2.07, 19))] for i, (y, w, z, b) in enumerate(rows)]
+        p.grid([r[::-1] for r in R] if lay == 0 else R, HAIR, [(HEAD, TAIL, r[3]) for r in rows], False, (False, False))
+long_("long", False); long_("langrand", True)
 def peak(part, slot, y, out, wide, drop):
     top = []; bot = []
     for t in (0, .5, 1):
@@ -121,7 +141,7 @@ p.grid(R, CAP, [(HEAD, HEAD, 0)] * 7, False, (False, False)); R = [[q * V(1, 1, 
 p.grid(R, MESH, [(HEAD, HEAD, 0)] * 7, False, (False, False)); peak(p, CAP, 1.712, .095, .098, .016); p.ball((0, 1.808, .004), .010, CAP, HEAD, 6, 4); p.loft([(0, 1.752, -.111), (0, 1.755, -.121)], [(.030, .024)] * 2, LIGHT, HEAD, 10)
 p = Part("straw"); skull(p, CAP, .32, .016); R = [[V(r * math.cos(a), y, .004 - r * 1.05 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 18, False)] for r, y in ((.118, 1.715), (.17, 1.708), (.235, 1.698), (.236, 1.690), (.17, 1.699), (.118, 1.704))]; p.grid(R[::-1], CAP, [(HEAD, HEAD, 0)] * 6, True, (False, False))
 ring_stack(p, [(1.712, .127, .135, .004), (1.735, .126, .134, .004)], ACCENT, [(HEAD, HEAD, 0)] * 2, 16, 2.0, (False, False))
-p = Part("officer"); ring_stack(p, [(1.700, .121, .128, .004), (1.735, .124, .131, .004), (1.748, .150, .158, -.002), (1.772, .152, .160, -.006), (1.792, .110, .115, -.004), (1.798, .02, .02, 0)], TOP, [(HEAD, HEAD, 0)] * 6, 16, 2.0); ring_stack(p, [(1.703, .1235, .1305, .004), (1.728, .1255, .1325, .004)], LIGHT, [(HEAD, HEAD, 0)] * 2, 16, 2.0, (False, False)); peak(p, DARK, 1.712, .060, .095, .030); p.ball((0, 1.752, -.150), (.014, .016, .008), ACCENT, HEAD, 8, 4)
+p = Part("officer"); ring_stack(p, [(1.700, .121, .128, .004), (1.735, .124, .131, .004), (1.748, .150, .158, -.002), (1.772, .152, .160, -.006), (1.792, .110, .115, -.004), (1.798, .02, .02, 0)], TOP, [(HEAD, HEAD, 0)] * 6, 16, 2.0); ring_stack(p, [(1.703, .1235, .1305, .004), (1.728, .1255, .1325, .004)], LIGHT, [(HEAD, HEAD, 0)] * 2, 16, 2.0, (False, False)); peak(p, DARK, 1.714, .056, .095, .012); p.ball((0, 1.752, -.150), (.014, .016, .008), ACCENT, HEAD, 8, 4)
 # ---------------------------------------------------------------- arms and hands
 def arms():
     for s, (u, f, h) in ((-1, (UL, FL, HL)), (1, (UR, FR, HR))):
@@ -129,8 +149,8 @@ def arms():
 sl, ba, fo = Part("sleeves"), Part("bare"), Part("forearms"); hands, flat, cu = Part("fists"), Part("palms"), Part("cuffs")
 for s, u, f, h, d, inn in arms():
     inn = unit(inn); S, E, W = J[u], J[f], J[h]; Z = V(0, 0, 1)
-    for part, slot, r in ((sl, TOP, (.066, .072, .066, .058, .054, .053, .055)), (ba, SKIN, (.055, .062, .056, .049, .045, .043, .040))):
-        part.loft([S - d * .045, S + d * .02, S + d * .11, E - d * .07, E - d * .015, E + d * .03, E + d * .065], r, slot, [(CHEST, u, .45), (CHEST, u, .8), u, (u, f, .08), (u, f, .42), (u, f, .82), f], 10, Z, (True, False), (True, True))
+    for part, slot, r in ((sl, TOP, (.046, .062, .061, .056, .053, .052, .054)), (ba, SKIN, (.042, .056, .054, .049, .045, .043, .040))):
+        part.loft([S + V(-s * .052, .020, .002), S + d * .018, S + d * .11, E - d * .07, E - d * .015, E + d * .03, E + d * .065], r, slot, [(CHEST, u, .45), (CHEST, u, .8), u, (u, f, .08), (u, f, .42), (u, f, .82), f], 10, Z, (True, False), (True, True))
     fo.loft([E - d * .02, E + d * .05, E + d * .11, W - d * .05, W + d * .01], [.040, .045, .042, .031, .028], SKIN, [(u, f, .5), f, f, f, (f, h, .5)], 10, Z)
     cu.loft([E + d * .06, W - d * .02], [(.052), (.041)], TOP, f, 10, Z)
     for part, curl in ((hands, True), (flat, False)):
@@ -159,18 +179,17 @@ for k in range(46):
     a = _r.uniform(math.pi * .92, math.pi * 2.08) if k < 24 else _r.uniform(0, 2 * math.pi); z = _r.uniform(-.55, .45) if k < 24 else _r.uniform(.45, .98); q = math.sqrt(1 - z * z); p.ball((.142 * q * math.cos(a), 1.690 + .142 * z, .016 - .145 * q * math.sin(a)), (.044, .040, .044), HAIR, HEAD, 7, 5)
 p = Part("krulrand")
 for k in range(26): a = math.pi * (.98 + 1.04 * (k % 13) / 12); p.ball((.128 * math.cos(a), 1.575 + .062 * (k // 13) + .01 * (k % 2), .012 - .130 * math.sin(a)), (.036, .038, .036), HAIR, HEAD, 7, 5)
-p = Part("staart"); skull(p, HAIR, .10, .012, .006)
-R = [[V(.124 * math.cos(a), y, .012 - .125 * math.sin(a)) for a in np.linspace(math.pi * 1.02, math.pi * 1.98, 9)] for y in (1.60, 1.64, 1.68, 1.73)]; p.grid(R, HAIR, [(HEAD, HEAD, 0)] * 4, False, (False, False))
-p.ball((0, 1.700, .148), (.026, .026, .022), ACCENT, HEAD, 9, 6); p.loft([(0, 1.700, .150), (0, 1.690, .200), (0, 1.600, .235), (0, 1.480, .225), (0, 1.380, .200)], [.024, .040, .046, .036, .010], HAIR, [HEAD, (HEAD, TAIL, .3), (HEAD, TAIL, .7), TAIL, TAIL], 9)
+for name, hat in (("staart", False), ("staartrand", True)):
+    p = Part(name); mane(p, .010, .060, .004, -.08, .004, hat)
+    p.ball((0, 1.700, .148), (.026, .026, .022), ACCENT, HEAD, 9, 6); p.loft([(0, 1.700, .150), (0, 1.690, .200), (0, 1.600, .235), (0, 1.480, .225), (0, 1.380, .200)], [.024, .040, .046, .036, .010], HAIR, [HEAD, (HEAD, TAIL, .3), (HEAD, TAIL, .7), TAIL, TAIL], 9)
 p = Part("snor")
 for s in (-1, 1): p.loft([(0, 1.611, -.133), (s * .034, 1.606, -.129), (s * .066, 1.592, -.112), (s * .086, 1.606, -.096)], [.014, .017, .011, .004], HAIR, HEAD, 7)
 p = Part("muts"); skull(p, CAP, .06, .020, .004); ring_stack(p, [(1.672, .128, .136, .004), (1.680, .136, .144, .004), (1.716, .137, .145, .004), (1.724, .128, .136, .004)], MESH, [(HEAD, HEAD, 0)] * 4, 18, 2.0, (False, False)); p.ball((0, 1.832, .004), (.036, .034, .036), MESH, HEAD, 10, 7)
-p = Part("schipper"); ring_stack(p, [(1.700, .122, .129, .004), (1.742, .125, .132, .004), (1.756, .156, .164, .000), (1.782, .160, .168, .004), (1.806, .120, .126, .008), (1.812, .02, .02, .008)], LIGHT, [(HEAD, HEAD, 0)] * 6, 18, 2.0); ring_stack(p, [(1.702, .1245, .1315, .004), (1.738, .1265, .1335, .004)], DARK, [(HEAD, HEAD, 0)] * 2, 18, 2.0, (False, False)); peak(p, DARK, 1.706, .060, .092, .022); p.ball((0, 1.752, -.158), (.026, .022, .010), CAP, HEAD, 9, 6)
+p = Part("schipper"); ring_stack(p, [(1.700, .122, .129, .004), (1.742, .125, .132, .004), (1.756, .156, .164, .000), (1.782, .160, .168, .004), (1.806, .120, .126, .008), (1.812, .02, .02, .008)], LIGHT, [(HEAD, HEAD, 0)] * 6, 18, 2.0); ring_stack(p, [(1.702, .1245, .1315, .004), (1.738, .1265, .1335, .004)], DARK, [(HEAD, HEAD, 0)] * 2, 18, 2.0, (False, False)); peak(p, DARK, 1.712, .056, .092, .008); p.ball((0, 1.752, -.158), (.026, .022, .010), CAP, HEAD, 9, 6)
 p = Part("slip")
 for s, t, k in ((-1, TL, SL), (1, TR, SR)): H, K = J[t], J[k]; Dn = V(0, -1, 0); p.loft([H + V(-s * .012, .005, 0), H + Dn * .05, H + Dn * .08], [(.082, .098), (.088, .098), (.080, .090)], LEGS, [(HIPS, t, .45), (HIPS, t, .7), (HIPS, t, .85)], 12, round_=(True, False)); p.loft([H + Dn * .04, H + Dn * .16, K - Dn * .10], [(.080, .090), (.074, .082), .060], SKIN, [(HIPS, t, .7), t, t], 12, round_=(False, False))
 # ---------------------------------------------------------------- things to wear
 body = lambda y: next((a + (b - a) * (y - y0) / (y1 - y0) for (y0, *a), (y1, *b) in zip([(r[0], *r[1:]) for r in TR_], TR_[1:]) if y0 <= y <= y1), None)
-TR_ = [(.95, .165, .122, 0), (1.02, .176, .134, -.008), (1.10, .180, .142, -.014), (1.19, .186, .138, -.010), (1.28, .200, .130, 0), (1.36, .205, .120, .004), (1.42, .178, .102, .006), (1.462, .112, .078, .008)]
 def at(y, a, off):
     rx, rz, z = [np.interp(y, [r[0] for r in TR_], [r[i] for r in TR_]) for i in (1, 2, 3)]; c, q = math.cos(a), math.sin(a)
     return V((rx + off) * math.copysign(abs(c) ** .87, c), y, z - (rz + off) * math.copysign(abs(q) ** .87, q))

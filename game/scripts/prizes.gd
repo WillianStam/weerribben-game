@@ -76,6 +76,7 @@ const MEDALS := [
 	["beurt", 1, "De telefoon rond", "Speel om de beurt achter de boot met een vriend"],
 	["plat", 25, "Tolletje", "Doe 25 trucs plat op het water achter de boot"],
 	["ijs", 25, "IJsbreker", "Vaar in de winter 25 keer door het ijs"],
+	["kunstrijder", 3, "Kunstrijder", "Draai met je boot 3 pirouettes op de ijsbaan"],
 	["slalom", 8, "Boeienbaas", "Slalom 8 keer om vier boeien achter de boot"],
 	["nieuwjaar", 1, "Gelukkig nieuwjaar", "Vier middernacht op het water op oudejaarsnacht"],
 	["carbid", 10, "Oren dicht", "Laat 10 melkbussen knallen op oudejaarsnacht"],

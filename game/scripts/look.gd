@@ -318,6 +318,13 @@ static func _icon(on: Pen, name: String, c: Vector2, k: float, ink: Color) -> vo
 			on.draw_line(c + Vector2(-9, -16) * k, c + Vector2(5, -16) * k, ink, 5.0 * k)
 			on.draw_line(c + Vector2(-7, -3) * k, c + Vector2(7, 11) * k, Color(0, 0, 0, 0.4), 3.0 * k)
 			on.draw_line(c + Vector2(7, -3) * k, c + Vector2(-7, 11) * k, Color(0, 0, 0, 0.4), 3.0 * k)
+		"schaats":
+			# A wooden skate with a curl at the toe.
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-17, -15) * k, c + Vector2(-3, -15) * k, c + Vector2(-1, -4) * k, c + Vector2(13, 0) * k, c + Vector2(15, 6) * k, c + Vector2(-17, 6) * k]), Color(0.60, 0.26, 0.12))
+			on.draw_line(c + Vector2(-17, -11) * k, c + Vector2(-3, -11) * k, Color(0.97, 0.94, 0.86), 5.0 * k, true)
+			for x in [-11.0, 8.0]: on.draw_line(c + Vector2(x, 6) * k, c + Vector2(x, 13) * k, ink, 3.5 * k, true)
+			on.draw_line(c + Vector2(-18, 14) * k, c + Vector2(17, 14) * k, ink, 4.0 * k, true)
+			on.draw_arc(c + Vector2(17, 8) * k, 6.0 * k, -PI * 0.6, PI * 0.5, 12, ink, 3.5 * k, true)
 		"vuurpijl":
 			on.draw_line(c + Vector2(-13, 15) * k, c + Vector2(8, -8) * k, ink, 9.0 * k, true)
 			on.draw_colored_polygon(PackedVector2Array([c + Vector2(17, -18) * k, c + Vector2(15, 0) * k, c + Vector2(-1, -15) * k]), Color(0.86, 0.14, 0.08))

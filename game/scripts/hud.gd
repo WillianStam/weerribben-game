@@ -297,8 +297,22 @@ func menu_open(yes: bool) -> void:
 func say(text: String, sub := "") -> void:
 	labels.message.text = text
 	labels.sub.text = sub
+	_fit()
 	# Longer sentences stay longer.
 	_message = 1.7 + 0.02 * maxf(0.0, sub.length() - 14.0)
+
+
+## Lying down, the words stand between the buttons and the little map; upright between the edges. Too long: a size smaller.
+func _fit() -> void:
+	var wide: float = play_ui.size.x if play_ui.size.x > 0.0 else 1280.0
+	var free: float = wide - 40.0 if tall else 2.0 * minf(wide * 0.5 - look_button.position.x - look_button.size.x, mini.position.x - wide * 0.5) - 24.0
+	var size := 46
+	while size > 28 and _font.get_string_size(labels.message.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > free: size -= 2
+	labels.message.add_theme_font_size_override("font_size", size)
+	# What stands under it may come under the buttons, but not under the chores.
+	var under: float = _font.get_string_size(labels.sub.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	_wide_words = not tall and wide * 0.5 + under * 0.5 + 10.0 > chores.position.x
+var _wide_words := false
 
 
 ## A few points for something small: a line just above the speedometer. The middle of the screen is for what matters.
@@ -456,6 +470,7 @@ func update(dt: float, s: Dictionary) -> void:
 	rush.material.set_shader_parameter("ratio", rush.size.x / maxf(rush.size.y, 1.0))
 	labels.message.visible = _message > 0.0 and not praise.busy()
 	labels.sub.visible = labels.message.visible
+	chores.aside = _wide_words and labels.sub.visible
 	_gain = maxf(0.0, _gain - dt)
 	labels.gain.visible = _gain > 0.0
 	if _gain > 0.0:

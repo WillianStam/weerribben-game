@@ -273,6 +273,8 @@ func _drive(dt: float) -> void:
 	var target: float = type.cruise + type.flow * flow + (BOOST_SPEED if boost > 0.0 else 0.0)
 	if on_land:
 		target = type.get("land", LAND_SPEED)
+	# On the rink nothing holds you: not the engine, not the brake, not the rudder.
+	var icy := on_land and Map.icy(pos)
 	if in_reeds:
 		target *= type.reeds
 	target *= pace * tune * calm
@@ -284,11 +286,12 @@ func _drive(dt: float) -> void:
 	if hold >= 0.0: target = minf(target, hold)
 	# Sliding sideways costs speed, so a drift has to be worth it.
 	target *= 1.0 - 0.10 * steer * steer - 0.22 * minf(slip * slip, 1.0)
-	speed = move_toward(speed, target, (17.0 if hold >= 0.0 and speed > hold else 8.0 if speed > target else type.accel) * dt)
+	speed = move_toward(speed, target, (17.0 if hold >= 0.0 and speed > hold else 1.0 + 0.4 * maxf(0.0, speed - 7.0) if icy and speed > 1.5 else 8.0 if speed > target else type.accel) * dt)
 	_yaw_rate = lerpf(_yaw_rate, steer * type.turn * (1.35 if brake else 1.0) * (0.55 if crawl and speed < 7.0 else 1.0) * (1.0 - 0.45 * minf(absf(slip), 1.0)), 1.0 - exp(-type.quick * dt))
 	var turn := _yaw_rate * dt
+	if icy: turn *= 2.1
 	yaw -= turn
-	vel_yaw = lerp_angle(vel_yaw, yaw, 1.0 - exp(-type.grip * (0.75 if brake else 1.0) * dt))
+	vel_yaw = lerp_angle(vel_yaw, yaw, 1.0 - exp(-type.grip * (0.06 if icy else 0.75 if brake else 1.0) * dt))
 	slip = angle_difference(vel_yaw, yaw)
 	_corner(turn)
 
@@ -297,7 +300,8 @@ func _drive(dt: float) -> void:
 		var out := Map.to_bank(pos)
 		var v := dir(vel_yaw)
 		var hit := v.dot(out)
-		if hit > 0.0 and hit < 0.8:
+		# Behind the bank of the rink there is ice: up you go.
+		if hit > 0.0 and hit < 0.8 and not (hit > 0.25 and Map.icy(pos + v * 6.0)):
 			var along := (v - out * (hit + 0.10)).normalized()
 			var a := atan2(-along.x, -along.y)
 			var k := 1.0 - exp(-9.0 * dt * smoothstep(-1.3, 0.0, bank))

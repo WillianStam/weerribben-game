@@ -19,6 +19,8 @@ varying flat int slot;
 void vertex() {
 	rest = VERTEX;
 	slot = int(UV.x + 0.5);
+	// No shirt on: the chest is skin.
+	if (slot == 1 && distance(paint[0], paint[1]) < 0.002) slot = 0;
 	int a = int(UV.y + 0.5) * 3;
 	int b = int(UV2.x + 0.5) * 3;
 	vec4 r0 = mix(bones[a], bones[b], UV2.y);
@@ -37,7 +39,34 @@ void fragment() {
 		c *= 1.0 - 0.42 * band.x - 0.36 * band.y;
 		c = mix(c, vec3(0.62, 0.52, 0.30), 0.55 * max(thin.x, thin.y));
 	} else if (slot == 2) {
-		c *= 0.88 + 0.12 * sin(rest.y * 95.0) * sin((rest.x + rest.z) * 95.0);
+		// Seams down the sides, creases at the hips and the knees.
+		c *= 1.0 - 0.16 * smoothstep(0.010, 0.004, abs(rest.z)) * step(rest.y, 0.98);
+		float knee = exp(-pow((rest.y - 0.50) * 9.0, 2.0)) + exp(-pow((rest.y - 0.86) * 9.0, 2.0));
+		c *= 1.0 - 0.10 * knee * (0.5 + 0.5 * sin(rest.y * 120.0 + sin(rest.x * 38.0) * 2.0));
+	}
+	if (slot == 1 && rest.y < 1.5) {
+		// Collar, hem and the folds of a loose shirt.
+		c *= 1.0 - 0.22 * smoothstep(1.452, 1.458, rest.y);
+		float loose = smoothstep(1.24, 1.02, rest.y) * step(abs(rest.x), 0.21);
+		c *= 1.0 - 0.11 * loose * (0.5 + 0.5 * sin(rest.y * 74.0 + sin(rest.x * 21.0 + rest.z * 9.0) * 2.4));
+	} else if (slot == 0 && rest.y > 1.5) {
+		// Lips, a blush on the cheeks and the nose, shade under the chin.
+		float lip = smoothstep(0.0105, 0.0070, abs(rest.y - 1.5855 - rest.x * rest.x * 5.0)) * step(abs(rest.x), 0.036) * step(rest.z, -0.1135);
+		c = mix(c, c * vec3(0.86, 0.50, 0.50), lip);
+		float red = exp(-dot(vec2(abs(rest.x) - 0.066, rest.y - 1.622), vec2(abs(rest.x) - 0.066, rest.y - 1.622)) * 1400.0) * step(rest.z, -0.02);
+		red += 0.8 * exp(-pow((rest.y - 1.628) * 60.0, 2.0)) * step(rest.z, -0.125);
+		c *= mix(vec3(1.0), vec3(1.02, 0.80, 0.78), min(red, 1.0));
+		c *= 1.0 - 0.22 * smoothstep(1.545, 1.515, rest.y);
+	} else if (slot == 0 && abs(rest.x) < 0.19 && rest.y > 1.0) {
+		// A bare chest: the line under the chest, the middle and a navel.
+		float front = step(rest.z, -0.05);
+		float under = exp(-pow((rest.y - 1.262 - abs(abs(rest.x) - 0.08) * 0.22) * 75.0, 2.0)) * smoothstep(0.165, 0.10, abs(rest.x)) * smoothstep(0.004, 0.03, abs(rest.x));
+		float middle = exp(-pow(rest.x * 90.0, 2.0)) * smoothstep(1.06, 1.12, rest.y) * smoothstep(1.40, 1.30, rest.y);
+		float navel = exp(-dot(vec2(rest.x, rest.y - 1.065), vec2(rest.x, rest.y - 1.065)) * 16000.0);
+		c *= 1.0 - front * (0.20 * under + 0.09 * middle + 0.45 * navel);
+	} else if (slot == 4) {
+		float beard = step(rest.y, 1.64) * step(rest.z, -0.02);
+		c *= 0.92 + mix(0.12, 0.05, beard) * sin(atan(rest.x, -rest.z) * mix(34.0, 47.0, beard) + rest.y * 16.0 + beard * 3.0 * sin(rest.y * 60.0));
 	}
 	// Swimming trunks and shirts: stripes, flowers, or flowers on the shirt.
 	if (print == 1 && slot == 2) c = mix(c, vec3(0.86, 0.84, 0.78), step(0.5, fract(rest.y * 19.0)));
@@ -49,6 +78,11 @@ void fragment() {
 		float leaf = 0.24 + 0.12 * cos(5.0 * atan(f.y, f.x) + floor(q.x) * 1.7);
 		c = mix(c, mix(vec3(0.90, 0.86, 0.76), vec3(0.86, 0.34, 0.10), step(r, 0.10)), step(r, leaf));
 	}
+	// Evening light is warm already: paint that is as bright as the sun turns into plastic.
+	float grey = dot(c, vec3(0.30, 0.59, 0.11));
+	c = mix(vec3(grey), c, slot == 0 ? 0.66 : 0.76);
+	if (slot == 0) c *= vec3(0.95, 1.01, 1.07);
+	c *= 0.52 / max(0.52, max(c.r, max(c.g, c.b)));
 	ALBEDO = c;
 	ROUGHNESS = slot == 7 ? 0.3 : 0.85;
 	SPECULAR = slot == 7 ? 0.5 : 0.15;
@@ -69,6 +103,7 @@ const OUTFITS := {
 	"swimmer": ["eyes", "crop", "bare", "palms", "shorts", "calves", "feet"],
 	"paddler": ["eyes", "long", "bare", "fists", "shorts", "calves", "feet", "vest"],
 }
+const HATS := ["cap", "straw", "officer", "schipper", "muts"]
 const STAND := {"hip": Vector3(0, 0.93, 0), "turn": Vector3.ZERO, "bend": Vector3.ZERO, "look": Vector3.ZERO, "hl": Vector3(-0.30, 0.86, -0.08), "hr": Vector3(0.30, 0.86, -0.08),
 	"pl": Vector3(1, 0, 0), "pr": Vector3(-1, 0, 0), "fl": Vector3(-0.11, 0.08, 0), "fr": Vector3(0.11, 0.08, 0), "tl": 0.12, "tr": -0.12, "knee": Vector3(0, 0.3, -1), "elbow": Vector3(0, -1, 0.35), "tip": 0.0}
 
@@ -120,6 +155,9 @@ static func _frame(along: Vector3, other: Vector3) -> Basis:
 static func _dress(outfit: String, parts := []) -> ArrayMesh:
 	if _meta.is_empty():
 		_load()
+	# With something on your head your hair lies flat.
+	if parts.any(func(p): return p in HATS):
+		parts = parts.map(func(p): return {"crop": "hair", "long": "langrand", "staart": "staartrand", "krul": "krulrand"}.get(p, p))
 	if not parts.is_empty(): outfit = "+".join(parts)
 	if _shared.has(outfit):
 		return _shared[outfit]

@@ -145,6 +145,8 @@ func _build(b: Dictionary) -> void:
 
 func update(dt: float, t: float, me: Vector3) -> void:
 	var flat := Vector2(me.x, me.z)
+	var lens := get_viewport().get_camera_3d()
+	var eye := Vector2(lens.global_position.x, lens.global_position.z) if lens else Vector2.INF
 	for b in boats:
 		var gap: float = b.pos.distance_to(flat)
 		if gap > 330.0:
@@ -152,7 +154,9 @@ func update(dt: float, t: float, me: Vector3) -> void:
 			continue
 		if not b.node: _build(b)
 		var n: Node3D = b.node
-		n.visible = true
+		# With the camera right in the sail you would see nothing but white.
+		n.visible = b.pos.distance_squared_to(eye) > 15.0
+		if b.sail: b.sail.visible = b.pos.distance_squared_to(eye) > 36.0
 		var ahead := Vector2(-sin(b.yaw), -cos(b.yaw))
 		var over := WIND.dot(Vector2(cos(b.yaw), -sin(b.yaw)))
 		var behind := WIND.dot(ahead)

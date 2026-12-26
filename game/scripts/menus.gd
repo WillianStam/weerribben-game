@@ -930,12 +930,14 @@ func film(say: Array, part, end: Array, tap_: Callable, skip_: Callable) -> void
 	_letters = 0.0
 	_heard = 0
 	if say.size() == 2:
-		var words := Look.wrap(Look.label(say[1], 29, Look.CREAM, false, 8), view.x - 2 * m.x)
+		# Long lines stay clear of the face in the corner.
+		var side: float = m.x + (124.0 if say[0] != "" and not tall else 0.0)
+		var words := Look.wrap(Look.label(say[1], 29, Look.CREAM, false, 8), view.x - 2 * side)
 		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		c.add_child(words)
-		words.position = Vector2(m.x, view.y - bar * 1.35 + (26 if say[0] != "" else 0))
-		words.size = Vector2(view.x - 2 * m.x, bar * 1.35 - (30 if say[0] != "" else 0))
+		words.position = Vector2(side, view.y - bar * 1.35 + (31 if say[0] != "" else 0))
+		words.size = Vector2(view.x - 2 * side, bar * 1.35 - (33 if say[0] != "" else 0))
 		if say[0] != "":
 			var name_ := Look.label(Story.NAMES.get(say[0], say[0]), 22, Look.GOLD, true, 7)
 			name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -945,7 +947,7 @@ func film(say: Array, part, end: Array, tap_: Callable, skip_: Callable) -> void
 			# The drawn face of who is talking, on the edge of the bar.
 			var face: Texture2D = load("res://ui/%s.jpg" % (me if say[0] == "jij" else say[0])) if Story.NAMES.has(say[0]) else null
 			var big_ := 104.0
-			var at := Vector2(m.x, view.y - bar * 1.35 - big_ * (0.62 if tall else 0.30))
+			var at := Vector2(m.x, view.y - bar * 1.35 - big_ * (0.86 if tall else 0.30))
 			if face: c.draw.connect(func():
 				c.draw_style_box(Look.plate(Look.WOOD, 18, 0), Rect2(at - Vector2(6, 6), Vector2(big_ + 12, big_ + 12)))
 				c.draw_texture_rect(face, Rect2(at, Vector2(big_, big_)), false))

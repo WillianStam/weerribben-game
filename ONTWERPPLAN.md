@@ -753,3 +753,25 @@ Met de blik van iemand die het spel voor het eerst op een telefoon opent.
 - **De camera schiet niet meer door bruggen.** Op rustig tempo, met een bocht vlak na de brug, kwam de camera omhoog terwijl hij zelf nog onder het dek hing. Dat gebeurde bij 13 bruggen in vier plaatsen. Hij kijkt nu ook naar wat er boven hemzelf zit (`map.gd` `below`; `tests/camera.gd` vaart alle rondes).
 - **Koeien gaan aan de kant.** Je voer dwars door ze heen. Nu stappen ze opzij met een hupje en geloei, en in vrij varen krijg je er 60 punten voor (`world.gd` `ASIDE`, `cows_near`).
 - **De scheve wilgen.** De springstammen langs de sloot hadden kale groene ballen en losse ringen. Nu is het één stam met bast en een afgesleten rug, en jonge scheuten met dezelfde geschilderde blaadjes als de andere wilgen (`world.gd` `_back`, `_tufts`).
+
+## Ronde 84: de ijsbaan, en een rustiger achtervolging
+
+Gevonden door achtervolgingen en de winterrit beeld voor beeld na te lopen.
+
+- **De ijsbaan van ijsclub De Gladde Bocht** (`ijsbaan.gd`). In de winter ligt er in Belt-Schutsloot, Giethoorn, Kalenberg en Zwartsluis een ondergelopen weitje naast de vaart: schaatsers, een kind achter een keukenstoel, lampjes en koek en zopie. Met je boot erop heb je geen grip en geen rem. Een hele draai is een "Pirouette!" (300). Wie je raakt glijdt op zijn rug weg en staat weer op. `Map.rink` en `Map.icy()` zeggen waar het ijs ligt; `boat.gd` regelt het glijden; `plants.gd` laat er geen gras doorheen groeien.
+- **'s Winters staan de koeien op stal.** Klopt beter, en het weitje is vrij.
+- **Een zeil vlak voor de camera valt even weg**, anders zag je alleen wit.
+- **Politie vlak achter je:** de camera kijkt nu meer omlaag, zodat je eigen boot niet achter de snelheidsmeter zakt.
+- **De pijl naar de sluis** verdwijnt als je er bewust van wegvaart; het bolletje aan de rand blijft.
+- **Meldingen passen altijd** tussen de knoppen en het kaartje (`hud._fit`), en het lijstje klussen wijkt voor een lange zin.
+- **Gepakt door Wouter aan boord** zegt nu wat er echt gebeurde.
+
+## Ronde 85: mensen die op mensen lijken
+
+Gevonden door alle tussenscènes na te kijken: van dichtbij waren het oranje poppen met een badmuts als haar.
+
+- **Echt haar** (`make_person.py`, `mane`): een haarlijn, lokken, een nek; kort haar met een slag, lang haar met plukken langs het gezicht, de paardenstaart zonder kale plek. Onder een pet ligt het vanzelf plat (`person._dress`).
+- **Gezichten:** wenkbrauwen met een boog, oogleden, een mond met lippen, een blos op wangen en neus.
+- **Kleren:** aflopende schouders, een kraag, plooien, naden en een kniebocht. Een blote borst is huid en geen strak shirt.
+- **Kleuren** zijn minder schreeuwend: avondlicht is zelf al warm, dus felle verf wordt getemperd in de shader.
+- **Tussenscènes:** lange zinnen lopen niet meer onder het portret door, en Truus staat in haar eigen shot.

@@ -586,6 +586,7 @@ var winter: Node3D
 var storm: Node3D
 var jaar: Node3D
 var ijs: Node3D
+var baan: Node3D
 var smoke: MultiMeshInstance3D
 var _env: Environment
 var _sun: DirectionalLight3D
@@ -630,6 +631,8 @@ func build() -> void:
 	add_child(jaar)
 	ijs = preload("res://scripts/ijs.gd").new()
 	add_child(ijs)
+	baan = preload("res://scripts/ijsbaan.gd").new()
+	add_child(baan)
 	storm = Storm.new()
 	add_child(storm)
 	lamp = SpotLight3D.new()
@@ -697,6 +700,7 @@ func update(boat, trail: Array[Vector4], gate: int) -> void:
 	_draw_wake(boat, trail)
 	night.update(boat.time, boat.pos)
 	winter.update(boat, get_process_delta_time())
+	baan.update(boat, boat.time, get_process_delta_time())
 	if storm.on:
 		if storm.update(boat, get_process_delta_time()): thunder.emit()
 		_flash(storm.flash)
@@ -1042,11 +1046,18 @@ func mood(name: String) -> void:
 	plants.winter(white)
 	winter.show_up(white > 0.0)
 	ijs.show_up(white > 0.0)
+	baan.show_up(white > 0.0)
+	for p in plants.mats: p.set_shader_parameter("rink", Vector4(baan.mid.x, baan.mid.y, baan._d.x, baan._d.y) if baan.visible else Vector4.ZERO)
+	# In winter the cows are in the shed.
+	for n in get_children():
+		if _cow_mat and n is MultiMeshInstance3D and n.material_override == _cow_mat: n.visible = white <= 0.0
+	_stabled = white > 0.0
 	RenderingServer.global_shader_parameter_set("wet", 1.0 if name == "storm" else 0.0)
 	storm.show_up(name == "storm")
 	jaar.show_up(name == "oudjaar")
 	_flash(0.0)
 	winter.dark(name == "kerstnacht")
+	baan.dark(name == "kerstnacht")
 	smoke.dark({"nacht": 1.0, "oudjaar": 1.0, "kerstnacht": 0.9, "avond": 0.35}.get(name, 0.0))
 	lamp.visible = m.lamp > 0.0
 	lamp.light_energy = m.lamp
@@ -1362,8 +1373,10 @@ func _gardens(green: Dictionary, loose: Dictionary, m: Material) -> void:
 
 
 ## How many cows have to step aside here.
+var _stabled := false
 func cows_near(p: Vector2, far := 5.0) -> int:
 	var n := 0
+	if _stabled: return 0
 	for c in cows: if c.distance_squared_to(p) < far * far: n += 1
 	return n
 

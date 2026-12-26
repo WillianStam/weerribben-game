@@ -114,7 +114,7 @@ const FILMS := {
 		{"sec": 4.0, "cam": [[-0.4, 9.4, 1.7], [-1.0, 9.2, 1.65]], "see": "geert", "fov": 38, "say": ["geert", "Voor als er iemand komt."], "title": true}]},
 	21: {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "dag", "shots": [
 		{"sec": 4.6, "cam": [[-20, 18, 7], [-12, 11, 3]], "see": [[0, 0, 0.8], [0, 0, 0.8]], "fov": 48, "say": ["", "Maandag. Zes vaten, een bank, en vier mensen die een tijdje niks zeggen."], "put": {"truus": [60, 10, 0.0]}},
-		{"sec": 4.0, "cam": [[25, 6.0, 1.7], [24, 6.2, 1.6]], "see": "truus", "fov": 46, "say": ["truus", "WIE VAN JULLIE MIST ER EEN PIANO?"], "sound": ["boe", 1.2], "title": true, "put": {"truus": [38, 8.6, -5.0, "juich"]}}]},
+		{"sec": 4.0, "cam": [[24, 4.4, 2.0], [23.2, 4.6, 1.9]], "see": "truus", "fov": 50, "say": ["truus", "WIE VAN JULLIE MIST ER EEN PIANO?"], "sound": ["boe", 1.2], "title": true, "put": {"truus": [34, 8.6, -1.6, "juich"]}}]},
 	"koffer": {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "avond", "shots": [
 		{"sec": 4.8, "cam": [[-46, 40, 10], [-22, 20, 5]], "see": [[0, 0, 1.6], [0, 0, 1.6]], "fov": 48, "say": ["", "De laatste zaterdag van augustus. Een vlot voor zes, en iedereen is er."],
 			"put": {"rinus": [15, 6, 0.0, "juich"], "loes": [-16, 9, 0.0], "siem": [20, -9, 0.0], "sjaak": [13, 14, 0.0, "juich"], "riet": [-13, -7, 0.0], "gijs": [8, 20, 0.0], "barones": [-14, -26, 1.0], "berta": [28, 14, 0.4]}},

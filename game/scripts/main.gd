@@ -440,6 +440,18 @@ func _ready() -> void:
 		if menu_open or not started: return
 		prizes.add("ijs")
 		_on_event("IJsbreker!", 80))
+	world.baan.entered.connect(func():
+		if menu_open or not started: return
+		sound.one("krak", 1.4, 0.5)
+		_on_event("Op glad ijs!", 100))
+	world.baan.turned.connect(func():
+		if menu_open or not started: return
+		prizes.add("kunstrijder")
+		_on_event("Pirouette!", 300))
+	world.baan.dodged.connect(func(at):
+		if menu_open or not started: return
+		sound.one("whoosh", randf_range(0.9, 1.2), 0.7)
+		life.shout.call_out(world.baan.TALK.pick_random(), at))
 	slalom.setup()
 	add_child(double)
 	double.setup(world, slalom.gaps)
@@ -1364,6 +1376,16 @@ func _news(what: String) -> void:
 	begin_at = what if Map.PLACES.has(what) else "belt"
 	waters = begin_at
 	if what in ["oudjaar", "winter"]: mood = what
+	if what == "winter":
+		# To the ice club: just before the rink.
+		waters = "belt"
+		begin_at = "belt"
+		var there := Map.place == "belt"
+		play(false)
+		if there and world.baan.visible:
+			var i: int = world.baan.at - 14
+			boat.place(Map.route[i], Map.route[i + 2] - Map.route[i], 9.0)
+		return
 	if not _mood_open(mood): mood = "dag"
 	play(false)
 
@@ -2179,6 +2201,7 @@ func _chase_over(won: bool) -> void:
 	elif won: rows.append("Nieuw record!" if better else "Je record is %s" % Hud.clock(jacht_free[lv]))
 	elif drops and stars < 3: rows.append("Nog %d tot de volgende ster" % ceili(Pursuit.LEVELS[lv].times[stars] - t))
 	elif drops: rows.append("\"Papieren graag. En een servetje, u ruikt naar vis.\"")
+	elif pursuit.motor_off: rows.append("Wouter zette je motor uit. Slinger of spring hem eraf!")
 	elif pursuit.open > 0.5: rows.append("Ze haalden je in op open water. Zoek een slootje op!")
 	else: rows.append("Ze lagen te lang naast je. Blijf varen en sla af!")
 	hud.menu_open(true)
@@ -2196,7 +2219,7 @@ func _to_edge(p: Vector2) -> float:
 
 func _watch(dt: float) -> void:
 	if not boat.on_land and not boat.airborne and boat.bank < -1.8: _wet = boat.pos
-	if boat.on_land: _dry += dt
+	if boat.on_land: _dry += dt * (0.1 if Map.icy(boat.pos) else 1.0)
 	elif not boat.airborne: _dry = 0.0
 	_moo = maxf(0.0, _moo - dt)
 	if boat.on_land and mode == "boat" and _moo <= 0.0 and not boat.airborne and fmod(boat.time, 0.25) < dt and world.cows_near(boat.pos) > 0:
@@ -2830,6 +2853,8 @@ func _show(dt: float) -> void:
 		_eye = cam.position.y
 		var gaze := fwd if board else Boat.dir(lerp_angle(boat.vel_yaw, boat.yaw, 0.35))
 		var ahead := 6.0 if board else lerpf(6.0, 9.0, rush) - (6.5 if portrait else 14.0 if banaan.on else 10.0) * towing
+		# Hanging high because they are close: look down more, or your own boat hides behind the dials.
+		ahead -= 6.0 * crowd
 		var goal := Vector3(boat.pos.x + gaze.x * ahead, boat.y * 0.7 + 1.15, boat.pos.y + gaze.y * ahead)
 		if not board: goal += Vector3(swung.x, 0, swung.y) * (0.55 if portrait else 0.25)
 		if still > 0.0: goal = goal.lerp(life.stil.eye(boat.pos, true), still)
@@ -2866,6 +2891,12 @@ func _show(dt: float) -> void:
 		pin = _pin(spot) if beam.visible and countdown <= 0.0 else {}
 		if countdown > 0.0: arrow.visible = false      # the number stands there
 		if not pin.is_empty() and pin.seen and (pin.far < 80 or absf(pin.at.x - hud.play_ui.size.x * 0.5) < 130.0): arrow.visible = false
+		# The lock helps you, but you do not have to: sail away from it for a while and only the pin at the edge stays.
+		if not _to_lock(): _away = 0.0
+		else:
+			var off: float = Vector2(-sin(boat.vel_yaw), -cos(boat.vel_yaw)).dot((target - boat.pos).normalized())
+			_away = 0.0 if off > 0.35 else _away + dt if off < 0.0 or _away > 3.0 else _away
+			if _away > 3.0: arrow.visible = false
 		if arrow.visible:
 			arrow.position = boat_node.position + Vector3(0, 2.5, 0)
 			var to: Vector2 = target - boat.pos
@@ -2951,6 +2982,9 @@ func _pin(spot: Vector2) -> Dictionary:
 var _lead_to := Vector2.INF
 var _lead_at := 0
 
+
+## How long you have been sailing away from a goal you may leave alone.
+var _away := 0.0
 
 ## Where the arrow points: straight at the goal when there is only water in between and it is near, else along the lap.
 func _lead(spot) -> Vector2:
@@ -3191,6 +3225,7 @@ func _on_event(kind: String, points: int) -> void:
 	# Something good deserves more than a line of text.
 	if points >= 250:
 		hud.labels.message.text = kind
+		hud._fit()
 		hud._message = 0.0
 		hud.praise.praise(kind, "+%d" % points, Color(1.0, 0.55, 0.13), 30 + mini(points / 20, 50))
 	elif boat.is_trick(kind) and hud._message <= 0.3: hud.say(kind, "+%d" % points)
