@@ -109,48 +109,6 @@ const STUKS = [/*STUKS*/];
 	};
 })();
 </script>
-<script>
-// A film of your best jump: the canvas with the sound, recorded by the browser. The sound is only tapped while it records.
-(() => {
-	const M = window.MediaRecorder, uit = new Set(), P = window.AudioNode && AudioNode.prototype;
-	const soort = M && ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(s => M.isTypeSupported(s));
-	if (P && window.AudioDestinationNode) {
-		const aan = P.connect, af = P.disconnect;
-		P.connect = function (naar, ...rest) { if (naar instanceof AudioDestinationNode) uit.add(this); return aan.call(this, naar, ...rest); };
-		P.disconnect = function (...wat) { if (!wat.length || wat[0] instanceof AudioDestinationNode) uit.delete(this); return af.apply(this, wat); };
-	}
-	let rec = null, tap = null, stukjes = [], film = null, beurt = 0;
-	const los = () => { if (tap) for (const n of tap.van) try { n.disconnect(tap.naar); } catch (e) {} tap = null; };
-	const F = window.spelFilm = {
-		kan: !!(soort && HTMLCanvasElement.prototype.captureStream), staat: '',
-		begin() {
-			F.weg(); F.staat = 'bezig'; const mijn = beurt; stukjes = [];
-			try {
-				const beeld = document.getElementById('canvas').captureStream(30);
-				const van = [...uit].filter(n => n.context.state === 'running');
-				if (van.length) { const naar = van[0].context.createMediaStreamDestination(); tap = { van: van.filter(n => n.context === van[0].context), naar }; for (const n of tap.van) n.connect(naar); naar.stream.getAudioTracks().forEach(t => beeld.addTrack(t)); }
-				rec = new M(beeld, { mimeType: soort, videoBitsPerSecond: 8e6 });
-				rec.ondataavailable = e => { if (mijn === beurt && e.data && e.data.size) stukjes.push(e.data); };
-				rec.onerror = () => { if (mijn === beurt) F.staat = 'mis'; };
-				rec.onstop = () => {
-					beeld.getTracks().forEach(t => t.stop()); if (mijn !== beurt) return; los();
-					const type = soort.split(';')[0]; film = new File(stukjes, 'weerribben.' + (type === 'video/mp4' ? 'mp4' : 'webm'), { type }); stukjes = [];
-					F.staat = film.size > 40000 ? 'klaar' : 'mis';
-				};
-				rec.start();
-			} catch (e) { console.warn('film', e); los(); F.staat = 'mis'; }
-		},
-		stop() { if (rec && rec.state !== 'inactive') rec.stop(); },
-		weg() { beurt++; F.stop(); los(); rec = null; film = null; F.staat = ''; },
-		deel() {
-			if (!film) return; const f = film;
-			const save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
-			if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f] }).catch(e => { if (e.name !== 'AbortError') save(); }); else save();
-		},
-		get groot() { return film ? film.size : 0; },
-	};
-})();
-</script>
 <script src="$GODOT_URL?p=/*JS*/"></script>
 <script>
 // Started from the home screen an iPhone says the page is lower than the screen: the picture sat too high, with a strip left

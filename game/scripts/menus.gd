@@ -1194,7 +1194,7 @@ func result(s: Dictionary) -> void:
 			bar.draw_style_box(Look.plate(Look.TEAL, 8, 0), Rect2(30, 32, maxf((bar.size.x - 60) * clampf(s.radio[1], 0.0, 1.0), 18.0), 16)))
 		v.add_child(bar)
 	var line := GridContainer.new()
-	line.columns = 1 if tall and s.buttons.size() == 3 else (2 if s.buttons.size() >= 4 else maxi(1, s.buttons.size()))
+	line.columns = 1 if tall and s.buttons.size() == 3 else (2 if s.buttons.size() >= 4 else s.buttons.size())
 	for way in ["h_separation", "v_separation"]: line.add_theme_constant_override(way, 14)
 	v.add_child(line)
 	for d in s.buttons:
@@ -1203,18 +1203,11 @@ func result(s: Dictionary) -> void:
 		b.custom_minimum_size.y = 78
 		_press(b, d[2])
 		line.add_child(b)
-	var film: Button = null
-	if s.has("film"):
-		# Your best jump, to send round.
-		film = Look.button("Maak er een filmpje van" if tall else "Filmpje", Look.GOLD, 26)
-		_press(film, s.film)
-		_put(film, Rect2(view.x * 0.5 - 190, view.y - margins().y - 110, 380, 78) if tall else Rect2((view.x + w) * 0.5 + 22, view.y * 0.5 - 39, 190, 78))
 	# As tall as the contents, in the middle.
 	await get_tree().process_frame
 	if is_instance_valid(hold):
 		hold.size = Vector2(w, 0)
 		hold.position = Vector2((view.x - w) * 0.5, maxf((view.y - hold.get_combined_minimum_size().y) * 0.5, 10.0))
-		if tall and is_instance_valid(film): film.position.y = minf(hold.position.y + hold.get_combined_minimum_size().y + 26, view.y - 90.0)
 
 
 # --- Photo -------------------------------------------------------------------
@@ -1674,42 +1667,6 @@ func again(what: String, skip: Callable) -> void:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.mouse_filter = MOUSE_FILTER_IGNORE
 		_put(l, Rect2(20, d[3], view.x - 40, 48))
-
-
-## The film while it is being made: what stands on it is in the film. show: [where it is, the trick, the name of the game].
-var _clip_parts: Array = []
-func clip(place: String, what: String, skip: Callable) -> void:
-	again(what, skip)
-	for c in _box.get_children():
-		if not c is Button: c.queue_free()
-	page = "filmpje"
-	_clip_parts = []
-	var m := margins()
-	var f := Look.big()
-	for d in [[place, 30, Look.TEAL, m.y + (70 if tall else 20)], [what, 40 if tall else 36, Look.ORANGE, view.y - m.y - (230 if tall else 96)]]:
-		var c := Control.new()
-		c.mouse_filter = MOUSE_FILTER_IGNORE
-		var big := int(d[1])
-		while big > 18 and f.get_string_size(d[0], HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > view.x - 110: big -= 1
-		var w := f.get_string_size(d[0], HORIZONTAL_ALIGNMENT_LEFT, -1, big).x + 44
-		c.draw.connect(func():
-			c.draw_set_transform(Vector2(view.x * 0.5, 30), -0.02)
-			c.draw_style_box(Look.plate(d[2], 12, 0), Rect2(-w * 0.5, -big * 0.75, w, big * 1.5))
-			c.draw_string(f, Vector2(-w * 0.5, big * 0.36), d[0], HORIZONTAL_ALIGNMENT_CENTER, w, big, Look.CREAM if d[2] == Look.TEAL else Look.INK))
-		_put(c, Rect2(0, d[3], view.x, 60))
-		_clip_parts.append(c)
-	var logo := Control.new()
-	logo.mouse_filter = MOUSE_FILTER_IGNORE
-	logo.draw.connect(_logo.bind(logo))
-	var k := 1.0 if tall else 1.15
-	_put(logo, Rect2(view.x * 0.5 - 235 * k, view.y * (0.20 if tall else 0.16), 520, 150))
-	logo.scale = Vector2.ONE * k
-	_clip_parts.append(logo)
-	clip_show([true, false, false])
-
-
-func clip_show(which: Array) -> void:
-	for i in _clip_parts.size(): _clip_parts[i].visible = which[i]
 
 
 ## Your progress as a file, and back again. say: what to tell; buttons: [text, main, action].

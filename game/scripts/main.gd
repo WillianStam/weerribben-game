@@ -53,7 +53,6 @@ const Beurt = preload("res://scripts/beurt.gd")
 ## Friends on one phone, each in turn.
 var turns := Beurt.new()
 var again = preload("res://scripts/herhaal.gd").new()
-var film = preload("res://scripts/film.gd").new()
 var players := 1
 ## Which of the games you play on one phone: see Beurt.PLANS.
 var plan := "drie"
@@ -2856,18 +2855,7 @@ func _process(dt: float) -> void:
 
 func _show(dt: float) -> void:
 	if show.on: show.step(dt, boat)
-	if again.on:
-		var was: int = again.shot
-		again.step(dt, boat)
-		if again.on and again.film:
-			if again.shot != was: trail.clear()
-			hud.menus.clip_show([again.shot != again.END, again.shot == again.SIDE, again.shot == again.END])
-			match again.moment():
-				"up": sound.one("whoosh", 0.8 if again.shot == again.SIDE else 1.0, 0.7)
-				"down":
-					sound.one("splash", 0.8 if again.shot == again.SIDE else 1.0, 0.9)
-					if again.shot == again.PHONE:
-						for k in 3: get_tree().create_timer(0.12 + 0.17 * k).timeout.connect(func(): sound.one("brabbel_" + "oeo"[k], [1.25, 1.5, 0.95][k], 0.7))
+	if again.on: again.step(dt, boat)
 	if OS.has_feature("web"):
 		_keep_up(dt)
 	var board := mode == "board"
@@ -2993,7 +2981,7 @@ func _show(dt: float) -> void:
 	ring.material_override.set_shader_parameter("age", ring.get_meta("age"))
 	for l in _lamps:
 		if is_instance_valid(l): l.visible = world.now in ["avond", "nacht", "mist", "kerstnacht", "oudjaar", "storm"]
-	sound.update(dt, boat, like(), board, started and countdown <= 0.0 or again.on and again.film, started and countdown > 0.0, away)
+	sound.update(dt, boat, like(), board, started and countdown <= 0.0, started and countdown > 0.0, away)
 	radio.soft = life.stil.calm if started and not menu_open else 0.0
 	radio.update(dt, sound.on and not away and not band.on)
 	hud.set_radio(dt, radio.now, radio.text(), started)
@@ -4094,9 +4082,7 @@ func _result(value: float, better: bool) -> void:
 			Book.keep()
 		rows.append("%d %s op rij de dagrace gevaren" % [row, "dag" if row == 1 else "dagen"])
 	hud.menu_open(true)
-	var card := {"title": ("Gewonnen!" if (value > foe.score if foe.has("score") else value < foe.time) else "Net niet!") if foe else "Lekker gevaren!" if loose and mode == "board" else "Nieuw record!" if better and value > 0.0 else "Gehaald!", "value": Hud.clock(value) if mode == "boat" else "%d punten" % value, "rows": rows, "stars": _race_stars(value) if mode == "boat" else -1, "radio": _to_radio(), "buttons": [["Nog een keer", true, play.bind(true)]] + ([["Stuur terug" if foe else "Daag vriend uit", false, _dare]] if mode == "boat" or score >= 10 and not loose else []) + [["Andere baan" if mode == "boat" else "Ander plankje", false, _elsewhere], ["Menu", false, _main_menu]]}
-	if mode == "board" and again.ready() and film.can(): card["film"] = func(): _film(card)
-	var page: Callable = hud.menus.result.bind(card)
+	var page: Callable = hud.menus.result.bind({"title": ("Gewonnen!" if (value > foe.score if foe.has("score") else value < foe.time) else "Net niet!") if foe else "Lekker gevaren!" if loose and mode == "board" else "Nieuw record!" if better and value > 0.0 else "Gehaald!", "value": Hud.clock(value) if mode == "boat" else "%d punten" % value, "rows": rows, "stars": _race_stars(value) if mode == "boat" else -1, "radio": _to_radio(), "buttons": [["Nog een keer", true, play.bind(true)]] + ([["Stuur terug" if foe else "Daag vriend uit", false, _dare]] if mode == "boat" or score >= 10 and not loose else []) + [["Andere baan" if mode == "boat" else "Ander plankje", false, _elsewhere], ["Menu", false, _main_menu]]})
 	if mode != "board" or not again.ready():
 		page.call()
 		return
@@ -4107,33 +4093,6 @@ func _result(value: float, better: bool) -> void:
 		page.call())
 	hud.menus.again(again.name_ + again.high(), func(): again.done(boat))
 	_told = rows
-
-
-## Your best jump as a film of some eight seconds, recorded while it plays. A tap stops it.
-func _film(card: Dictionary) -> void:
-	var back: Callable = hud.menus.result.bind(card)
-	trail.clear()
-	hud.album.visible = false
-	again.begin(boat, func():
-		trail.clear()
-		hud.album.visible = true
-		if again.shot != again.END:
-			film.drop()
-			back.call()
-			return
-		film.stop()
-		hud.menus.result({"title": "Filmpje klaar", "rows": ["Even opslaan"], "buttons": []})
-		var wait := 0.0
-		while film.state() == "bezig" and wait < 8.0:
-			wait += get_process_delta_time()
-			await get_tree().process_frame
-		if started or hud.menus.page != "uitslag": return
-		if film.state() != "klaar":
-			hud.menus.result({"title": "Net niet", "rows": ["Je telefoon kreeg het filmpje niet rond. Een foto maken kan wel, onder pauze."], "buttons": [["Terug", true, back]]})
-			return
-		hud.menus.result({"title": "Filmpje klaar", "rows": ["%s, vanaf de boot en nog eens langzaam." % again.name_], "buttons": [["Delen", true, film.share], ["Nog eens", false, _film.bind(card)], ["Terug", false, back]]}), true)
-	hud.menus.clip(Map.PLACES[Map.place].name, again.name_ + again.high(), func(): again.done(boat))
-	film.begin()
 
 
 # --- Building ----------------------------------------------------------------

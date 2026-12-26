@@ -8,22 +8,12 @@ const Map = preload("res://scripts/map.gd")
 const Rider = preload("res://scripts/rider.gd")
 const WHAT := ["pos", "y", "vy", "yaw", "vel_yaw", "trick", "trick_t", "tow_pos", "tow_yaw", "tow_speed", "edge", "angle", "steer", "slip", "airborne", "speed", "skim", "skim_t", "small", "small_t", "time", "immune"]
 const ANGLES := ["yaw", "vel_yaw", "tow_yaw"]
-const KEEP := 330            # pictures, five and a half seconds
+const KEEP := 260            # pictures, a bit over four seconds
 const BEFORE := 34           # what you see before the jump and after it
 const AFTER := 30
-const LEAD := 110            # the film begins earlier: you see somebody coming
-const HOLD := 1.5            # seconds of the last picture, with the name of the game
 const SLOW := 0.38
 
 var on := false
-## A film to send round: first from the boat, like a friend with a phone, then slowly from the side, then the name.
-var film := false
-enum {SIDE, PHONE, END}
-var shot := SIDE
-var _hold := 0.0
-var _in := 0                 # where the slow part begins in the clip
-var _aim := Vector3.INF
-var _told := 0
 var worth := 0.0
 var name_ := ""
 var _roll: Array = []
@@ -44,7 +34,6 @@ var _jump := [0, 0]
 
 func clear() -> void:
 	on = false
-	film = false
 	worth = 0.0
 	name_ = ""
 	_roll = []
@@ -90,8 +79,7 @@ func landed(air: float) -> void:
 
 
 func _cut() -> void:
-	var from := maxi(0, _jump[0] - LEAD)
-	_in = maxi(0, _jump[0] - BEFORE - from)
+	var from := maxi(0, _jump[0] - BEFORE)
 	_clip = _roll.slice(from)
 	_air = [_jump[0] - from, _jump[1] - from]
 	worth = _best_now
@@ -104,22 +92,17 @@ func _cut() -> void:
 ## How high it went, as words.
 func high() -> String:
 	var top := 0.0
-	for q in _clip.slice(_in): top = maxf(top, q[1])
+	for q in _clip: top = maxf(top, q[1])
 	return ("  %.1f m hoog" % top).replace(".", ",") if top >= 1.0 else ""
 
 
 func ready() -> bool: return _clip.size() > 40
 
 
-func begin(boat, after: Callable, as_film := false) -> void:
+func begin(boat, after: Callable) -> void:
 	on = true
-	film = as_film
-	shot = PHONE if film else SIDE
-	_snapped = film
-	_hold = 0.0
-	_told = 0
-	_aim = Vector3.INF
-	_at = 0.0 if film else float(_in)
+	_snapped = false
+	_at = 0.0
 	_after = after
 	_keep = WHAT.map(func(k): return boat.get(k))
 	_side = 1.0 if _clip[mini(_air[1], _clip.size() - 1)][WHAT.find("angle")] > 0.0 else -1.0
@@ -127,22 +110,11 @@ func begin(boat, after: Callable, as_film := false) -> void:
 	if not Map.home() and _in_the_way(_side) > _in_the_way(-_side): _side = -_side
 
 
-## How far along the slow part is.
-func _part(i: float) -> float: return clampf((i - _in) / maxf(_clip.size() - _in, 1.0), 0.0, 1.0)
-
-
-## Leaving the water and coming down, each once per shot: for the sound.
-func moment() -> String:
-	if not on or shot == END or _told > 1 or _at < _air[_told]: return ""
-	_told += 1
-	return "up" if _told == 1 else "down"
-
-
 ## How many pictures of the clip something stands between the camera and you.
 func _in_the_way(side: float) -> int:
 	var n := 0
-	for i in range(_in, _clip.size(), 6):
-		var a: float = _clip[i][WHAT.find("tow_yaw")] + PI + side * lerpf(1.35, 0.65, _part(i))
+	for i in range(0, _clip.size(), 6):
+		var a: float = _clip[i][WHAT.find("tow_yaw")] + PI + side * lerpf(1.35, 0.65, float(i) / _clip.size())
 		var me: Vector2 = _clip[i][0]
 		for far: float in [2.2, 3.6, 5.0]:
 			var p := me + Vector2(sin(a), cos(a)) * far
@@ -168,24 +140,12 @@ func done(boat) -> void:
 
 
 func step(dt: float, boat) -> void:
-	if shot == END:
-		_hold += dt
-		if _hold >= HOLD: done(boat)
-		return
 	# Slow in the air, at the normal pace towards it and away from it.
 	var up := smoothstep(_air[0] - 8.0, _air[0] + 4.0, _at) * (1.0 - smoothstep(_air[1] - 2.0, _air[1] + 8.0, _at))
-	_at += minf(dt, 0.05) * 60.0 * (1.0 if shot == PHONE else lerpf(0.9, SLOW, up))
+	_at += minf(dt, 0.05) * 60.0 * lerpf(0.9, SLOW, up)
 	if _at >= _clip.size() - 1.01:
-		if not film:
-			done(boat)
-			return
-		_told = 0
-		if shot == PHONE:
-			shot = SIDE
-			_at = _in
-		else:
-			shot = END
-			return
+		done(boat)
+		return
 	var i := int(_at)
 	var k := _at - i
 	var a: Array = _clip[i]
@@ -210,12 +170,9 @@ func halfway() -> bool:
 var eye_on := Vector3.ZERO
 ## Beside you, a little ahead, and slowly walking round.
 func view(cam: Camera3D, boat, tall: bool) -> void:
-	if shot == PHONE:
-		_phone(cam, boat, tall)
-		return
 	var here := Vector3(boat.pos.x, maxf(boat.y, 0.0) * 0.75 + 0.8, boat.pos.y)
 	var far := (4.4 + 0.5 * maxf(boat.y, 0.0)) * (1.5 if tall else 1.0)
-	var a: float = boat.tow_yaw + PI + _side * lerpf(1.35, 0.65, _part(_at))
+	var a: float = boat.tow_yaw + PI + _side * lerpf(1.35, 0.65, _at / _clip.size())
 	cam.fov = 48.0
 	cam.h_offset = 0.0
 	cam.v_offset = 0.0
@@ -223,20 +180,3 @@ func view(cam: Camera3D, boat, tall: bool) -> void:
 	cam.position.y = maxf(cam.position.y, 0.9)
 	eye_on = here
 	cam.look_at(here)
-
-
-## Standing at the back of the tow boat with a phone: a bit late, a bit shaky, and it zooms in when you go up.
-func _phone(cam: Camera3D, boat, tall: bool) -> void:
-	var f := Vector2(-sin(boat.tow_yaw), -cos(boat.tow_yaw))
-	var at: Vector2 = boat.tow_pos - f * 2.5
-	var me := Vector3(boat.pos.x, maxf(boat.y, 0.0) + 0.75, boat.pos.y)
-	if _aim == Vector3.INF: _aim = me
-	_aim = _aim.lerp(me, 0.22)
-	var t := _at / 60.0
-	cam.h_offset = 0.0
-	cam.v_offset = 0.0
-	cam.position = Vector3(at.x, 1.95 + 0.05 * sin(t * 7.0), at.y)
-	cam.fov = lerpf(33.0, 25.0, smoothstep(0.0, 1.0, _at / maxf(_air[0], 1.0))) * (1.5 if tall else 1.0)
-	eye_on = _aim
-	cam.look_at(_aim + Vector3(0.10 * sin(t * 3.1), 0.12 * sin(t * 4.3 + 1.0), 0.10 * sin(t * 2.3 + 2.0)))
-	cam.rotate_object_local(Vector3.BACK, 0.025 * sin(t * 1.9))
