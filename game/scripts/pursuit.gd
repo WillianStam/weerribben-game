@@ -29,6 +29,11 @@ const LEVELS := {
 	"smokkel": {"name": "Smokkel", "free": true, "drops": true, "at": 205, "mood": "avond", "from": 1, "times": [5, 10, 16], "goal": "Siem verkoopt paling zonder bon. Gooi bij elk adres een pakket op de kant, met de politie achter je aan. Elke klant houdt ze even op."},
 	"dienst": {"name": "Politie", "free": true, "cop": true, "at": 100, "mood": "dag", "from": 0, "times": [2, 4, 7], "goal": "Nu ben jij de politie. Blijf vlak achter een vluchter of ram hem tot hij stopt. Elke aanhouding geeft extra tijd."},
 }
+## On the wall of chases: what it is about, in a few words, and its colour.
+const CARDS := {"dorp": ["Schud ze af in de slootjes", Color(0.16, 0.28, 0.58)], "nacht": ["Zij zien ook minder", Color(0.16, 0.18, 0.42)], "mist": ["Drie sterren, geen zicht", Color(0.30, 0.42, 0.44)],
+	"wraak": ["Vijf sterren vanaf het begin", Color(0.62, 0.18, 0.16)], "sneeuw": ["Met sneeuwpoppen", Color(0.26, 0.44, 0.62)], "onweer": ["Golven zijn schansen", Color(0.26, 0.30, 0.38)],
+	"giethoorn": ["Zes bruggen vol toeristen", Color(0.28, 0.42, 0.20)], "meer": ["Nergens een slootje", Color(0.10, 0.44, 0.60)], "sluis": ["De deur gaat achter je dicht", Color(0.50, 0.30, 0.14)],
+	"petgat": ["Honderd slootjes in het riet", Color(0.38, 0.44, 0.18)], "smokkel": ["Paling zonder bon", Color(0.62, 0.40, 0.12)], "dienst": ["Nu ben jij de politie", Color(0.12, 0.42, 0.40)]}
 const Shed = preload("res://scripts/shed.gd")
 const COATS := {1: Color(0.08, 0.13, 0.26), 2: Color(0.07, 0.09, 0.15), 3: Color(0.06, 0.06, 0.07), 4: Color(0.30, 0.20, 0.12), 8: Color(0.85, 0.70, 0.20)}
 const GOODS := {"paling": "Emmer paling", "tank": "Jerrycan", "friet": "Bak friet", "vuurpijl": "Vuurpijl", "kippen": "Krat kippen"}

@@ -53,10 +53,11 @@ func job(i: int) -> Dictionary:
 	boat.crashed.connect(fall)
 	var steps := 0
 	var place := 0
-	for k in 60 * 200:
+	for k in 60 * (320 if j.type == "steek" else 200):
 		if main.mode == "board":
 			boat.steer = signf(sin(k * DT * 1.6))
 			if j.type in ["yard", "golf", "bel"]: _behind(j)
+			elif j.type == "glij": _over_it()
 			elif k % 150 == 100: boat.jump()
 			if boat.airborne and j.type not in ["yard", "golf", "bel"] and k % 20 == 0 and boat.trick == "" and boat._air_left() > 0.6: main._trick(["left", "right", "up"][k / 20 % 3])
 		else:
@@ -79,7 +80,7 @@ func job(i: int) -> Dictionary:
 					if boat.pos.distance_to(s) < 7.0: boat.steer = 0.0
 					# From a standstill nobody turns by braking.
 					if boat.speed < 6.0: boat.brake = false
-			if j.type == "trip" and j.spots.any(func(s): return s is Array):
+			if j.type in ["trip", "taart"] and j.spots.any(func(s): return s is Array):
 				var s = main.story.target()
 				if s != null and main.story.count < j.spots.size() and j.spots[main.story.count] is Array and boat.pos.distance_to(s) < 75.0:
 					_aim(s)
@@ -90,6 +91,7 @@ func job(i: int) -> Dictionary:
 				var s = main.story.target()
 				if s != null and boat.pos.distance_to(s) < 45.0 and boat.pos.distance_to(s) > 3.0: _aim(s)
 			if j.type in ["friends", "tow", "wish"]: _with_friends(k)
+			if j.type == "taart": boat.brake = boat.speed > 13.0
 			if j.type == "move":
 				var left: float = boat.pos.distance_to(main.sjouw.end())
 				boat.brake = boat.brake or boat.speed > (9.0 if left < 45.0 else 13.0)
@@ -112,7 +114,7 @@ func job(i: int) -> Dictionary:
 						_aim(f.r.pos + (way * 9.0 - way.orthogonal() * signf((f.r.pos - boat.pos).dot(way.orthogonal()) + 0.01) * 9.0 if far < 16.0 else Vector2.ZERO))
 				if Map.water_distance(boat.pos + Boat.dir(boat.vel_yaw) * 22.0) > -8.0: _aim(Map.circuit[Map.circuit.size() / 2])
 				boat.brake = boat.speed > 14.0
-			if j.type in ["plons", "vis", "dier", "brug", "keil", "slinger", "tent", "helling", "optreden"]: _quietly(j, k)
+			if j.type in ["plons", "vis", "dier", "brug", "keil", "slinger", "tent", "helling", "optreden", "steek", "bak"]: _quietly(j, k)
 			if j.type == "surf":
 				# Past them, not through them.
 				var s = main.story.target()
@@ -143,6 +145,8 @@ func job(i: int) -> Dictionary:
 		if main.slinger.on: main.slinger.step(DT)
 		if main.helling.on: main.helling.step(DT)
 		if main.band.on: main.band.step(DT)
+		if main.bak.on: main.bak.step(DT)
+		if main.steek.on: main.steek.step(DT)
 		if main.day.tent.on: main.day.tent.step(DT)
 		if main.vissen.on(): main.vissen.step(DT, main)
 		if j.type == "dier": main.life.nature.step(DT, boat, main.life.birds.groups)
@@ -184,6 +188,18 @@ func _behind(j: Dictionary) -> void:
 		b.steer = 0.0
 		if int(main.story.time * 60.0) % 150 == 0: b.do_trick("up")
 	elif not b.airborne and absf(absf(sin(b.angle)) * 15.0 - b.crest()) < 0.4: b.jump()
+
+
+## Swing out to the dot, once it is near.
+func _over_it() -> void:
+	var b = main.boat
+	b.steer = 0.0
+	if b.deck > 0.0: return
+	for r in main.glij.rails:
+		var to: Vector2 = b.pos - r[0]
+		if to.length() < 50.0 and to.dot(r[1]) < 0.0:
+			b.steer = clampf(clampf(b.angle + 2.0 * to.cross(r[1]) / 15.0, -0.6, 0.6) / b.board.wide, -1.0, 1.0)
+			return
 
 
 func _aim(at: Vector2) -> void:
@@ -275,6 +291,25 @@ func _quietly(j: Dictionary, k: int) -> void:
 			"uit": if slip.t > 1.5: slip.press(0)
 			"klaar": slip.leave()
 		return
+	var s = main.steek
+	if s.on:
+		match s.state:
+			"praat": if s.t > 1.0: s.press(1)
+			"aan": if s.t > 0.35 and k % 5 == 0: s.drag(Vector2(-s.aim.x, s.aim.y) * 150.0 * 0.12)
+			"wankel":
+				var was: float = s.tilt + 0.25 * s._lean
+				s._side = 0 if absf(was) < 0.04 else -1 if was > 0.0 else 1
+			"klaar": if s.t > 0.5: s.leave()
+		return
+	var b = main.bak
+	if b.on:
+		if b.state == "klaar": b.done()
+		elif k % 6 == 0:
+			for q in b.flames.keys(): if b.flames[q] > 0.5: b.touch(b._on_screen(b.place(q)))
+			if b.duck_slot >= 0 and b._duck_t > 0.8: b.touch(b._on_screen(b._duck.position))
+			for q in b.food.duplicate():
+				if q.fly < 0.0 and q.turn >= 1.0 and q.done[q.down] >= 1.03 and b.duck_slot != q.slot and not b.flames.has(q.slot): b.touch(b._on_screen(b.place(q.slot)))
+		return
 	var band = main.band
 	if band.on:
 		# Four notes out of five.
@@ -287,7 +322,7 @@ func _quietly(j: Dictionary, k: int) -> void:
 		else: band.done()
 		return
 	var at = main.story.target()
-	if j.type in ["helling", "optreden"] and at == null: boat.brake = true
+	if j.type in ["helling", "optreden", "steek", "bak"] and at == null: boat.brake = true
 	if j.type in ["keil", "slinger"] and at == null: boat.brake = true
 	if j.type == "keil" and at == null: boat.brake = true
 	if at != null and (j.type not in ["dier", "brug"] or boat.pos.distance_to(at) < (60.0 if j.type == "dier" else 26.0)):

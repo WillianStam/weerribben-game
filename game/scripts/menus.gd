@@ -232,8 +232,8 @@ func home(s: Dictionary) -> void:
 	_card(Rect2(half + gap, y, half, high), "dag", "Vandaag", "Dagrace en drie klussen" if s.row < 1 else "Al %d %s op rij" % [s.row, "dag" if s.row == 1 else "dagen"], Color(0.62, 0.40, 0.12), go.emit.bind("vandaag"))
 	y += high + gap
 	var third := (w - 2 * gap) / 3.0
-	_card(Rect2(0, y, third, high), "race", "Tijdrace", "Tien banen", Look.TEAL, go.emit.bind("race"))
-	_card(Rect2(third + gap, y, third, high), "jacht", "Achtervolging", s.chase, Color(0.16, 0.28, 0.58), go.emit.bind("jacht"))
+	_card(Rect2(0, y, third, high), "race", "Tijdrace", "Tien banen", Look.TEAL, go.emit.bind("races"))
+	_card(Rect2(third + gap, y, third, high), "jacht", "Achtervolging", s.chase, Color(0.16, 0.28, 0.58), go.emit.bind("jachten"))
 	_card(Rect2(2 * (third + gap), y, third, high), "plank", "Achter de boot", "Trucs en tuinen", Color(0.62, 0.26, 0.20), go.emit.bind("plank"))
 	y += high + gap
 	gap = 8.0
@@ -326,6 +326,40 @@ func water(list: Array) -> void:
 		_card(at, q[4], q[1], q[2], q[3], choose_level.emit.bind(q[0]))
 
 
+## Every chase or course with a picture: [key, name, line, colour, stars, open].
+func wall(what: String, title: String, pictures: String, list: Array) -> void:
+	_open(what, 0.35)
+	_back("home")
+	_title(title)
+	var m := margins()
+	var gap := 10.0 if tall else 14.0
+	var top := m.y + 92.0
+	var r := Rect2(m.x, top, view.x - 2 * m.x, view.y - top - maxf(m.y, 20.0) - (20.0 if tall else 0.0))
+	panel = Control.new()
+	panel.mouse_filter = MOUSE_FILTER_IGNORE
+	_put(panel, r)
+	var wide := 2 if tall else 4
+	var rows := ceili(list.size() / float(wide))
+	var size_ := Vector2((r.size.x - gap * (wide - 1)) / wide, (r.size.y - gap * (rows - 1)) / rows)
+	for i in list.size():
+		var q: Array = list[i]
+		var at := Rect2(Vector2(i % wide, i / wide) * (size_ + Vector2(gap, gap)), size_)
+		# No hole at the end: the last one is twice as wide.
+		if i == list.size() - 1 and list.size() % wide == wide - 1: at.size.x = size_.x * 2.0 + gap
+		var b := _card(at, pictures + q[0], q[1], q[2], q[3], choose_level.emit.bind(q[0]))
+		var s := Look.stars(q[4], 9)
+		s.mouse_filter = MOUSE_FILTER_IGNORE
+		b.add_child(s)
+		s.position = Vector2(at.size.x - s.get_combined_minimum_size().x - 16, 12)
+		if not q[5]:
+			b.modulate = Color(0.62, 0.62, 0.66)
+			b.disabled = true
+			b.draw.connect(func():
+				var c := Vector2(b.size.x * 0.5, (b.size.y - 60) * 0.5)
+				b.draw_circle(c, 30, Color(Look.INK, 0.75))
+				Look.icon(b, "slot", c, 1.0, Look.CREAM))
+
+
 ## A big button with a picture.
 ## The size at which this still fits on one line: a word that falls off helps nobody.
 static func fit(font: Font, text: String, wide: float, size: int) -> int:
@@ -411,7 +445,7 @@ func _bars(into: Container, rows: Array, wide: float) -> void:
 ## The page before you start: which boat, what is the idea, what is your best.
 func ready_page(what: String, d: Dictionary) -> void:
 	_open(what, 0.0)
-	_back("water" if what == "vrij" else "home")
+	_back({"vrij": "water", "jacht": "jachten", "race": "races"}.get(what, "home"))
 	_title(d.title)
 	var r := _side((720.0 if d.has("boards") else 640.0 if d.has("levels") or d.has("moods") else 560.0) if tall else 0.0)
 	var v := _paper(r)

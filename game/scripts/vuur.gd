@@ -125,6 +125,15 @@ static func spot(near: Vector2) -> Array:
 	return best
 
 
+## Where your boat lies beside such a place.
+static func pier(where: Array) -> Vector2:
+	var p: Vector2 = where[0] + where[1].orthogonal() * 2.6
+	for k in 40:
+		p -= where[1] * 0.5
+		if Map.water_distance(p) < -1.5: break
+	return p
+
+
 ## looks: what to do to dress each of them: a function that gets the Person. lines: [name, what]. after: when it is over.
 func begin(new_main: Node, near: Vector2, looks: Array, lines: Array, after: Callable) -> bool:
 	stop()
@@ -134,10 +143,7 @@ func begin(new_main: Node, near: Vector2, looks: Array, lines: Array, after: Cal
 	at = where[0]
 	out = where[1]
 	_low = maxf(Map.ground(at), 0.12)
-	moor = at + out.orthogonal() * 2.6
-	for k in 40:
-		moor -= out * 0.5
-		if Map.water_distance(moor) < -1.5: break
+	moor = pier(where)
 	_lines = lines
 	_after = after
 	on = true

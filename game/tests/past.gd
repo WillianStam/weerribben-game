@@ -50,7 +50,7 @@ func _all() -> void:
 	for full in [false, true]:
 		if full:
 			for i in Story.JOBS.size(): main.story.done[i] = 3
-		for p in ["home", "water", "nieuw", "race", "vrij", "jacht", "plank", "schuur", "verhaal", "prijzen", "natuur", "kaart", "radio", "album", "opties", "kopie", "doelen"]:
+		for p in ["home", "water", "nieuw", "races", "jachten", "race", "vrij", "jacht", "plank", "schuur", "verhaal", "prijzen", "natuur", "kaart", "radio", "album", "opties", "kopie", "doelen"]:
 			main._page(p)
 			for i in 40: await process_frame
 			for c in main.hud.menus.find_children("*", "Control", true, false):

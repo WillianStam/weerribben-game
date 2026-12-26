@@ -975,3 +975,21 @@ Gevonden door alle tussenscènes na te kijken: van dichtbij waren het oranje pop
 - Te spelen bij Vrij varen, naast het grote vlot (knop onder het bommetje), en als tiende onderdeel in de hoed van de waterspelen. Drie medailles. Test: `tests/steken.gd`.
 - De spelletjeskeuze is een tegelwand geworden: rechtop twee naast elkaar, zodat je ziet wat het is.
 
+## Ronde 115: weekend 11, Oma wordt tachtig
+
+- **Elfde weekend van Het vlot** (`zomer.gd`), waarin de nieuwe spelen in het verhaal komen. *Over de hele tafel* (soort `glij`: achter de boot over twee glijbanen, zoals oma op haar veertigste), *Vijf lagen* (soort `taart`), *Wie zit er naast oma* (soort `steek`: stoot er drie van hun plank) en *Tachtig kaarsjes* (soort `bak`: barbecueën voor de jarige).
+- **De taart op de boeg** (`taart.gd`, model `taart`): vijf losse lagen. Bochten, remmen en landen laten hem hangen; te ver, en de bovenste laag gaat overboord. Botsen kost er altijd één.
+- **Een lange tafel voor het podium** (`bouwsel`), met de taart, twee steekstokken met een scorebord en een halve ton als barbecue. Gijs en Riet zijn aangeschoven.
+- 112 opdrachten, 336 sterren.
+
+## Ronde 116: filmpjes voor weekend 8 tot en met 11
+
+- **Elk weekend van Het vlot opent nu met een filmpje** (`scene.gd`, delen 23 tot en met 26): er wordt geklopt en jullie hebben geen deur, Krullie pakt koffers in die nog niet uitgepakt waren, Rinus heeft een plan en al een stempel, en Truus brengt een verrassing van vijf lagen.
+- In een filmpje kunnen nu ook losse spullen drijven of op een boot staan (`stuff`).
+
+## Ronde 117: banen en achtervolgingen als tegelwand
+
+- **Je ziet nu wat er te kiezen valt**: elf banen en twaalf achtervolgingen als kaarten met een plaatje uit het spel, waar je eerst met pijltjes doorheen moest.
+- Op elke kaart staan je sterren. Bij de banen staat je beste tijd, met de boot waarmee je hem voer. Op slot is ook echt te zien, met wat je ervoor moet doen.
+- De plaatjes maakt het spel zelf: `tests/jacht_art.gd` en `tests/baan_art.gd`.
+

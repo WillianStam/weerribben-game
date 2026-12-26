@@ -3,6 +3,7 @@ extends Node3D
 ## A place in a film is [metres along the lap, metres to the right of it, height], seen from the point "at" of the lap.
 ## With a fourth number it is metres east and south of the church tower instead.
 ## cam and see go from the first to the second place while the shot lasts; see may also be the name of somebody.
+## stuff: a model that floats there: [name, along, side, turned], or with a name after it: on the bow of that boat.
 ## put: who is where at the start of the shot: [along, side, speed, extra]. Everybody stays until the film is over.
 
 const Map = preload("res://scripts/map.gd")
@@ -119,6 +120,22 @@ const FILMS := {
 	21: {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "dag", "shots": [
 		{"sec": 4.6, "cam": [[-20, 18, 7], [-12, 11, 3]], "see": [[0, 0, 0.8], [0, 0, 0.8]], "fov": 48, "say": ["", "Maandag. Zes vaten, een bank, en vier mensen die een tijdje niks zeggen."], "put": {"truus": [60, 10, 0.0]}},
 		{"sec": 4.0, "cam": [[24, 4.4, 2.0], [23.2, 4.6, 1.9]], "see": "truus", "fov": 50, "say": ["truus", "WIE VAN JULLIE MIST ER EEN PIANO?"], "sound": ["boe", 1.2], "title": true, "put": {"truus": [34, 8.6, -1.6, "juich"]}}]},
+	23: {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "mist", "shots": [
+		{"sec": 4.4, "cam": [[-26, 19, 5], [-15, 12, 2.8]], "see": [[0, 0, 1.4], [0, 0, 1.4]], "fov": 48, "say": ["", "Oktober. Iedereen is naar huis. Hier dus."]},
+		{"sec": 3.4, "cam": [[-6.4, 8.8, 1.8], [-5.8, 8.4, 1.7]], "see": [[0, 0.6, 1.3], [0, 0.6, 1.3]], "fov": 44, "say": ["sproet", "Er wordt geklopt."], "sound": ["thud", 1.4], "stuff": [["deur", 0.4, 4.0, 0.4]]},
+		{"sec": 4.0, "cam": [[-3.6, 9.6, 2.9], [-3.0, 9.0, 2.7]], "see": [[0.9, 4.0, 0.1], [0.9, 4.0, 0.1]], "fov": 44, "say": ["lange", "We hebben geen deur."], "sound": ["thud", 1.2], "title": true}]},
+	24: {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "dag", "shots": [
+		{"sec": 4.6, "cam": [[-28, 20, 6], [-16, 13, 3]], "see": [[-1, 0, 1.4], [-1, 0, 1.4]], "fov": 48, "say": ["", "Op vakantie gaan is weggaan van waar je bent. Dat is lastig als je al weg bent."], "put": {"krullie": [44, 9, 0.0]}},
+		{"sec": 3.6, "cam": [[21, 12.6, 1.8], [20.4, 12.2, 1.7]], "see": "krullie", "fov": 44, "say": ["krullie", "Ik heb de koffers ingepakt!"], "put": {"krullie": [15, 9, 0.6, "juich"]}},
+		{"sec": 3.6, "cam": [[-9, 9.4, 2.0], [-8, 9, 1.9]], "see": [[0, 0, 1.3], [0, 0, 1.3]], "fov": 46, "say": ["lange", "Die waren nog niet uitgepakt."], "title": true}]},
+	25: {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "dag", "shots": [
+		{"sec": 4.2, "cam": [[-30, 22, 7], [-17, 13, 3.4]], "see": [[-1, 0, 1.4], [-1, 0, 1.4]], "fov": 48, "say": ["", "Drie dagen lang gebeurde er niets. Iedereen vond dat prettig, op één na."], "put": {"rinus": [70, 9, 0.0]}},
+		{"sec": 3.6, "cam": [[29, 12.4, 1.7], [28, 12.2, 1.6]], "see": "rinus", "fov": 44, "say": ["rinus", "IK HEB EEN PLAN! EN AL EEN STEMPEL!"], "sound": ["whoosh", 0.8], "put": {"rinus": [13, 9, 5.0, "juich"], "geert": [-90, 9, 0.0]}},
+		{"sec": 4.0, "cam": [[-11, 13.6, 1.8], [-11.6, 13.2, 1.7]], "see": "geert", "fov": 40, "say": ["geert", "De vorige keer dat hij een plan had, dreef mijn schuur weg."], "title": true, "put": {"geert": [-17, 9.4, 0.0], "rinus": [70, 9, 0.0]}}]},
+	26: {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "dag", "shots": [
+		{"sec": 4.4, "cam": [[-30, 22, 7], [-17, 14, 3.4]], "see": [[1, 0, 1.4], [1, 0, 1.4]], "fov": 48, "say": ["", "Oma telt haar verjaardagen niet. Ze telt wie er te laat is."], "put": {"truus": [70, 9, 0.0]}},
+		{"sec": 3.8, "cam": [[25, 13.0, 1.9], [24.4, 12.6, 1.8]], "see": "truus", "fov": 46, "say": ["truus", "NIET KIJKEN! HET IS EEN VERRASSING!"], "put": {"truus": [17, 9, 0.8, "juich"]}, "stuff": [["taart", 0, 0, 0, "truus"]]},
+		{"sec": 3.8, "cam": [[5.4, 6.4, 1.8], [4.8, 6.0, 1.75]], "see": [[1.4, 2.0, 1.4], [1.4, 2.0, 1.4]], "fov": 40, "say": ["oma", "Vijf lagen. Ze overdrijft weer."], "title": true}]},
 	"koffer": {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "avond", "shots": [
 		{"sec": 4.8, "cam": [[-46, 40, 10], [-22, 20, 5]], "see": [[0, 0, 1.6], [0, 0, 1.6]], "fov": 48, "say": ["", "De laatste zaterdag van augustus. Een vlot voor zes, en iedereen is er."],
 			"put": {"rinus": [15, 6, 0.0, "juich"], "loes": [-16, 9, 0.0], "siem": [20, -9, 0.0], "sjaak": [13, 14, 0.0, "juich"], "riet": [-13, -7, 0.0], "gijs": [8, 20, 0.0], "barones": [-14, -26, 1.0], "berta": [28, 14, 0.4]}},
@@ -152,6 +169,7 @@ var t := 0.0
 var _part = 0
 var _actors := {}
 var _lamps: Array = []
+var _stuff: Array = []       # [node, place or nothing]
 var _then := Callable()
 var _fov := 50.0
 var _from: Array = []
@@ -195,6 +213,8 @@ func stop() -> void:
 	for a in _actors.values(): a.queue_free()
 	_actors.clear()
 	for l in _lamps: l.queue_free()
+	for q in _stuff: if is_instance_valid(q[0]): q[0].queue_free()
+	_stuff.clear()
 	_lamps.clear()
 	main.boat_node.visible = true
 	for n in [main.life.traffic, main.life.police, main.life.fisher]: n.visible = true
@@ -227,6 +247,18 @@ func _next() -> void:
 		return
 	var s: Dictionary = film.shots[shot]
 	for id in s.get("put", {}): _put(id, s.put[id])
+	for q in s.get("stuff", []):
+		var n: Node3D = load("res://models/%s.glb" % q[0]).instantiate()
+		if q.size() > 4:
+			_actors[q[4]].body.add_child(n)
+			n.position = Vector3(0, 0.62, -1.5)
+			World.add(n, World.box(0.66, 0.40, 0.56), World.material(Color(0.62, 0.44, 0.24)), Vector3(0, -0.20, 0))
+			# Its layers, one on top of the other.
+			for m in n.find_children("laag*", "", true, false): m.position.y = 0.03 + 0.17 * int(String(m.name).trim_prefix("laag"))
+		else:
+			add_child(n)
+			n.rotation.y = q[3]
+			_stuff.append([n, _flat([q[1], q[2], 0])])
 	if s.has("sound"): main.sound.one(s.sound[0], s.sound[1], 0.8)
 	if s.has("ring"): main.life.beulake.ring()
 	if s.has("mood"): main.world.mood(s.mood)
@@ -315,6 +347,7 @@ func update(dt: float, clock: float) -> void:
 			if u < 1.0:
 				a.body.position.y += 5.2 * u * (1.0 - u)
 				a.body.rotate_object_local(Vector3.RIGHT, 0.30 * (1.0 - 2.0 * u))
+	for q in _stuff: q[0].position = Vector3(q[1].x, Map.wave(q[1], clock) + 0.24, q[1].y)
 	for l in _lamps:
 		var p: Vector2 = l.get_meta("at")
 		l.position.y = Map.wave(p, clock)

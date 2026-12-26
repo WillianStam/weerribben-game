@@ -206,6 +206,9 @@ func leave() -> void:
 	if main.turns.on:
 		if state == "klaar": main.still_over(points)
 		return
+	if main.game == "story":
+		if state == "klaar": main.story.jousted(won)
+		return
 	if points > 0:
 		main._on_event("Steekspel: %d" % points, points * 3)
 		main.boat.flow = 1.0
@@ -409,7 +412,7 @@ func _finish() -> void:
 	var view_: Vector2 = main.hud.menus.view
 	var w := minf(view_.x - 60.0, 560.0)
 	var y := view_.y * (0.62 if main.hud.tall else 0.72)
-	var todo := [["Verder", Look.ORANGE, leave]] if main.turns.on else [["Nog eens", Look.ORANGE, func():
+	var todo := [["Verder", Look.ORANGE, leave]] if main.turns.on or main.game == "story" else [["Nog eens", Look.ORANGE, func():
 		round_ = 0
 		lives = LIVES
 		won = 0

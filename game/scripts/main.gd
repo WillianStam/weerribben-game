@@ -35,16 +35,20 @@ const Verder = preload("res://scripts/verder.gd")
 ## Races: from which gate to which one. The same gate twice is the whole lap.
 var TRACKS := {
 	"dag": Daily.card(Prizes.today()),
-	"rond": {"name": "Rondje", "from": 0, "to": 0, "say": "Vaar het hele rondje, van poort naar poort."},
-	"dorp": {"name": "Dorp", "from": 1, "to": 5, "say": "Dwars door het dorp, onder alle bruggen door."},
-	"wijde": {"name": "De Wijde", "from": 6, "to": 10, "say": "Volgas over het grote water, met golven als schansen."},
-	"riet": {"name": "Het riet", "from": 10, "to": 13, "say": "Slingeren door de rietlanden. Recht is hier niets."},
+	"rond": {"name": "Rondje", "from": 0, "to": 0, "far": 3336.0, "say": "Vaar het hele rondje, van poort naar poort."},
+	"dorp": {"name": "Dorp", "from": 1, "to": 5, "far": 960.0, "say": "Dwars door het dorp, onder alle bruggen door."},
+	"wijde": {"name": "De Wijde", "from": 6, "to": 10, "far": 960.0, "say": "Volgas over het grote water, met golven als schansen."},
+	"riet": {"name": "Het riet", "from": 10, "to": 13, "far": 720.0, "say": "Slingeren door de rietlanden. Recht is hier niets."},
 	"giet": {"name": "Giethoorn", "place": "giethoorn", "from": 0, "to": 0, "far": 4492.0, "say": "Het hele rondje om Giethoorn: gracht, meer en rietland."},
 	"gracht": {"name": "Dorpsgracht", "place": "giethoorn", "from": 1, "to": 5, "far": 960.0, "say": "Dwars door het dorp, onder acht bruggen door. Sorry zeggen mag."},
 	"meer": {"name": "Beulaker", "place": "beulaker", "from": 0, "to": 0, "far": 4768.0, "say": "Volgas over het grote meer, om de strekdam heen en langs de verdronken kerk."},
 	"sluis": {"name": "Zwarte Water", "place": "zwartsluis", "from": 0, "to": 0, "far": 4208.0, "say": "Door de Kolksluis, het Meppelerdiep op en over het Zwarte Water terug."},
 	"petgat": {"name": "Kalenberg", "place": "kalenberg", "from": 0, "to": 0, "far": 3552.0, "say": "Door het dorp, onder de ophaalbrug door en langs de petgaten terug."},
 	"eigen": Baan.mine()}
+## On the wall of courses: a few words and the colour.
+const RACE_CARDS := {"dag": ["Elke dag een andere baan", Color(0.62, 0.40, 0.12)], "rond": ["Het hele rondje om het dorp", Color(0.12, 0.42, 0.40)], "dorp": ["Onder alle bruggen door", Color(0.16, 0.28, 0.58)], "wijde": ["Volgas, met golven", Color(0.10, 0.44, 0.60)],
+	"riet": ["Recht is hier niets", Color(0.38, 0.44, 0.18)], "giet": ["Gracht, meer en rietland", Color(0.28, 0.42, 0.20)], "gracht": ["Sorry zeggen mag", Color(0.62, 0.26, 0.20)], "meer": ["Langs de verdronken kerk", Color(0.26, 0.44, 0.62)],
+	"sluis": ["Tussen de vrachtschepen", Color(0.50, 0.30, 0.14)], "petgat": ["Onder de ophaalbrug door", Color(0.42, 0.36, 0.14)], "eigen": ["Zet er zelf een uit, en daag je vrienden uit", Color(0.46, 0.22, 0.42)]}
 const Baan = preload("res://scripts/baan.gd")
 const PACE := [0.1, 0.70, 0.85]      # part of the top speed, for one, two and three stars
 const TRACK := "belt_schutsloot_v4_"
@@ -524,7 +528,7 @@ func _ready() -> void:
 	add_child(workshop)
 	workshop.setup(world.leaf())
 	m.choose_level.connect(func(k):
-		if m.page == "race":
+		if m.page in ["race", "races"]:
 			lap = k
 			TRACKS.eigen = Baan.mine()
 			_keep("last", "lap", k)
@@ -890,9 +894,22 @@ func _load_best() -> void:
 
 
 ## Time you need for so many stars: what this boat could do at an average speed.
-func _race_goal(stars: int) -> float:
-	var far: float = TRACKS[track].far if TRACKS[track].has("far") else Map.route.size() * 4.0 if track == "rond" else _legs() * Map.GATE_STEP * 4.0
-	return far / (PACE[stars - 1] * TRACKS[track].get("ease", 1.0) * (Boat.TYPES[kind].cruise + Boat.TYPES[kind].flow))
+func _race_goal(stars: int, which := track, with := kind) -> float:
+	return TRACKS[which].get("far", 1000.0) / (PACE[stars - 1] * TRACKS[which].get("ease", 1.0) * (Boat.TYPES[with].cruise + Boat.TYPES[with].flow))
+
+
+## The best you did on a course, with any boat: [seconds, boat, stars]. The fastest boat counts, the stars are the most you had.
+func _top_time(which: String) -> Array:
+	var out := [0.0, "boat", 0]
+	var cfg := Book.open()
+	for k in Boat.TYPES:
+		var t: float = cfg.get_value("race", TRACK + "boat_" + k + ("" if which == "rond" else "_" + which + (TRACKS.eigen.get("id", "") if which == "eigen" else "")), 0.0)
+		if t <= 0.0: continue
+		if out[0] <= 0.0 or t < out[0]:
+			out[0] = t
+			out[1] = k
+		out[2] = maxi(out[2], 3 if t < _race_goal(3, which, k) else 2 if t < _race_goal(2, which, k) else 1)
+	return out
 
 
 func _race_stars(time: float) -> int:
@@ -1246,6 +1263,13 @@ func _page(page: String) -> void:
 		_return_parts()
 	match page:
 		"water": m.water(OUTINGS.map(func(q): return [q[0], q[1]] + OUTING_CARDS[q[0]]))
+		"jachten":
+			m.wall("jachten", "Achtervolging", "jacht_", Pursuit.LEVELS.keys().map(func(k): return [k, Pursuit.LEVELS[k].name, Pursuit.CARDS[k][0] if _chase_open(k) else "Haal eerst twee sterren bij de vorige", Pursuit.CARDS[k][1], jacht_medals.get(k, 0), _chase_open(k)]))
+		"races":
+			_today()
+			m.wall("races", "Tijdrace", "baan_", TRACKS.keys().map(func(k):
+				var top := _top_time(k)
+				return [k, TRACKS[k].name, RACE_CARDS[k][0] if top[0] <= 0.0 else "%s met de %s" % [Hud.clock(top[0]), Boat.TYPES[top[1]].name.to_lower()], RACE_CARDS[k][1], top[2], true]))
 		"nieuw":
 			Nieuws.seen()
 			m.news(Nieuws.LIST)
@@ -1438,8 +1462,8 @@ func _news(what: String) -> void:
 		lap = "eigen"
 		_page("race")
 		return
-	if what == "race":
-		_page("race")
+	if what in ["race", "races"]:
+		_page(what)
 		return
 	if what == "naam":
 		tab = "bouw"
@@ -1711,7 +1735,26 @@ func _hitch() -> void:
 	nat.stop()
 	sjouw.stop()
 	match story.job.type:
+		"taart": gear = 1
 		"move": sjouw.begin(boat)
+		"glij":
+			# Just before the pair after which the next pair comes soonest.
+			var line: PackedVector2Array = Map.circuit
+			var near := 0
+			for i in line.size(): if line[i].distance_squared_to(glij.rails[2][0]) < line[near].distance_squared_to(glij.rails[2][0]): near = i
+			boat.from = fposmod(near * 4.0 - 90.0, line.size() * 4.0)
+			boat.place(Vector2.ZERO, Vector2.ZERO, 0.0)
+			world.arrive(boat.pos)
+			life.arrive()
+		"steek":
+			# On the big lake already, with the raft in sight.
+			var there: Vector2 = steek.Feest.MID + Vector2(-150.0, 130.0)
+			boat.place(there, Vector2(1.0, -0.8).normalized(), 0.0)
+			_wet = there
+			trail.clear()
+			world.arrive(there)
+			life.arrive()
+			cam.position = Vector3(there.x - 11.0, 6.0, there.y + 9.0)
 		"banana":
 			_onto_lake()
 			banaan.begin(boat, story.job.limit)
@@ -2049,8 +2092,6 @@ func _off() -> void:
 	bak.leave()
 	steek.leave()
 	band.stop()
-	bak.leave()
-	steek.leave()
 	resting = false
 	shot = {}
 	hud.menus.close()
@@ -3404,7 +3445,7 @@ func _show(dt: float) -> void:
 		"blur": 0.0 if board or step_ >= 2 or menu_open else clampf(smoothstep(0.35, 1.0, fast) * 0.7 + 0.35 * punch + 0.25 * graze + 0.3 * roof * fast, 0.0, 1.0) * minf(options.schudden, 1.0) * (1.0 - 0.85 * towing),
 		"rush": clampf(smoothstep(0.40, 1.0, fast) * 0.75 + 0.3 * punch + (0.45 if boat.boost > 0.0 else 0.0), 0.0, 1.0) if started else 0.0,
 		"split": split if racing else NAN, "ghost": Vector2(ghost.position.x, ghost.position.z) if ghost.visible else null,
-		"dots": (slalom.dots(boat) + double.dots(boat.pos) + glij.dots(boat.pos) if board and game == "run" else []) + life.dots() + banaan.dots() + nat.dots() + sjouw.dots(), "alarm": life.alarm(), "count": str(ceili(countdown)) if countdown > 0.0 else "", "target": _spot() if _spot() != null else Map.marks()[next_gate].p,
+		"dots": (slalom.dots(boat) + double.dots(boat.pos) if board and game == "run" else []) + (glij.dots(boat.pos) if board and glij.on else []) + life.dots() + banaan.dots() + nat.dots() + sjouw.dots(), "alarm": life.alarm(), "count": str(ceili(countdown)) if countdown > 0.0 else "", "target": _spot() if _spot() != null else Map.marks()[next_gate].p,
 		"progress": 0.0 if not racing else float(posmod(next_gate - 1 - TRACKS[track].from, Map.marks().size())) / _legs(),
 	})
 	lesson.update(dt)
@@ -3773,6 +3814,7 @@ func _on_event(kind: String, points: int) -> void:
 	# On the banana only the banana counts, and nobody pays for tricks with a piano.
 	if _hanging(): return
 	toss.note(kind, boat.is_trick(kind))
+	if game == "story" and kind.begins_with("Glijden over"): story.note(kind)
 	if boat.is_trick(kind) and not kind.contains(": "):
 		lesson.note()
 		prizes.add("truc")

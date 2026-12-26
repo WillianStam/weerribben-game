@@ -3,7 +3,7 @@ extends RefCounted
 ## The first three jobs of a weekend may be done in any order; the fourth is the evening on the raft.
 ## How a job is played stands in story.gd. raft: what they say about the new piece.
 
-const WEEKENDS := ["Drie vaten en een plank", "Het theeblad", "Hout van een ander", "Een dak erop", "De piano", "De laatste avond", "Nazomer", "Nummer 13", "Met vakantie", "Het optreden"]
+const WEEKENDS := ["Drie vaten en een plank", "Het theeblad", "Hout van een ander", "Een dak erop", "De piano", "De laatste avond", "Nazomer", "Nummer 13", "Met vakantie", "Het optreden", "Oma wordt tachtig"]
 ## So many jobs until the raft is finished and the summer is over; what comes after that is an encore.
 const SUMMER := 24
 const JOBS := [
@@ -176,6 +176,23 @@ const JOBS := [
 		"before": [["rinus", "UITVERKOCHT!", 1], ["krullie", "Echt?", 2], ["rinus", "Elf kaartjes. Jullie, je oom, je oma, Truus, Siem, Wouter en ik."], ["jij", "Dus de zaal is de band."], ["slof", "Dan klapt er tenminste iemand.", 1], ["geert", "Weet je nog, neef? Je kwam voor een weekendje.", 0], ["jij", "Dat zei jij in 1974 ook."]],
 		"after": [["wouter", "Ik geef een zes.", 0], ["sproet", "Voor het liedje?", 2], ["wouter", "Voor de vergunning. Voor het liedje had ik geen bord bij me.", 1], ["krullie", "Dit was het laatste weekend, hè? Dan is de zomer voorbij.", 2], ["slof", "O.", 2], ["slof", "Dan doen we hem opnieuw.", 1]],
 		"raft": [["jij", "Het vlot is vol, oom."], ["geert", "Vol? Er past altijd nog iemand op."]]},
+
+	{"part": 26, "week": 10, "name": "Over de hele tafel", "goal": "Glij over twee glijbanen achter de boot", "type": "glij", "need": 2, "mode": "board", "kind": "boat", "plank": "plank", "at": 0, "limit": 130.0, "stars": [0, 2200, 4000], "unit": "punten",
+		"before": [["geert", "Zondag wordt je oma tachtig.", 0], ["jij", "Wat wil ze hebben?"], ["geert", "Niks. Dat zegt ze al tachtig jaar.", 2], ["oma", "Toen ik veertig werd, gleed ik op mijn theeblad over de hele tafel. Van de soep tot het toetje.", 1], ["sproet", "DAT WIL IK ZIEN.", 1], ["oma", "Dan had je eerder geboren moeten worden, jongen."], ["jij", "Of ik doe het na. Er ligt genoeg in het meer om overheen te glijden.", 1]],
+		"after": [["oma", "Je had je knieën niet gebogen.", 0], ["jij", "Was het verder goed?"], ["oma", "Bij mij stond er nog soep op.", 1], ["geert", "Dat klopt. Ik zat bij het toetje.", 2]],
+		"raft": [["geert", "Een lange tafel. Om over te glijden."], ["oma", "En daarna om aan te eten. In die volgorde."]]},
+	{"part": 26, "week": 10, "name": "Vijf lagen", "goal": "Breng de taart naar het vlot. Alles wat eraf valt, is weg", "type": "taart", "mode": "boat", "kind": "boat", "at": 200, "spots": [246, 292, 338, 380, [839, 88]], "limit": 130.0, "stars": [1, 4, 5], "unit": "lagen",
+		"before": [["truus", "Vijf lagen. Een nacht aan gewerkt. Room, kersen, en van boven kaarsjes.", 1], ["jij", "Hoe zit hij vast?"], ["truus", "Vast?", 2], ["lange", "Ik kan hem vasthouden."], ["krullie", "Jij hield ook de piano vast.", 0], ["truus", "Rustig door de bocht. Niet springen. En niet remmen alsof er een eend oversteekt."], ["sproet", "En als er een eend oversteekt?", 1]],
+		"after": [["truus", "Hij stáát. Een beetje schuin.", 1], ["slof", "Mooi. Net een toren.", 0], ["krullie", "Welke toren staat er schuin?"], ["slof", "De meeste, als je lang genoeg wacht.", 1]],
+		"raft": [["oma", "Vijf kaarsjes. Er missen er vijfenzeventig."], ["truus", "Eén per laag, mevrouw."]]},
+	{"part": 26, "week": 10, "name": "Wie zit er naast oma", "goal": "Stoot er drie van hun plank bij het steekspel", "type": "steek", "need": 3, "mode": "boat", "kind": "boat", "at": 0, "stars": [3, 4, 5], "unit": "nat",
+		"before": [["krullie", "We hebben tien borden en zestien mensen.", 2], ["rinus", "IK zit naast oma. Ik ken haar het langst van de sponsoren.", 1], ["wouter", "De plek naast de jarige is voor het gezag.", 0], ["geert", "Dat ben ik."], ["oma", "Vroeger losten we dat op met een stok en een punter.", 1], ["jij", "Wie wint, zit naast u?"], ["oma", "Wie droog is. Ik heb een net tafelkleed.", 0]],
+		"after": [["rinus", "Ik sta liever.", 2], ["wouter", "Ik ook. Ik drup.", 0], ["oma", "Kom maar naast me zitten, jongen. Andere kant. Daar hoor ik nog.", 1]],
+		"raft": [["sproet", "We houden de stand bij."], ["lange", "Wat is de stand?"], ["sproet", "Nat."]]},
+	{"part": 26, "week": 10, "eve": true, "name": "Tachtig kaarsjes", "goal": "Leg aan bij het vuur en bak voor oma en de rest", "type": "bak", "mode": "boat", "kind": "boat", "at": 40, "mood": "avond", "stars": [1, 2, 3], "unit": "gaar",
+		"before": [["oma", "Ik heb zestig jaar voor jullie gekookt. Vandaag zit ik.", 1], ["geert", "Wie kan er bakken?"], ["lange", "Ik heb vis."], ["krullie", "Niemand heeft vis nodig, Lange.", 0], ["sproet", "Neef kan het! Die had vroeger brandwonden!", 1], ["jij", "Dat was van een lucifer."], ["geert", "Dan ben je de enige met ervaring.", 1]],
+		"after": [["oma", "Een beetje zwart vanonder.", 0], ["jij", "Sorry, oma."], ["oma", "Zo hoort het. Je opa kon het ook niet.", 1], ["geert", "Een wens, ma. Kaarsjes uit."], ["oma", "Die heb ik al.", 0], ["oma", "Hij zit om de tafel en hij maakt een hoop lawaai.", 1]],
+		"raft": [["geert", "Een halve ton. Letterlijk."], ["oma", "En wie doet de afwas?"], ["sproet", "Welterusten!"]]},
 ]
 ## What each job teaches; told when it starts.
 const LEARN := {
@@ -211,6 +228,10 @@ const LEARN := {
 	"De band komt": "Leg stil bij de trailerhelling. Duim links zwaait de auto naar links, beide duimen is vooruit",
 	"Reclame in de lucht": "Volg de pijl naar de schans. Zodra je los bent, zit de affiche erop",
 	"Het optreden": "Leg stil naast het vlot. De noten rollen naar je duimen: tik als ze er zijn",
+	"Over de hele tafel": "De glijbanen liggen op het rechte stuk. Zwaai naar de blauwe stip. Een truc bovenop telt dubbel",
+	"Vijf lagen": "Je begint op Rustig aan. Flauwe bochten: hangt de taart, dan even recht vooruit",
+	"Wie zit er naast oma": "Leg stil naast het grote vlot. Sleep de bal op de buik, en druk daarna tegen het vallen in",
+	"Tachtig kaarsjes": "Tik als het rondje goud is. Eerst draait het om, dan is het klaar",
 	"Het slaat los": "De wind duwt van opzij. Stuur flauw, en gebruik niet je volle gas",
 }
 ## What you can do in free roam from then on.

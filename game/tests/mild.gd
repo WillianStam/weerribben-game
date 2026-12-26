@@ -43,7 +43,8 @@ func _run() -> void:
 			elif j.has("limit") and k.limit < was.limit: wrong.append([j.name, n, "tijd"])
 			for r in k.get("rivals", []).size():
 				if k.rivals[r][1] >= was.rivals[r][1] or k.rivals[r][1] < 12.0: wrong.append([j.name, n, k.rivals[r][1]])
-			if j.unit == "punten" and j.type != "chase" and (k.stars[0] >= was.stars[0] or k.stars[0] < 100): wrong.append([j.name, n, k.stars])
+			if j.unit == "punten" and j.type != "chase" and j.stars[0] > 0 and (k.stars[0] >= was.stars[0] or k.stars[0] < 100): wrong.append([j.name, n, k.stars])
+			if j.type == "glij" and (k.need > was.need or n == Story.KINDEST and k.need >= j.need): wrong.append([j.name, n, k.need])
 			if j.type == "move" and k.stars[0] < 1: wrong.append([j.name, n, k.stars])
 			if j.has("force") and (k.force[0] < 1 or k.force[1] < k.force[0]): wrong.append([j.name, n, k.force])
 			was = k
