@@ -751,6 +751,9 @@ func _set_player() -> void:
 		if kind == "boat" and not duty.aboard: boat.tune = Story.tune(story.job.part) if game == "story" and not story.job.is_empty() else Story.tune(story.part()) if game == "vrij" else 1.0
 	boat.event.connect(_on_event)
 	boat.crashed.connect(_on_crash)
+	if mode == "board":
+		boat.let_go.connect(_let_go)
+		boat.lost_wave.connect(_lost_wave)
 	boat.landed.connect(_on_landed)
 	for holder in [body, tow_node]:
 		for c in holder.get_children():
@@ -1377,10 +1380,10 @@ func _news(what: String) -> void:
 		outing = "kamp"
 		_page("vrij")
 		return
-	if what == "deur":
-		plank = "deur"
+	if what in ["deur", "surf"]:
+		plank = what
 		_keep("last", "board", plank)
-	if what in ["slalom", "dorp", "los", "deur"]:
+	if what in ["slalom", "dorp", "los", "deur", "surf"]:
 		loose = what == "los"
 		mode = ""          # the page sets you on the board
 		tow_where = "kalenberg" if what == "dorp" else "belt"
@@ -1550,6 +1553,7 @@ func play_job(i: int, talk := true) -> void:
 	hud.menu_open(true)
 	to_start()
 	_hitch()
+	if j.has("door"): _load_door()
 	var start := func():
 		_off()
 		_hitch()
@@ -1922,7 +1926,8 @@ func to_start() -> void:
 	day.stop()
 	baan.stop()
 	beside.stop()
-	slalom.show_up(mode == "board" and Map.home())
+	# On so short a rope you do not get out to the buoys.
+	slalom.show_up(mode == "board" and Map.home() and plank != "surf")
 	double.show_up(mode == "board" and Map.home())
 	run_high = 0.0
 	_peak = 0.0
@@ -2032,7 +2037,7 @@ func play(race: bool) -> void:
 		# First a moment to feel the boat, then the rest of the world.
 		life.nature.rest = 8.0
 		life.mate._rest = 30.0
-	if race and mode == "board" and Map.home(): beside.begin()
+	if race and mode == "board" and Map.home() and plank != "surf": beside.begin()
 	if race:
 		sound.one("beep")
 
@@ -2135,7 +2140,7 @@ func _paused() -> void:
 	prizes.save()
 	started = false
 	hud.menu_open(true)
-	var rows := [HELP[mode]]
+	var rows := [HELP[mode] if mode != "board" or plank != "surf" else "Houd je duim halverwege en zoek de lichte plek op de golf\nBlijf erop, dan gaat het touw los en surf je door\nBeide duimen tegelijk: springen, en veeg voor een truc\nVeeg ook eens op het water"]
 	if game == "story": rows = [story.job.goal] + ([Story.LEARN[story.job.name]] if Story.LEARN.has(story.job.name) else [])
 	elif game == "jacht" and duty.aboard: rows = ["Blijf vlak achter de vluchter of ram hem. Spring over de zeep."]
 	elif game == "jacht": rows = ["Blijf uit handen van de politie. Riet, boomstammen en paling helpen."]
@@ -3294,7 +3299,7 @@ func _spot():
 ## Behind the boat you start in the water: 0 lying there, 1 up and riding. The rope pulls you out.
 var up := 1.0
 ## Per board how far the nose stands up while you wait, how deep you are in, and how far behind it.
-const WAIT := {"kneeboard": [0.10, 0.10, 0.0], "plank": [0.95, 0.40, 0.15], "wakeboard": [0.95, 0.40, 0.15], "deur": [0.85, 0.40, 0.20], "band": [0.08, 0.05, 0.0]}
+const WAIT := {"kneeboard": [0.10, 0.10, 0.0], "plank": [0.95, 0.40, 0.15], "wakeboard": [0.95, 0.40, 0.15], "deur": [0.85, 0.40, 0.20], "surf": [0.95, 0.40, 0.15], "band": [0.08, 0.05, 0.0]}
 func _rise(dt: float) -> void:
 	body.position.z = 0.0
 	if mode != "board": return
@@ -3324,7 +3329,47 @@ func _place_tow() -> void:
 	var hands: Vector3 = crew.global_transform * crew.tie()
 	# A real rope: it hangs through a little when the pull is off, most of all in a jump or a fall.
 	var slack := 0.10 + 0.9 * clampf(boat.immune, 0.0, 1.0) + (0.25 if boat.airborne else 0.0)
-	Line.lay(rope.mesh, from, hands, slack)
+	rope.visible = not boat.loose
+	_light_spot()
+	if not boat.loose: Line.lay(rope.mesh, from, hands, slack)
+
+
+## Surfing: a light patch on the wave, there it carries you.
+var _sweet: MeshInstance3D
+func _light_spot() -> void:
+	var on: bool = boat.board.has("surf") and started and countdown <= 0.0 and boat.immune <= 0.0 and not show.on
+	if not on:
+		if _sweet: _sweet.visible = false
+		return
+	if not _sweet:
+		var quad := World.puff(1.0, Color.WHITE)
+		quad.orientation = PlaneMesh.FACE_Y
+		quad.size = Vector2(1.25, 2.7)
+		_sweet = World.add(self, quad, quad.material, Vector3.ZERO)
+		_sweet.material_override = (quad.material as StandardMaterial3D).duplicate()
+		_sweet.material_override.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+		_sweet.material_override.render_priority = 2
+		_sweet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var at: Vector2 = boat.sweet()
+	var side := Boat.dir(boat.tow_yaw).orthogonal()
+	var left: float = boat.surface(at - side * 0.4)
+	var right: float = boat.surface(at + side * 0.4)
+	_sweet.visible = true
+	_sweet.position = Vector3(at.x, (left + right) * 0.5 + 0.16, at.y)
+	_sweet.rotation = Vector3(0, boat.tow_yaw, 0)
+	_sweet.material_override.albedo_color = Color(0.85, 1.0, 0.92, 0.30 + 0.08 * sin(boat.time * 5.0)).lerp(Color(1.0, 0.80, 0.25, 0.75), smoothstep(0.35, 0.85, boat.grip))
+
+
+func _let_go() -> void:
+	hud.say("Touw los!", "Blijf op de lichte plek, die schuift over de golf")
+	sound.one("whoosh", 1.1, 0.6)
+	cheer = 1.6
+
+
+func _lost_wave() -> void:
+	_bank()
+	hud.say("Golf kwijt", "Pak het touw en zoek de lichte plek weer op")
+	sound.one("plop", 0.8, 0.7)
 
 
 ## Tells the people on board what the boat is doing.
@@ -3337,6 +3382,7 @@ func _move_crew(dt: float, fast: float, floating: float) -> void:
 		crew.helm_pose(dt, s)
 		return
 	s.edge = boat.edge
+	s.loose = boat.loose
 	s.down = down()
 	s.ready = countdown > 0.35 and countdown < 1.5
 	if boat.skim != "":
@@ -3364,7 +3410,7 @@ func _aim() -> Vector2:
 func _trail() -> void:
 	var board := mode == "board"
 	var at: Vector2 = boat.tow_pos if board else boat.pos
-	var now := Vector4(at.x, at.y, boat.time, 0.0 if not board and (boat.airborne or boat.on_land) else boat.type.wake if board else Wash.power(boat))
+	var now := Vector4(at.x, at.y, boat.time, 0.0 if not board and (boat.airborne or boat.on_land) else boat.wake() if board else Wash.power(boat))
 	if trail.size() < 2 or Vector2(trail[1].x, trail[1].y).distance_to(at) > Wash.SPACE:
 		trail.push_front(now)
 		if trail.size() > Wash.COUNT:
@@ -3468,8 +3514,19 @@ func _on_event(kind: String, points: int) -> void:
 		lesson.note()
 		prizes.add("truc")
 		beside.saw.call_deferred(kind)
+	if mode == "board" and kind.begins_with("Op de golf"):
+		# The ride itself: it keeps a combo alive and fills it, slowly.
+		prizes.most("golf", boat.surfed)
+		combo = maxi(combo, 1)
+		pending += points
+		combo_left = COMBO_TIME
+		hud.say(kind, "+%d" % points)
+		sound.one("point", 0.7, 0.4)
+		return
 	if mode == "board" and boat.skims.values().any(func(q): return q[0] == kind):
-		if kind == "Aanbellen": sound.one("bel", 1.0, 0.9)
+		if kind == "Aanbellen":
+			sound.one("bel", 1.0, 0.9)
+			if game == "story": story.note("bel")
 		# Flat on the water you hold on to a combo, but it does not grow, and not for longer than two of them.
 		prizes.add("plat")
 		_flat_row += 1
@@ -3671,6 +3728,16 @@ func _in_the_garden(kind: String) -> void:
 ## Somebody's sheet, on your back until the wind takes it.
 var _wash: MeshInstance3D
 var _wash_t := 0.0
+## Somebody's front door, across the bow. It goes when the boat is dressed again.
+func _load_door() -> void:
+	var d: Node3D = load("res://models/deur.glb").instantiate()
+	d.name = "krat_deur"
+	for c in body.get_children():
+		if c.has_meta("model"): c.add_child(d)
+	d.position = Vector3(0, 0.80, -0.62)
+	d.rotation = Vector3(-0.16, PI * 0.5 + 0.14, 0)
+
+
 func _wear_wash(on: bool, long := 6.0) -> void:
 	_wash_t = long if on else 0.0
 	if on and not _wash:

@@ -261,6 +261,14 @@ static func _icon(on: Pen, name: String, c: Vector2, k: float, ink: Color) -> vo
 			for q in [-1, 1]: on.draw_circle(c + Vector2(q * 9.0 - 4.0, 11.0 - q * 2.0) * k, 5.4 * k, ink)
 			for q in [-1, 1]: on.draw_line(c + Vector2(q * 9.0, 10.0 - q * 2.0) * k, c + Vector2(q * 9.0, -12.0 - q * 3.0) * k, ink, 3.0 * k)
 			on.draw_line(c + Vector2(-10.0, -9.0) * k, c + Vector2(10.0, -15.0) * k, ink, 6.0 * k)
+		"golf":
+			# The wave that curls over, and a board on it.
+			on.draw_arc(c + Vector2(2, 5) * k, 15.0 * k, PI * 0.95, PI * 1.85, 18, Color(0.30, 0.62, 0.66), 6.0 * k, true)
+			on.draw_arc(c + Vector2(12, -2) * k, 5.0 * k, PI * 1.6, PI * 2.7, 10, Color(0.30, 0.62, 0.66), 4.0 * k, true)
+			on.draw_line(c + Vector2(-17, 16) * k, c + Vector2(17, 16) * k, Color(0.30, 0.62, 0.66), 3.0 * k)
+			on.draw_line(c + Vector2(-9, 11) * k, c + Vector2(8, 5) * k, ORANGE, 5.0 * k)
+			on.draw_line(c + Vector2(-1, 6) * k, c + Vector2(-3, -3) * k, ink, 3.6 * k)
+			on.draw_circle(c + Vector2(-3, -7) * k, 3.4 * k, ink)
 		"steen":
 			for i in 3:
 				var x: float = [-15.0, 1.0, 13.0][i]

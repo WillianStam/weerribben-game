@@ -21,7 +21,17 @@ const BOARDS := {
 		"tricks": {"left": ["Rondje links", Vector3(0, 1, 0), 150, 1.0], "right": ["Rondje rechts", Vector3(0, -1, 0), 150, 1.0], "up": ["Superman", Vector3(0.0, 0, 0), 200, 1.0], "down": ["Losse handen", Vector3(0.0, 0, 0), 200, 1.0], "up_left": ["Pannenkoek links", Vector3(0, 0, 1), 350, 1.2], "up_right": ["Pannenkoek rechts", Vector3(0, 0, -1), 350, 1.2], "down_left": ["Koprol", Vector3(1, 0, 0), 400, 1.3], "down_right": ["Koprol achterover", Vector3(-1, 0, 0), 400, 1.3]}},
 	"deur": {"name": "De voordeur", "info": "Huisnummer 13, met brievenbus. Springt niet hoog, maar plat op het water tellen je draaien dubbel.", "wide": 0.96, "carve": 0.50, "answer": 2.8, "hop": 3.0, "pop": 4.2, "land": 0.62, "time": 0.60, "door": true,
 		"tricks": {"left": ["Tochtdeur links", Vector3(0, 1, 0), 200, 1.0], "right": ["Tochtdeur rechts", Vector3(0, -1, 0), 200, 1.0], "up": ["Open deur", Vector3(1, 0, 0), 300, 1.0], "down": ["Deur dicht", Vector3(-1, 0, 0), 300, 1.0], "up_left": ["Klapdeur links", Vector3(0, 0, 1), 400, 1.15], "up_right": ["Klapdeur rechts", Vector3(0, 0, -1), 400, 1.15], "down_left": ["Uit zijn hengsels", Vector3(1, 1, 0), 550, 1.35], "down_right": ["Met de deur in huis", Vector3(1, -1, 0), 550, 1.35]}},
+	"surf": {"name": "Wakesurf", "info": "Zoek de hoge golf vlak achter de boot. Zit je er lekker op, dan gooi je het touw weg en surf je door.", "wide": 0.80, "carve": 0.50, "answer": 3.6, "hop": 3.0, "pop": 4.0, "land": 0.66, "time": 0.58, "surf": true,
+		"tricks": {"left": ["Shove-it links", Vector3(0, 1, 0), 250, 1.0], "right": ["Shove-it rechts", Vector3(0, -1, 0), 250, 1.0], "up": ["Achterover van de golf", Vector3(1, 0, 0), 400, 1.05], "down": ["Kopje onder, net niet", Vector3(-1, 0, 0), 400, 1.05], "up_left": ["Kickflip links", Vector3(0, 0, 1), 400, 1.0], "up_right": ["Kickflip rechts", Vector3(0, 0, -1), 400, 1.0], "down_left": ["Rodeo links", Vector3(1, 1, 0), 600, 1.3], "down_right": ["Rodeo rechts", Vector3(1, -1, 0), 600, 1.3]}},
 }
+
+## On the wave, without a rope, both hands are free.
+const SURF := {"left": ["Rondje op de golf links", 110, 0.95], "right": ["Rondje op de golf rechts", 110, 0.95], "up": ["Tien tenen over de rand", 130, 1.3], "down": ["Achterstevoren surfen", 160, 1.9]}
+## The rope of a surfer, how close behind the boat you can get, and how far back the wave is gone.
+const SHORT_ROPE := 7.0
+const CLOSE := 4.6
+const GONE := 10.5
+const RIDE := 3.0          # seconds on the wave for a row of points
 
 ## The front door of somebody's old house: heavy and wide, so it does not climb, but flat on the water nothing beats it.
 const DOOR := {"left": ["Draaideur links", 160, 0.95], "right": ["Draaideur rechts", 160, 0.95], "up": ["Aanbellen", 120, 1.1], "down": ["Achterdeur", 240, 1.9]}
@@ -29,7 +39,20 @@ const DOOR := {"left": ["Draaideur links", 160, 0.95], "right": ["Draaideur rech
 ## Flat on the water, between two jumps: small things that keep your combo going. [name, points, seconds]
 const SKIMS := {"left": ["Platte draai links", 80, 0.85], "right": ["Platte draai rechts", 80, 0.85], "up": ["Eén hand los", 60, 1.0], "down": ["Achterstevoren", 120, 1.9]}
 
+signal let_go
+signal lost_wave
+
 var board: Dictionary = BOARDS.plank
+## How far behind the boat you are; with a rope that is its length.
+var reach := ROPE
+## Surfing: the rope is gone, how long already, and how well you are on the wave, 0 to 1.
+var loose := false
+var surfed := 0.0
+var grip := 0.0
+var _drift := 0.0
+var _seat := 0.0
+var _rows := 0
+var _side := 1.0
 var tricks: Dictionary:
 	get: return board.tricks
 var skims: Dictionary:
@@ -98,6 +121,8 @@ static func line() -> PackedVector2Array: return Map.circuit if Map.home() else 
 
 
 func place(_p := Vector2.ZERO, _heading := Vector2.ZERO, start_speed := 0.0) -> void:
+	reach = SHORT_ROPE if board.has("surf") else ROPE
+	_take_rope()
 	canal = not Map.home()
 	if canal: _look_for_trees()
 	garden = 0.0
@@ -123,7 +148,7 @@ func place(_p := Vector2.ZERO, _heading := Vector2.ZERO, start_speed := 0.0) -> 
 	tow_yaw = _path_yaw()
 	vel_yaw = tow_yaw
 	yaw = tow_yaw
-	pos = tow_pos - Boat.dir(tow_yaw) * ROPE
+	pos = tow_pos - Boat.dir(tow_yaw) * reach
 	y = surface(pos)
 	_last_surface = y
 
@@ -147,7 +172,59 @@ func _tow(dt: float) -> void:
 
 ## Where the crest of the wake runs, sideways from the middle, at the end of the rope.
 func crest() -> float:
-	return 0.9 + ROPE / maxf(tow_speed, 6.0) * 1.9
+	return 0.9 + reach / maxf(tow_speed, 6.0) * 1.9
+
+
+## How high the wave behind the boat is. For a surfer they all sit on one side with a full tank.
+func wake() -> float: return maxf(type.wake, 0.95) if board.has("surf") else type.wake
+
+
+## Where the wave carries you best, metres from the middle. It never stands still, and the longer you ride the wilder it gets.
+func pocket() -> float: return clampf(crest() - 0.75 + (0.55 * sin(time * 0.8) + 0.30 * sin(time * 1.37)) * (1.0 + 1.0 * smoothstep(3.0, 40.0, surfed)), 0.55, crest() - 0.05)
+
+
+func _take_rope() -> void:
+	loose = false
+	surfed = 0.0
+	grip = 0.0
+	_drift = 0.0
+	_seat = 0.0
+	_rows = 0
+
+
+## That place on the water, on the side you are on.
+func sweet() -> Vector2:
+	if absf(angle) > 0.04: _side = signf(angle)
+	return tow_pos - Boat.dir(tow_yaw + _side * asin(clampf(pocket() / reach, 0.0, 0.9))) * (reach - 0.9)
+
+
+## With the rope you look for the wave; on it you throw the rope away, and from then on it is the water that pulls.
+func _surf(dt: float) -> void:
+	var off := absf(sin(angle)) * reach - pocket()
+	grip = lerpf(grip, 0.0 if immune > 0.0 else exp(-pow(off / 0.62, 2.0)), 1.0 - exp(-6.0 * dt))
+	if immune > 0.0:
+		_take_rope()
+	if not loose:
+		reach = move_toward(reach, SHORT_ROPE, 2.5 * dt)
+		_seat = _seat + dt if grip > 0.55 and not airborne else 0.0
+		if _seat > 0.9:
+			loose = true
+			event.emit("Touw los!", 100)
+			let_go.emit()
+		return
+	surfed += dt
+	# On the good spot you creep up to the boat, off it you sink back.
+	_drift = lerpf(_drift, 0.0 if airborne else lerpf(2.6, -0.7, smoothstep(0.15, 0.75, grip)), 1.0 - exp(-2.5 * dt))
+	reach = maxf(CLOSE, reach + _drift * dt)
+	flow = minf(1.0, flow + 0.05 * grip * dt)
+	if int(surfed / RIDE) > _rows and not airborne:
+		_rows += 1
+		event.emit("Op de golf, %d s" % int(_rows * RIDE), mini(40 + 20 * _rows, 200) + (60 if reach < 5.5 else 0))
+	if reach > GONE and not airborne:
+		_take_rope()
+		flow *= 0.6
+		skim = ""
+		lost_wave.emit()
 
 
 ## How high the double wave stands at p.
@@ -162,8 +239,8 @@ func roller(p: Vector2) -> float:
 
 
 func surface(p: Vector2) -> float:
-	var x := absf(sin(angle)) * ROPE
-	var h: float = type.wake * exp(-pow((x - crest()) / 0.6, 2.0)) * clampf(tow_speed / 14.0, 0.0, 1.0)
+	var x := absf(sin(angle)) * reach
+	var h: float = wake() * exp(-pow((x - crest()) / 0.6, 2.0)) * clampf(tow_speed / 14.0, 0.0, 1.0)
 	var s := Map.wave(p, time) * 0.6 + maxf(h, roller(p))
 	if canal:
 		var d := Map.water_distance(p)
@@ -180,10 +257,10 @@ func jump() -> bool:
 	timing = 0.0
 	if launched:
 		# Best right on the crest, and the harder you come across it the more it gives.
-		timing = 1.0 - smoothstep(0.25, 1.5, absf(absf(sin(angle)) * ROPE - crest()))
+		timing = 1.0 - smoothstep(0.25, 1.5, absf(absf(sin(angle)) * reach - crest()))
 		if Map.ramp(pos) > 0.0 or deck > 0.0: timing = 1.0
 		if high > 0.25: timing = smoothstep(0.25, 0.72, high)
-		vy = minf(maxf(vy, 0.0), FLAT) + board.pop * (0.80 + 0.45 * timing) + 1.5 * clampf(absf(swing) * ROPE / 10.0, 0.0, 1.0)
+		vy = minf(maxf(vy, 0.0), FLAT) + board.pop * (0.80 + 0.45 * timing) + 1.5 * clampf(absf(swing) * reach / 10.0, 0.0, 1.0)
 		if high > 0.25:
 			vy += 3.4 * timing
 			if timing > 0.75:
@@ -207,7 +284,7 @@ func do_trick(which: String) -> bool:
 
 
 ## What a board can do flat on the water.
-static func flat(b: Dictionary) -> Dictionary: return DOOR if b.has("door") else SKIMS
+static func flat(b: Dictionary) -> Dictionary: return DOOR if b.has("door") else SURF if b.has("surf") else SKIMS
 
 
 ## How far round you are on the water.
@@ -270,6 +347,7 @@ func step(dt: float) -> void:
 	# The better you ride, the harder your mate pulls.
 	flow = maxf(0.0, flow - 0.02 * dt)
 	var target: float = type.cruise * 0.8 + 5.0 * flow
+	if board.has("surf"): target = 9.6 + 1.2 * flow      # any faster and the wave lies down flat
 	if immune > 0.5:
 		target *= 0.5
 	tow_speed = move_toward(tow_speed, target, 6.0 * dt)
@@ -293,9 +371,10 @@ func step(dt: float) -> void:
 	# In a canal your mate hauls you off the bank at once.
 	if canal and immune > 0.4: angle = lerpf(angle, 0.0, 1.0 - exp(-3.5 * dt))
 	slip = -edge * 0.55
+	if board.has("surf"): _surf(dt)
 
 	var before := pos
-	pos = tow_pos - Boat.dir(tow_yaw + angle) * ROPE
+	pos = tow_pos - Boat.dir(tow_yaw + angle) * reach
 	var v := (pos - before) / dt
 	speed = v.length()
 	vel_yaw = lerp_angle(vel_yaw, tow_yaw + angle * 0.25, 1.0 - exp(-6.0 * dt))

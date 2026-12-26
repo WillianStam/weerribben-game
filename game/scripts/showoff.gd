@@ -181,7 +181,7 @@ func step(dt: float, boat) -> void:
 	else:
 		boat.edge = bend
 		boat.angle = -0.42 * bend
-		boat.pos = boat.tow_pos - Boat.dir(boat.tow_yaw + boat.angle) * Rider.ROPE
+		boat.pos = boat.tow_pos - Boat.dir(boat.tow_yaw + boat.angle) * boat.reach
 		boat.yaw = boat.vel_yaw - 0.45 * bend
 	if kind == "water" and was <= 0.12 and t > 0.12:
 		boat._since_ground = 0.0
@@ -248,7 +248,7 @@ func _set_out(boat) -> void:
 	var n: Node3D = _props[need]
 	if t < -0.4:
 		var way := Boat.dir(boat.tow_yaw)
-		var p: Vector2 = boat.tow_pos - way * Rider.ROPE + way * 11.0 * -t
+		var p: Vector2 = boat.tow_pos - way * boat.reach + way * 11.0 * -t
 		n.position = Vector3(p.x, -0.32 if need == "trampoline" else 0.0, p.y)
 		n.rotation.y = boat.tow_yaw
 		n.scale = Vector3.ONE * smoothstep(-1.7, -1.35, t) + Vector3.ONE * 0.01

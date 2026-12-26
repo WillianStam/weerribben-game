@@ -56,9 +56,9 @@ func job(i: int) -> Dictionary:
 	for k in 60 * 200:
 		if main.mode == "board":
 			boat.steer = signf(sin(k * DT * 1.6))
-			if j.type == "yard": _behind(j)
+			if j.type in ["yard", "golf", "bel"]: _behind(j)
 			elif k % 150 == 100: boat.jump()
-			if boat.airborne and j.type != "yard" and k % 20 == 0 and boat.trick == "" and boat._air_left() > 0.6: main._trick(["left", "right", "up"][k / 20 % 3])
+			if boat.airborne and j.type not in ["yard", "golf", "bel"] and k % 20 == 0 and boat.trick == "" and boat._air_left() > 0.6: main._trick(["left", "right", "up"][k / 20 % 3])
 		else:
 			p.drive(boat, DT, "weave" if main.pursuit.wouter.state == "on" else "hop" if j.type == "score" and k % 600 < 420 and not _near_ramp(boat) else "clean")
 			var g: Dictionary = main.pursuit._gate
@@ -172,6 +172,12 @@ func _behind(j: Dictionary) -> void:
 		var gap: Vector2 = at - b.tow_pos
 		var ahead: float = gap.dot(Boat.dir(b.tow_yaw))
 		if ahead < 24.0: b.steer = clampf((asin(clampf(gap.dot(Vector2(cos(b.tow_yaw), -sin(b.tow_yaw))) / 15.0, -0.95, 0.95)) - b.angle) * 5.0, -1.0, 1.0)
+	elif j.type == "golf":
+		# Somebody who follows the light patch, a little late.
+		b.steer = clampf(b.pocket() / b.reach / b.board.wide - (absf(sin(b.angle)) * b.reach - b.pocket()) * 0.4, 0.06, 1.0)
+	elif j.type == "bel":
+		b.steer = 0.0
+		if int(main.story.time * 60.0) % 150 == 0: b.do_trick("up")
 	elif not b.airborne and absf(absf(sin(b.angle)) * 15.0 - b.crest()) < 0.4: b.jump()
 
 

@@ -33,7 +33,7 @@ func _run() -> void:
 	Doelen.Book.open().set_value("doelen", place, [])
 	var yard = main.gardens
 	for way in (["tuin"] if look else ["recht", "wild", "tuin"]):
-		for board in (["kneeboard"] if look else ["plank", "kneeboard", "wakeboard", "band"] if way == "wild" else ["plank", "band"]):
+		for board in (["kneeboard"] if look else ["plank", "kneeboard", "wakeboard", "band"] if way == "wild" else ["plank", "band", "surf"] if way == "recht" else ["plank", "band"]):
 			main.mode = "board"
 			main.plank = board
 			main._set_player()

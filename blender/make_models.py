@@ -1934,6 +1934,41 @@ def bouwsel():
     part("koffers")
     for x, y, z, sx, r, m in ((3.05, 2.45, 0.63, 0.78, 0.1, red), (3.10, 2.42, 0.95, 0.70, -0.15, blue), (3.02, 2.46, 1.24, 0.62, 0.25, yel), (2.30, 2.55, 0.74, 0.30, 0.0, coral), (1.90, 2.52, 0.72, 0.28, 0.12, purple)):
         h = 0.28 if z != 0.74 and z != 0.72 else 0.56; d = 0.46 if h < 0.5 else 0.60; box((x, y, z), (sx, d, h), m, 0.04, ("Z", r)); box((x, y, z), (0.07 if h < 0.5 else sx + 0.015, d + 0.015, h + 0.015 if h < 0.5 else 0.06), beam, 0.01, ("Z", r)); box((x, y, z + h / 2 + 0.03), (0.16, 0.05, 0.04), dark, 0.01, ("Z", r))
+    # Number 13: the mat, the letterbox, the surfboard uncle never dared to use, and at last the front door, in front of the steps out of the water.
+    part("deurmat"); cocos = mat("kokos", (0.44, 0.27, 0.12), 0.95); green = mat("deurg", (0.05, 0.30, 0.22), 0.45); green2 = mat("deurg2", (0.035, 0.20, 0.155), 0.5); brass = mat("geel", (0.90, 0.66, 0.22), 0.3)
+    box((2.86, 0.15, 0.475), (0.42, 0.74, 0.030), cocos, 0.008)
+    for q in (-1, 1): box((2.86 + q * 0.17, 0.15, 0.492), (0.018, 0.66, 0.006), beam, 0)
+    for k in range(5): box((2.86, -0.09 + k * 0.12, 0.492), (0.20, 0.022, 0.006), beam, 0, ("Z", 0.5 if k % 2 else -0.5))
+    part("postbus"); X, Y = 3.42, -0.72
+    tube([(X, Y, 0.40), (X, Y, 1.24)], [0.045, 0.04], beam, 7); box((X, Y, 1.40), (0.26, 0.42, 0.30), red, 0.03); box((X, Y, 1.565), (0.32, 0.48, 0.045), dark, 0.015, ("Y", 0.0))
+    box((X - 0.135, Y, 1.47), (0.012, 0.28, 0.045), dark, 0.004); box((X - 0.17, Y + 0.03, 1.47), (0.10, 0.20, 0.012), w, 0.002, ("Y", 0.35)); box((X - 0.16, Y - 0.05, 1.485), (0.09, 0.15, 0.010), yel, 0.002, ("Y", 0.5))
+    box((X, Y + 0.225, 1.50), (0.03, 0.02, 0.24), yel, 0.004); box((X, Y + 0.23, 1.59), (0.13, 0.02, 0.08), yel, 0.004)
+    part("oudeplank"); wood = mat("cederhout", (0.60, 0.30, 0.14), 0.4); stripe = mat("streep", (0.93, 0.88, 0.72)); n = 17; v = []; f = []; idx = []
+    R = Matrix.Translation((-3.55, 0.55, 1.62)) @ Matrix.Rotation(0.30, 4, "Z") @ Matrix.Rotation(-0.10, 4, "X")
+    for i in range(n):
+        u = math.sin(math.pi * (i / (n - 1) - 0.5)); wide = max(0.27 * (1 - abs(u) ** 2.3) ** 0.62, 0.012); h = 0.10 * abs(u) ** 3
+        for k in range(10): a = 2 * math.pi * k / 10; v.append(tuple(R @ Vector((wide * math.copysign(abs(math.cos(a)) ** 0.6, math.cos(a)), -h + 0.03 * math.sin(a), u * 1.22))))
+    for i in range(n - 1):
+        for k in range(10): f.append((i * 10 + k, i * 10 + (k + 1) % 10, (i + 1) * 10 + (k + 1) % 10, (i + 1) * 10 + k)); idx.append(1 if i in (10, 11, 13) else 0)
+    f += [tuple(range(9, -1, -1)), tuple(range((n - 1) * 10, n * 10))]; idx += [0, 0]; obj("plank", v, f, None, mats=[wood, stripe], idx=idx, smooth=50)
+    part("voordeur"); X = 3.40; LO, HI = -0.31, 0.61
+    for y in (LO - 0.05, HI + 0.05): box((X, y, 1.52), (0.13, 0.10, 2.14), w, 0.012)
+    box((X, 0.15, 2.60), (0.13, 1.12, 0.11), w, 0.012); box((X, 0.15, 2.69), (0.24, 1.24, 0.05), dark, 0.012); box((X, 0.15, 0.475), (0.18, 0.92, 0.04), new, 0.006)
+    # Hung at the far post and standing ajar: nobody ever closes it.
+    D = Matrix.Translation((X, HI, 0.50)) @ Matrix.Rotation(0.50, 4, "Z")
+    def deel(c, s, m, bev=0.006):
+        x, y, z = [q / 2 for q in s]; q = [tuple(D @ Vector((c[0] + a * x, c[1] + b * y, c[2] + d * z))) for a in (-1, 1) for b in (-1, 1) for d in (-1, 1)]
+        obj("deel", q, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], m, 1.0, bev)
+    deel((0, -0.455, 1.02), (0.05, 0.90, 2.02), green)
+    glass = mat("ruitje", (0.40, 0.70, 0.78), 0.12)
+    for q in (-1, 1):
+        for y in (-0.665, -0.245): deel((q * 0.028, y, 0.40), (0.012, 0.32, 0.56), green2, 0.004)
+        deel((q * 0.028, -0.455, 1.62), (0.012, 0.62, 0.44), w, 0.004); deel((q * 0.034, -0.455, 1.62), (0.012, 0.54, 0.36), glass, 0); deel((q * 0.040, -0.455, 1.62), (0.012, 0.03, 0.38), w, 0)
+        deel((q * 0.030, -0.455, 0.90), (0.014, 0.32, 0.09), brass, 0.004); deel((q * 0.050, -0.84, 1.02), (0.07, 0.05, 0.05), brass, 0.012)
+        # 13
+        deel((q * 0.030, -0.455 - q * 0.075, 1.24), (0.014, 0.022, 0.15), w, 0); deel((q * 0.030, -0.455 + q * 0.085, 1.24), (0.014, 0.022, 0.15), w, 0)
+        for z in (1.175, 1.24, 1.305): deel((q * 0.030, -0.455 + q * 0.045, z), (0.014, 0.085, 0.022), w, 0)
+    ball((X - 0.075, LO - 0.05, 1.55), (0.02, 0.035, 0.035), brass, 10, 5)
 
 def gitaar():
     """The guitar for at the fire. It lies along x with the neck to -x and the strings to +y."""
@@ -2095,6 +2130,36 @@ def tree(kind):
     o = obj("leaves", v, f, None, mats=mats, uvs=[(k * 0.5 + x, y) for k in cols for x, y in ((0.004, 0), (0.496, 0), (0.496, 1), (0.004, 1))])
     o.data.normals_split_custom_set([tuple(norms[i // 4]) for i in range(len(v))]); globals()["LEAVES"] = o
 
+def slingerboom():
+    """The tree with the rope: it stands beside the lane you swing through, and reaches out over the water. Foot at the origin, water on the +y side."""
+    bark = mat("bark", tex=tex_bark(), rough=1.0); wood = mat("plank", (0.60, 0.44, 0.27), 0.9); beam = mat("balk", (0.36, 0.25, 0.15), 0.9); rope = mat("touw", (0.80, 0.68, 0.44), 0.9); red = mat("rood", (0.82, 0.17, 0.13))
+    T = [(-1.75, -0.95, -0.5), (-1.72, -0.90, 0.3), (-1.62, -0.72, 2.2), (-1.55, -0.45, 4.2), (-1.35, 0.15, 6.0), (-0.80, 1.30, 7.5), (-0.20, 2.75, 8.30), (0.02, 3.70, 8.50), (0.15, 5.10, 8.55), (0.05, 6.60, 8.25), (-0.20, 7.90, 7.70)]
+    tube(T, [0.85, 0.62, 0.50, 0.46, 0.38, 0.30, 0.25, 0.22, 0.17, 0.11, 0.03], bark, 12, jitter=0.12, uv=0.7)
+    for k in range(6): a = k * 1.05; c = Vector((-1.73, -0.92, 0.25)); d = Vector((math.cos(a), math.sin(a), 0)); tube([c + d * 0.35, c + d * 0.9 + Vector((0, 0, -0.28)), c + d * 1.5 + Vector((0, 0, -0.60))], [0.26, 0.15, 0.05], bark, 6)
+    B = [((-1.52, -0.35, 4.6), (-2.7, -1.6, 7.0), (-3.6, -2.6, 9.0), 0.24), ((-1.45, -0.1, 5.4), (-1.9, -0.6, 8.0), (-1.7, -1.2, 10.6), 0.24), ((-1.2, 0.5, 6.5), (-2.4, 1.5, 8.4), (-3.4, 2.6, 9.6), 0.18), ((-0.8, 1.3, 7.5), (0.4, 0.9, 9.2), (1.5, 0.3, 10.4), 0.18), ((-0.2, 2.75, 8.3), (0.9, 3.3, 9.6), (1.9, 4.0, 10.3), 0.13), ((0.1, 4.6, 8.55), (-0.9, 5.4, 9.5), (-1.8, 6.0, 9.9), 0.11), ((0.12, 5.8, 8.4), (0.9, 6.6, 9.1), (1.5, 7.4, 9.3), 0.09), ((-0.6, 1.8, 7.8), (-1.0, 2.6, 9.6), (-1.0, 3.4, 11.0), 0.16)]
+    for a, b, c, r in B: tube([a, b, c], [r, r * 0.6, 0.03], bark, 7)
+    # A stand of old planks behind it, with a ladder up the side: from here you go.
+    for x, y in ((-0.62, -1.05), (0.72, -1.05), (-0.62, -2.35), (0.72, -2.35)): tube([(x, y, -0.6), (x, y, 3.18)], [0.075, 0.065], beam, 7)
+    for y in (-1.05, -2.35): box((0.05, y, 3.12), (1.62, 0.11, 0.13), beam, 0.01)
+    for k in range(6): box((0.05 + 0.02 * math.sin(k * 5), -2.42 + k * 0.28, 3.235), (1.72, 0.25, 0.05), wood, 0.008, ("Z", 0.02 * math.sin(k * 3)))
+    for s in (-1, 1): tube([(0.05 + s * 0.24, -3.25, -0.4), (0.05 + s * 0.24, -2.50, 3.55)], [0.045, 0.04], beam, 6)
+    for k in range(9): q = k / 9; box((0.05, -3.17 + 0.67 * q, 0.10 + 3.45 * q), (0.50, 0.06, 0.05), wood, 0.006)
+    for s in (-1, 1): tube([(-0.62 if s < 0 else 0.72, -2.35, 3.1), (-0.62 if s < 0 else 0.72, -2.35, 4.15)], [0.05, 0.045], beam, 6)
+    tube([(-0.62, -2.35, 4.08), (0.72, -2.35, 4.08)], [0.035] * 2, beam, 6)
+    box((0.05, -1.00, 2.86), (0.98, 0.04, 0.34), red, 0.01)          # the sign, painted by the game
+    # The rope is tied round the limb.
+    for k in range(4): loop((0.02, 3.66 + k * 0.06, 8.49), 0.25 - 0.004 * k, 0.034, rope, 13, "xz", 0.0, 6)
+    cards, norms, cols = [], [], []
+    clumps = [(c, 1.55) for _, _, c, _ in B] + [(tuple((Vector(b) + Vector(c)) / 2), 1.25) for _, b, c, _ in B] + [((-0.1, 7.3, 8.1), 1.0), ((-2.4, -0.6, 9.6), 1.6), ((-0.9, 0.6, 10.9), 1.6), ((-2.6, 0.9, 10.4), 1.5), ((0.2, 2.2, 10.7), 1.4)]
+    for c, r in clumps:
+        for _ in range(int(40 * r)):
+            d = Vector([random.gauss(0, 1) for _ in range(3)]).normalized(); q = Vector(c) + d * r * random.uniform(0.55, 1.0); q.z = Vector(c).z + (q.z - c[2]) * 0.72
+            n = (q - Vector((-0.8, 1.6, 7.6))).normalized() * 0.5 + d * 0.5; u = (d + Vector([random.gauss(0, 0.5) for _ in range(3)]) + Vector((0, 0, -0.4))).normalized(); w = u.cross(Vector([random.gauss(0, 1) for _ in range(3)])).normalized()
+            l, b = 0.95 + 0.40 * random.random(), 0.42 + 0.12 * random.random(); cards.append([q - w * b, q + u * l - w * b, q + u * l + w * b, q + w * b]); norms.append(n.normalized()); cols.append(random.randrange(2))
+    v = [p for c in cards for p in c]; f = [(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 3) for i in range(len(cards))]
+    o = obj("leaves", v, f, None, mats=[mat("leaf", (0.24, 0.36, 0.15), 0.85)], uvs=[(k * 0.5 + x, y) for k in cols for x, y in ((0.004, 0), (0.496, 0), (0.496, 1), (0.004, 1))])
+    o.data.normals_split_custom_set([tuple(norms[i // 4]) for i in range(len(v))]); globals()["LEAVES"] = o
+
 def log():
     bark = mat("bark", tex=tex_bark(), rough=1.0); xs = np.linspace(-8.8, 8.6, 14)
     tube([(x, 0.10 * math.sin(x * 0.7), 0.28 + 0.05 * math.sin(x * 1.3)) for x in xs], np.linspace(0.30, 0.44, 14), bark, 12, jitter=0.12, uv=0.7)
@@ -2212,7 +2277,7 @@ def moeras():
     for s in (-1, 1): tube([(s * 0.70, 2.05, 0.66), (s * 0.70, 2.16, 0.67)], [0.09, 0.11], steel, 11); ball((s * 0.70, 2.17, 0.67), (0.09, 0.02, 0.09), mat("lamp", (1.0, 0.92, 0.62), 0.3), 10, 6)
     coil((0, 1.75, 0.22), mat("rope", (0.80, 0.70, 0.50)), 0.2, 4)
 
-MODELS = {"stam": stam, "stam_schuin": stam_schuin, "punter": punter, "boat": boat, "log": log, "hull": hull, "willow": lambda: tree("willow"), "alder": lambda: tree("alder"), **FLEET}
+MODELS = {"stam": stam, "stam_schuin": stam_schuin, "punter": punter, "boat": boat, "log": log, "hull": hull, "willow": lambda: tree("willow"), "alder": lambda: tree("alder"), "slingerboom": slingerboom, **FLEET}
 FLAT = WHAT in FLEET; MODELS[WHAT]()
 COAT = {"punter": "band", "fluister": "white", "zwaan": "verf", "visser": "gr", "console": "navy", "rubber": "verf", "sloep": "navy", "ski": "verf", "moeras": "swamp", "ton": "verf", "koffer": "verf", "speed": "verf"}
 SHADED = ("boat", "punter", *FLEET)

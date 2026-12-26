@@ -2,9 +2,11 @@ extends RefCounted
 ## What came with the last updates, for whoever played before. NO goes up by one with every new list; the card on the
 ## home page stays until you have looked.
 const Book = preload("res://scripts/boek.gd")
-const NO := 28
+const NO := 29
 ## icon, title, text, and what the button does: "" for nothing, or a word for main._news().
 const LIST := [
+	["vlag", "Weekend 8: Nummer 13", "Er drijft een voordeur langs het vlot. Van wie is hij, en waarom zoekt Wouter hem ook? Vier nieuwe opdrachten.", "Verhaal", "vlot"],
+	["golf", "Surfen zonder touw", "Vlak achter de boot staat een hoge golf. Zoek de lichte plek, gooi het touw weg en surf door zo lang je kunt.", "Surfen", "surf"],
 	["vlag", "Zet je eigen baan uit", "Vaar een race voor, in welk dorp je wilt. Stuur hem als link naar een vriend, met jouw tijd erbij.", "Uitzetten", "baan"],
 	["brug", "Brugspringen", "Weer een nieuwe dag met je vrienden. Na de patat klimmen jullie met zijn drieën op de leuning van de hoge brug.", "Beginnen", "leuning"],
 	["hoepel", "De voordeur", "Iemand is zijn voordeur kwijt. Nummer 13, met bel en brievenbus. Zet hem achter de boot en draai er plat op rond.", "Proberen", "deur"],

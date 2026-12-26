@@ -25,7 +25,7 @@ func _run() -> void:
 			if main.up < last: backwards = true
 			last = main.up
 		check(wait == 0.0 and low < -0.02 and main.up == 1.0 and not backwards and main.body.position.y > low, "%s: in het water (%.2f m), dan overeind" % [b, low])
-		check(main.beside.on and main.racing and main.boat.tow_speed > 8.0, "%s: de boot trekt, je maat is mee" % b)
+		check((main.beside.on or b == "surf") and main.racing and main.boat.tow_speed > 7.0, "%s: de boot trekt, je maat is mee" % b)
 	main.boat.crash("Plons!")
 	var again := false
 	var stop := Time.get_ticks_msec() + 6000

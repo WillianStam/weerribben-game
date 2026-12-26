@@ -1,9 +1,9 @@
 extends RefCounted
-## The story of the raft: one summer, six weekends, twenty-four jobs, and four more for who does not want to go home. Every job adds a piece to your own raft (vlot.gd).
+## The story of the raft: one summer, six weekends, twenty-four jobs, and eight more for who does not want to go home. Every job adds a piece to your own raft (vlot.gd).
 ## The first three jobs of a weekend may be done in any order; the fourth is the evening on the raft.
 ## How a job is played stands in story.gd. raft: what they say about the new piece.
 
-const WEEKENDS := ["Drie vaten en een plank", "Het theeblad", "Hout van een ander", "Een dak erop", "De piano", "De laatste avond", "Nazomer"]
+const WEEKENDS := ["Drie vaten en een plank", "Het theeblad", "Hout van een ander", "Een dak erop", "De piano", "De laatste avond", "Nazomer", "Nummer 13"]
 ## So many jobs until the raft is finished and the summer is over; what comes after that is an encore.
 const SUMMER := 24
 const JOBS := [
@@ -125,6 +125,23 @@ const JOBS := [
 		"before": [["krullie", "Daar gaat de tjalk. Naar het station. Met iedereen erop.", 0], ["jij", "Het was een mooie zomer."], ["geert", "Zeg neef. Van wie zijn die vijf koffers?"], ["jij", "...", 2], ["geert", "Gas, jongen. Gooien gaat vanzelf, als je er vlak naast blijft.", 1]],
 		"after": [["lange", "Dank je! Al mijn spullen!", 1], ["sproet", "Wacht. Hebben we nu alles?"], ["slof", "Ja."], ["sproet", "Dan hebben we niks meer om voor terug te gaan.", 2], ["geert", "Vijf plonsen. En vijf koffers.", 2], ["jij", "Oom. Ze zwemmen terug.", 1], ["geert", "Dat zei ik in 1974 ook. Een weekendje.", 1]],
 		"raft": [["sproet", "Nog één weekendje."], ["lange", "Eentje."], ["slof", "Welke maand is het?"], ["oma", "Eten!"]]},
+
+	{"part": 23, "week": 7, "name": "Een deur op het water", "goal": "Haal punten achter de boot, op een voordeur", "type": "score", "mode": "board", "kind": "boat", "plank": "deur", "at": 0, "limit": 70.0, "stars": [1000, 2600, 5000], "unit": "punten",
+		"before": [["lange", "Er drijft een deur langs.", 0], ["krullie", "Een voordeur. Groen. Met een brievenbus.", 1], ["lange", "Nummer 13. Dat brengt ongeluk.", 2], ["krullie", "Alleen voor wie hem kwijt is.", 1], ["jij", "Die moeten we terugbrengen."], ["sproet", "Zeker. Aan een touw. Met mij erop. Of met jou.", 1]],
+		"after": [["sproet", "Beste deur waar ik ooit op gestaan heb.", 1], ["lange", "Er zit post in.", 0], ["krullie", "\"Aan de bewoner. U bent te laat.\"", 1], ["jij", "Wie krijgt er nou zulke post?"], ["slof", "Iedereen toch?", 0]],
+		"raft": [["krullie", "De mat is van de deur gevallen. Nu hebben we een mat."], ["oma", "Eindelijk. Voeten vegen!"]]},
+	{"part": 23, "week": 7, "place": "giethoorn", "name": "Is deze van u?", "goal": "Bel op de deur aan bij vijf huizen", "type": "bel", "need": 5, "mode": "board", "kind": "boat", "plank": "deur", "at": 0, "limit": 95.0, "stars": [95, 45, 30], "unit": "tijd",
+		"before": [["jij", "We gaan de huizen langs. Van wie is deze deur?"], ["lange", "En als ze niet opendoen?", 2], ["sproet", "Dan bellen we aan.", 1], ["lange", "Vanaf het water?"], ["sproet", "Er zit een bel op. Op de deur. We hebben hem BIJ ons.", 1]],
+		"after": [["gijs", "En hier links ziet u een neef, op een deur. Die staat niet in het boekje.", 1], ["jij", "Vijf keer aangebeld. Iedereen had al een deur."], ["gijs", "Dertien? Dertien is hier niet. Dertien is daar waar altijd de wind door het huis waait.", 0], ["slof", "Dat klinkt gezellig.", 1]],
+		"raft": [["sproet", "Een brievenbus. Er zit al reclame in."], ["lange", "Van Rinus."]]},
+	{"part": 23, "week": 7, "name": "Het touw is op", "goal": "Surf 12 seconden achter de boot zonder touw", "type": "golf", "need": 12, "mode": "board", "kind": "boat", "plank": "surf", "at": 0, "limit": 110.0, "stars": [110, 42, 26], "unit": "tijd",
+		"before": [["krullie", "Waar is het touw?", 0], ["slof", "O. Dat heb ik geleend. Ik moest iets vastbinden.", 0], ["krullie", "Wat?"], ["slof", "Dat ben ik kwijt.", 2], ["sproet", "Dan is er vandaag niks. Zonder touw kan je niet achter de boot.", 0], ["geert", "Wij hadden vroeger ook geen touw, jongen. Wij hadden een golf.", 1]],
+		"after": [["geert", "Zie je. Het water trekt vanzelf, als je op de goede plek staat.", 1], ["jij", "Is dat een levensles, oom?"], ["geert", "Nee. Dat is een hekgolf.", 0], ["slof", "Ik weet het weer! Mijn huis! Ik had mijn huis vastgebonden!", 2], ["krullie", "...Waarom?", 0]],
+		"raft": [["geert", "Mijn plank uit 1974. Nooit nat geweest, ik durfde niet."]]},
+	{"part": 23, "week": 7, "eve": true, "name": "Aangifte van een deur", "goal": "Hou de deur 60 seconden uit handen van de politie", "type": "chase", "door": true, "mode": "boat", "kind": "boat", "at": 160, "limit": 60.0, "force": [2, 4], "mood": "avond", "stars": [0, 2000, 5000], "unit": "punten",
+		"before": [["wouter", "Goedenavond. Er is aangifte gedaan. Van een deur.", 0], ["sproet", "Wat voor deur?", 2], ["wouter", "Groen. Nummer 13. Met een bel."], ["jij", "Nooit gezien."], ["wouter", "Ik hoor een bel.", 2], ["lange", "Dat was ik. Met mijn mond. Ding dong.", 2], ["sproet", "GAS!", 1]],
+		"after": [["slof", "Hé. Dat is mijn deur.", 1], ["krullie", "JOUW deur?", 2], ["slof", "Ja. Daarom was ik zo laat. Je kunt niet weg zonder de deur dicht te doen.", 0], ["jij", "Slof. Wie heeft er aangifte gedaan?"], ["slof", "Ik. In mei.", 1], ["wouter", "Dan is de zaak gesloten.", 0], ["lange", "De deur ook?", 1]],
+		"raft": [["slof", "Zet hem hier maar neer. Dan ben ik altijd thuis."], ["lange", "Een voordeur. Zonder huis."], ["oma", "Doe dicht! Het tocht!"]]},
 ]
 ## What each job teaches; told when it starts.
 const LEARN := {
@@ -152,6 +169,8 @@ const LEARN := {
 	"Platte stenen": "Leg stil op het meer. Snel vegen is ver gooien, en elke stuiter wil een tik",
 	"De vijfde kaart": "Vlak langs, met vaart. Eroverheen of ertegenaan telt niet",
 	"Vijf koffers": "Blijf naast de tjalk varen, dan gooien ze er een voor een op",
+	"Is deze van u?": "Veeg omhoog op het water, dan gaat de bel. Wel vlak langs een huis varen",
+	"Het touw is op": "Houd je duim halverwege en zoek de lichte plek op de golf. Blijf erop, dan gaat het touw los",
 	"Het slaat los": "De wind duwt van opzij. Stuur flauw, en gebruik niet je volle gas",
 }
 ## What you can do in free roam from then on.

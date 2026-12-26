@@ -9,7 +9,7 @@ const Rival = preload("res://scripts/rival.gd")
 const Zomer = preload("res://scripts/zomer.gd")
 const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "sjaak": "Sjaak Fuik", "riet": "Riet", "loes": "Loes van de Gemeente", "barones": "Barones van Beulake", "schipper": "De bleke schipper", "harm": "Boer Harm", "berta": "Berta", "wim": "Weerman Wim", "gijs": "Gids Gijs", "oma": "Oma", "sproet": "Sproet", "lange": "Lange", "krullie": "Krullie", "slof": "Slof", "jij": "Jij"}
 const PARTS: Array = ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter", "De Grote Regatta", "De klok van Beulake", "De koe van Harm", "Code paars", "De geitenhoorn", "Het eten staat klaar", "Kom varen", "De klomp van Sjaak", "Eén laars", "De bonte was", "Links bij links"] + Zomer.WEEKENDS
-const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"], [118, "Hoornblazer van Giethoorn"], [133, "Kleinkind van Beulake"], [146, "Schipper van de zomer"], [158, "Schutpatroon van Zwartsluis"], [170, "Fluisteraar van het riet"], [182, "Drager van de vlag"], [194, "Verhuizer van de Wieden"], [225, "Vlotbouwer"], [258, "Kapitein van De Koffer"]]
+const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"], [118, "Hoornblazer van Giethoorn"], [133, "Kleinkind van Beulake"], [146, "Schipper van de zomer"], [158, "Schutpatroon van Zwartsluis"], [170, "Fluisteraar van het riet"], [182, "Drager van de vlag"], [194, "Verhuizer van de Wieden"], [225, "Vlotbouwer"], [258, "Kapitein van De Koffer"], [288, "Bewoner van nummer 13"]]
 
 ## at: where on the lap you start. way: 1 along, -1 against. Everything with three numbers is for one, two and three stars.
 const VILLAGE := [
@@ -434,7 +434,10 @@ static func kinder(j: Dictionary, n: int) -> Dictionary:
 	for r in out.get("rivals", []): r[1] *= 1.0 - SLOWER[n]
 	if j.unit in ["punten", "sfeer"]: out.stars = j.stars.map(func(s): return int(snappedf(s * (1.0 - 0.16 * n), 50.0 if j.unit == "punten" else 1.0)))
 	if j.type == "move": out.stars[0] = maxi(j.stars[0] - n, 2)
-	if j.type in ["yard", "snow", "pass"]: out.need = maxi(j.need - n / 2, 1)
+	if j.type in ["yard", "snow", "pass", "bel"]: out.need = maxi(j.need - n / 2, 1)
+	if j.type == "golf":
+		out.need = j.need - n
+		out.goal = j.goal.replace(str(j.need), str(out.need))
 	if j.type == "cargo": out.load = j.load + n
 	# Fewer police, and they start further from their worst.
 	if j.has("force"):
@@ -457,6 +460,7 @@ func comfort(why := "") -> String:
 		"chase": return "Volgende keer hoeft het korter"
 		"move": return "Volgende keer staat alles wat vaster"
 		"arrest": return "Volgende keer vluchten ze minder hard"
+		"golf": return "Volgende keer hoef je minder lang te surfen"
 		"cargo": return "Volgende keer krijg je er een bitterbal bij"
 		"keil": return "Volgende keer gooit %s wat minder ver" % main.keil.friend()
 	return "Volgende keer krijg je meer tijd" if job.has("limit") else ""
@@ -471,6 +475,7 @@ func prepare(i: int) -> void:
 	count = 0
 	_mine = 0.0
 	_bridge = []
+	_rung.clear()
 	if main.life.surfers:
 		main.life.surfers.met.clear()
 		main.life.surfers.board(job.type == "tjalk")
@@ -1002,7 +1007,12 @@ func step(dt: float) -> void:
 			if count >= job.need and not main.life.fisher.busy:
 				_win()
 				return
-		"pass", "snow", "arrest", "sail", "yard", "surf":
+		"golf":
+			count = maxi(count, mini(int(boat.surfed), job.need))
+			if boat.surfed >= job.need:
+				_win()
+				return
+		"pass", "snow", "arrest", "sail", "yard", "surf", "bel":
 			if count >= job.need:
 				_win()
 				return
@@ -1019,6 +1029,7 @@ func note(what: String) -> void:
 	elif what == "surfer" and job.type == "surf":
 		count += 1
 		main.hud.say("Surfer %d van %d" % [mini(count, job.need), job.need], "\"%s\"" % ["Slof? Die is verderop!", "Nee, ik ben Bart!", "Is het al mei?", "Slof? Paars pak! Doorvaren!", "JA! DAT BEN IK!"][clampi(count - 1, 0, 4)])
+	elif what == "bel" and job.type == "bel": _ring_at()
 	elif what == "langs" and job.type == "pass":
 		count += 1
 		main.hud.say("Folder %d van %d" % [count, job.need])
@@ -1040,6 +1051,26 @@ func note(what: String) -> void:
 		if left() <= 0: _lose("Alle bitterballen in de vaart")
 		else: main.hud.say("Plons! Bitterbal!", "Nog %d aan boord" % left())
 	elif what == "gepakt": _lose("Gepakt!")
+
+
+## The bell of the door you are standing on: whoever lives closest looks out, once.
+const HOME := ["Ik heb al een deur!", "Verkeerde nummer!", "Wie belt er aan op het WATER?", "Wij kopen niks!", "Dertien? Die waait altijd open!"]
+const BELLS := 26.0
+var _rung := []
+func _ring_at() -> void:
+	var at: Vector2 = main.boat.pos
+	var best = null
+	for h in Map.near(at, "house"):
+		var p := Vector2(h[0], h[1])
+		if _rung.any(func(q): return q.distance_to(p) < 4.0) or p.distance_to(at) > BELLS: continue
+		if best == null or p.distance_to(at) < best.distance_to(at): best = p
+	if best == null:
+		main.hud.say("Niemand thuis", "Vaar eerst door naar een ander huis")
+		return
+	_rung.append(best)
+	main.life.shout.call_out(HOME[count % HOME.size()], Vector3(best.x, 3.4, best.y))
+	count += 1
+	main.hud.say("Aangebeld bij %d van %d" % [count, job.need], "\"%s\"" % HOME[(count - 1) % HOME.size()])
 
 
 ## The animal at the end of the trail: close to the last thing it dropped, and shy.
@@ -1184,6 +1215,8 @@ func line() -> String:
 		"plons": return "Leg stil naast jullie vlot"
 		"brug": return "Leg stil voor de hoge brug"
 		"keil": return "Leg stil op het meer"
+		"golf": return "Op de golf %d / %d s" % [mini(int(main.boat.surfed), job.need), job.need] if main.boat.loose else "Zoek de lichte plek op de golf"
+		"bel": return "Aangebeld %d / %d" % [count, job.need]
 		"surf": return "Surfers %d / %d" % [mini(count, job.need), job.need]
 		"tjalk": return "Koffers %d / %d" % [count, job.need]
 		"vis": return "Vissen %d / %d" % [count, job.need]

@@ -875,3 +875,15 @@ Gevonden door alle tussenscènes na te kijken: van dichtbij waren het oranje pop
 - **Eigen baan** (`baan.gd`), de laatste baan bij Tijdrace. Kies een dorp, vaar vrij rond, tik op Start hier en vaar de baan voor tot Finish hier (240 tot 2400 meter). Jouw rit is meteen de eerste tijd en de eerste geest. Een punt per twaalf meter is alles wat bewaard wordt; poorten, pijl en lijn volgen daaruit.
 - **De hele baan past in de link** (`uitdaging.gd`, soort 3, hooguit zo'n 1750 tekens). Een vriend krijgt dezelfde baan, dezelfde boot en jouw geest. Wat van buiten komt wordt nagekeken: de punten moeten in het water liggen. Jouw eigen baan blijft staan.
 
+## Ronde 100: surfen zonder touw
+
+- **Zesde plank: wakesurf** (`rider.gd`, `surf`; model `surf()` in `make_models.py`). Je begint aan een touw van zeven meter. Vlak achter de boot staat een hoge golf met een lichte plek erop die heen en weer schuift. Zit je daar een seconde goed op, dan gaat het touw los en is het de golf die trekt: op de plek kruip je naar de boot toe, ernaast zak je terug, en voorbij tien meter ben je de golf kwijt en krijg je het touw weer. Hoe langer je surft, hoe wilder de plek beweegt.
+- Elke drie tellen op de golf vult je combo, vlak achter de boot het meest. Eigen trucs plat (tien tenen over de rand) en in de lucht (shove-it, kickflip, rodeo), eigen houding met de armen wijd, eigen medaille. Boeien en de vriend naast je blijven weg: daar kom je met zo'n kort touw niet.
+- Proef `golf.gd`: precies sturen haalt zo'n 40 tellen, trage duimen 30, een stilstaande duim 19 en niets doen 4.
+
+## Ronde 101: weekend 8, Nummer 13
+
+- **Achtste weekend van Het vlot** (`zomer.gd`): er drijft een voordeur langs. *Een deur op het water* (punten halen op de deur), *Is deze van u?* (soort `bel`: in Giethoorn aanbellen bij vijf huizen, de dichtstbijzijnde bewoner roept terug), *Het touw is op* (soort `golf`: twaalf tellen surfen zonder touw) en *Aangifte van een deur* (achtervolging met de deur dwars over de boeg). De deur blijkt van Slof, die daarom zo laat was.
+- **Vier stukken op het vlot** (`bouwsel`): een deurmat, een brievenbus, de plank van Geert en een voordeur zonder huis, precies voor het zwemtrapje.
+- Zo leert het verhaal je nu ook de deur en het wakesurfen. 100 opdrachten, 300 sterren.
+

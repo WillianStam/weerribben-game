@@ -329,6 +329,7 @@ const WAITS := {
 	"kneeboard": {"hip": Vector3(0, 0.27, 0.50), "turn": Vector3(-1.32, 0, 0), "bend": Vector3(0.30, 0, 0), "look": Vector3(0.95, 0, 0), "fl": Vector3(-0.16, 0.10, 1.25), "fr": Vector3(0.16, 0.10, 1.25), "knee": Vector3(0, -0.4, -1), "hl": Vector3(-0.13, 0.30, -0.52), "hr": Vector3(0.13, 0.30, -0.52)},
 	"plank": {"hip": Vector3(0, 0.46, 0.20), "turn": Vector3(-0.45, 0, 0), "bend": Vector3(-0.45, 0, 0), "look": Vector3(-0.35, 0, 0), "fl": Vector3(-0.12, 0.145, 0.10), "fr": Vector3(0.12, 0.145, -0.14), "knee": Vector3(0, 0.6, -1), "hl": Vector3(-0.12, 0.72, -0.42), "hr": Vector3(0.12, 0.72, -0.42)},
 	"wakeboard": {"hip": Vector3(-0.10, 0.46, 0.05), "turn": Vector3(-0.45, -0.5, 0), "bend": Vector3(-0.45, 0.2, 0), "look": Vector3(-0.35, 0.3, 0), "hl": Vector3(-0.06, 0.74, -0.45), "hr": Vector3(0.10, 0.74, -0.45)},
+	"surf": {"hip": Vector3(-0.10, 0.46, 0.05), "turn": Vector3(-0.45, -0.5, 0), "bend": Vector3(-0.45, 0.2, 0), "look": Vector3(-0.35, 0.3, 0), "hl": Vector3(-0.06, 0.74, -0.45), "hr": Vector3(0.10, 0.74, -0.45)},
 	"deur": {"hip": Vector3(-0.10, 0.46, 0.10), "turn": Vector3(-0.45, -0.5, 0), "bend": Vector3(-0.45, 0.2, 0), "look": Vector3(-0.35, 0.3, 0), "hl": Vector3(-0.06, 0.74, -0.45), "hr": Vector3(0.10, 0.74, -0.45)}}
 
 
@@ -394,6 +395,33 @@ func ride_pose(dt: float, s: Dictionary, handle: Vector3, at_once := false) -> v
 			if trick == "left": p.hr = Vector3(0.36, 0.95, 0.40)
 			elif trick == "right": p.hl = Vector3(-0.20, 0.10, 0.02)
 			elif trick != "": p.hr = Vector3(0.30, 0.10, 0.42)
+		"surf":
+			# Barefoot, sideways and low; without the rope both arms are out for the balance.
+			var low := 0.22 + 0.10 * hard + 0.16 * tuck - 0.07 * air
+			var sway := 0.05 * sin(t * 2.3)
+			p.hip = Vector3(-0.12 - 0.05 * hard, 0.94 - low + dip * 0.9 + jig, 0.12 + 0.05 * hard)
+			p.turn = Vector3(0.10 - 0.45 * tuck, -1.25, 0.14)
+			p.bend = Vector3(-0.22 - 0.35 * tuck + dip, 0.42, 0.10 + sway)
+			p.look = Vector3(0.05, 0.85, 0)
+			p.fl = Vector3(0.0, 0.11, -0.20)
+			p.fr = Vector3(0.0, 0.11, 0.42)
+			p.tl = -0.45
+			p.tr = -1.15
+			p.knee = Vector3(0, 0.2, -1)
+			if s.get("loose", false):
+				p.hl = Vector3(0.10 + 0.18 * edge, 1.02 + 0.10 * hard + sway, -0.60)
+				p.hr = Vector3(0.22 + 0.18 * edge, 0.98 - 0.12 * hard - sway, 0.78)
+				if s.get("wave", false):
+					# Both feet on the nose, arms up.
+					p.fl = Vector3(-0.03, 0.13, -0.56)
+					p.fr = Vector3(0.05, 0.13, -0.34)
+					p.hip = Vector3(-0.08, 0.86, -0.34)
+					p.hl = Vector3(-0.30, 1.72, -0.55)
+			else:
+				p.hl = Vector3(0.02, 0.86, -0.34) + pull * 0.20
+				p.hr = Vector3(0.14, 0.86, -0.34) + pull * 0.20
+			if trick == "right" and air > 0.0: p.hl = Vector3(-0.20, 0.10, 0.02)
+			elif trick != "" and air > 0.0: p.hr = Vector3(0.24, 0.10, 0.36)
 		"band":
 			p.hip = Vector3(0.10 * edge, 0.53 + dip * 0.25 + jig * 1.6 + 0.12 * air, 0.40)
 			p.turn = Vector3(-1.22 + 0.25 * air, 0.0, 0.0)
@@ -421,7 +449,7 @@ func ride_pose(dt: float, s: Dictionary, handle: Vector3, at_once := false) -> v
 			p.hr = Vector3(0.12, 0.98 - 0.08 * hard, -0.26) + pull * 0.16
 			if trick == "left": p.hr = Vector3(0.30, 0.10, -0.05)
 			if trick == "right": p.hl = Vector3(-0.30, 0.10, 0.10)
-	if s.get("wave", false): p.hr = Vector3(0.38 + 0.10 * sin(t * 13.0), (p.hip as Vector3).y + 1.0, 0.10)
+	if s.get("wave", false): p.hr = Vector3(0.42, 1.70, -0.10) if board == "surf" else Vector3(0.38 + 0.10 * sin(t * 13.0), (p.hip as Vector3).y + 1.0, 0.10)
 	if board != "band":
 		p.pl = Vector3(0, -1, 0)
 		p.pr = Vector3(0, -1, 0)
@@ -439,7 +467,8 @@ func ride_pose(dt: float, s: Dictionary, handle: Vector3, at_once := false) -> v
 	else:
 		who.pose(p, dt, 12.0)
 	who.blow(s.get("speed", 0.0), -0.4 * edge, dt)
-	if bar:
+	if bar: bar.visible = not s.get("loose", false)
+	if bar and bar.visible:
 		# With one hand off, the bar stays in the other.
 		var a: Vector3 = who.now.hl
 		var b: Vector3 = who.now.hr

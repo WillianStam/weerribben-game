@@ -16,9 +16,9 @@ const RUN := 2             # the other kind: points behind the boat
 const OWN := 3             # a race on a course that somebody laid out, course and all
 const SPOTS := ["belt", "kalenberg", "giethoorn", "beulaker", "zwartsluis"]
 const PLACES := ["belt", "kalenberg", "giethoorn"]
-const BOARDS := ["plank", "kneeboard", "wakeboard", "band", "deur"]
+const BOARDS := ["plank", "kneeboard", "wakeboard", "band", "deur", "surf"]
 const MOST := 2000000
-const THINGS := {"plank": "het plankje", "kneeboard": "het kneeboard", "wakeboard": "het wakeboard", "band": "de trekkerband", "deur": "de voordeur"}
+const THINGS := {"plank": "het plankje", "kneeboard": "het kneeboard", "wakeboard": "het wakeboard", "band": "de trekkerband", "deur": "de voordeur", "surf": "de golf, zonder touw"}
 
 
 ## run: track, day, kind, time, name, frames (as the ghost keeps them: x, y, z, yaw, ten times a second).

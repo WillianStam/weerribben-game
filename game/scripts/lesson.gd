@@ -183,7 +183,7 @@ func note() -> void:
 
 ## Metres outside the wave, behind the boat. Below zero: between the two waves.
 func _out() -> float:
-	return absf(sin(main.boat.angle)) * main.Rider.ROPE - main.boat.crest() if main.mode == "board" else 0.0
+	return absf(sin(main.boat.angle)) * main.boat.reach - main.boat.crest() if main.mode == "board" else 0.0
 
 
 ## Coming in to the wave, and close: this is the moment.

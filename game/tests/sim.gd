@@ -72,7 +72,7 @@ func _rider() -> void:
 		h.step(DT)
 		least = minf(least, h.angle)
 	check(least > 0.0 and h.angle < out, "plank: loslaten schiet niet naar de andere kant (na 5 s %.2f rad)" % h.angle)
-	for pair in [["boat", "plank"], ["punter", "plank"], ["console", "plank"], ["boat", "kneeboard"], ["boat", "wakeboard"], ["console", "wakeboard"], ["boat", "band"], ["punter", "band"], ["boat", "deur"]]:
+	for pair in [["boat", "plank"], ["punter", "plank"], ["console", "plank"], ["boat", "kneeboard"], ["boat", "wakeboard"], ["console", "wakeboard"], ["boat", "band"], ["punter", "band"], ["boat", "deur"], ["boat", "surf"], ["sloep", "surf"]]:
 		var kind: String = pair[0]
 		for style in ["stil", "zwaaien", "tricks"]:
 			var b := Rider.new()
@@ -94,9 +94,10 @@ func _rider() -> void:
 					if style == "tricks" and b.airborne and b.air_time < 0.12 and b.trick == "": b.do_trick("up")
 				b.step(DT)
 				log.air = maxf(log.air, b.air_time)
-				ok = ok and is_finite(b.y) and b.y < 9.0 and absf(b.pos.distance_to(b.tow_pos) - Rider.ROPE) < 0.1 and Map.water_distance(b.pos) < 0.0
+				ok = ok and is_finite(b.y) and b.y < 9.0 and absf(b.pos.distance_to(b.tow_pos) - b.reach) < 0.1 and Map.water_distance(b.pos) < 0.0
 			print("      %s achter %s, %s: %d punten, %d keer, %d vallen, langste sprong %.2f s, %.0f km/u" % [pair[1], kind, style, log.points, log.jumps, log.crash, log.air, b.tow_speed * 3.6])
-			if style == "stil": check(ok and log.points == 0 and log.crash == 0, "niets doen geeft geen punten en geen val")
+			if pair[1] == "surf": check(ok and log.crash == 0 and (log.points < 700 if style != "tricks" else log.jumps > 10), "surfen: niets doen levert bijna niets op")
+			elif style == "stil": check(ok and log.points == 0 and log.crash == 0, "niets doen geeft geen punten en geen val")
 			else: check(ok and log.jumps > 4, "zwaaien over de hekgolf geeft sprongen")
 
 
