@@ -41,6 +41,18 @@ func _run() -> void:
 		most = maxi(most, drawn)
 		least = mini(least, drawn)
 	for w in why: wrong += w
+	# A dog barks at who comes past fast, once, and not at who drifts by.
+	var woofs := [0]
+	p.barked.connect(func(_at): woofs[0] += 1)
+	var dog: Dictionary = p.folk.filter(func(f): return f.dog)[0]
+	dog.at = Vector3(main.boat.pos.x + 6.0, 0, main.boat.pos.y)
+	dog.woof = 0.0
+	p._show(dog, main.boat.pos, 4.0, DT, 0.0)
+	var slow: int = woofs[0]
+	for i in 60: p._show(dog, main.boat.pos, 15.0, DT, 0.0)
+	var good: bool = slow == 0 and woofs[0] == 1
+	if not good: wrong += 1
+	print("OK    " if good else "FOUT  ", "de hond blaft: %d rustig, %d snel" % [slow, woofs[0]])
 	print("OK    " if wrong == 0 and most > 8 else "FOUT  ", "%s fout, %d tot %d van de %d getekend, %.0f us per beeld" % [why, least, most, p.folk.size(), ms / 2400.0])
 	print("KLAAR wandelaars, fouten: %d" % (0 if wrong == 0 and most > 8 else 1))
 	quit()

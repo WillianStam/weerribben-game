@@ -2,7 +2,7 @@
 Writes game/figures/tourists.bin and .json, laid out like village.bin."""
 import json, math, os, zlib
 import numpy as np
-from people import body, JEANS, SKIN
+from people import body, walker, cyclist, JEANS, SKIN
 from shapes import Mesh, V
 OUT = os.path.join(os.path.dirname(__file__), "..", "game", "figures")
 def legs(m, col, shoe, bare=False):
@@ -12,13 +12,13 @@ def legs(m, col, shoe, bare=False):
 def arm(m, s, pts=None):
     """Without points: hangs and swings. With points: stays where it is."""
     if pts is None:
-        l = 3 if s < 0 else 4; m.tube([(s * .21, 1.36, 0), (s * .26, 1.10, .01)], [.060, .050], (1, 1, 1), 6, l, 1.36, 0.0); m.tube([(s * .26, 1.10, .01), (s * .25, .88, -.06)], [.044, .038], SKIN, 6, l, 1.36); m.ball((s * .25, .84, -.07), .045, SKIN, 5, 4, l, 1.36); return
-    m.tube([(s * .21, 1.36, 0), pts[0]], [.060, .050], (1, 1, 1), 6, a=0.0); m.tube([pts[0], pts[1]], [.044, .038], SKIN, 6); m.ball(pts[1], .045, SKIN, 5, 4)
+        l = 3 if s < 0 else 4; m.tube([(s * .135, 1.415, .002), (s * .184, 1.385, 0), (s * .218, 1.27, .002), (s * .252, 1.10, .01)], [.034, .055, .055, .050], (1, 1, 1), 6, l, 1.36, 0.0); m.tube([(s * .26, 1.10, .01), (s * .25, .88, -.06)], [.044, .038], SKIN, 6, l, 1.36); m.ball((s * .25, .84, -.07), .045, SKIN, 5, 4, l, 1.36); return
+    m.tube([(s * .135, 1.415, .002), (s * .186, 1.380, -.005), pts[0]], [.034, .056, .050], (1, 1, 1), 6, a=0.0); m.tube([pts[0], pts[1]], [.044, .038], SKIN, 6); m.ball(pts[1], .045, SKIN, 5, 4)
 def camera(m, at): x, y, z = at; m.box((x, y, z), (.15, .10, .08), (.07, .07, .08)); m.tube([(x, y, z - .03), (x, y, z - .12)], [.042, .046], (.12, .12, .13), 8)
 def brim(m, hd, r, col, band): m.tube([hd + V(0, .045, .02), hd + V(0, .062, .02)], [r, r * .94], col, 12); m.tube([hd + V(0, .06, .02), hd + V(0, .10, .02)], [.118, .114], band, 10); m.ball(hd + V(0, .09, .02), (.112, .085, .118), col, 9, 5)
 def tourist(k):
     m = Mesh(); short = k in (0, 2); lg = [(.70, .64, .50), (.86, .84, .78), (.30, .34, .30), (.20, .22, .28)][k]
-    H, up, ch = body(m, .92, .04, lg, hair=[(.12, .09, .07), (.62, .44, .22), (.14, .10, .08), (.40, .24, .12)][k]); hd = H + up * .76 + V(0, 0, -.02); legs(m, lg, [(.90, .90, .88), (.80, .30, .25), (.92, .92, .90), (.10, .09, .08)][k], short)
+    H, up, ch = body(m, .92, .04, lg, hair=[(.12, .09, .07), (.62, .44, .22), (.14, .10, .08), (.40, .24, .12)][k], style=["kort", "lang", "kort", "kort"][k], warm=k == 3); hd = H + up * .76 + V(0, 0, -.02); legs(m, lg, [(.90, .90, .88), (.80, .30, .25), (.92, .92, .90), (.10, .09, .08)][k], short)
     if k == 0:                                                              # a photo of everything
         brim(m, hd, .17, (.80, .74, .56), (.45, .36, .22)); arm(m, -1, [(-.25, 1.22, -.22), (-.08, 1.52, -.32)]); arm(m, 1, [(.25, 1.22, -.22), (.08, 1.52, -.32)]); camera(m, (0, 1.57, -.30)); m.tube([(0, 1.00, .17), (0, 1.36, .18)], [(.14, .08), (.13, .07)], (.86, .42, .12), 6)
     elif k == 1:                                                            # big hat, long skirt
@@ -32,6 +32,9 @@ def tourist(k):
             m.tri([c, p, q], nn, [(0, 0)] * 3, col, a=1.0); m.tri([c, p, q], -nn, [(0, 0)] * 3, col, a=1.0)
         m.box((0, 1.20, -.15), (.09, .12, .015), (.95, .95, .92))
     return m
+def paint(m):
+    """Only plain white marked 0 takes the colour of the coat; boxes and beams keep their own."""
+    m.c = [(*c[:3], 1.0) if c[3] == 0 and c[:3] != (1, 1, 1) else c for c in m.c]; return m
 blob, head = b"", []
-for k in range(4): m = tourist(k); head.append(["tour%d" % k, 0, 0, len(m.v)]); blob += b"".join(a.tobytes() for a in m.arrays())
+for name, m in [("tour%d" % k, tourist(k)) for k in range(4)] + [("walker%d" % k, walker(k)) for k in range(5)] + [("cyclist%d" % k, cyclist(k)) for k in range(2)]: paint(m); head.append([name, 0, 0, len(m.v)]); blob += b"".join(a.tobytes() for a in m.arrays())
 open(os.path.join(OUT, "tourists.bin"), "wb").write(zlib.compress(blob, 9)); json.dump(dict(size=len(blob), meshes=head), open(os.path.join(OUT, "tourists.json"), "w")); print([(h[0], h[3] // 3) for h in head], len(zlib.compress(blob, 9)))

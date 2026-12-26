@@ -116,3 +116,16 @@ if __name__ == "__main__":
     # Ice that breaks: a few dry cracks close together, and lumps knocking against each other.
     cr = np.zeros(int(0.9 * SR)); cr[(SR * np.array([.002, .035, .06, .13, .21, .34, .47])).astype(int)] = [1, .7, .8, .5, .45, .3, .2]
     save("krak", fade(norm(around(cr, burst(0.12, 700, 6500, 0.0004, 60, 0.6))) + 0.45 * norm(around(np.roll(cr, 900), tone([410, 730], 0.12, 38, 0.2))), 0.1), 0.8)
+    # A dog on a lead: "woef, woef-woef". A rough voice that jumps up and drops, with breath on the front.
+    def bark(f0, sec):
+        t = t_(sec); u = t / sec; f = f0 * np.interp(u, [0, .14, .5, 1], [.72, 1.25, 1.0, .55]); ph = 2 * np.pi * np.cumsum(f) / SR; x = np.zeros(len(t))
+        for k in range(1, 20): g = k * f; x += np.sin(k * ph + k * 1.3) * (np.exp(-((g - 620) / 260) ** 2) + .55 * np.exp(-((g - 1250) / 330) ** 2) + .18 * np.exp(-((g - 2600) / 600) ** 2))
+        x = norm(x) * (1 + .5 * np.sin(2 * np.pi * 74 * t)) + .35 * noise(sec, 500, 3500, .8)[:len(t)]
+        return np.tanh(1.7 * x) * np.minimum(u / .05, 1) * np.maximum(1 - u, 0) ** .8
+    x = np.zeros(int(1.0 * SR))
+    for at, f0, sec, a in ((0, 205, .19, 1), (.36, 215, .17, .9), (.60, 208, .20, 1)): b = bark(f0, sec) * a; n = int(at * SR); x[n:n + len(b)] += b
+    save("blaf", fade(x, 0.05), 0.7)
+    # A sheep: "bèèèh", a trembling voice through the nose.
+    t = t_(1.15); u = t / 1.15; f = 245 * np.interp(u, [0, .12, .6, 1], [.86, 1.08, 1.0, .80]) * (1 + .045 * np.sin(2 * np.pi * 8.5 * t)); ph = 2 * np.pi * np.cumsum(f) / SR; x = np.zeros(len(t))
+    for k in range(1, 22): g = k * f; x += np.sin(k * ph + k * .9) * (.8 * np.exp(-((g - 640) / 190) ** 2) + np.exp(-((g - 1750) / 330) ** 2) + .4 * np.exp(-((g - 2700) / 420) ** 2))
+    save("bee", fade(np.tanh(1.4 * norm(x) * (.62 + .38 * np.sin(2 * np.pi * 8.5 * t + 1))) * np.interp(u, [0, .06, .7, 1], [0, 1, .8, 0]), 0.05), 0.6)

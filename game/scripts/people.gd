@@ -7,15 +7,19 @@ const COATS := [Color(0.72, 0.16, 0.12), Color(0.16, 0.30, 0.52), Color(0.86, 0.
 const CODE := "
 shader_type spatial;
 uniform float t = 0.0;
+uniform float cold = 0.0;
 varying vec3 paint;
 void vertex() {
 	int limb = int(UV.x + 0.5);
+	vec3 rest = VERTEX;
 	float ph = INSTANCE_CUSTOM.a;
 	bool angry = ph > 90.0;
 	bool wave = ph > 40.0 && !angry;
 	if (angry) ph -= 100.0;
 	if (wave) ph -= 50.0;
-	if (limb > 0 && limb < 5) {
+	if (limb > 10) {
+		if (cold < 0.5) VERTEX = vec3(0.0, 1.5, 0.05);
+	} else if (limb > 0 && limb < 5) {
 		float a = sin(ph) * 0.52 * ((limb == 1 || limb == 4) ? 1.0 : -1.0);
 		if (limb == 4 && wave) a = -2.75 + sin(t * 9.0) * 0.28;
 		if (angry && limb > 2) a = -2.6 + sin(t * 19.0 + float(limb) * 1.5) * 0.40;
@@ -24,6 +28,11 @@ void vertex() {
 		float z = VERTEX.z;
 		VERTEX.y = UV.y + y * cos(a) + z * sin(a);
 		VERTEX.z = z * cos(a) - y * sin(a);
+	} else if (limb == 10) {
+		VERTEX.x += sin(t * 15.0) * 0.30 * max(VERTEX.y - 0.42, 0.0);
+	} else if (limb > 7) {
+		// Four short legs, twice as quick as the two next to them.
+		VERTEX.z += sin(ph * 2.0 + (limb == 8 ? 0.0 : PI)) * 0.36 * max(0.34 - VERTEX.y, 0.0);
 	} else if (limb > 5) {
 		float a = ph + (limb == 6 ? 0.0 : PI);
 		float low = 1.0 - smoothstep(0.62, 1.0, VERTEX.y);
@@ -31,6 +40,16 @@ void vertex() {
 		VERTEX.z += 0.11 * cos(a) * low;
 	}
 	paint = pow(mix(INSTANCE_CUSTOM.rgb, COLOR.rgb, step(0.5, COLOR.a)), vec3(2.2));
+	// In the snow: sleeves down to the hands and a woolly hat.
+	if (cold > 0.5) {
+		if ((limb == 3 || limb == 4) && rest.y > 0.865) paint = pow(INSTANCE_CUSTOM.rgb, vec3(2.2));
+		if ((limb == 1 || limb == 2) && rest.y > 0.09) paint = min(paint, vec3(0.055, 0.060, 0.080));
+		if (limb == 11) paint = pow(INSTANCE_CUSTOM.gbr, vec3(2.2));
+		if (limb == 12) paint = vec3(0.70, 0.67, 0.60);
+	}
+	// The evening sun is warm already: bright paint would turn into plastic.
+	paint = mix(vec3(dot(paint, vec3(0.30, 0.59, 0.11))), paint, 0.78) * vec3(0.97, 1.0, 1.04);
+	paint *= 0.52 / max(0.52, max(paint.r, max(paint.g, paint.b)));
 }
 void fragment() {
 	ALBEDO = paint;
@@ -72,11 +91,11 @@ func setup(j: Dictionary, meshes: Dictionary) -> void:
 	sh.code = CODE
 	_mat = ShaderMaterial.new()
 	_mat.shader = sh
-	var crowd := [["walker0", 11], ["walker1", 7], ["walker2", 8], ["cyclist", 10]]
+	meshes = _bodies()
+	var crowd := [["walker0", 7], ["walker1", 5], ["walker2", 5], ["walker3", 5], ["walker4", 4], ["cyclist0", 6], ["cyclist1", 4]]
 	# Giethoorn is full of visitors, from everywhere.
 	if Map.place == "giethoorn":
-		meshes = meshes.merged(_visitors())
-		crowd = [["walker0", 6], ["walker1", 5], ["walker2", 5], ["cyclist", 7], ["tour0", 20], ["tour1", 18], ["tour2", 13], ["tour3", 3]]
+		crowd = [["walker0", 4], ["walker1", 3], ["walker2", 3], ["walker3", 3], ["walker4", 3], ["cyclist0", 4], ["cyclist1", 3], ["tour0", 20], ["tour1", 18], ["tour2", 13], ["tour3", 3]]
 	for kind in crowd:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -91,9 +110,9 @@ func setup(j: Dictionary, meshes: Dictionary) -> void:
 		add_child(node)
 		for i in kind[1]:
 			mm.set_instance_color(i, Color.WHITE)
-			var bike: bool = kind[0] == "cyclist"
+			var bike: bool = kind[0].begins_with("cyclist")
 			folk.append({"mm": mm, "i": i, "bike": bike, "edge": -1, "s": 0.0, "way": 1.0, "yaw": 0.0, "phase": _rng.randf() * TAU,
-				"speed": _rng.randf_range(3.6, 5.2) if bike else _rng.randf_range(1.0, 1.5), "coat": COATS[_rng.randi() % COATS.size()], "size": _rng.randf_range(0.93, 1.06), "at": Vector3(1e6, 0, 0), "angry": 0.0, "guest": kind[0].begins_with("tour"), "form": Transform3D(), "look": Color()})
+				"speed": _rng.randf_range(3.6, 5.2) if bike else _rng.randf_range(1.0, 1.5), "coat": COATS[_rng.randi() % COATS.size()], "size": _rng.randf_range(0.93, 1.06), "at": Vector3(1e6, 0, 0), "angry": 0.0, "dog": kind[0] == "walker4", "woof": 0.0, "guest": kind[0].begins_with("tour"), "form": Transform3D(), "look": Color()})
 		_rows[mm] = [folk.slice(-kind[1]), 0]
 		mm.visible_instance_count = 0
 	# Behind every umbrella walks a group, two by two.
@@ -108,8 +127,8 @@ func setup(j: Dictionary, meshes: Dictionary) -> void:
 			f.place = k
 
 
-## The four kinds of visitors, laid out like the village.
-func _visitors() -> Dictionary:
+## Everybody on the bank, laid out like the village: from mapdata/people.py and tourists.py.
+func _bodies() -> Dictionary:
 	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://figures/tourists.json"))
 	var raw := Map.unpack(FileAccess.get_file_as_bytes("res://figures/tourists.bin"), int(j.size))
 	var out := {}
@@ -179,10 +198,19 @@ func arrive(around: Vector2) -> void:
 
 ## Somebody on the bank shouts at you: where.
 signal cross(at: Vector3, guest: bool)
+## A dog that does not like fast boats.
+signal barked(at: Vector3)
 ## Somebody comes sliding over the bank on a board: everybody aside.
 signal leapt
 var slider := Vector2.INF
 var _quiet := 0.0
+
+
+## Winter clothes for everybody on the bank.
+func cold(yes: float) -> void:
+	if _mat: _mat.set_shader_parameter("cold", yes)
+
+
 
 
 var _beat := 0
@@ -270,6 +298,11 @@ func _show(f: Dictionary, around: Vector2, speed: float, dt: float, slope: float
 		if _quiet <= 0.0:
 			_quiet = 2.2
 			cross.emit(f.at + Vector3(0, 2.1 * f.size, 0), f.guest)
+	if f.dog:
+		f.woof -= dt
+		if f.woof <= 0.0 and apart < 200.0 and speed > 7.0:
+			f.woof = 9.0
+			barked.emit(f.at + Basis(Vector3.UP, f.yaw) * Vector3(-0.46, 1.0, -0.35) * f.size)
 	if f.angry > 0.0 and not f.bike: f.yaw = lerp_angle(f.yaw, atan2(f.at.x - around.x, f.at.z - around.y), minf(1.0, dt * 9.0))
 	# Aside, with a jump, away from whoever comes sliding.
 	var from := Vector2(f.at.x, f.at.z)

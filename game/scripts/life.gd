@@ -194,6 +194,10 @@ func setup(world: Node3D) -> void:
 	add_child(shout)
 	world.people.cross.connect(func(at, guest):
 		if main.started: shout.call_out("gast" if guest else "kant", at))
+	world.people.barked.connect(func(at):
+		if not main.started: return
+		shout.call_out("WOEF!", at)
+		main.sound.one("blaf", randf_range(0.85, 1.25), 0.55))
 	landmarks.chased.connect(func(at):
 		if not main.started: return
 		shout.call_out("visser", at)

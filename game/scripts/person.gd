@@ -110,6 +110,9 @@ const STAND := {"hip": Vector3(0, 0.93, 0), "turn": Vector3.ZERO, "bend": Vector
 static var _meta := {}
 static var _raw: PackedByteArray
 static var _shared := {}
+## Lighter lists of triangles for who is far away: part -> three of them. From figures/lods.gd.
+static var _far := {}
+const EDGE := [0.012, 0.030, 0.070]
 static var _code: Shader
 static var _joints: Array[Vector3] = []
 static var _frames: Array[Basis] = []
@@ -125,6 +128,7 @@ var _paint: ShaderMaterial
 static func _load() -> void:
 	_meta = JSON.parse_string(FileAccess.get_file_as_string("res://figures/person.json"))
 	_raw = FileAccess.get_file_as_bytes("res://figures/person.bin").decompress(int(_meta.size), FileAccess.COMPRESSION_DEFLATE)
+	_far = bytes_to_var(FileAccess.get_file_as_bytes("res://figures/person_ver.bin").decompress_dynamic(-1, FileAccess.COMPRESSION_DEFLATE))
 	for q in _meta.joints:
 		_joints.append(Vector3(q[0], q[1], q[2]))
 	_code = Shader.new()
@@ -151,6 +155,13 @@ static func _frame(along: Vector3, other: Vector3) -> Basis:
 	return Basis(x, y, x.cross(y))
 
 
+## Adding the base one by one takes long enough to see the boat stand still; as points moved aside it takes no time.
+static func _shift(list: PackedInt32Array, base: int) -> PackedInt32Array:
+	var three := PackedFloat32Array(Array(list)).to_byte_array().to_vector3_array()
+	three = Transform3D(Basis(), Vector3.ONE * base) * three
+	return PackedInt32Array(Array(three.to_byte_array().to_float32_array()))
+
+
 ## One mesh for every set of parts, shared by everyone who wears it.
 static func _dress(outfit: String, parts := []) -> ArrayMesh:
 	if _meta.is_empty():
@@ -166,6 +177,7 @@ static func _dress(outfit: String, parts := []) -> ArrayMesh:
 	var uv := PackedVector2Array()
 	var uv2 := PackedVector2Array()
 	var ix := PackedInt32Array()
+	var far: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
 	for part in BASE + (parts if not parts.is_empty() else OUTFITS[outfit]):
 		var h: Array = _meta.parts[part]
 		var at := int(h[0])
@@ -175,10 +187,8 @@ static func _dress(outfit: String, parts := []) -> ArrayMesh:
 		n.append_array(_raw.slice(at + m * 12, at + m * 24).to_vector3_array())
 		uv.append_array(_raw.slice(at + m * 24, at + m * 32).to_vector2_array())
 		uv2.append_array(_raw.slice(at + m * 32, at + m * 40).to_vector2_array())
-		# Adding the base one by one takes long enough to see the boat stand still; as points moved aside it takes no time.
-		var three := PackedFloat32Array(Array(_raw.slice(at + m * 40, at + m * 40 + int(h[2]) * 12).to_int32_array())).to_byte_array().to_vector3_array()
-		three = Transform3D(Basis(), Vector3.ONE * base) * three
-		ix.append_array(PackedInt32Array(Array(three.to_byte_array().to_float32_array())))
+		ix.append_array(_shift(_raw.slice(at + m * 40, at + m * 40 + int(h[2]) * 12).to_int32_array(), base))
+		for k in 3: far[k].append_array(_shift(_far[part][k], base))
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = v
@@ -187,14 +197,59 @@ static func _dress(outfit: String, parts := []) -> ArrayMesh:
 	arr[Mesh.ARRAY_TEX_UV2] = uv2
 	arr[Mesh.ARRAY_INDEX] = ix
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {EDGE[0]: far[0], EDGE[1]: far[1], EDGE[2]: far[2]})
 	_shared[outfit] = mesh
 	return mesh
 
 
+## Snow outside: everybody puts on long trousers, sleeves and a woolly hat. world.gd sets it with the mood.
+static var cold := false
+const COATS := [Color(0.62, 0.16, 0.14), Color(0.16, 0.28, 0.48), Color(0.20, 0.38, 0.26), Color(0.78, 0.56, 0.16), Color(0.44, 0.22, 0.40), Color(0.24, 0.26, 0.30)]
+const RUBBER := Color(0.12, 0.13, 0.16)
+var _worn := []
+
+
+## The same person in winter clothes: [parts, colours]. Behind the boat that is a wetsuit.
+static func _warm(parts: Array, colours: Dictionary) -> Array:
+	var out := []
+	var ink := colours.duplicate()
+	var wet: bool = parts.has("vest") or parts.has("blok")
+	var pick := int((ink.get(2, PLAIN[2]).r + ink.get(4, PLAIN[4]).g * 3.0) * 97.0) % COATS.size()
+	for p in parts:
+		if p == "shorts" or p == "slip": p = "trousers"
+		elif p == "calves": continue
+		elif p == "sneakers" or p == "feet" and not wet: p = "boots"
+		elif p == "bare":
+			p = "sleeves"
+			ink[1] = RUBBER if wet else COATS[pick]
+			if not parts.has("cuffs"): out.append("cuffs")
+		out.append(p)
+	if wet: ink[2] = RUBBER
+	elif parts.has("slip") or parts.has("shorts"): ink[2] = ink.get(2, PLAIN[2]).lerp(RUBBER, 0.55)
+	if not parts.any(func(p): return p in HATS):
+		out.append("muts")
+		ink[5] = COATS[(pick + 2) % COATS.size()]
+		ink[6] = Color(0.88, 0.86, 0.80)
+	return [out, ink]
+
+
+## Winter came or went: put on something else.
+func season() -> void:
+	if not _worn.is_empty(): wear(_worn[0], _worn[1], _worn[2], _worn[3], _worn[4])
+
+
 ## colours: slot number -> colour, for whatever differs from the standard ones.
 func wear(outfit: String, colours := {}, plaid := false, parts := [], pattern := 0) -> void:
+	_worn = [outfit, colours, plaid, parts, pattern]
+	add_to_group("mensen")
+	# What you chose for yourself in the shed stays on.
+	if cold and (parts.is_empty() or outfit == "feest"):
+		var w := _warm(parts if not parts.is_empty() else OUTFITS[outfit], colours)
+		parts = w[0]
+		colours = w[1]
+		pattern = 0
 	mesh = _dress(outfit, parts)
+	lod_bias = 0.55
 	custom_aabb = AABB(Vector3(-1.6, -1.0, -1.6), Vector3(3.2, 3.6, 3.2))
 	_paint = ShaderMaterial.new()
 	_paint.shader = _code
@@ -214,6 +269,7 @@ func wear(outfit: String, colours := {}, plaid := false, parts := [], pattern :=
 ## The same clothes and the same pose as somebody else.
 func like(other) -> void:
 	mesh = other.mesh
+	lod_bias = 0.55
 	custom_aabb = AABB(Vector3(-2.5, -2.5, -2.5), Vector3(5, 5, 5))
 	_paint = other._paint.duplicate()
 	material_override = _paint

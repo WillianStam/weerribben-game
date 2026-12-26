@@ -335,7 +335,11 @@ global uniform float wet;
 varying flat int kind;
 varying vec3 paint;
 varying vec3 place;
+varying vec3 rest;
+varying flat vec2 own;
 void vertex() {
+	rest = VERTEX;
+	own = MODEL_MATRIX[3].xz;
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	kind = int(COLOR.a * 25.5 + 0.5);
 	paint = pow(COLOR.rgb, vec3(2.2));
@@ -447,7 +451,23 @@ void fragment() {
 		c = mix(paint * (0.8 + 0.35 * sin(r * 45.0) * 0.4 + 0.3 * fract(id.x * 0.37 + id.y * 0.71)), vec3(0.03, 0.022, 0.015), smoothstep(0.40, 0.48, r));
 	} else if (kind == 16) {
 		// Petals: shrivelled and brown on the bush in winter.
-		c = mix(paint, vec3(0.17, 0.11, 0.06), snow);
+		// Made up of small florets, darker in between.
+		vec3 q = rest * 46.0 + 1.7 * sin(rest.zxy * 21.0);
+		float floret = 0.5 + 0.5 * sin(q.x) * sin(q.y) * sin(q.z) * 2.2;
+		float close = clamp(1.5 - length(VERTEX) * 0.07, 0.0, 1.0);
+		c = mix(paint * mix(1.0, 0.62 + 0.62 * clamp(floret, 0.0, 1.0), close), vec3(0.17, 0.11, 0.06), snow);
+	} else if (kind == 18) {
+		// Hide: black and white, or here and there red and white.
+		float coat = COLOR.r + 0.05 * (texture(noise, rest.xy * 1.9 + rest.z).r - 0.5);
+		vec3 dark = fract(sin(dot(own, vec2(12.99, 78.23))) * 437.5) < 0.22 ? vec3(0.17, 0.052, 0.022) : vec3(0.016, 0.014, 0.014);
+		c = mix(vec3(0.66, 0.63, 0.57) * mix(vec3(0.72, 0.62, 0.48), vec3(1.0), smoothstep(0.0, 0.75, rest.y)), dark, smoothstep(0.485, 0.515, coat)) * (0.9 + 0.2 * texture(noise, rest.zy * 1.3).r);
+		rough = 0.65;
+		shine = 0.25;
+	} else if (kind == 19) {
+		// Wool.
+		c = paint * (0.60 + 0.62 * texture(noise, rest.zy * 2.6 + rest.x * 1.7).r);
+		rough = 1.0;
+		shine = 0.05;
 	} else if (kind == 17) {
 		// Bricks on end above a window or a door.
 		float show = clamp(1.4 - f.x * 26.0, 0.0, 1.0);
@@ -458,7 +478,8 @@ void fragment() {
 		vec3 q = place * 1.9;
 		float leaf = texture(noise, q.xy + q.z * 0.7).r * 0.5 + texture(noise, q.zy * 1.3 + q.x * 0.6).r * 0.5;
 		float near = clamp(1.6 - length(VERTEX) * 0.03, 0.25, 1.0);
-		c = paint * mix(1.0, smoothstep(0.28, 0.74, leaf) * 1.5 + 0.25, near);
+		if (UV.x < -2.0) near = 0.0;
+		c = paint * mix(UV.x < -2.0 ? 1.25 : 1.0, smoothstep(0.28, 0.74, leaf) * 1.5 + 0.25, near);
 		NORMAL = normalize(NORMAL + vec3(leaf - 0.5, 0.5 - leaf, 0.2) * near * 1.2);
 		shine = 0.08;
 	}
@@ -551,6 +572,7 @@ const Night = preload("res://scripts/night.gd")
 const Smoke = preload("res://scripts/smoke.gd")
 const Camping = preload("res://scripts/camping.gd")
 const Winter = preload("res://scripts/winter.gd")
+const Person = preload("res://scripts/person.gd")
 const Storm = preload("res://scripts/storm.gd")
 const Wash = preload("res://scripts/wash.gd")
 
@@ -1044,6 +1066,10 @@ func mood(name: String) -> void:
 	var white: float = SNOW.get(name, 0.0)
 	RenderingServer.global_shader_parameter_set("snow", white)
 	plants.winter(white)
+	if Person.cold != (white > 0.0):
+		Person.cold = white > 0.0
+		if is_inside_tree(): get_tree().call_group("mensen", "season")
+	people.cold(white)
 	winter.show_up(white > 0.0)
 	ijs.show_up(white > 0.0)
 	baan.show_up(white > 0.0)
@@ -1353,7 +1379,32 @@ const ASIDE := "
 		vec3 to = vec3(off.x / l * go, 0.16 * abs(sin(l * 2.3)) * (1.0 - smoothstep(5.0, 9.0, l)), off.y / l * go);
 		VERTEX += inverse(mat3(MODEL_MATRIX)) * to;
 	}
+	// Tails swish, heads go slowly from side to side.
+	float mind = TIME * 0.7 + dot(own, vec2(0.7, 1.3));
+	if (rest.z > 1.02) VERTEX.x += (1.32 - min(rest.y, 1.32)) * 0.30 * sin(mind * 3.1) * smoothstep(0.1, 0.7, sin(mind));
+	if (rest.z < -0.55) VERTEX.x += (rest.z + 0.55) * 0.16 * sin(mind * 0.8);
 	place ="
+
+
+## Finer plants and animals than the ones in the village file, from mapdata/tuin.py. The same on every map.
+static var _finer := {}
+static func _fine() -> Dictionary:
+	if _finer.is_empty():
+		var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://figures/garden.json"))
+		var raw := Map.unpack(FileAccess.get_file_as_bytes("res://figures/garden.bin"), int(j.size))
+		var at := 0
+		for h in j.meshes:
+			var n := int(h[3])
+			var arr := []
+			arr.resize(Mesh.ARRAY_MAX)
+			arr[Mesh.ARRAY_VERTEX] = raw.slice(at, at + n * 12).to_vector3_array()
+			arr[Mesh.ARRAY_NORMAL] = raw.slice(at + n * 12, at + n * 24).to_vector3_array()
+			arr[Mesh.ARRAY_TEX_UV] = raw.slice(at + n * 24, at + n * 32).to_vector2_array()
+			arr[Mesh.ARRAY_COLOR] = raw.slice(at + n * 32, at + n * 48).to_color_array()
+			at += n * 48
+			_finer[h[0]] = ArrayMesh.new()
+			_finer[h[0]].add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return _finer
 
 
 ## Gardens, hedges, cows and stacks of reed: small models, only drawn close by.
@@ -1367,9 +1418,28 @@ func _gardens(green: Dictionary, loose: Dictionary, m: Material) -> void:
 		if kind.begins_with("cow"):
 			if _cow_mat == null: _cow_mat = _shader(VILLAGE.replace("void vertex()", "uniform vec2 me = vec2(99999.0);\nvoid vertex()").replace("\tplace =", ASIDE))
 			for x in list: cows.append(Vector2(x.origin.x, x.origin.z))
-		_scatter([loose[kind]], _cow_mat if kind.begins_with("cow") else m, list, 56.0, 0.0, far.get(kind, 50.0), kind in ["hedge", "terrace", "apple"])
+		var mat: Material = _cow_mat if kind.begins_with("cow") else m
+		var fine := _fine()
+		if not fine.has(kind):
+			_scatter([loose[kind]], mat, list, 56.0, 0.0, far.get(kind, 50.0), kind in ["terrace"])
+		elif kind.begins_with("cow"):
+			# One meadow in four has sheep.
+			var flock := list.filter(func(x): return _sheep(x.origin))
+			_scatter([fine[kind]], mat, list.filter(func(x): return not _sheep(x.origin)), 56.0, 0.0, 170.0)
+			_scatter([fine["sheep" + kind[3]]], mat, flock, 56.0, 0.0, 120.0)
+			# And a lamb next to every other one.
+			_scatter([fine.lamb], mat, flock.filter(func(x): return int(absf(x.origin.x) * 10.0) % 2 == 0).map(func(x): return x.translated_local(Vector3(0.9, 0, 0.5)).rotated_local(Vector3.UP, 0.7)), 56.0, 0.0, 80.0)
+		elif kind in ["hedge", "low", "apple"]:
+			# Loose leaves only where you can see them.
+			_scatter([fine[kind]], m, list, 28.0, 0.0, 44.0, kind == "hedge" or kind == "apple")
+			_scatter([loose[kind]], m, list, 28.0, 44.0, far[kind], kind == "hedge" or kind == "apple")
+		else:
+			_scatter([fine[kind]], m, list, 56.0, 0.0, far.get(kind, 50.0))
 		if kind == "picket":
 			_scatter([loose.picket_far], m, list, 56.0, 40.0, 130.0)
+
+
+static func _sheep(p: Vector3) -> bool: return posmod(floori(p.x / 140.0) * 7 + floori(p.z / 140.0) * 3, 4) == 1
 
 
 ## How many cows have to step aside here.

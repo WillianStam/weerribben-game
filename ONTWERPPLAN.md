@@ -775,3 +775,18 @@ Gevonden door alle tussenscènes na te kijken: van dichtbij waren het oranje pop
 - **Kleren:** aflopende schouders, een kraag, plooien, naden en een kniebocht. Een blote borst is huid en geen strak shirt.
 - **Kleuren** zijn minder schreeuwend: avondlicht is zelf al warm, dus felle verf wordt getemperd in de shader.
 - **Tussenscènes:** lange zinnen lopen niet meer onder het portret door, en Truus staat in haar eigen shot.
+
+## Ronde 86: iedereen op de kant, en winterkleren
+
+- **Wandelaars, fietsers en toeristen** (`mapdata/people.py`) hebben nu ook een gezicht, een kapsel en schouders. Nieuw: iemand in een jurk met een paardenstaart, en een oma op een rode fiets met een krat bloemen voorop.
+- **De hond aan de lijn.** Draaft op eigen pootjes mee, kwispelt, en blaft ("WOEF!", eigen geluid) naar wie te hard langs vaart.
+- **Winterkleren** (`person._warm`): zodra er sneeuw ligt heeft iedereen een lange broek, mouwen en een muts, ook je vrienden aan boord; achter de boot een wetsuit. Wat je zelf in de schuur koos blijft staan.
+- **Lichter op afstand** (`figures/lods.gd`): elke figuur heeft drie eenvoudiger versies voor verder weg, vooraf uitgerekend. Van dichtbij 6.000 driehoeken, op 50 meter een kwart daarvan.
+
+## Ronde 87: tuinen en dieren van dichtbij
+
+- **Fijnere tuinplanten** (`mapdata/tuin.py` -> `game/figures/garden.bin`, op elke kaart dezelfde): hortensia's met bollen van losse bloemetjes, rozen, lavendel met dunne aren, geraniums in een pot met rand, buxusbollen, heggen met blaadjes langs de rand en appelbomen met echte takken. Heggen en bomen alleen dichtbij in de fijne versie.
+- **Koeien** met heupen, uier, oormerken en echte vlekken; ongeveer een op de vijf is roodbont. Ze zwaaien met hun staart en bewegen langzaam hun kop.
+- **Schapen met lammeren** in een op de vier weilanden. Ze gaan net zo aan de kant, en zeggen "bèèèh".
+- Proef: `tests/tuin.gd` telt of er niemand kwijt is en luistert of elk dier het goede geluid maakt.
+

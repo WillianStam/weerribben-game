@@ -2224,8 +2224,9 @@ func _watch(dt: float) -> void:
 	_moo = maxf(0.0, _moo - dt)
 	if boat.on_land and mode == "boat" and _moo <= 0.0 and not boat.airborne and fmod(boat.time, 0.25) < dt and world.cows_near(boat.pos) > 0:
 		_moo = 9.0
-		sound.one("boe", randf_range(0.9, 1.15), 0.8)
-		if game == "vrij" and boat.speed > 3.0: _on_event("Koeien aan de kant", 60)
+		var wool: bool = World._sheep(Vector3(boat.pos.x, 0, boat.pos.y))
+		sound.one("bee" if wool else "boe", randf_range(0.9, 1.15), 0.8)
+		if game == "vrij" and boat.speed > 3.0: _on_event("Schapen aan de kant" if wool else "Koeien aan de kant", 60)
 	# Going nowhere for four seconds: help out.
 	damage = maxf(0.0, damage - dt / 45.0)
 	_still += dt
