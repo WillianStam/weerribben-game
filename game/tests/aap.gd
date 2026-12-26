@@ -17,6 +17,47 @@ func _buttons(n: Node, out: Array) -> void:
 		_buttons(c, out)
 
 
+## What lies over what: buttons over buttons, words over buttons or over other words, or anything off the glass.
+var ugly := {}
+func _seen(n: Node, clip: Rect2, see: float, out: Array) -> void:
+	for c in n.get_children():
+		if c is CanvasItem and not c.visible: continue
+		var s: float = see * (c.modulate.a * c.self_modulate.a if c is CanvasItem else 1.0)
+		if s < 0.25: continue
+		var r := clip
+		if c is ScrollContainer or c is Control and c.clip_contents: r = r.intersection(c.get_global_rect())
+		if c is Button and not c.flat or c is Label and c.text.strip_edges() != "":
+			var q: Rect2 = c.get_global_rect()
+			if c is Label:
+				# The words, not the room they have.
+				var w: Vector2 = c.get_minimum_size() if c.autowrap_mode == TextServer.AUTOWRAP_OFF else q.size
+				q = Rect2(q.position + Vector2((q.size.x - w.x) * [0.0, 0.5, 1.0, 0.0][c.horizontal_alignment], 0), w)
+			out.append([c, q.intersection(r), q])
+		_seen(c, r, s, out)
+
+
+func _look(main) -> void:
+	var glass: Rect2 = main.hud.menus.get_global_rect()
+	var all := []
+	_seen(main.hud, glass.grow(400.0), 1.0, all)
+	for i in all.size():
+		var a: Array = all[i]
+		if a[1].size.x < 4.0 or a[1].size.y < 4.0: continue
+		if not glass.grow(3.0).encloses(a[1]): _odd(main, "buiten beeld", a, a)
+		for k in range(i + 1, all.size()):
+			var b: Array = all[k]
+			if a[0].is_ancestor_of(b[0]) or b[0].is_ancestor_of(a[0]): continue
+			var over: Rect2 = a[1].intersection(b[1])
+			if over.size.x > 7.0 and over.size.y > (7.0 if a[0] is Button and b[0] is Button else 12.0): _odd(main, "over elkaar", a, b)
+
+
+func _odd(main, what: String, a: Array, b: Array) -> void:
+	var words := func(c): return (c.text if c.text != "" else str(c.name)).left(26).replace("\n", "/")
+	var key := "%s %s: %s | %s" % [main.hud.menus.page if main.menu_open else "varen", what, words.call(a[0]).lstrip("0123456789:,. "), words.call(b[0]).lstrip("0123456789:,. ")]
+	ugly[key] = ugly.get(key, 0) + 1
+	if ugly[key] == 6: print("LELIJK ", key, " ", a[1], " ", b[1], " ", "staand" if main.hud.tall else "liggend")
+
+
 func _name(main, b: Button) -> String: return main.hud.menus.page + str(b.text).left(24) + str(b.get_global_rect().position.round())
 
 
@@ -55,6 +96,7 @@ func _run() -> void:
 		if turns % 4000 == 0:
 			root.size = Vector2i(585, 1266) if root.size.x > root.size.y else Vector2i(1266, 585)
 			print("  scherm draait")
+		if OS.has_environment("KIJK") and turns % 10 == 5: _look(main)
 		if turns % 12 == 0:
 			var b := []
 			_buttons(main.hud, b)

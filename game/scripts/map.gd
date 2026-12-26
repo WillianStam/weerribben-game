@@ -76,6 +76,17 @@ static func home() -> bool:
 	return place == "belt"
 
 
+## The slipway in the village at home, see helling.gd: where the water begins there, and which way it is.
+const SLIP := {"belt": [Vector2(511.0, 713.0), Vector2(0.91, -0.42)]}
+## Is this on the yard or the slab? Nothing grows there.
+static func paved(p: Vector2) -> bool:
+	if not SLIP.has(place): return false
+	var to: Vector2 = p - SLIP[place][0]
+	var s: float = to.dot(SLIP[place][1])
+	var u := absf(to.cross(SLIP[place][1]))
+	return s > -33.5 and s < -3.4 and u < 8.8 or s >= -3.4 and s < 7.0 and u < 4.8
+
+
 static func file(name: String) -> PackedByteArray:
 	if not home() and cargo.has(place) and cargo[place].has(name): return cargo[place][name]
 	return FileAccess.get_file_as_bytes("res://%s/%s" % [PLACES[place].folder, name])

@@ -226,6 +226,7 @@ func begin(which: int, at_seat: int, after: Callable) -> void:
 	streak = 0
 	longest = 0
 	points = 0.0
+	stars = 0
 	strays = 0
 	_next = 0
 	_beat = 0

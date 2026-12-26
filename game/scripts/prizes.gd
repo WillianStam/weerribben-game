@@ -74,6 +74,8 @@ const MEDALS := [
 	["dag", 4, "De hele zomer", "Beleef vier hele dagen met je vrienden"],
 	["bom", 6, "Zwembad leeg", "Doe een bommetje van 6 meter hoog bij het grote vlot"],
 	["slinger", 180, "Tarzan van de Wieden", "Haal 180 punten met één zwaai aan het touw"],
+	["trailer", 255, "Zonder te vloeken", "Haal 255 punten met de drie trailers op de helling"],
+	["trailer_nat", 1, "Handrem vergeten", "Laat de auto achter de boot aan rijden, het water in"],
 	["slinger_band", 3, "Precies in de band", "Land 3 keer vanaf het touw in de band"],
 	["keil", 12, "Keilkoning", "Laat een steentje 12 keer stuiteren"],
 	["keil_winst", 5, "Steenrijk", "Win 5 keer met keilen van een vriend"],

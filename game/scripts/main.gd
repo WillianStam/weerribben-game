@@ -487,6 +487,8 @@ func _ready() -> void:
 	add_child(keil)
 	add_child(slinger)
 	slinger.setup(self)
+	add_child(helling)
+	helling.setup(self)
 	band.setup(self)
 	add_child(band)
 	add_child(doll)
@@ -1099,6 +1101,7 @@ var baan = Baan.new()
 var keil = preload("res://scripts/keilen.gd").new()
 ## The rope in the tree.
 var slinger = preload("res://scripts/slinger.gd").new()
+var helling = preload("res://scripts/helling.gd").new()
 var band = preload("res://scripts/gitaar.gd").new()
 var _before := []
 func _tricks() -> void:
@@ -1391,7 +1394,7 @@ func _set_pin(at: Vector2) -> bool:
 func _chart(back: Callable) -> void:
 	hud.menus.course = course if game == "vrij" and mode == "boat" and resting else null
 	hud.menus.pinned = _set_pin
-	hud.menus.chart(prizes, boat.pos, boat.yaw, life.landmarks.marks + ([[life.schip.pos, "boot", "Vrachtschip"]] if life.schip.on else []) + ([[slinger.SPOTS[Map.place][0], "touw"]] if slinger.SPOTS.has(Map.place) else []) + [[Life.Snack.at, "friet"]] + ([[Life.Party.MID, "vlag"]] if Map.place in ["belt", "beulaker"] else []) + ([[Life.Sluis.at(16.0, 0.0), "sluis", "Sluis"]] if Map.place == "zwartsluis" else []) + ([[Life.Feest.MID, "krat"]] if Map.place == "belt" else []) + ([[Life.Beulake.AT, "toren"]] if life.beulake.shown else []) + life.passage.exits.map(func(e): return [e.at, "boot", Map.PLACES[e.to].name]), back)
+	hud.menus.chart(prizes, boat.pos, boat.yaw, life.landmarks.marks + ([[life.schip.pos, "boot", "Vrachtschip"]] if life.schip.on else []) + ([[slinger.SPOTS[Map.place][0], "touw"]] if slinger.SPOTS.has(Map.place) else []) + ([[helling.SPOTS[Map.place][0], "slot", "Trailerhelling"]] if helling.SPOTS.has(Map.place) else []) + [[Life.Snack.at, "friet"]] + ([[Life.Party.MID, "vlag"]] if Map.place in ["belt", "beulaker"] else []) + ([[Life.Sluis.at(16.0, 0.0), "sluis", "Sluis"]] if Map.place == "zwartsluis" else []) + ([[Life.Feest.MID, "krat"]] if Map.place == "belt" else []) + ([[Life.Beulake.AT, "toren"]] if life.beulake.shown else []) + life.passage.exits.map(func(e): return [e.at, "boot", Map.PLACES[e.to].name]), back)
 
 
 ## The button beside a piece of news.
@@ -1480,6 +1483,17 @@ func _news(what: String) -> void:
 		play(false)
 		if there:
 			boat.place(slinger.berth()[0], slinger.berth()[1], 0.0)
+			boat.anchored = true
+			gear = 0
+			world.arrive(boat.pos)
+		return
+	if what == "trailer":
+		waters = "belt"
+		begin_at = "belt"
+		var there := Map.place == "belt"
+		play(false)
+		if there:
+			boat.place(helling.berth()[0], helling.berth()[1], 0.0)
 			boat.anchored = true
 			gear = 0
 			world.arrive(boat.pos)
@@ -1795,6 +1809,12 @@ func play_still(part: String) -> void:
 		world.arrive(boat.pos)
 		slinger.begin()
 		return
+	if part == "helling":
+		var there: Array = helling.berth()
+		boat.place(there[0], there[1], 0.0)
+		world.arrive(boat.pos)
+		helling.begin()
+		return
 	_lie_still()
 	keil.begin(keil.room(boat.pos, boat.dir(boat.vel_yaw)))
 
@@ -1975,6 +1995,7 @@ func _off() -> void:
 	bom.leave()
 	keil.leave()
 	slinger.leave()
+	helling.leave()
 	band.stop()
 	resting = false
 	shot = {}
@@ -2133,6 +2154,8 @@ func go_on() -> void: Verder.go(self)
 
 
 func _main_menu() -> void:
+	slinger.leave()
+	helling.leave()
 	_no_foe()
 	TRACKS.eigen = Baan.mine()
 	again.clear()
@@ -2200,6 +2223,7 @@ func _pause() -> void:
 	bom.leave()
 	keil.leave()
 	slinger.leave()
+	helling.leave()
 	if not started:
 		return
 	_paused()
@@ -2695,6 +2719,7 @@ func _physics_process(dt: float) -> void:
 		bom.step(dt)
 		keil.step(dt)
 		slinger.step(dt)
+		helling.step(dt)
 		band.step(dt)
 		day.idle(dt)
 		if game == "story" and day.tent.on: day.tent.step(dt)
@@ -3010,6 +3035,8 @@ func _show(dt: float) -> void:
 	keil.update(dt)
 	slinger.offer(dt)
 	slinger.update(dt)
+	helling.offer(dt)
+	helling.update(dt)
 	day.tent.update(dt)
 	if course.on and not started: course.work(boat.pos, 7.0)
 	if menu_open:
@@ -3059,6 +3086,9 @@ func _show(dt: float) -> void:
 		arrow.visible = false
 	elif slinger.on:
 		slinger.view(cam, portrait, dt)
+		arrow.visible = false
+	elif helling.on:
+		helling.view(cam, portrait, dt)
 		arrow.visible = false
 	elif day.tent.on and not started and not (fire.on and not fire.told):
 		day.tent.view(cam, portrait, dt)
@@ -3471,6 +3501,7 @@ const RAMPS := {"romp": ["Van de omgeslagen boot", ["Die ligt daar al sinds 1998
 var _quip := 0.0
 var _after := ""   # to say once you are down again: in the air you are looking at the ring
 func _off_ramp(r: Dictionary) -> void:
+	if game == "story": story.pasted(r)
 	var d: Array = RAMPS[r.look]
 	var key := "van_" + String(r.look)
 	if prizes.counts.get(key, 0.0) < 1.0:

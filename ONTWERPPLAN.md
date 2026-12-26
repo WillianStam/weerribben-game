@@ -942,3 +942,18 @@ Gevonden door alle tussenscènes na te kijken: van dichtbij waren het oranje pop
 - **Gitaar op je eigen vlot** (`vlot.gd music`): zit je even op het vlot en zijn jullie met zijn vieren, dan staat naast *Inrichten* de knop *Gitaar*. Jij zit op het krat voor de bank, de rest klapt, zwaait en zingt op zijn eigen plek mee. Daarna praten ze gewoon verder.
 - **Vier eigen racebanen bewaren** (`baan.gd all/pick/keep`): kiezen op de pagina van *Eigen baan*, elk met een eigen record en geest. Een vijfde baan duwt de oudste weg. Bedenk je je bij *Nieuwe baan*, dan staan de oude er nog.
 
+## Ronde 110: de trailer achteruit de helling af
+
+- **Bij de trailerhelling in Belt** (`helling.gd`, model `trailer`): leg je boot ernaast en je kruipt achter het stuur van een oude stationwagen. Drie boten moeten erin, elk schever neergezet dan de vorige. Duim links zwaait de kont van de auto naar links, en de trailer doet het omgekeerde. Beide duimen is een stukje vooruit, en dat wordt geteld.
+- De auto en de trailer rollen zoals echte: lange trailer traag, korte trailer nerveus, te krap is geschaard. Stippen laten zien waar de as van de trailer heen gaat als je het stuur zo houdt.
+- Ligt de boot erin, dan nog de **handrem**. Te laat, en de auto rijdt erachteraan. Foto voor het album.
+- Er groeit niets meer op het erf (`Map.paved`). Medailles *Zonder te vloeken* en *Handrem vergeten*. Test: `tests/helling.gd`.
+- De apentest kijkt nu ook naar tekst die over elkaar of buiten beeld staat (`KIJK=1`).
+
+## Ronde 111: weekend 10, Het optreden
+
+- **Tiende weekend van Het vlot** (`zomer.gd`). Rinus heeft een band geboekt, en die is zeeziek voordat hij vaart. *De band komt* (soort `helling`: drie boten achteruit het water in, samen 140 punten), *Reclame in de lucht* (soort `plak`: in Kalenberg van vier schansen springen, waarna er een affiche naast staat), *Soundcheck* (60 seconden met de boxen voor de politie uit) en *Het optreden* (soort `optreden`: zelf spelen op je eigen podium).
+- **Een podium naast het vlot** (`bouwsel`): vloer van de band, affiche, geluidsboxen uit een koelkast en een laken met een ster. Speel je op het vlot gitaar, dan voortaan daar, en wie staat draait zich naar je om.
+- Het lot van de waterspelen kiest nu uit acht onderdelen, met de trailerhelling erbij.
+- 108 opdrachten, 324 sterren.
+

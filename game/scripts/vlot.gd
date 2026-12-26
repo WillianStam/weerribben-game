@@ -23,18 +23,23 @@ const PIECES := [
 	["lampjes", "Lampjes rondom"], ["beker", "De Gouden Fuik, op het dak"], ["stoel", "De stoel van oma"], ["tafel", "Een gedekte tafel"],
 	["zwemtrap", "Een zwemtrap"], ["stenen", "Een emmer platte stenen"], ["vlieger", "De vlieger van Slof"], ["koffers", "Vijf natte koffers"],
 	["deurmat", "Een deurmat"], ["postbus", "Een brievenbus"], ["oudeplank", "De plank van Geert"], ["voordeur", "Een voordeur, zonder huis"],
-	["bijvlot", "Een tweede vlotje"], ["haringen", "Acht haringen aan de lijn"], ["piepers", "Drie zakken piepers"], ["tent", "De tent van Geert"]]
+	["bijvlot", "Een tweede vlotje"], ["haringen", "Acht haringen aan de lijn"], ["piepers", "Drie zakken piepers"], ["tent", "De tent van Geert"],
+	["podium", "Een podium, zonder band"], ["affiche", "Een affiche"], ["boxen", "Twee geluidsboxen uit een koelkast"], ["doek", "Een doek, met een ster"]]
 ## The storm takes the raft apart; until everybody brings back what they found, this is what is left.
 const STORM := 19
 ## Pieces that would land out of sight: first the camera goes there. What it looks at, and from where.
-const CLOSE := {24: [Vector3(3.7, 0.8, -0.2), Vector3(8.6, 2.0, -4.6)], 25: [Vector3(3.2, 0.8, -1.6), Vector3(6.6, 2.1, -5.4)], 26: [Vector3(-1.8, 4.4, 0.6), Vector3(-9.0, 2.0, 17.0)], 27: [Vector3(2.7, 0.9, -2.2), Vector3(5.6, 2.3, -7.0)], 28: [Vector3(2.9, 0.6, -0.15), Vector3(7.0, 2.3, 1.6)], 29: [Vector3(3.4, 1.3, 0.72), Vector3(7.4, 2.0, 3.0)], 30: [Vector3(-3.5, 1.6, -0.5), Vector3(-8.6, 2.2, -3.6)], 31: [Vector3(3.4, 1.5, -0.1), Vector3(8.6, 2.2, -1.7)], 32: [Vector3(-6.3, 0.6, 0.0), Vector3(-9.5, 3.6, 9.0)], 33: [Vector3(-6.3, 1.4, 1.2), Vector3(-7.4, 2.4, 7.2)], 34: [Vector3(-5.6, 0.8, 0.6), Vector3(-6.6, 2.4, 6.6)], 35: [Vector3(-6.2, 1.2, 0.0), Vector3(-9.0, 3.2, 8.6)]}
+const CLOSE := {24: [Vector3(3.7, 0.8, -0.2), Vector3(8.6, 2.0, -4.6)], 25: [Vector3(3.2, 0.8, -1.6), Vector3(6.6, 2.1, -5.4)], 26: [Vector3(-1.8, 4.4, 0.6), Vector3(-9.0, 2.0, 17.0)], 27: [Vector3(2.7, 0.9, -2.2), Vector3(5.6, 2.3, -7.0)], 28: [Vector3(2.9, 0.6, -0.15), Vector3(7.0, 2.3, 1.6)], 29: [Vector3(3.4, 1.3, 0.72), Vector3(7.4, 2.0, 3.0)], 30: [Vector3(-3.5, 1.6, -0.5), Vector3(-8.6, 2.2, -3.6)], 31: [Vector3(3.4, 1.5, -0.1), Vector3(8.6, 2.2, -1.7)], 32: [Vector3(-6.3, 0.6, 0.0), Vector3(-9.5, 3.6, 9.0)], 33: [Vector3(-6.3, 1.4, 1.2), Vector3(-7.4, 2.4, 7.2)], 34: [Vector3(-5.6, 0.8, 0.6), Vector3(-6.6, 2.4, 6.6)], 35: [Vector3(-6.2, 1.2, 0.0), Vector3(-9.0, 3.2, 8.6)],
+	36: [Vector3(6.4, 1.0, 0.0), Vector3(3.6, 3.2, 9.6)], 37: [Vector3(7.6, 1.3, 1.4), Vector3(6.2, 2.0, 6.0)], 38: [Vector3(6.5, 1.4, -0.6), Vector3(5.2, 2.2, 6.4)], 39: [Vector3(6.4, 1.6, 0.0), Vector3(3.8, 2.8, 9.4)]}
 ## The picture for the album at the end of every weekend.
-const PHOTO := {3: "Weekend 1. Het vlot heeft een vlag.", 7: "Weekend 2. De snoek zat op de bank.", 11: "Weekend 3. De motor doet het niet.", 15: "Weekend 4. Er wonen ook otters.", 19: "Weekend 5. Wat er nog van over was.", 23: "Weekend 6. Zes borden, twaalf mensen.", 27: "Weekend 7. Iedereen ging naar huis. Hier.", 31: "Weekend 8. Bij Slof thuis. De deur is dicht.", 35: "Weekend 9. Met vakantie. Naar huis."}
+const PHOTO := {3: "Weekend 1. Het vlot heeft een vlag.", 7: "Weekend 2. De snoek zat op de bank.", 11: "Weekend 3. De motor doet het niet.", 15: "Weekend 4. Er wonen ook otters.", 19: "Weekend 5. Wat er nog van over was.", 23: "Weekend 6. Zes borden, twaalf mensen.", 27: "Weekend 7. Iedereen ging naar huis. Hier.", 31: "Weekend 8. Bij Slof thuis. De deur is dicht.", 35: "Weekend 9. Met vakantie. Naar huis.", 39: "Weekend 10. Vlotfest. Uitverkocht."}
 ## What you may change yourself while you sit there: [key, name, number of jobs it takes, whose weekend that is].
 const FLAGS := [["", "De koffer", 4], ["piraat", "Piraat", 4], ["kikker", "Kikker", 8], ["bier", "Een pul", 12], ["oranje", "Oranje", 16]]
 const BESIDE := [["", "Niks ernaast", 0], ["flamingo", "Een flamingo", 8], ["glijbaan", "Een glijbaan", 12], ["hottub", "Een hottub", 20]]
 ## Where that floats, seen from the middle of the raft, and who enjoys it: how, where, which way, which friend.
 const SPOT := Vector2(-2.3, 4.85)
+## The stage on the other side, and you on it with the guitar.
+const STAGE := Vector2(6.5, 0.0)
+const SINGER := Vector3(6.5, 1.20, -0.52)
 ## The second raft, with the tent.
 const NEXT := Vector2(-6.35, 0.1)
 const GUEST := {"flamingo": [0, "drijf", Vector3(-2.3, 0.36, 4.72), PI, 2], "hottub": [0, "bad", Vector3(-2.55, 0.86, 4.45), 2.6, 2]}
@@ -88,6 +93,9 @@ var _hid: Array = []
 ## You, with the guitar, on the crate in front of the sofa. Only as long as the song lasts.
 var _you: Person
 var _wood: Node3D
+var _gig := Callable()
+## "En als het vlot": what else.
+const GIG := 2
 
 
 func setup(new_main: Node) -> void:
@@ -201,6 +209,9 @@ func look(cam: Camera3D, portrait: bool, turn: float) -> void:
 	# Both rafts in the picture.
 	var x := MID.x - (1.8 if shown.has("bijvlot") else 0.0)
 	if shown.has("bijvlot"): far *= 1.12
+	if shown.has("podium"):
+		x += 1.6
+		far *= 1.08
 	cam.position = Vector3(x + sin(a) * far, 5.4 if portrait else 3.6, MID.y + cos(a) * far)
 	cam.look_at(Vector3(x, 1.2, MID.y))
 	cam.h_offset = 0.0 if portrait else 4.6
@@ -212,6 +223,7 @@ func blocks(at: Vector2) -> Array:
 	var wide := 7.6 if shown.has("vaten") else 4.3
 	var out := [[MID.x, MID.y, 0.0, wide, 6.3 if shown.has("vaten") else 3.3, 1.5, 960]]
 	if shown.has("bijvlot"): out.append([MID.x + NEXT.x, MID.y + NEXT.y, 0.0, 3.6, 3.8, 1.5, 962])
+	if shown.has("podium"): out.append([MID.x + STAGE.x, MID.y + STAGE.y, 0.0, 4.0, 3.9, 1.5, 963])
 	if beside != "" and shown.has("naam"): out.append([MID.x + SPOT.x, MID.y + SPOT.y, 0.0, 2.6, 2.8, 1.5, 961])
 	return out
 
@@ -233,15 +245,12 @@ func _process(dt: float) -> void:
 	else: _offer(dt, far)
 	# The string of lights: one warm lamp over the table, and only when it is dark.
 	var lit: bool = shown.has("lampjes") and far < NEAR and main.world.now in ["nacht", "kerstnacht", "oudjaar"]
-	if lit and not _light:
-		_light = OmniLight3D.new()
-		_light.light_color = Color(1.0, 0.72, 0.36)
-		_light.light_energy = 2.6
-		_light.omni_range = 9.0
-		_light.shadow_enabled = false
-		_whole.add_child(_light)
-		_light.position = Vector3(0.4, 2.5, 1.6)
-	if _light: _light.visible = lit
+	if lit and not _light: _lamp()
+	var song: bool = _you != null and shown.has("podium")
+	if song and not _light: _lamp()
+	if _light:
+		_light.visible = lit or song
+		_light.position = Vector3(6.3, 2.7, 1.5) if song else Vector3(0.4, 2.5, 1.6)
 	# A fire in the basket from the evening on.
 	var burns: bool = shown.has("vuurkorf") and far < NEAR and main.world.now in ["avond", "nacht", "kerstnacht", "oudjaar"]
 	warm = 0.45 * clampf(1.0 - far / 34.0, 0.0, 1.0) if burns else 0.0
@@ -293,6 +302,15 @@ func _process(dt: float) -> void:
 	for i in _folk.size(): _act(_folk[i], i, clock, dt, eye - _whole.position)
 
 
+func _lamp() -> void:
+	_light = OmniLight3D.new()
+	_light.light_color = Color(1.0, 0.72, 0.36)
+	_light.light_energy = 2.6
+	_light.omni_range = 9.0
+	_light.shadow_enabled = false
+	_whole.add_child(_light)
+
+
 func _act(who: Person, i: int, clock: float, dt: float, eye: Vector3) -> void:
 	var f: Array = who.get_meta("f")
 	var at: Vector3 = f[2]
@@ -307,6 +325,10 @@ func _act(who: Person, i: int, clock: float, dt: float, eye: Vector3) -> void:
 		"sta":
 			var hop := absf(sin(ph * 5.0)) * 0.12 if cheer else 0.0
 			p.hip = at + b * Vector3(0.03 * sin(ph * 1.3), 0.92 + hop, 0)
+			# Whoever stands turns to the stage.
+			if sitting and main.band.on and shown.has("podium"):
+				yaw = atan2(-(SINGER.x - at.x), -(SINGER.z - at.z))
+				b = Basis(Vector3.UP, yaw)
 			p.turn = Vector3(0, yaw, 0)
 			p.fl = at + b * Vector3(-0.14, 0.08 + hop * 0.6, 0)
 			p.fr = at + b * Vector3(0.14, 0.08 + hop * 0.6, 0)
@@ -340,7 +362,7 @@ func _act(who: Person, i: int, clock: float, dt: float, eye: Vector3) -> void:
 			p.hr = at + b * Vector3(0.22 + 0.14 * sin(ph * 3.1), 0.30 + 0.03 * cos(ph * 12.0), -0.46)
 		_:
 			var out := -0.52 if f[1] == "bank" else -0.36
-			var drop := DECK + 0.08 - at.y
+			var drop := DECK + 0.08 - at.y + (0.26 if f[2] == SINGER else 0.0)
 			p.hip = at + Vector3(0, 0.11, 0)
 			p.turn = Vector3(0.10 if f[1] == "bank" else 0.05 * sin(ph * 1.6) if f[1] == "stoel" else -0.05, yaw, 0)
 			p.fl = at + b * Vector3(-0.13, drop, out)
@@ -428,20 +450,50 @@ func music() -> void:
 	_you = Person.new()
 	_whole.add_child(_you)
 	_you.like(main.crew.who)
-	_you.set_meta("f", [12, "gitaar", PLAYER, 2.75, 0])
+	var seat := SINGER if shown.has("podium") else PLAYER
+	var way := PI - 0.18 if shown.has("podium") else 2.75
+	_you.set_meta("f", [12, "gitaar", seat, way, 0])
 	_wood = load("res://models/gitaar.glb").instantiate()
 	_whole.add_child(_wood)
-	var b := Basis(Vector3.UP, 2.75)
-	_wood.transform = Transform3D(b * Basis.from_euler(Vector3(-0.22, 0.0, -0.20)), PLAYER + b * Vector3(0.12, 0.33, -0.31))
+	var b := Basis(Vector3.UP, way)
+	_wood.transform = Transform3D(b * Basis.from_euler(Vector3(-0.22, 0.0, -0.20)), seat + b * Vector3(0.12, 0.33, -0.31))
 	_folk.append(_you)
-	main.band.begin(main.band.next_song(), -1, _music_over)
+	main.band.begin(main.band.next_song() if not _gig.is_valid() else GIG, -1, _music_over)
 
 
 func _music_over() -> void:
 	_put_away()
+	if _gig.is_valid():
+		var then := _gig
+		_gig = Callable()
+		sitting = false
+		main.hud.menus.close()
+		main.hud.menu_open(false)
+		main.menu_open = false
+		main.started = true
+		main.controls.clear()
+		then.call(main.band.stars)
+		return
 	if not sitting: return
 	if _here.is_empty(): _here = _talk().duplicate()
 	_say()
+
+
+## The performance: straight onto the stage, and afterwards back to the story with the number of stars.
+func gig(then: Callable) -> void:
+	if sitting or on: return
+	_gig = then
+	sitting = true
+	_ask.visible = false
+	main.controls.clear()
+	main.started = false
+	main.menu_open = true
+	main.hud.menu_open(true)
+	main.boat.speed = 0.0
+	main.boat.place(MID + MOOR, Vector2(1.0, -0.12), 0.0)
+	t = 0.0
+	_turn = 0.0
+	music()
 
 
 func _put_away() -> void:
@@ -499,6 +551,7 @@ func _done_furnishing() -> void:
 ## And off again.
 func rise() -> void:
 	if not sitting: return
+	_gig = Callable()
 	_put_away()
 	sitting = false
 	_near = -5.0
@@ -608,8 +661,9 @@ func _show(dt: float) -> void:
 			main._drip(Vector3(MID.x, 0.2, MID.y + 3.2), 1.5)
 		else: main.sound.one("splash", 0.6, 0.8)
 	if _photo != "" and _turn > 2.6:
-		var two := 2.2 if shown.has("bijvlot") else 0.0
-		main.hud.album.take(Vector3(MID.x - 5.6 - two, 3.0 + 0.3 * two, MID.y + 10.4 + two), Vector3(MID.x + 0.2 - two, 1.5, MID.y), 44.0, _photo)
+		var two := 2.2 if shown.has("bijvlot") and not shown.has("podium") else 0.0
+		if shown.has("podium"): main.hud.album.take(Vector3(MID.x + 0.6, 3.2, MID.y + 12.6), Vector3(MID.x + 3.2, 1.6, MID.y), 44.0, _photo)
+		else: main.hud.album.take(Vector3(MID.x - 5.6 - two, 3.0 + 0.3 * two, MID.y + 10.4 + two), Vector3(MID.x + 0.2 - two, 1.5, MID.y), 44.0, _photo)
 		_photo = ""
 	if t > 4.6 and _landed: tap()
 
@@ -628,6 +682,14 @@ func view(cam: Camera3D, portrait: bool) -> void:
 		a = -0.42 + 0.10 * sin(_turn * 0.3)
 		far *= 0.62 if not two else 0.52
 		mid = _whole.position + Vector3(-0.2, 1.0 if portrait else 0.75, 0.0)
+	if on and _piece >= 36:
+		mid.x += 1.8
+		far *= 1.06
+	if sitting and main.band.on and shown.has("podium"):
+		# The stage, and beside it whoever is listening.
+		a = -0.30 + 0.16 * sin(_turn * 0.25)
+		far = 13.5 if portrait else 9.4
+		mid = _whole.position + Vector3(5.3 if portrait else 4.4, 1.7, 0.0)
 	if sitting and main.hud.menus.page == "vlot":
 		a = -0.35 + 0.12 * sin(_turn * 0.5)
 		if not portrait: far *= 1.4

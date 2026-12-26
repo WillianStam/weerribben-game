@@ -47,5 +47,9 @@ const TALKS := [
 	[19, [["wouter", "Dat is open vuur op een vaartuig."], ["sproet", "Het is een bad."], ["wouter", "Hoe warm?"], ["sproet", "Kom erin en meet het."]], "hottub"],
 	[11, [["jij", "Wouter, waarom geeft u altijd een zes?"], ["wouter", "Zes is zes."], ["jij", "En als ik twee keer rondga?"], ["wouter", "Twaalf mag hier niet."]]],
 	[7, [["sproet", "Wie haalt er patat?"], ["lange", "Wie het eerst opstaat."], ["", "Niemand staat op."], ["sproet", "Zo zaten we hier dinsdag ook."]]],
+	[39, [["rinus", "Volgend jaar weer Vlotfest. Dan met twee toiletten."], ["krullie", "We hebben er nu nul."], ["rinus", "Dus dat wordt al een stuk beter."]]],
+	[39, [["lange", "Waarom staat er een ster op dat doek?"], ["geert", "Dat was een gat."]]],
+	[38, [["oma", "Wie heeft mijn koelkast aan het zingen gekregen?"], ["sproet", "Lange deed de deur open."]]],
+	[36, [["slof", "Komt die band nog terug voor zijn podium?"], ["jij", "Niet over water."]]],
 	[12, [["krullie", "Ik gaf je een zeven voor die salto."], ["jij", "Ik viel op mijn gezicht."], ["krullie", "Daarom geen acht."]]],
 ]

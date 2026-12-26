@@ -462,6 +462,7 @@ func _rows(job: Dictionary, n: int) -> void:
 			var q := corner + Vector2(i, j) * 2.0
 			var mid := q + Vector2.ONE
 			var d := Map.water_distance(mid)
+			if Map.paved(mid): continue
 			match key.z:
 				REED:
 					var stand := Map.cover(mid, 0)

@@ -1,9 +1,9 @@
 extends RefCounted
-## The story of the raft: one summer, six weekends, twenty-four jobs, and twelve more for who does not want to go home. Every job adds a piece to your own raft (vlot.gd).
+## The story of the raft: one summer, six weekends, twenty-four jobs, and sixteen more for who does not want to go home. Every job adds a piece to your own raft (vlot.gd).
 ## The first three jobs of a weekend may be done in any order; the fourth is the evening on the raft.
 ## How a job is played stands in story.gd. raft: what they say about the new piece.
 
-const WEEKENDS := ["Drie vaten en een plank", "Het theeblad", "Hout van een ander", "Een dak erop", "De piano", "De laatste avond", "Nazomer", "Nummer 13", "Met vakantie"]
+const WEEKENDS := ["Drie vaten en een plank", "Het theeblad", "Hout van een ander", "Een dak erop", "De piano", "De laatste avond", "Nazomer", "Nummer 13", "Met vakantie", "Het optreden"]
 ## So many jobs until the raft is finished and the summer is over; what comes after that is an encore.
 const SUMMER := 24
 const JOBS := [
@@ -159,6 +159,23 @@ const JOBS := [
 		"before": [["krullie", "Tent. Piepers. Haringen."], ["lange", "Gedroogde.", 1], ["jij", "En waar gaan we nou naartoe?"], ["slof", "Daar.", 0], ["jij", "Daar? Ik kan het vlot nog bijna zien."], ["slof", "Niet als je je ogen dichtdoet.", 1]],
 		"after": [["wouter", "Ik heb hier niet geslapen. Dit is niet gebeurd.", 0], ["sproet", "U lag op mijn arm.", 1], ["krullie", "En? Voelde het als vakantie?"], ["jij", "Ik had heimwee.", 2], ["lange", "Naar huis?", 2], ["jij", "Naar het vlot.", 1]],
 		"raft": [["krullie", "Dan zetten we hem gewoon hier op."], ["rinus", "Camping Reuring! Twaalf euro de nacht!"], ["oma", "Jij betaalt ook, jongen."]]},
+
+	{"part": 25, "week": 9, "name": "De band komt", "goal": "Zet drie boten achteruit in het water: 140 punten", "type": "helling", "mode": "boat", "kind": "boat", "at": 604, "stars": [140, 205, 255], "unit": "zwaai",
+		"before": [["rinus", "VLOTFEST! Zaterdag! Met een echte band! De kaartjes zijn al gedrukt.", 1], ["krullie", "Hier? Op ons vlot?", 2], ["rinus", "Twaalf euro. Exclusief vlot.", 0], ["lange", "Wat speelt die band?"], ["rinus", "Dat hoor je als ze er zijn. Ze staan bij de helling. Al sinds gisteren."], ["sproet", "Ze kunnen niet achteruit.", 1]],
+		"after": [["slof", "Een boot voor de band. Een boot voor de instrumenten.", 0], ["jij", "En die derde?"], ["slof", "Voor het haar van de zanger.", 1], ["geert", "De zanger heeft net naar het water gekeken.", 0], ["krullie", "En?"], ["geert", "Zeeziek. Op de helling. Ze zijn naar huis.", 2], ["lange", "Zonder hun podium?", 1]],
+		"raft": [["rinus", "Een podium! Nu alleen nog een band."], ["sproet", "Die is net weg."], ["rinus", "Details."]]},
+	{"part": 25, "week": 9, "place": "kalenberg", "name": "Reclame in de lucht", "goal": "Spring van vier schansen en plak er een affiche op", "type": "plak", "need": 4, "mode": "boat", "kind": "boat", "at": 40, "limit": 120.0, "stars": [120, 62, 46], "unit": "tijd",
+		"before": [["rinus", "Er is nog niet één kaartje verkocht.", 2], ["krullie", "Weet iemand er wel van?", 0], ["rinus", "Nee. Het is een verrassing."], ["sproet", "Ik heb affiches. En een kwast.", 1], ["lange", "Waar hang je zoiets op?"], ["sproet", "Waar iedereen kijkt. Op de schansen. Onder het springen.", 1]],
+		"after": [["jij", "Vier affiches. Eén hangt er ondersteboven."], ["sproet", "Nee, dat was ik.", 1], ["truus", "Wie is VLOTFEST? Is dat familie van Slof?", 0], ["slof", "Zou kunnen.", 0]],
+		"raft": [["oma", "Er staat een fout in. Er staat dat het leuk wordt."]]},
+	{"part": 25, "week": 9, "name": "Soundcheck", "goal": "Hou de geluidsboxen 60 seconden uit handen van de politie", "type": "chase", "mode": "boat", "kind": "boat", "at": 300, "limit": 60.0, "force": [2, 4], "stars": [0, 2000, 5000], "unit": "punten",
+		"before": [["krullie", "Goed. Dan zijn wíj de band.", 0], ["lange", "Ik kan klappen.", 1], ["jij", "Ik ken één liedje. Bijna."], ["geert", "En op zijn hardst, jongen! Het water draagt ver.", 1], ["wouter", "Goedemiddag. Er is gebeld. Over een gewond dier.", 0], ["sproet", "Dat was Lange."], ["wouter", "Ik neem de boxen mee.", 2], ["sproet", "GAS! En doorspelen!", 1]],
+		"after": [["wouter", "Waar zijn die boxen gebleven?", 2], ["oma", "Welke boxen? Dat is een koelkast.", 0], ["wouter", "Hij zingt.", 0], ["oma", "Hij is oud.", 1]],
+		"raft": [["geert", "Twee boxen uit een koelkast. Uit 1974."], ["lange", "Ligt mijn kaas er nog in?"]]},
+	{"part": 25, "week": 9, "eve": true, "name": "Het optreden", "goal": "Speel een liedje op jullie eigen podium", "type": "optreden", "mode": "boat", "kind": "boat", "at": 374, "mood": "avond", "stars": [1, 2, 3], "unit": "sterren",
+		"before": [["rinus", "UITVERKOCHT!", 1], ["krullie", "Echt?", 2], ["rinus", "Elf kaartjes. Jullie, je oom, je oma, Truus, Siem, Wouter en ik."], ["jij", "Dus de zaal is de band."], ["slof", "Dan klapt er tenminste iemand.", 1], ["geert", "Weet je nog, neef? Je kwam voor een weekendje.", 0], ["jij", "Dat zei jij in 1974 ook."]],
+		"after": [["wouter", "Ik geef een zes.", 0], ["sproet", "Voor het liedje?", 2], ["wouter", "Voor de vergunning. Voor het liedje had ik geen bord bij me.", 1], ["krullie", "Dit was het laatste weekend, hè? Dan is de zomer voorbij.", 2], ["slof", "O.", 2], ["slof", "Dan doen we hem opnieuw.", 1]],
+		"raft": [["jij", "Het vlot is vol, oom."], ["geert", "Vol? Er past altijd nog iemand op."]]},
 ]
 ## What each job teaches; told when it starts.
 const LEARN := {
@@ -191,6 +208,9 @@ const LEARN := {
 	"Met vakantie": "Leg stil bij de boom met het touw. Vasthouden is zwaaien, loslaten als je omhoog gaat is vliegen",
 	"Drie zakken piepers": "Hard achter het schip langs, recht op de golven af. Vlak achter de boeg zijn ze het hoogst",
 	"De overkant": "Sla als de ring om de haring past. Waait het, houd dan met twee vingers vast",
+	"De band komt": "Leg stil bij de trailerhelling. Duim links zwaait de auto naar links, beide duimen is vooruit",
+	"Reclame in de lucht": "Volg de pijl naar de schans. Zodra je los bent, zit de affiche erop",
+	"Het optreden": "Leg stil naast het vlot. De noten rollen naar je duimen: tik als ze er zijn",
 	"Het slaat los": "De wind duwt van opzij. Stuur flauw, en gebruik niet je volle gas",
 }
 ## What you can do in free roam from then on.

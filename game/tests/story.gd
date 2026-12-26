@@ -65,7 +65,7 @@ func job(i: int) -> Dictionary:
 			if not g.is_empty() and not g.has("passed") and boat.pos.distance_to(g.p) < 45.0: _aim(g.open + g.d * 3.0)
 			if j.type == "sneak":
 				boat.brake = boat.speed > 12.0
-			if j.type == "score" and k % 600 < 420:
+			if j.type == "score" and k % 600 < 420 or j.type == "plak":
 				var r = main.story.target()
 				if r != null and boat.pos.distance_to(r) < 26.0 and boat.pos.distance_to(r) > 3.0: _aim(r)
 			if main.duty.it and boat.pos.distance_to(main.duty.it.pos) < 16.0: _aim(main.duty.it.pos)
@@ -112,7 +112,7 @@ func job(i: int) -> Dictionary:
 						_aim(f.r.pos + (way * 9.0 - way.orthogonal() * signf((f.r.pos - boat.pos).dot(way.orthogonal()) + 0.01) * 9.0 if far < 16.0 else Vector2.ZERO))
 				if Map.water_distance(boat.pos + Boat.dir(boat.vel_yaw) * 22.0) > -8.0: _aim(Map.circuit[Map.circuit.size() / 2])
 				boat.brake = boat.speed > 14.0
-			if j.type in ["plons", "vis", "dier", "brug", "keil", "slinger", "tent"]: _quietly(j, k)
+			if j.type in ["plons", "vis", "dier", "brug", "keil", "slinger", "tent", "helling", "optreden"]: _quietly(j, k)
 			if j.type == "surf":
 				# Past them, not through them.
 				var s = main.story.target()
@@ -141,6 +141,8 @@ func job(i: int) -> Dictionary:
 		if main.bom.on: main.bom.step(DT)
 		if main.keil.on: main.keil.step(DT)
 		if main.slinger.on: main.slinger.step(DT)
+		if main.helling.on: main.helling.step(DT)
+		if main.band.on: main.band.step(DT)
 		if main.day.tent.on: main.day.tent.step(DT)
 		if main.vissen.on(): main.vissen.step(DT, main)
 		if j.type == "dier": main.life.nature.step(DT, boat, main.life.birds.groups)
@@ -265,7 +267,27 @@ func _quietly(j: Dictionary, k: int) -> void:
 		elif tent.state == "wind": tent.hands = 2
 		elif tent.state in ["af", "nacht"]: tent.next() if tent.state == "nacht" else tent.press()
 		return
+	var slip = main.helling
+	if slip.on:
+		match slip.state:
+			"rij": _back_up(slip)
+			"los": if slip.t > 0.4: slip.press(0)
+			"uit": if slip.t > 1.5: slip.press(0)
+			"klaar": slip.leave()
+		return
+	var band = main.band
+	if band.on:
+		# Four notes out of five.
+		if band.state == "speel":
+			for i in band.notes.size():
+				var n: Dictionary = band.notes[i]
+				if n.t > band.clock: break
+				if n.yours and not n.done and i % 5 != 4:
+					for q in 2: if n.side in [q, 2] and not n.got[q]: band.press(q)
+		else: band.done()
+		return
 	var at = main.story.target()
+	if j.type in ["helling", "optreden"] and at == null: boat.brake = true
 	if j.type in ["keil", "slinger"] and at == null: boat.brake = true
 	if j.type == "keil" and at == null: boat.brake = true
 	if at != null and (j.type not in ["dier", "brug"] or boat.pos.distance_to(at) < (60.0 if j.type == "dier" else 26.0)):
@@ -325,3 +347,24 @@ func _run() -> void:
 		check(r.good, "%d %s" % [i + 1, r])
 	print("KLAAR verhaal, fouten: ", bad)
 	quit()
+
+
+## The same thumbs as in tests/helling.gd.
+var _pull := 0.0
+func _back_up(h) -> void:
+	var c: Dictionary = h.car
+	var a: Vector2 = h.axle(c, h.bar)
+	var off: float = wrapf(c.g - c.h, -PI, PI)
+	if _pull > 0.0:
+		_pull -= DT
+		h.hands = [true, true]
+		return
+	if h._stuck != "" or absf(off) > 0.95 or a.y > -5.0 and (absf(a.x) > 1.1 or absf(c.g) > 0.45):
+		_pull = 2.2
+		return
+	var want := clampf(-a.x * 0.22, -0.9, 0.9)
+	var bend := clampf(h.bar * 0.55 * wrapf(want - c.g, -PI, PI) / h.BACK, -0.62, 0.62)
+	var dg: float = h.BACK * sin(off) / h.bar
+	var dh := dg - 1.5 * (bend - off)
+	var d := clampf(atan(dh * h.BASE / h.BACK), -h.LOCK, h.LOCK)
+	h.hands = [d < c.d - 0.06 and d < 0.0 or d < -0.5, d > c.d + 0.06 and d > 0.0 or d > 0.5]

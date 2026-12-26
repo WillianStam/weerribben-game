@@ -17,6 +17,7 @@ const PARTS := {
 	"keil": ["Keilen", "Drie platte stenen. De steen die het vaakst stuitert, telt."],
 	"bom": ["Bommetje", "Drie sprongen van het grote vlot. De hoogste plons telt."],
 	"touw": ["De touwslinger", "Drie keer zwaaien aan het touw. De beste zwaai telt."],
+	"helling": ["De trailerhelling", "Drie boten achteruit het water in. Alle punten samen tellen."],
 	"race": ["De Wijde", "Een race over het grote water. De snelste tijd telt."],
 }
 const ALL := ["plank", "banaan", "race"]
@@ -26,7 +27,7 @@ const SEVEN := ["keil", "plank", "bom", "banaan", "touw", "nat", "race"]
 const PLANS := [["drie", "De driekamp"], ["lot", "Het lot kiest er drie"], ["zes", "De zevenkamp"]]
 const ABOUT := {
 	"drie": "Eerst trucs achter de boot, dan de anderen van de banaan gooien, en tot slot een race over De Wijde.",
-	"lot": "Trucs, banaan, race, keilen, bommetjes, het touw of een watergevecht: drie van de zeven, en elke keer andere.",
+	"lot": "Trucs, banaan, race, keilen, bommetjes, het touw, de trailerhelling of een watergevecht: drie van de acht, en elke keer andere.",
 	"zes": "Keilen, trucs, bommetjes, de banaan, het touw, een watergevecht en een race. Reken op een hele avond.",
 }
 
@@ -47,7 +48,7 @@ var _was := {}
 
 ## Three out of the hat: a race is always last.
 static func draw() -> Array:
-	var hat := SEVEN.duplicate()
+	var hat := SEVEN + ["helling"]
 	hat.shuffle()
 	hat = hat.slice(0, 3)
 	hat.sort_custom(func(a, b): return a != "race" and b == "race")
@@ -108,7 +109,7 @@ func total() -> Array:
 
 func _show(i: int) -> String:
 	if parts[at] == "bom": return ("%.1f meter" % (had[i] / 10.0)).replace(".", ",")
-	if parts[at] == "touw": return "%d punten" % had[i]
+	if parts[at] in ["touw", "helling"]: return "%d punten" % had[i]
 	if parts[at] == "keil": return "%d keer" % had[i]
 	if parts[at] != "race": return str(had[i])
 	return "niet gehaald" if had[i] <= -LONG * 100.0 else main.Hud.clock(-had[i] / 100.0)
@@ -140,7 +141,7 @@ func go() -> void:
 		main.play_fight()
 		Mate.dress(main.crew.who, who[now], true)
 		return
-	if part in ["keil", "bom", "touw"]:
+	if part in ["keil", "bom", "touw", "helling"]:
 		main.play_still(part)
 		return
 	var need := "board" if part == "plank" else "boat"
