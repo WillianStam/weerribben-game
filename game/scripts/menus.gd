@@ -311,11 +311,12 @@ func water(list: Array) -> void:
 			var h := minf(270.0, (r.size.y - gap * (list.size() - 1)) / list.size())
 			at = Rect2(0, r.size.y - (list.size() - i) * (h + gap) + gap, r.size.x, h)
 		else:
-			# Two above, the rest below.
-			var row := 0 if i < 2 else 1
-			var many := 2 if row == 0 else list.size() - 2
+			# The big ones above, the rest below.
+			var first := 2 if list.size() < 6 else 3
+			var row := 0 if i < first else 1
+			var many := first if row == 0 else list.size() - first
 			var w := (r.size.x - gap * (many - 1)) / many
-			at = Rect2((i - row * 2) * (w + gap), row * (r.size.y + gap) * 0.5, w, (r.size.y - gap) * 0.5)
+			at = Rect2((i - row * first) * (w + gap), row * (r.size.y + gap) * 0.5, w, (r.size.y - gap) * 0.5)
 		_card(at, q[4], q[1], q[2], q[3], choose_level.emit.bind(q[0]))
 
 

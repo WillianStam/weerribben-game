@@ -94,10 +94,10 @@ const JOBS := [
 		"before": [["truus", "Er staat een piano in mijn keuken. Is die van jullie?", 0], ["wouter", "Ik heb een plank in bewaring. Met een zes."], ["riet", "Dak.", 1], ["jij", "Iedereen heeft wat gevonden.", 1], ["geert", "Dat zei ik toch. Ga maar halen."]],
 		"after": [["sproet", "We hebben meer dan we hadden.", 1], ["lange", "Er zit een kast bij. Wij hadden geen kast."], ["truus", "En lampjes. Die waren over van Kerst. Vierduizend stuks.", 1]],
 		"raft": [["krullie", "Hij is weer heel. Hij is héler."], ["wouter", "Dit is ver boven het aantal toegestane lampjes. Prachtig."]]},
-	{"part": 21, "week": 5, "name": "Om de mooiste plek", "goal": "Win van Rinus en Siem", "type": "race", "mode": "boat", "kind": "boat", "at": 346, "metres": 1500, "rivals": [["rinus", 24.3, 2.4], ["siem", 23.2, -2.4]], "stars": [0, 2, 5], "unit": "voorsprong",
-		"before": [["rinus", "Jullie vlot ligt op de plek van mijn frietmuur.", 0], ["krullie", "Wij waren er eerst."], ["rinus", "Dan varen we erom. De Gouden Fuik. Wie wint, mag liggen.", 1], ["siem", "IK DOE OOK MEE! WAAROM WEET IK NIET!", 1]],
-		"after": [["rinus", "Gewonnen is gewonnen.", 0], ["rinus", "Zeg. Heb je nog een plekje op die bank?"], ["sproet", "Kan je patat bakken?"], ["rinus", "Ik wilde er een MUUR van maken.", 1], ["sproet", "Welkom.", 1]],
-		"raft": [["lange", "De Gouden Fuik. Op het dak. Voor als er een zalm langsvliegt."]]},
+	{"part": 21, "week": 5, "name": "Om de mooiste plek", "goal": "Win het watergevecht van Rinus en Siem", "type": "fight", "mode": "boat", "kind": "boat", "at": 0, "limit": 75.0, "stars": [2000, 6000, 12000], "unit": "punten",
+		"before": [["rinus", "Jullie vlot ligt op de plek van mijn frietmuur.", 0], ["krullie", "Wij waren er eerst."], ["rinus", "Dan vechten we erom. Vier boten, vier emmers ballonnen. Wie het droogst blijft, mag liggen.", 1], ["siem", "IK DOE OOK MEE! WAAROM WEET IK NIET!", 1], ["sproet", "Jij stuurt, wij gooien.", 1]],
+		"after": [["rinus", "Ik ben nat tot in mijn portemonnee.", 0], ["rinus", "Zeg. Heb je nog een plekje op die bank?"], ["sproet", "Kan je patat bakken?"], ["rinus", "Ik wilde er een MUUR van maken.", 1], ["sproet", "Welkom.", 1]],
+		"raft": [["lange", "De Gouden Fuik. Die had Rinus over. Op het dak, voor als er een zalm langsvliegt."]]},
 	{"part": 21, "week": 5, "place": "beulaker", "name": "De lege stoel", "goal": "Volg de klok door de mist naar de toren", "type": "trip", "mode": "boat", "kind": "boat", "at": 340, "spots": [370, 404, 440, 478], "toll": true, "limit": 75.0, "mood": "mist", "stars": [75, 34, 28], "unit": "tijd",
 		"before": [["krullie", "Er blijft steeds een plek leeg. Geert zet er elke avond een bord neer."], ["jij", "Oom. Van wie is het theeblad?"], ["geert", "...", 0], ["geert", "Van je oma. Ze woont in de toren op de Beulakerwijde. In 1974 zei ik: ik kom zo.", 0], ["jij", "En toen?"], ["geert", "Toen durfde ik niet meer. Ik was al te laat voor het eten.", 2]],
 		"after": [["oma", "Jij bent niet Geert.", 0], ["jij", "Nee, oma. Maar hij heeft een bord voor u neergezet. Elke avond."], ["oma", "Vijftig jaar te laat, en dan stuurt hij een neef.", 2], ["oma", "Wat eten we?", 1]],
@@ -127,8 +127,9 @@ const LEARN := {
 	"Wie at het bier op?": "Bij schuwe dieren rustig varen. Te hard, en ze zijn weg",
 	"De piano van Sjaak": "Niets staat vast. Valt er iets af? Gas los, en vaar er vlak langs",
 	"Wie niet betaalt": "De sluisdeuren gaan achter je dicht. Voor hen ook",
+	"Om de mooiste plek": "Je vrienden gooien vanzelf. Blijf uit de rode ringen, en vaar rustig om de emmer te vullen",
 	"Er luidt iets": "Hoe harder de klok, hoe dichterbij",
 	"Het slaat los": "De wind duwt van opzij. Stuur flauw, en gebruik niet je volle gas",
 }
 ## What you can do in free roam from then on.
-const OPENS := {"De eerste nacht": "Bommetjes van je eigen vlot", "Snoek voor vier": "Vissen", "De bak van Geert": "De schuur van Geert", "Vallen voor geld": "De banaan", "Wie at het bier op?": "De natuurkaart", "De piano van Sjaak": "De verhuizing"}
+const OPENS := {"De eerste nacht": "Bommetjes van je eigen vlot", "Snoek voor vier": "Vissen", "De bak van Geert": "De schuur van Geert", "Vallen voor geld": "De banaan", "Wie at het bier op?": "De natuurkaart", "De piano van Sjaak": "De verhuizing", "Om de mooiste plek": "Het watergevecht"}

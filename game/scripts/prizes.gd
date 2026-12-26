@@ -64,6 +64,8 @@ const MEDALS := [
 	["droog", 1, "Alles droog over", "Verhuis zonder dat er iets in het water valt"],
 	["banaan", 60, "Bananenschudder", "Gooi 60 vrienden van de banaan"],
 	["strike", 1, "Strike", "Gooi alle vier tegelijk van de banaan"],
+	["drijfnat", 25, "Hoosbui", "Gooi 25 boten drijfnat in het watergevecht"],
+	["kurk", 1, "Kurkdroog", "Overleef een watergevecht zonder één spetter"],
 	["bestel", 10, "Bezorgdienst", "Breng 10 keer eten naar je vlot"],
 	["jury", 1, "Bijna een tien", "Haal gemiddeld een 8,5 van de jury op je eigen vlot"],
 	["gast", 30, "Veerdienst", "Zet 30 vrienden af waar ze heen willen"],

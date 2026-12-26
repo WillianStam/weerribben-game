@@ -101,6 +101,17 @@ func job(i: int) -> Dictionary:
 				if s != null and main.banaan.aboard() < 2:
 					_aim(s)
 					boat.brake = boat.speed > (9.0 if boat.pos.distance_to(s) < 25.0 else 16.0)
+			if j.type == "fight":
+				# To the nearest one, and beside them once you are there.
+				var least := INF
+				for f in main.nat.foes:
+					var far: float = f.r.pos.distance_to(boat.pos)
+					if f.out <= 0.0 and far < least:
+						least = far
+						var way := Boat.dir(boat.vel_yaw)
+						_aim(f.r.pos + (way * 9.0 - way.orthogonal() * signf((f.r.pos - boat.pos).dot(way.orthogonal()) + 0.01) * 9.0 if far < 16.0 else Vector2.ZERO))
+				if Map.water_distance(boat.pos + Boat.dir(boat.vel_yaw) * 22.0) > -8.0: _aim(Map.circuit[Map.circuit.size() / 2])
+				boat.brake = boat.speed > 14.0
 			if j.type in ["plons", "vis", "dier"]: _quietly(j, k)
 			if j.type == "poles" and main.story.count < j.need: _seek(main.life.poles)
 		if end.is_empty() and k % 15 == 0: main._process(DT * 15)
@@ -110,7 +121,7 @@ func job(i: int) -> Dictionary:
 		if main.mode == "board": main.gardens.step(boat)
 		main.pursuit.step(DT)
 		main.duty.step(DT)
-		for q in [main.banaan, main.sjouw]: if q.on: q.step(DT, boat)
+		for q in [main.banaan, main.sjouw, main.nat]: if q.on: q.step(DT, boat)
 		if main.bom.on: main.bom.step(DT)
 		if main.vissen.on(): main.vissen.step(DT, main)
 		if j.type == "dier": main.life.nature.step(DT, boat, main.life.birds.groups)

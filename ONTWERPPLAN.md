@@ -797,3 +797,14 @@ Gevonden door alle tussenscènes na te kijken: van dichtbij waren het oranje pop
 - **Donkere huidskleuren** iets lichter, zodat ook in de schaduw elk gezicht te zien is.
 - **Wilde dieren opnieuw geboetseerd**: ree, otter, ooievaar en roerdomp zijn nu elk één vloeiend lijf in plaats van losse bollen. Nieuwe hulp in `make_models.py`: `melt()` smelt onderdelen samen en laat elk stukje zijn eigen kleur houden. De plaatjes op de natuurkaart zijn mee vernieuwd.
 
+## Ronde 89: het watergevecht
+
+- **Nieuw spel** (`nat.gd`, kaart bij Vrij varen): anderhalve minuut op De Wijde met drie vrienden en een emmer waterballonnen, tegen vier andere boten. Je vrienden gooien vanzelf naar wie dichtbij is; jij stuurt.
+- **Ontwijken**: een rode ring op het water krimpt naar de plek waar hun ballon neerkomt. Hoe langer het duurt, hoe vaker ze gooien.
+- **Emmer**: rustig varen vult hem snel bij, maar dan ben je zelf een makkelijk doel.
+- **Zonder ballon**: een drift vlak langs een boot gooit "de volle laag", en eroverheen springen maakt ze in een keer drijfnat.
+- **Reeks**: elke boot die je natgooit zonder zelf geraakt te worden is meer waard. Na negen seconden zijn ze weer droog en doen ze weer mee.
+- Ook met zijn vieren op één telefoon (`beurt.gd` "nat"). Twee prijzen: Hoosbui en Kurkdroog. Proef: `tests/nat.gd`, met drie soorten schippers.
+- **In het verhaal**: "Om de mooiste plek" (weekend 6) is nu een watergevecht met Rinus en Siem in plaats van nog een race (type "fight").
+- Gemeten: stap 0,27 ms en beeld 0,83 ms, evenveel tekenwerk als de banaan.
+

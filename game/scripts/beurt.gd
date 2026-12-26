@@ -13,6 +13,7 @@ const LAST := ["%s haalt de patat.", "%s doet morgen de afwas.", "%s mag de band
 const PARTS := {
 	"plank": ["Trucs", "Een minuut achter de boot, zo veel mogelijk punten."],
 	"banaan": ["De banaan", "Een minuut lang de anderen van de banaan gooien."],
+	"nat": ["Het watergevecht", "Een minuut lang zo veel mogelijk boten drijfnat gooien."],
 	"race": ["De Wijde", "Een race over het grote water. De snelste tijd telt."],
 }
 const ALL := ["plank", "banaan", "race"]
@@ -104,6 +105,10 @@ func go() -> void:
 	var part: String = parts[at]
 	if part == "banaan":
 		main.play_banana()
+		Mate.dress(main.crew.who, who[now], true)
+		return
+	if part == "nat":
+		main.play_fight()
 		Mate.dress(main.crew.who, who[now], true)
 		return
 	var need := "board" if part == "plank" else "boat"

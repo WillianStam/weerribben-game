@@ -437,7 +437,7 @@ static func kinder(j: Dictionary, n: int) -> Dictionary:
 		out.force[1] = maxi(j.force[1] - n, out.force[0])
 	if j.get("need", j.stars[0]) == 3 and out.get("need", out.stars[0]) == 2: out.goal = j.goal.replace("drie", "twee")
 	if j.has("limit"):
-		var by: float = 1.0 - 0.12 * n if j.type == "chase" else 1.0 if j.type in ["score", "banana"] else 1.0 + 0.20 * n
+		var by: float = 1.0 - 0.12 * n if j.type == "chase" else 1.0 if j.type in ["score", "banana", "fight"] else 1.0 + 0.20 * n
 		out.limit = snappedf(j.limit * by, 5.0)
 		out.goal = j.goal.replace("%d seconden" % j.limit, "%d seconden" % out.limit)
 	return out
@@ -448,7 +448,7 @@ func comfort(why := "") -> String:
 	if why == "Gepakt!" and job.type != "chase": return "Volgende keer komt er minder politie" if job.has("force") else ""
 	match job.type:
 		"race": return "Volgende keer vaart %s wat rustiger" % rivals[0].name_ if rivals.size() == 1 else "Volgende keer varen ze wat rustiger"
-		"score", "banana": return "Volgende keer hoef je minder te halen"
+		"score", "banana", "fight": return "Volgende keer hoef je minder te halen"
 		"chase": return "Volgende keer hoeft het korter"
 		"move": return "Volgende keer staat alles wat vaster"
 		"arrest": return "Volgende keer vluchten ze minder hard"
@@ -750,6 +750,7 @@ func target():
 	if job.type == "yard": return main.gardens.next(main.boat)
 	if job.type == "move": return main.sjouw.target()
 	if job.type == "banana": return main.banaan.target()
+	if job.type == "fight": return main.nat.target()
 	if job.type == "snow": return _snowman()
 	if job.type in ["plons", "vis"]: return main.vlot.MID + Vector2(-9, -3) if job.type == "plons" or count == 0 and main.boat.pos.distance_to(main.vlot.MID) > 45.0 else null
 	if job.type == "dier" and count >= _spots.size(): return _animal.get("at")
@@ -933,6 +934,12 @@ func step(dt: float) -> void:
 				if main.score >= job.stars[0]: _win()
 				else: _lose("%d van de %d punten" % [main.score, job.stars[0]])
 				return
+		"fight":
+			if time >= job.limit and not boat.airborne:
+				main.nat.finish()
+				if main.score >= job.stars[0]: _win()
+				else: _lose("%d van de %d punten" % [main.score, job.stars[0]])
+				return
 		"tow":
 			var mate = main.life.mate
 			if mate.state == "tow":
@@ -954,7 +961,7 @@ func step(dt: float) -> void:
 			if count >= job.need:
 				_win()
 				return
-	if job.has("limit") and job.type not in ["score", "chase", "banana"] and time > job.limit: _lose("De tijd is om")
+	if job.has("limit") and job.type not in ["score", "chase", "banana", "fight"] and time > job.limit: _lose("De tijd is om")
 
 
 ## Something happened that a job may be waiting for.
@@ -1107,6 +1114,7 @@ func line() -> String:
 		"yard": return "%s %d / %d" % [job.word, count, job.need]
 		"move": return main.sjouw.line()
 		"banana": return "%s   doel %d" % [main.banaan.line(), job.stars[0] if main.score < job.stars[0] else job.stars[1] if main.score < job.stars[1] else job.stars[2]]
+		"fight": return "%s   doel %d" % [main.nat.line(), job.stars[0] if main.score < job.stars[0] else job.stars[1] if main.score < job.stars[1] else job.stars[2]]
 		"score": return "Haal %d punten" % (job.stars[0] if main.score < job.stars[0] else job.stars[1] if main.score < job.stars[1] else job.stars[2])
 		"chase": return "Volhouden"
 	return ""

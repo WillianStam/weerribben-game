@@ -241,6 +241,11 @@ static func _icon(on: Pen, name: String, c: Vector2, k: float, ink: Color) -> vo
 			for i in 9: peel.append(c + Vector2(cos(2.89 - i * 0.33), sin(2.89 - i * 0.33)) * Vector2(17, 7) * k + Vector2(0, -6) * k)
 			on.draw_colored_polygon(peel, ink)
 			on.draw_line(c + Vector2(18, -3) * k, c + Vector2(21, -12) * k, ink, 4.5 * k)
+		"ballon":
+			on.draw_circle(c + Vector2(-5, -4) * k, 13.0 * k, ink)
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-9, 13) * k, c + Vector2(-5, 6) * k, c + Vector2(-1, 13) * k]), ink)
+			on.draw_arc(c + Vector2(-5, -4) * k, 8.0 * k, PI, PI * 1.5, 8, Color(1, 1, 1, 0.75 * ink.a), 3.0 * k)
+			for q in [Vector2(13, -13), Vector2(17, -1), Vector2(12, 11)]: on.draw_circle(c + q * k, 3.4 * k, Color(0.30, 0.68, 1.0, ink.a))
 		"trampoline":
 			on.draw_polyline(PackedVector2Array([c + Vector2(-20, 4) * k, c + Vector2(0, 9) * k, c + Vector2(20, 4) * k]), ink, 5.0 * k)
 			for x in [-16, 16]: on.draw_line(c + Vector2(x, 5) * k, c + Vector2(x * 1.1, 18) * k, ink, 3.5 * k)
