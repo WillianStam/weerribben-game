@@ -537,6 +537,10 @@ func _ready() -> void:
 			band.song = band.SONGS.find_custom(func(q): return q.key == k)
 			_page("vrij")
 			return
+		if outing == "dag":
+			day.asked = k
+			_page("vrij")
+			return
 		if outing in ["banaan", "nat", "kamp"]:
 			players = int(k)
 			_page("vrij")
@@ -1261,7 +1265,12 @@ func _page(page: String) -> void:
 				return
 			if outing == "dag":
 				world.mood("ochtend" if day.next_sort() != "kou" else "winter")
-				m.ready_page("vrij", {"title": "Een dag op het water", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": [], "goal": "Haal je vrienden op, trek er een achter de boot, ruil van plek en eet patat. Geen klok, wel foto's, en een vuurtje toe. " + day.SORTS[day.next_sort()][1], "record": day.summer(), "start": "Kom varen", "begin": "dag"})
+				var card := {"title": "Een dag op het water", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": [], "goal": "Haal je vrienden op, trek er een achter de boot, ruil van plek en eet patat. Geen klok, wel foto's, en een vuurtje toe. " + day.SORTS[day.next_sort()][1], "record": day.summer() if day.asked == "" else "", "start": "Kom varen", "begin": "dag"}
+				# A day you have had, you can have again.
+				if day.again_list().size() > 1:
+					card.moods = day.again_list()
+					card.mood = day.asked
+				m.ready_page("vrij", card)
 				return
 			m.ready_page("vrij", {"levels": OUTINGS, "level": outing, "title": "Vrij varen", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": [], "places": Map.PLACES.keys().map(func(q): return [q, Map.PLACES[q].name]), "place": begin_at, "goal": {"belt": "Thuis, tussen de rietkragen.", "giethoorn": "Vol bruggen, vol toeristen.", "beulaker": "Een groot meer, met een dorp op de bodem.", "zwartsluis": "Groot water achter een sluis.", "kalenberg": "Een gracht, en verder alleen riet."}[begin_at] + " Zie je vrienden zwaaien? Neem ze mee." + _next_mood(), "moods": MOODS.map(func(q): return [q[0], q[1], not _mood_open(q[0])]), "mood": mood, "record": "", "start": "Varen", "begin": "vrij"})
 		"jacht":
@@ -1424,7 +1433,7 @@ func _news(what: String) -> void:
 		play(false)
 		if here: boat.place(vlot.MID + vlot.MOOR, Vector2(1.0, -0.12), 0.0)
 		return
-	if what in ["hitte", "stil", "leuning"]:
+	if what in ["hitte", "stil", "leuning", "tent"]:
 		mode = "boat"
 		day.asked = what if what != "leuning" else "brug"
 		_begin("dag")
@@ -2140,7 +2149,7 @@ func _best_text() -> String:
 
 
 func _pause() -> void:
-	if vlot.sitting: return
+	if vlot.sitting or day.tent.on: return
 	hud.album.settle()
 	# Out of the evening on the board: that is the end of the job, not a break in it.
 	if bom.on and game == "story" and bom.best > 0.0:
@@ -2938,6 +2947,7 @@ func _show(dt: float) -> void:
 	keil.update(dt)
 	slinger.offer(dt)
 	slinger.update(dt)
+	day.tent.update(dt)
 	if course.on and not started: course.work(boat.pos, 7.0)
 	if menu_open:
 		# In the menu nobody sails between you and the camera.
@@ -2986,6 +2996,9 @@ func _show(dt: float) -> void:
 		arrow.visible = false
 	elif slinger.on:
 		slinger.view(cam, portrait, dt)
+		arrow.visible = false
+	elif day.tent.on and not started and not (fire.on and not fire.told):
+		day.tent.view(cam, portrait, dt)
 		arrow.visible = false
 	elif fire.on and not started:
 		fire.view(cam, portrait)

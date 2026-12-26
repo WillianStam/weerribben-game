@@ -894,3 +894,12 @@ Gevonden door alle tussenscènes na te kijken: van dichtbij waren het oranje pop
 - De plekken zijn gezocht met een script: droge oever, diep water ervoor, geen huis, brug of schans in de buurt. De camera zoekt zelf de kant met het meeste water.
 - **De waterspelen zijn nu een zevenkamp**, en het touw zit ook in de hoed. Twee nieuwe medailles, een plaatje op de kaart en een nieuwtje op het beginscherm.
 - Proef `slinger.gd`: elk moment van loslaten, met en zonder oprollen, in alle vijf de dorpen.
+
+## Ronde 103: blijven slapen
+
+- **Negende soort dag: "Kamperen"** (`dag.gd`, `tent`). Na de patat naar een veldje buiten het dorp, daar waar de ronde door de weilanden terugkomt. Tent opzetten, vuurtje (met gitaar), slapen, en de volgende ochtend door de mist iedereen naar huis voor het ontbijt. Het avondvuur aan het eind van de dag vervalt dan: dat was gisteren al.
+- **De tent** (`tent.gd`): zes haringen, twee klappen per haring. De ring krimpt, tik als hij past. Tussendoor twee windvlagen: vasthouden, of er schiet een haring los. Het doek is een net van 72 vlakken dat dertig keer per seconde meebeweegt met de haringen, de wind en hoe scheef hij staat.
+- Onder de 55 procent recht zakt hij 's nachts in, met iedereen eronder. Dat kost geen dag: je vaart gewoon naar huis, met een ander verhaal en een andere foto.
+- Proef `dag_tent.gd`, ook met `los`: slecht geslagen en niets vastgehouden.
+- **Een dag die je al had, kun je opnieuw kiezen** op de startkaart, met je cijfer erbij. Anders blijft het een verrassing.
+

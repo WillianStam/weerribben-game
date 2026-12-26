@@ -261,6 +261,11 @@ static func _icon(on: Pen, name: String, c: Vector2, k: float, ink: Color) -> vo
 			for q in [-1, 1]: on.draw_circle(c + Vector2(q * 9.0 - 4.0, 11.0 - q * 2.0) * k, 5.4 * k, ink)
 			for q in [-1, 1]: on.draw_line(c + Vector2(q * 9.0, 10.0 - q * 2.0) * k, c + Vector2(q * 9.0, -12.0 - q * 3.0) * k, ink, 3.0 * k)
 			on.draw_line(c + Vector2(-10.0, -9.0) * k, c + Vector2(10.0, -15.0) * k, ink, 6.0 * k)
+		"tent":
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -17) * k, c + Vector2(20, 16) * k, c + Vector2(-20, 16) * k]), ORANGE)
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -8) * k, c + Vector2(7, 16) * k, c + Vector2(-7, 16) * k]), Color(0.16, 0.12, 0.10))
+			on.draw_line(c + Vector2(0, -21) * k, c + Vector2(0, -14) * k, ink, 3.0 * k)
+			on.draw_line(c + Vector2(-23, 17) * k, c + Vector2(23, 17) * k, ink, 3.5 * k)
 		"touw":
 			# A branch, the rope, and somebody on it.
 			on.draw_line(c + Vector2(-18, -16) * k, c + Vector2(14, -19) * k, Color(0.55, 0.38, 0.20), 6.0 * k)

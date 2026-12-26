@@ -80,6 +80,13 @@ func _run() -> void:
 	main.prizes.counts.dag = float(main.day.SORTS.keys().find(sort))
 	for k in main.day.SORTS: main.prizes.counts["dag_" + k] = 0.0 if k == sort else 5.0
 	var days: float = main.prizes.counts.get("dag", 0.0)
+	# What you have had you can choose again; what you have not had is a surprise.
+	main.outing = "dag"
+	var list: Array = main.day.again_list().map(func(q): return q[0])
+	check(list.size() == main.day.SORTS.size() and sort not in list and main.day.next_sort() == sort, "kiezen uit wat je al had")
+	main.hud.menus.choose_mood.emit(list[-1])
+	check(main.day.next_sort() == list[-1] and main.hud.menus.page == "vrij", "gekozen: " + list[-1])
+	main.hud.menus.choose_mood.emit("")
 	main._begin("dag")
 	check(main.lesson.on and not main.day.on, "wie nog nooit voer, krijgt eerst de les")
 	main._main_menu()
@@ -115,6 +122,18 @@ func _run() -> void:
 			if q.state == "gooi" and q.mine and q.t > 0.5: q.throw(0.95)
 			elif q.state == "vlucht" and q.mine and q.left < 0.03 or q.state == "zonk" and q.t > 1.0: q.press()
 			elif q.state == "klaar": q.leave()
+		elif main.fire.on:
+			if part_t % 60 == 0: main.fire.next()
+		elif day.tent.on:
+			var q = day.tent
+			if q.state == "klap" and q.gap <= 0.0 and q.t >= q.due() - (0.01 if not slow else 0.4) and q.t < q.due() + 0.02:
+				q.press()
+				q.release()
+			elif q.state == "wind" and q.hands == 0 and not slow: q.press()
+			elif q.state == "klap" and q.hands > 0: q.release()
+			elif q.state == "af" and q.t > 1.5:
+				q.press()
+				q.release()
 		elif main.bom.on:
 			var b = main.bom
 			if b.state == "sta" and b.t > 0.4: b.press()
@@ -154,6 +173,7 @@ func _run() -> void:
 						_aim(to + (way * 9.0 - way.orthogonal() * signf((to - main.boat.pos).dot(way.orthogonal()) + 0.01) * 9.0 if to.distance_to(main.boat.pos) < 16.0 else Vector2.ZERO))
 						if Map.water_distance(main.boat.pos + way * 22.0) > -8.0: _aim(Map.circuit[Map.circuit.size() / 2])
 						main.boat.brake = main.boat.speed > 14.0
+				3 when sort == "tent": _sail(40.0, 9.0)
 				3 when sort in ["stil", "brug"]: _sail(40.0, 20.0 if sort == "stil" else 9.0)
 				3 when sort == "dier":
 					_sail(30.0, 0.0)
@@ -179,7 +199,7 @@ func _run() -> void:
 	if ticks >= limit: print("      vast op %s bij punt %d, %.1f van de kant, snelheid %.1f, deel %d, doel %s, hoogte %s, vriend %s bij %s, gast %s, weg %s" % [main.boat.pos, main.route_at, Map.water_distance(main.boat.pos), main.boat.speed, day.part, day.place(), main.boat.y, main.life.mate.state, main.life.mate.pos, main.life.guests.state, main.astray])
 	print("      %d s, %.0f m getrokken, bom %.1f, %d wensen, %d botsingen" % [ticks / 60, day.towed, day.splash, day.wishes, day.bumps])
 	if sort == "kou": check(day.ice > 1, "%d keer door het ijs" % day.ice)
-	check(day.part == 4 and day.towed >= 500.0 and (day.splash > 0.0 if sort in ["vlot", "kou", "brug"] else day.spotted or sort == "twee"), "alle vijf de delen gedaan")
+	check(day.part == 4 and day.towed >= 500.0 and (day.splash > 0.0 if sort in ["vlot", "kou", "brug"] else day.spotted or sort in ["twee", "tent"]), "alle vijf de delen gedaan")
 	check(rode > 44 * 60 and aboard > 40 * 60 and main.mode == "boat" and main.plank != "", "zelf %d s achter de boot, met vrienden aan boord (%d s), %d nagedaan" % [rode / 60, aboard / 60, day.tricks])
 	check(main.world.now == "avond" or day.hour > 0.7, "het is laat geworden")
 	if sort == "hitte": check(day.soaked >= 3 and not main.nat.visible and main.life.guests._who.all(func(w): return w.visible), "drie boten drijfnat (zelf %d keer), en daarna zit iedereen gewoon in de boot" % day.hits)
@@ -189,6 +209,23 @@ func _run() -> void:
 		check(day.spotted == (not slow), "wie doorvaart wint, wie treuzelt niet")
 		check(gaps.size() > 60 * 25 and gaps.size() < 60 * 110, "er is echt geracet")
 	check(same and day.swimmer not in crew, "de hele dag dezelfde vrienden %s, %d" % [crew, day.swimmer])
+	if sort == "tent":
+		check(day.next_day and (day.straight > 0.9 if not slow else day.straight < 0.5), "de tent stond %d%% recht" % roundi(day.straight * 100.0))
+		for i in 400:
+			await create_timer(0.02).timeout
+			main._physics_process(DT)
+			if main.hud.menus.page == "dagboek": break
+		check(main.menu_open and main.hud.menus.page == "dagboek", "na het ontbijt de foto's op tafel")
+		check(main.prizes.counts.get("dagcijfer", 0.0) >= 50.0 and main.prizes.counts.get("dag", 0.0) == days + 1.0, "cijfer bewaard: %s" % main.prizes.counts.get("dagcijfer", 0.0))
+		if look:
+			main.set_process(true)
+			await create_timer(2.6).timeout
+			await _pic()
+		main._main_menu()
+		check(not day.on and not day.tent.visible and not main.fire.on, "alles weer in de zak")
+		print("KLAAR dag, fouten: ", bad)
+		quit()
+		return
 	for i in 400:
 		await create_timer(0.02).timeout
 		main._physics_process(DT)

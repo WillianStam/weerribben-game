@@ -10,6 +10,8 @@ const Snack = preload("res://scripts/snack.gd")
 const Mate = preload("res://scripts/mate.gd")
 const World = preload("res://scripts/world.gd")
 const Verder = preload("res://scripts/verder.gd")
+const Vuur = preload("res://scripts/vuur.gd")
+const Tent = preload("res://scripts/tent.gd")
 ## name, what to do, how late it is by then (0: early morning, 1: the sun is nearly down)
 const PARTS := [
 	["Ochtend", "Haal je vrienden op", 0.10],
@@ -26,6 +28,7 @@ const SORTS := {
 	"twee": ["Twee boten", "Weerbericht: mooi vaarweer. Een van je vrienden heeft vandaag een eigen boot bij zich.", "Wees eerder bij het vlot dan %s", "plank"],
 	"hitte": ["Hitte", "Weerbericht: 33 graden en geen wolk. Neem een emmer mee.", "Watergevecht! Gooi %d boten drijfnat", "wakeboard"],
 	"brug": ["Brugspringen", "Weerbericht: 28 graden. De hoge brug staat al vol met natte voetstappen.", "Leg stil voor de hoge brug", "band"],
+	"tent": ["Kamperen", "Weerbericht: droog tot morgenochtend. Neem een tent mee, en iemand die weet hoe dat ding werkt.", "Leg aan bij het veldje en zet de tent op", "kneeboard"],
 	"stil": ["Windstil", "Weerbericht: geen zuchtje wind. Het water is een spiegel, zonde om er doorheen te varen.", "Leg stil op open water en win met keilen van %s", "kneeboard"],
 	"kou": ["IJskoud", "Weerbericht: vorst en zon. Wie durft de nieuwjaarsduik?", "Nieuwjaarsduik! Een bommetje van het grote vlot", "band"],
 }
@@ -87,6 +90,12 @@ var ice := 0
 var _bridge: Array = []
 ## The bridge with a railing to jump off: [bridge, foot of the railing, way out].
 var _spot: Array = []
+## Sleeping out: [the dry place, from the water to the land], where the boat lies, how straight the tent stood, and whether it is the next day.
+var tent := Tent.new()
+var _camp: Array = []
+var _moor := Vector2.ZERO
+var straight := -1.0
+var next_day := false
 var _mark := 0.0
 var _best := 0.0
 var _animal := {}
@@ -118,13 +127,15 @@ func setup(new_main: Node) -> void:
 	_cloth.add_child(word)
 	main.hud.add_child(_cloth)
 	new_main.add_child(other)
+	new_main.add_child(tent)
+	tent.visible = false
 	other.over_line.connect(_in)
 	new_main.world.ijs.broke.connect(func(first): if on and first: ice += 1)
 
 
 ## What has to be remembered to go on later.
 func kept() -> Dictionary:
-	return {"sort": sort, "part": 2 if riding else part, "hour": hour, "towed": towed, "wishes": wishes, "bumps": bumps, "splash": splash, "ridden": ridden, "tricks": tricks, "spotted": spotted, "wet": hits, "soaked": soaked, "stones": stones, "ice": ice, "group": group, "swimmer": swimmer, "other": other.who, "had": _had, "animal": _animal.get("kind", "")}
+	return {"sort": sort, "part": 2 if riding else part, "hour": hour, "towed": towed, "wishes": wishes, "bumps": bumps, "splash": splash, "ridden": ridden, "tricks": tricks, "spotted": spotted, "wet": hits, "soaked": soaked, "stones": stones, "straight": straight, "ice": ice, "group": group, "swimmer": swimmer, "other": other.who, "had": _had, "animal": _animal.get("kind", "")}
 
 
 ## kept: a day you were in the middle of.
@@ -150,6 +161,8 @@ func begin(kept := {}) -> void:
 	hits = 0
 	soaked = 0
 	stones = [0, 0]
+	straight = -1.0
+	next_day = false
 	_animal = {}
 	var five := range(Mate.FRIENDS.size())
 	five.shuffle()
@@ -169,6 +182,9 @@ func begin(kept := {}) -> void:
 		_bridge = _nearest_bridge(Map.route[364])
 		# The bridge is close to home: after the shower there is still an evening to sail.
 		_last = _nearest(guests._quays, func(q): return q.distance_to(Map.route[204]))
+	if sort == "tent":
+		_find_field()
+		_last = _nearest(guests._quays, func(q): return absf(q.distance_to(_moor) - 330.0))
 	if sort == "brug":
 		_spot = _railing(Map.route[181])
 		_last = _nearest(guests._quays, func(q): return q.distance_to(Map.route[226]))
@@ -183,20 +199,25 @@ func begin(kept := {}) -> void:
 		soaked = kept.get("soaked", 0)
 		stones = kept.get("stones", [0, 0])
 		part = kept.part - 1
+		straight = kept.get("straight", -1.0)
+		next_day = sort == "tent" and kept.part == 4
 		if kept.animal != "" and kept.part == 4: _animal = {"kind": kept.animal}
 	_light()
 	_next()
 
 
-## Which day it will be: every sort once, and round again.
-## The summer so far: every kind of day with the best mark you had for it.
+## The summer so far.
 func summer() -> String:
-	if main.prizes.counts.get("dag", 0.0) < 1.0: return ""
-	return ",  ".join(SORTS.keys().map(func(k):
-		var had: float = main.prizes.counts.get("dag_" + k, 0.0)
-		return "%s %s" % [SORTS[k][0] if k != "bui" else "Bui", ("%.1f" % had).replace(".", ",") if had > 0.0 else "?"]).map(func(w): return w.replace(" ", "\u00a0")))
+	var had := again_list().size() - 1
+	return "" if had < 1 else "%d van de %d soorten dagen beleefd" % [had, SORTS.size()]
 
 
+## What there is to choose from: a surprise, and every day you have had.
+func again_list() -> Array:
+	return [["", "Verras me"]] + SORTS.keys().filter(func(k): return main.prizes.counts.get("dag_" + k, 0.0) > 0.0).map(func(k): return [k, "%s   %s" % [SORTS[k][0], ("%.1f" % main.prizes.counts["dag_" + k]).replace(".", ",")]])
+
+
+## Which day it will be: every sort once, and round again.
 func next_sort() -> String:
 	var had: Dictionary = main.prizes.counts
 	# Asked for by name, from the page with what is new.
@@ -218,6 +239,25 @@ static func _nearest_bridge(at: Vector2) -> Array:
 			least = p.distance_to(at)
 			best = b
 	return best
+
+
+## A little field at the water with room for a fire and a tent.
+func _find_field() -> void:
+	var least := INF
+	# Out of the village, where the lap comes back through the meadows.
+	for k in range(748, 813, 6):
+		var spot: Array = Vuur.spot(Map.route[k])
+		if spot.is_empty() or spot[0].distance_to(Map.route[k]) > 45.0: continue
+		var bad: float = Tent.room(spot)[1] + 0.2 * spot[0].distance_to(Map.route[k])
+		if bad < least:
+			least = bad
+			_camp = spot
+		if bad < 14.0: break
+	if _camp.is_empty(): _camp = Vuur.spot(Map.route[772])
+	_moor = _camp[0]
+	for k in 60:
+		_moor -= _camp[1] * 0.5
+		if Map.water_distance(_moor) < -1.6: break
 
 
 ## The high footbridge nearest to here with deep water beside it.
@@ -257,6 +297,7 @@ func _find() -> void:
 
 func stop() -> void:
 	main.fire.stop()
+	tent.stop()
 	other.stop()
 	if on and main.nat.visible: main.nat.stop()
 	if not on: return
@@ -301,12 +342,13 @@ func _next() -> void:
 		_find()
 	guests.to = place()
 	guests.where = ["", "", "De Natte Hap", "het grote vlot" if sort in ["vlot", "twee", "kou"] else "", "huis"][part]
-	main.hud.praise.praise(PARTS[part][0], _todo(), [Color(0.96, 0.62, 0.20), Look.TEAL, Look.ORANGE, Color(0.16, 0.52, 0.72), Color(0.86, 0.36, 0.24)][part], 24)
+	main.hud.praise.praise(PARTS[part][0] if part < 4 or not next_day else "De volgende ochtend", _todo(), [Color(0.96, 0.62, 0.20), Look.TEAL, Look.ORANGE, Color(0.16, 0.52, 0.72), Color(0.86, 0.36, 0.24)][part], 24)
 	main.sound.one("finish" if part > 0 else "beep", 1.25, 0.5)
 
 
 func _todo() -> String:
 	if sort == "kou" and part == 2: return "Leg aan bij De Natte Hap voor de snert"
+	if part == 4 and next_day: return "Breng iedereen naar huis, voor het ontbijt"
 	if part != 3: return PARTS[part][1]
 	if sort == "twee": return SORTS[sort][2] % other.name_()
 	if sort == "hitte": return SORTS[sort][2] % SOAK
@@ -325,6 +367,7 @@ func place() -> Vector2:
 				var them = main.nat.nearest()
 				return them if them != null else _arena()
 			if sort == "stil": return _far
+			if sort == "tent": return _moor
 			if sort == "brug": return _spot[1] + _spot[2] * 7.0
 			if sort == "dier": return _view if not _animal.is_empty() else _last
 			return Feest.MID + Vector2(0.0, 13.0)
@@ -356,12 +399,14 @@ func jumped(metres: float) -> void:
 ## The game stands still, but the cloth still has to go.
 func idle(dt: float) -> void:
 	if on: _pull_cloth(dt)
+	if on: tent.step(dt)
 
 
 func step(dt: float) -> void:
 	if on and over: _pull_cloth(dt)
 	if not on or over: return
 	_t += dt
+	if next_day and tent.visible and main.boat.pos.distance_to(_camp[0]) > 140.0: tent.stop()
 	hour = move_toward(hour, PARTS[part][2], PACE * dt)
 	_look -= dt
 	if _look <= 0.0:
@@ -402,6 +447,9 @@ func step(dt: float) -> void:
 		3 when sort == "twee": _match(dt)
 		3 when sort == "hitte": _soak(dt, boat)
 		3 when sort == "stil": _lie(dt, boat)
+		3 when sort == "tent":
+			_still = _still + dt if boat.pos.distance_to(_moor) < 14.0 and absf(boat.speed) < 8.0 and not boat.airborne else 0.0
+			if _still > 0.4 and _cloth_t < 0.0: _change(_unpack, "Uitladen!")
 		3:
 			var d: float = boat.pos.distance_to(Feest.MID if sort != "brug" else place())
 			if sort == "brug":
@@ -414,7 +462,7 @@ func step(dt: float) -> void:
 		4:
 			if not _been and hour > 0.84 and guests.state == "on" and boat.speed > 5.0 and Map.water_distance(boat.pos) < -5.0:
 				_been = true
-				guests.caption = "Niemand wilde naar huis."
+				guests.caption = "Niemand wilde naar huis." if not next_day else "Half zeven. Niemand heeft geslapen."
 				guests._photo(boat)
 
 
@@ -569,6 +617,75 @@ func _lie(dt: float, boat) -> void:
 	if _still > 0.5: main.keil.begin(way)
 
 
+## Out of the boat with everything, and up with the tent.
+func _unpack() -> void:
+	main.started = false
+	main.controls.clear()
+	main.hud.play_ui.visible = false
+	main.course.stop()
+	main.life.mate.reset()
+	main.boat.speed = 0.0
+	main.life.guests.reset()
+	var f := Vector2(_camp[1].orthogonal())
+	main.boat.place(_moor, f)
+	main.world.arrive(main.boat.pos)
+	tent.begin(main, _camp, group, func(): _change(_camp_fire, "Even later"))
+
+
+## The same fire as on the other evenings, with the tent beside it.
+func _camp_fire() -> void:
+	straight = tent.score()
+	spotted = straight >= Tent.RIGHT
+	hour = 0.95
+	main.resting = false
+	main.menu_open = true
+	main.hud.menu_open(true)
+	tent._gone()
+	var looks: Array = group.map(func(n): return func(p): Mate.dress(p, n, true))
+	looks.insert(2, func(p): p.like(main.crew.who))
+	looks.append(func(p): Mate.dress(p, swimmer, true))
+	var n: Array = group.map(func(q): return Mate.FRIENDS[q].name)
+	var lines := [[n[0], "Kijk hem eens staan. De tent dan." if straight > 0.88 else "Hij staat. Niemand hoest." if spotted else "Ik slaap vannacht in de boot."],
+		[n[1], "Er is nog één worst. En die heeft in het gras gelegen."], [n[2], "Dan is hij van mij."], ["jij", "Horen jullie dat? Niks. Helemaal niks."], [n[0], "Kikkers. Dat zijn kikkers."]]
+	if not main.fire.begin(main, _camp[0], looks, lines, func(): _change(_night, "Slaap lekker")):
+		_night()
+		return
+	main.world.between("avond", "nacht", 0.42)
+
+
+func _night() -> void:
+	main.fire.told = true
+	main.fire.stop()
+	main.hud.album.settle()
+	main.hud.album.hide_now()
+	main.world.between("avond", "nacht", 0.72)
+	var n: Array = group.map(func(q): return Mate.FRIENDS[q].name)
+	var lines := []
+	if spotted: lines = [[n[0], "Wie ligt er op mijn arm?"], [n[1], "Dat is mijn arm."], ["", "Boeee.", "boe"], ["jij", "Dat was een koe. Toch?"], [n[2], "Buiten. Als we geluk hebben."]]
+	else: lines = [[n[0], "Schuif eens op."], [n[1], "Hoorde jij dat ook?"], ["", "krak"], [n[2], "Ik zei toch dat die haring los zat."], ["jij", "Gewoon blijven liggen. Het is bijna licht."]]
+	tent.night(lines, func(): _change(_wake, "Goedemorgen"))
+
+
+## Mist on the water, a stiff neck, and everybody home before breakfast.
+func _wake() -> void:
+	next_day = true
+	tent.on = false
+	tent._lamp.visible = false
+	tent._paint_.emission_enabled = false
+	main.hud.menus.close()
+	main.hud.menu_open(false)
+	main.menu_open = false
+	main.started = true
+	main.controls.clear()
+	main.world.mood("mist")
+	_shown = -1.0
+	main.life.guests.appear(main.boat.pos, 3)
+	main.life.guests.board()
+	_next()
+	var at: Vector3 = tent._at * Vector3(-1.2, 1.7, 7.2)
+	main.hud.album.take(at, tent._at * Vector3(0.0, 0.7, 0.0), 40.0, "Vier man, één tent, nul uur slaap." if spotted else "Hij heeft tot drie uur gestaan.")
+
+
 ## The stones are gone.
 func skipped(yours: int, theirs: int) -> void:
 	if not on or part != 3: return
@@ -647,6 +764,13 @@ func _light() -> void:
 		if main.world.now == "storm": Map.swell = 1.35
 		return
 	var k := snappedf(hour, 0.0125)
+	if next_day:
+		# From the first light on: the mist goes while you sail.
+		var m := snappedf(clampf((_t - 10.0) / 60.0, 0.0, 1.0), 0.02)
+		if m == _shown: return
+		_shown = m
+		main.world.between("mist", "ochtend", m)
+		return
 	if k == _shown: return
 	_shown = k
 	if sort == "kou":
@@ -690,7 +814,20 @@ func done() -> void:
 	# A moment to see them jump off. Then it is dark, and nobody feels like going to bed.
 	await get_tree().create_timer(1.3).timeout
 	if not on or main.menu_open: return
-	_change(_evening, "Naar het vuur")
+	if next_day: _change(_breakfast, "Ontbijt")
+	else: _change(_evening, "Naar het vuur")
+
+
+## The fire was yesterday: straight to the table.
+func _breakfast() -> void:
+	main.started = false
+	main.resting = false
+	main.menu_open = true
+	main.hud.menu_open(true)
+	main.course.stop()
+	main.life.mate.reset()
+	tent.stop()
+	_page()
 
 
 func _evening() -> void:
@@ -751,6 +888,7 @@ func _page() -> void:
 	var rows := []
 	if towed > 0.0: rows.append("%d meter achter de boot" % (int(towed / 10.0) * 10))
 	if splash > 0.0: rows.append((("Nieuwjaarsduik" if sort == "kou" else "Van de brug, plons" if sort == "brug" else "Bommetje") + " van %.1f meter" % splash).replace(".", ","))
+	if straight >= 0.0: rows.append("De tent stond %d%% recht%s" % [roundi(straight * 100.0), "" if spotted else ", tot drie uur"])
 	if ice > 0: rows.append("%d keer dwars door het ijs" % ice)
 	if sort == "bui": rows.append("Droog gebleven onder de brug" if spotted else "Kletsnat geworden")
 	if sort == "dier" and spotted: rows.append("Een %s gezien" % _animal.kind)
