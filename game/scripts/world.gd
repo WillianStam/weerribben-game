@@ -537,6 +537,7 @@ var _between := false
 var winter: Node3D
 var storm: Node3D
 var jaar: Node3D
+var ijs: Node3D
 var smoke: MultiMeshInstance3D
 var _env: Environment
 var _sun: DirectionalLight3D
@@ -579,6 +580,8 @@ func build() -> void:
 	_build_flecks()
 	jaar = preload("res://scripts/jaar.gd").new()
 	add_child(jaar)
+	ijs = preload("res://scripts/ijs.gd").new()
+	add_child(ijs)
 	storm = Storm.new()
 	add_child(storm)
 	lamp = SpotLight3D.new()
@@ -960,6 +963,7 @@ func mood(name: String) -> void:
 	RenderingServer.global_shader_parameter_set("snow", white)
 	plants.winter(white)
 	winter.show_up(white > 0.0)
+	ijs.show_up(white > 0.0)
 	RenderingServer.global_shader_parameter_set("wet", 1.0 if name == "storm" else 0.0)
 	storm.show_up(name == "storm")
 	jaar.show_up(name == "oudjaar")
@@ -1118,7 +1122,9 @@ func _trees() -> void:
 		var shade := _shader(FAR.replace("TREES", "80.0"))
 		shade.set_shader_parameter("paint", Color(0.17, 0.24, 0.08) if file == "willow" else Color(0.10, 0.17, 0.055))
 		var up := list.map(func(t): return t * Transform3D(Basis(), Vector3(0, 3.4 if file == "willow" else 3.8, 0)))
-		_scatter([crown], shade, up, 168.0, 0.0, 650.0, false, 56.0)
+		_scatter([crown], shade, up, 168.0, 0.0, 300.0, false, 56.0)
+		# And a dozen pixels do with fewer corners.
+		_scatter([_crown(1.55, 1.3, 3, 6) if file == "willow" else _crown(2.5, 2.5, 3, 6)], shade, up, 168.0, 298.0, 650.0, false, 56.0)
 		var stem := cyl(0.33, 2.4) if file == "willow" else cyl(0.20, 3.4, 0.12)
 		stem.radial_segments = 5
 		stem.rings = 0
@@ -1128,11 +1134,9 @@ func _trees() -> void:
 
 
 ## Crown of a tree far away: a lumpy shape, dark below and light on top.
-func _crown(wide: float, high: float) -> ArrayMesh:
+func _crown(wide: float, high: float, rows := 5, seg := 9) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rows := 5
-	var seg := 9
 	var bump := FastNoiseLite.new()
 	bump.frequency = 0.9
 	var p := func(i: int, k: int) -> Vector3:

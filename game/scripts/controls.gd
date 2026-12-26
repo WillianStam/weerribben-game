@@ -10,6 +10,8 @@ const BRAKE_AFTER := 0.3
 const SWIPE := 55.0
 ## One stroke of the thumb is one swipe, however long it is. Lift the thumb or hold it still for a moment to swipe again.
 const STILL := 0.10
+## On the water a thumb also slides to steer: there a swipe has to be a long, quick one, and straight.
+const FLAT := 115.0
 const APART := 0.16      # two thumbs that swipe together count once
 const GENTLE := 0.3
 
@@ -40,13 +42,13 @@ func press(id: int, p: Vector2) -> void:
 		jump.emit()
 
 
-func move(id: int, p: Vector2, in_air: bool) -> void:
+func move(id: int, p: Vector2, in_air: bool, flat := false) -> void:
 	if not touches.has(id):
 		return
 	var f: Dictionary = touches[id]
 	f.pos = p
 	var d: Vector2 = p - f.flick
-	if in_air and not f.used and _since > APART and d.length() > SWIPE:
+	if (in_air and d.length() > SWIPE or flat and d.length() > FLAT and not "_" in way(d)) and not f.used and _since > APART:
 		f.used = true
 		_since = 0.0
 		swipe.emit(way(d))

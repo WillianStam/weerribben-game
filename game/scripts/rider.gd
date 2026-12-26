@@ -21,6 +21,9 @@ const BOARDS := {
 		"tricks": {"left": ["Rondje links", Vector3(0, 1, 0), 150, 1.0], "right": ["Rondje rechts", Vector3(0, -1, 0), 150, 1.0], "up": ["Superman", Vector3(0.0, 0, 0), 200, 1.0], "down": ["Losse handen", Vector3(0.0, 0, 0), 200, 1.0], "up_left": ["Pannenkoek links", Vector3(0, 0, 1), 350, 1.2], "up_right": ["Pannenkoek rechts", Vector3(0, 0, -1), 350, 1.2], "down_left": ["Koprol", Vector3(1, 0, 0), 400, 1.3], "down_right": ["Koprol achterover", Vector3(-1, 0, 0), 400, 1.3]}},
 }
 
+## Flat on the water, between two jumps: small things that keep your combo going. [name, points, seconds]
+const SKIMS := {"left": ["Platte draai links", 80, 0.85], "right": ["Platte draai rechts", 80, 0.85], "up": ["Eén hand los", 60, 1.0], "down": ["Achterstevoren", 120, 1.9]}
+
 var board: Dictionary = BOARDS.plank
 var tricks: Dictionary:
 	get: return board.tricks
@@ -56,6 +59,10 @@ var swing := 0.0
 var edge := 0.0
 ## How well the last jump was timed on the wake, 0 to 1.
 var timing := 0.0
+## What you are doing on the water, and how far along, 0 to 1.
+var skim := ""
+var skim_t := 0.0
+var _skims: Array = []
 var _since_ground := 0.0
 var _since_slope := 9.0
 var _last_surface := 0.0
@@ -71,6 +78,7 @@ func place(_p := Vector2.ZERO, _heading := Vector2.ZERO, start_speed := 0.0) -> 
 	flow = 0.0
 	vy = 0.0
 	no_tricks()
+	skim = ""
 	immune = 0.0
 	airborne = false
 	launched = false
@@ -133,6 +141,39 @@ func jump() -> bool:
 	return true
 
 
+func do_trick(which: String) -> bool:
+	if airborne: return super(which)
+	if skim != "" or immune > 0.0 or _since_ground > 0.12 or not SKIMS.has(which): return false
+	skim = which
+	skim_t = 0.0
+	return true
+
+
+## How far round you are on the water.
+func skim_yaw() -> float:
+	match skim:
+		"left": return TAU * smoothstep(0.0, 1.0, skim_t)
+		"right": return -TAU * smoothstep(0.0, 1.0, skim_t)
+		"down": return PI * smoothstep(0.0, 0.24, skim_t) * (1.0 - smoothstep(0.76, 1.0, skim_t))
+	return 0.0
+
+
+func _skim(dt: float) -> void:
+	if skim == "": return
+	# A jump or a fall comes in between: then it was nothing.
+	if airborne or immune > 0.0:
+		skim = ""
+		return
+	skim_t += dt / SKIMS[skim][2]
+	if skim_t < 1.0: return
+	var q: Array = SKIMS[skim]
+	_skims.append(skim)
+	if _skims.size() > 5: _skims.pop_front()
+	skim = ""
+	flow = minf(1.0, flow + 0.03)
+	event.emit(q[0], maxi(10, int(q[1] * WORN[mini(_skims.count(_skims[-1]) - 1, 3)] / 10.0) * 10))
+
+
 func trick_book() -> Dictionary: return board.tricks
 func _air_left() -> float: return (vy + sqrt(maxf(0.0, vy * vy + 2.0 * Boat.GRAVITY * maxf(y, 0.0)))) / Boat.GRAVITY
 func trick_time() -> float: return board.time
@@ -143,6 +184,7 @@ func crash(reason: String) -> void:
 	if immune > 0.0:
 		return
 	immune = 1.6
+	skim = ""
 	flow = 0.0
 	tow_speed *= 0.45
 	swing = 0.0
@@ -213,6 +255,7 @@ func step(dt: float) -> void:
 		air_time += dt
 	_last_surface = s
 	_turn_on(dt)
+	_skim(dt)
 
 
 func _land() -> void:

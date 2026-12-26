@@ -396,6 +396,7 @@ func ride_pose(dt: float, s: Dictionary, handle: Vector3, at_once := false) -> v
 			p.hr = Vector3(0.12, 0.98 - 0.08 * hard, -0.26) + pull * 0.16
 			if trick == "left": p.hr = Vector3(0.30, 0.10, -0.05)
 			if trick == "right": p.hl = Vector3(-0.30, 0.10, 0.10)
+	if s.get("wave", false): p.hr = Vector3(0.38 + 0.10 * sin(t * 13.0), (p.hip as Vector3).y + 1.0, 0.10)
 	if board != "band":
 		p.pl = Vector3(0, -1, 0)
 		p.pr = Vector3(0, -1, 0)

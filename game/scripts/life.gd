@@ -138,8 +138,8 @@ func setup(world: Node3D) -> void:
 		if main.game != "story": main.hud.say("Omhoog!" if up else "Omlaag!", "Het Zwarte Water ligt voor je" if up else "Rechtdoor, en je bent weer thuis"))
 	sluis.shut.connect(func():
 		if main.pursuit.on:
-			main.pursuit.locked()
-			main.hud.say("Deur dicht!", "\"Politie? Die moeten ook gewoon wachten.\""))
+			if main.pursuit.locked(): main.hud.say("Deur dicht!", "\"Politie? Die moeten ook gewoon wachten.\"")
+			else: main.hud.say("Even rust", "\"Schud ze nu eens zelf af, jongen.\""))
 	sluis.hopped.connect(func():
 		if main.started: main._on_event("Over de sluisdeur!", 500))
 	landmarks = Landmarks.new()

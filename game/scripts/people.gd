@@ -93,7 +93,9 @@ func setup(j: Dictionary, meshes: Dictionary) -> void:
 			mm.set_instance_color(i, Color.WHITE)
 			var bike: bool = kind[0] == "cyclist"
 			folk.append({"mm": mm, "i": i, "bike": bike, "edge": -1, "s": 0.0, "way": 1.0, "yaw": 0.0, "phase": _rng.randf() * TAU,
-				"speed": _rng.randf_range(3.6, 5.2) if bike else _rng.randf_range(1.0, 1.5), "coat": COATS[_rng.randi() % COATS.size()], "size": _rng.randf_range(0.93, 1.06), "at": Vector3(1e6, 0, 0), "angry": 0.0, "guest": kind[0].begins_with("tour")})
+				"speed": _rng.randf_range(3.6, 5.2) if bike else _rng.randf_range(1.0, 1.5), "coat": COATS[_rng.randi() % COATS.size()], "size": _rng.randf_range(0.93, 1.06), "at": Vector3(1e6, 0, 0), "angry": 0.0, "guest": kind[0].begins_with("tour"), "form": Transform3D(), "look": Color()})
+		_rows[mm] = [folk.slice(-kind[1]), 0]
+		mm.visible_instance_count = 0
 	# Behind every umbrella walks a group, two by two.
 	var guides := folk.filter(func(f): return f.mm.mesh == meshes.get("tour3"))
 	var free := folk.filter(func(f): return f.guest and not guides.has(f))
@@ -185,21 +187,22 @@ func update(around: Vector2, t: float, dt: float, speed := 0.0) -> void:
 	_quiet = maxf(0.0, _quiet - dt)
 	_mat.set_shader_parameter("t", t)
 	_beat += 1
+	_look()
 	var every := dt
 	for n in folk.size():
 		var f: Dictionary = folk[n]
 		dt = every
 		# Looking for a place to turn up is a lot of work: in turns as well.
 		if f.edge < 0 and dt > 0.0 and (_beat + n) % 10: continue
-		# Whoever is far away takes a step only every third picture, in turns: nobody sees that.
-		if f.edge >= 0 and around.distance_squared_to(Vector2(f.at.x, f.at.z)) > 3000.0:
+		# Whoever is far away or out of the picture takes a step only every third picture, in turns: nobody sees that.
+		if f.edge >= 0 and (f.i >= _rows[f.mm][1] or around.distance_squared_to(Vector2(f.at.x, f.at.z)) > 3000.0):
 			if (_beat + n) % 3: continue
 			dt *= 3.0
 		if f.has("lead") and _follow(f, around, speed, dt): continue
 		if f.edge < 0 or around.distance_to(Vector2(f.at.x, f.at.z)) > FAR:
 			if not _spawn(f, around, 95.0):
 				f.edge = -1
-				f.mm.set_instance_transform(f.i, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3(around.x, -30, around.y)))
+				_draw(f, false)
 				continue
 		var e: Dictionary = edges[f.edge]
 		var last: int = e.p.size() - 1
@@ -266,8 +269,56 @@ func _show(f: Dictionary, around: Vector2, speed: float, dt: float, slope: float
 			cross.emit(f.at + Vector3(0, 2.1 * f.size, 0), f.guest)
 	if f.angry > 0.0 and not f.bike: f.yaw = lerp_angle(f.yaw, atan2(f.at.x - around.x, f.at.z - around.y), minf(1.0, dt * 9.0))
 	var tilt := Basis(Vector3.RIGHT, slope)
-	f.mm.set_instance_transform(f.i, Transform3D((Basis(Vector3.UP, f.yaw) * tilt).scaled(Vector3.ONE * f.size), f.at + Vector3(0, 0.05, 0)))
-	f.mm.set_instance_custom_data(f.i, Color(f.coat.r, f.coat.g, f.coat.b, f.phase + (100.0 if f.angry > 0.0 and not f.bike else 50.0 if near else 0.0)))
+	f.form = Transform3D((Basis(Vector3.UP, f.yaw) * tilt).scaled(Vector3.ONE * f.size), f.at + Vector3(0, 0.05, 0))
+	f.look = Color(f.coat.r, f.coat.g, f.coat.b, f.phase + (100.0 if f.angry > 0.0 and not f.bike else 50.0 if near else 0.0))
+	_draw(f, _in_sight(f.at))
+
+
+## Only who can be on the picture is drawn: they stand in front in the list of their kind, and the list is cut off there.
+var _rows := {}      # MultiMesh -> [everyone of that kind in order, how many are drawn]
+var _eye := Vector2.INF
+var _gaze := Vector2.ZERO
+
+
+func _look() -> void:
+	var c := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if not c:
+		_eye = Vector2.INF
+		return
+	_eye = Vector2(c.global_position.x, c.global_position.z)
+	var d := -c.global_basis.z
+	_gaze = Vector2(d.x, d.z)
+	# Straight down from above there is no front.
+	if _gaze.length() < 0.5: _eye = Vector2.INF
+
+
+func _in_sight(at: Vector3) -> bool:
+	if _eye == Vector2.INF: return true
+	var to := Vector2(at.x, at.z) - _eye
+	return to.length_squared() < 900.0 or to.dot(_gaze) > to.length() * _gaze.length() * 0.25
+
+
+func _draw(f: Dictionary, yes: bool) -> void:
+	var r: Array = _rows[f.mm]
+	if (f.i < r[1]) == yes:
+		# Mostly nothing changes place: only where they are.
+		if yes: f.mm.set_instance_transform(f.i, f.form)
+		return
+	var to: int = r[1] if yes else r[1] - 1
+	var other: Dictionary = r[0][to]
+	r[0][f.i] = other
+	r[0][to] = f
+	other.i = f.i
+	f.i = to
+	r[1] += 1 if yes else -1
+	f.mm.visible_instance_count = r[1]
+	if other != f and other.i < r[1]: _write(other)
+	if yes: _write(f)
+
+
+func _write(f: Dictionary) -> void:
+	f.mm.set_instance_transform(f.i, f.form)
+	f.mm.set_instance_custom_data(f.i, f.look)
 
 
 const Map = preload("res://scripts/map.gd")

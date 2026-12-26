@@ -161,7 +161,7 @@ func step(dt: float) -> void:
 		"wacht":
 			_rest -= dt
 			if _rest <= 0.0 and not _air and b.tow_speed > 9.0 and b.immune <= 0.0:
-				if main.race_time > main.RUN_TIME - 9.0: _rest = 99.0
+				if main.race_time > main.run_time() - 9.0: _rest = 99.0
 				else: _demo()
 		"jij":
 			left -= dt
@@ -230,7 +230,7 @@ func update(dt: float) -> void:
 	if _card.visible:
 		var all: Vector2 = main.hud.play_ui.size
 		_card.size = Vector2(300, 84)
-		_card.position = Vector2((all.x - 300.0) * 0.5, 424.0 if main.hud.tall else 170.0)
+		_card.position = Vector2((all.x - 300.0) * 0.5, 304.0 if main.hud.tall else 24.0)
 		_card.queue_redraw()
 	var f := Engine.get_physics_interpolation_fraction()
 	var p := _was.lerp(_pos, f)

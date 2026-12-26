@@ -6,6 +6,7 @@ const Look = preload("res://scripts/look.gd")
 const Rider = preload("res://scripts/rider.gd")
 const Story = preload("res://scripts/story.gd")
 const Map = preload("res://scripts/map.gd")
+const Vissen = preload("res://scripts/vissen.gd")
 const Nature = preload("res://scripts/nature.gd")
 const Swipe = preload("res://scripts/swipe.gd")
 const Colours = preload("res://scripts/colours.gd")
@@ -213,7 +214,7 @@ func home(s: Dictionary) -> void:
 		card.draw.connect(func():
 			Look.icon(card, "sluis", Vector2(42, 36), 1.0, Look.CREAM)
 			card.draw_string(Look.big(), Vector2(82, 36), "Nieuw!", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Look.GOLD)
-			card.draw_string(Look.body(), Vector2(82, 62), "Zwartsluis, hengelen en meer", HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 90, 20, Look.CREAM))
+			card.draw_string(Look.body(), Vector2(82, 62), "Om de beurt, en ijsbreken", HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 90, 20, Look.CREAM))
 		_press(card, go.emit.bind("nieuw"))
 		_put(card, Rect2(m.x, m.y + (186 if s.get("on", "") == "" else 276), 380, 78))
 	var r := _side(596.0 if tall else 612.0)
@@ -231,7 +232,7 @@ func home(s: Dictionary) -> void:
 	_card(Rect2(0, y, half, high), "jacht", "Achtervolging", s.chase, Color(0.16, 0.28, 0.58), go.emit.bind("jacht"))
 	_card(Rect2(half + gap, y, half, high), "race", "Tijdrace", "Negen banen", Look.TEAL, go.emit.bind("race"))
 	y += high + gap
-	_card(Rect2(0, y, half, high), "plank", "Achter de boot", "Doe je vriend na", Color(0.62, 0.26, 0.20), go.emit.bind("plank"))
+	_card(Rect2(0, y, half, high), "plank", "Achter de boot", "Alleen of om de beurt", Color(0.62, 0.26, 0.20), go.emit.bind("plank"))
 	_card(Rect2(half + gap, y, half, high), "vrij", "Vrij varen", "Of een hele dag samen", Color(0.28, 0.42, 0.20), go.emit.bind("vrij"))
 	y += high + gap
 	gap = 8.0
@@ -338,7 +339,7 @@ func ready_page(what: String, d: Dictionary) -> void:
 	var r := _side((640.0 if d.has("levels") or d.has("moods") else 560.0) if tall else 0.0)
 	var v := _paper(r)
 	var wide := r.size.x - 48
-	if d.has("levels"): _choice(v, d.levels, d.level, func(k): choose_level.emit(k))
+	if d.has("levels"): _choice(v, d.levels, d.level, func(k): choose_level.emit(k), not tall and d.has("boards"))
 	if d.has("boards"): _choice(v, d.boards, d.board, func(k): choose_board.emit(k))
 	if not d.boats.is_empty(): _choice(v, d.boats, d.kind, func(k): choose.emit(d.mode, k))
 	if d.has("places"): _choice(v, d.places, d.place, func(k): choose_place.emit(k))
@@ -532,7 +533,7 @@ func tricks(show) -> void:
 	v.add_theme_constant_override("separation", 10)
 	var wide := r.size.x - 48
 	_choice(v, [["boat", "Met de boot"]] + Rider.BOARDS.keys().map(func(k): return [k, Rider.BOARDS[k].name]), show.what, func(k): trick_with.emit(k))
-	_choice(v, show.KINDS, show.kind, func(k):
+	_choice(v, show.kinds(), show.kind, func(k):
 		show.turn_to(k)
 		tricks(show), true)
 	var list: Array = show.list()
@@ -1249,7 +1250,7 @@ func prizes(p) -> void:
 			var gap: float = (e.size.x - 40) / 10.0
 			Look.icon(e, p.thing(), Vector2(20 + gap * (i % 10 + 0.5), 82 + 40 * (i / 10)), 0.80, Color(0.93, 0.66, 0.08) if p.here.has(i) else Color(Look.INK, 0.20)))
 	two.add_child(e)
-	for q in [["Natuurkaart", "%d van de %d dieren gespot" % [Nature.KINDS.keys().filter(func(k): return p.counts.get("dier_" + k, 0.0) >= 1.0).size(), Nature.KINDS.size()], "natuur", Color(0.20, 0.42, 0.20)], ["Kaart", "Waar je bent en waar nog iets drijft", "kaart", Look.TEAL]]:
+	for q in [["Natuurkaart", "%d van de %d dieren en vissen" % [Nature.KINDS.keys().filter(func(k): return p.counts.get("dier_" + k, 0.0) >= 1.0).size() + Vissen.CARD.keys().filter(func(k): return not k in Vissen.JUNK and p.counts.get("vis_" + k, 0.0) >= 1.0).size(), Nature.KINDS.size() + Vissen.CARD.size() - Vissen.JUNK.size()], "natuur", Color(0.20, 0.42, 0.20)], ["Kaart", "Waar je bent en waar nog iets drijft", "kaart", Look.TEAL]]:
 		var b := Look.button("", q[3])
 		b.custom_minimum_size = Vector2(box.x, 92)
 		var picture: Texture2D = load("res://figures/dier_ijsvogel.png")
@@ -1289,7 +1290,8 @@ func nature(p) -> void:
 	_open("natuur", LIST)
 	_back("prijzen")
 	var had: int = Nature.KINDS.keys().filter(func(k): return p.counts.get("dier_" + k, 0.0) >= 1.0).size()
-	_title("Natuurkaart", "%d van de %d. Vaar rustig, dan blijven ze zitten" % [had, Nature.KINDS.size()])
+	var fish: Array = Vissen.FISH.keys().filter(func(k): return not k in Vissen.JUNK)
+	_title("Natuurkaart", "%d van de %d dieren, %d van de %d vissen" % [had, Nature.KINDS.size(), fish.filter(func(k): return p.counts.get("vis_" + k, 0.0) >= 1.0).size(), fish.size()])
 	var m := margins()
 	var top := m.y + 104
 	var wide := view.x - 2 * m.x
@@ -1317,6 +1319,28 @@ func nature(p) -> void:
 		c.add_child(l)
 		l.position = Vector2(146, 44)
 		grid.add_child(c)
+	# And what came up on your line, with the longest you had.
+	v.add_child(Look.label("Uit het water", 28, Look.CREAM))
+	var pond := GridContainer.new()
+	pond.columns = grid.columns
+	pond.add_theme_constant_override("h_separation", 12)
+	pond.add_theme_constant_override("v_separation", 12)
+	v.add_child(pond)
+	for k in Vissen.FISH:
+		var long := int(p.counts.get("vis_" + k, 0.0))
+		var c := Control.new()
+		c.custom_minimum_size = Vector2(w, 142)
+		c.mouse_filter = MOUSE_FILTER_PASS
+		c.draw.connect(func():
+			c.draw_style_box(Look.plate(Look.PAPER if long > 0 else Color(0.24, 0.29, 0.29), 18, 0), Rect2(Vector2.ZERO, c.size))
+			c.draw_style_box(Look.plate(Color(0.56, 0.76, 0.82) if long > 0 else Color(0.33, 0.39, 0.38), 14, 0), Rect2(9, 9, 124, 124))
+			Vissen.draw(c, k, Vector2(75, 71), 106.0, long > 0)
+			c.draw_string(Look.big(), Vector2(146, 34), Vissen.FISH[k][0] if long > 0 else "???", HORIZONTAL_ALIGNMENT_LEFT, w - 156, 22, Look.INK if long > 0 else Look.CREAM)
+			if long > 0: c.draw_string(Look.big(), Vector2(w - 110, 34), "%d cm" % long, HORIZONTAL_ALIGNMENT_RIGHT, 98, 18, Look.WOOD))
+		var l := Look.wrap(Look.label(Vissen.CARD[k][0 if long > 0 else 1], 18, Look.INK if long > 0 else Look.CREAM, false), w - 158)
+		c.add_child(l)
+		l.position = Vector2(146, 44)
+		pond.add_child(c)
 
 
 ## The way to the pin, when you may set one; and what to do with a tap.
@@ -1430,6 +1454,22 @@ func _progress(on: Control, r: Rect2, k: float, colour: Color) -> void:
 	if k > 0.0: on.draw_style_box(Look.plate(colour, int(r.size.y * 0.5), 0), Rect2(r.position, Vector2(maxf(r.size.x * clampf(k, 0.0, 1.0), r.size.y), r.size.y)))
 
 
+## Your progress as a file, and back again. say: what to tell; buttons: [text, main, action].
+func copies(say: Array, buttons: Array) -> void:
+	_open("kopie", 0.40)
+	_back("opties")
+	_title("Kopie van je spel")
+	var m := margins()
+	var w := minf(view.x - 2 * m.x, 760.0)
+	var v := _paper(Rect2((view.x - w) * 0.5, m.y + 104, w, 100))
+	for i in say.size(): v.add_child(Look.wrap(Look.label(say[i], 26 if i == 0 else 22, Look.WOOD if i == 0 else Look.INK, i == 0), w - 52))
+	for q in buttons:
+		var b := Look.button(q[0], Look.ORANGE if q[1] else Look.TEAL, 30)
+		b.custom_minimum_size.y = 84
+		_press(b, q[2])
+		v.add_child(b)
+
+
 func options(values: Dictionary, from := "home") -> void:
 	_open("opties", 0.40)
 	_back(from)
@@ -1439,6 +1479,9 @@ func options(values: Dictionary, from := "home") -> void:
 		var fresh := Look.button("Nieuw", Look.WOOD, 26)
 		_press(fresh, go.emit.bind("nieuw"))
 		_put(fresh, Rect2(view.x - m.x - 120, m.y, 120, 76))
+		var safe := Look.button("Kopie", Look.WOOD, 26)
+		_press(safe, go.emit.bind("kopie"))
+		_put(safe, Rect2(view.x - m.x - 256, m.y, 124, 76))
 	var w := minf(view.x - 2 * m.x, 760.0)
 	var v := _paper(Rect2((view.x - w) * 0.5, m.y + 104, w, 100))
 	for d in [["geluid", "Geluid"], ["muziek", "Radio"], ["sturen", "Stuurkracht"], ["schudden", "Camera beweegt"]]:

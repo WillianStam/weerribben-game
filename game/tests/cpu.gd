@@ -21,6 +21,7 @@ func _run() -> void:
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	for i in 20: await process_frame
+	main.waters = Map.place
 	main.play(false)
 	main.world.mood("dag")
 	await _go(100, 30)

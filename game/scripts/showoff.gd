@@ -11,7 +11,7 @@ signal left_water
 signal back_on_water
 
 const WAYS := ["left", "right", "up", "down", "up_left", "up_right", "down_left", "down_right"]
-const KINDS := [["1", "Trucs"], ["2", "Dubbel"], ["3", "Driedubbel"], ["combo", "Combo's"], ["basis", "Basis"]]
+const KINDS := [["1", "Trucs"], ["2", "Dubbel"], ["3", "Driedubbel"], ["combo", "Combo's"], ["water", "Op het water"], ["basis", "Basis"]]
 const PAIRS := [["left", "up"], ["right", "down"], ["up", "down"], ["up_left", "up_right"], ["down", "up_left"], ["up_right", "left"], ["down_left", "right"], ["down_right", "up"]]
 const BASICS := {
 	"boat": [["Springen", "Beide duimen tegelijk", "tap"], ["Driften", "Duim onderin en vasthouden", "hold"], ["Strak landen", "Klaar vlak voor het water: bonus", "tidy"]],
@@ -44,6 +44,10 @@ func start(which: String) -> void:
 	_again()
 
 
+## A boat has nothing to do flat on the water but sail.
+func kinds() -> Array: return KINDS.filter(func(k): return k[0] != "water" or what != "boat")
+
+
 func book() -> Dictionary: return Boat.TRICKS if what == "boat" else Rider.BOARDS[what].tricks
 
 
@@ -51,6 +55,7 @@ func book() -> Dictionary: return Boat.TRICKS if what == "boat" else Rider.BOARD
 func list() -> Array:
 	var b := book()
 	if kind == "basis": return BASICS["boat" if what == "boat" else "board"].map(func(q): return [q[0], q[1], 0, []])
+	if kind == "water": return Rider.SKIMS.keys().map(func(w): return [Rider.SKIMS[w][0], "", Rider.SKIMS[w][1], [w]])
 	if kind == "combo":
 		return PAIRS.map(func(p):
 			var sum: int = b[p[0]][2] + b[p[1]][2]
@@ -73,6 +78,7 @@ func turn_to(new_kind: String) -> void:
 
 func with(new_what: String) -> void:
 	what = new_what
+	if what == "boat" and kind == "water": kind = "1"
 	pick = mini(pick, list().size() - 1)
 	_again()
 
@@ -93,7 +99,7 @@ func hand() -> Array:
 	if kind == "basis":
 		var sort: String = BASICS["boat" if what == "boat" else "board"][pick][2]
 		if sort == "hold": return ["hold", "", clampf(t / 0.3, 0.0, 1.0)] if t > 0.0 and t < 2.2 else []
-	if t > -0.35 and t < 0.10: return ["tap", "", (t + 0.35) / 0.45]
+	if kind != "water" and t > -0.35 and t < 0.10: return ["tap", "", (t + 0.35) / 0.45]
 	for s in _swipes:
 		if t > s[0] - 0.05 and t < s[0] + 0.32: return ["swipe", s[1], clampf((t - s[0] + 0.05) / 0.25, 0.0, 1.0)]
 	return []
@@ -101,6 +107,7 @@ func hand() -> Array:
 
 func words() -> String:
 	if kind == "basis": return list()[pick][1]
+	if kind == "water": return "Veeg op het water: zo blijft je combo lopen"
 	if kind == "combo": return "Veeg, en nog in de lucht een andere kant op"
 	return ["", "Een keer vegen", "Twee keer dezelfde kant op", "Drie keer dezelfde kant op"][int(kind)]
 
@@ -123,6 +130,10 @@ func _plan() -> void:
 		return
 	var ways: Array = list()[pick][3]
 	var need := 0.12
+	if kind == "water":
+		_swipes = [[0.12, ways[0]]]
+		_long = Rider.SKIMS[ways[0]][2] + 0.3
+		return
 	if kind == "combo":
 		_swipes = [[0.12, ways[0]], [0.12 + one * 0.55, ways[1]]]
 		need += one * (b[ways[0]][3] + b[ways[1]][3])
@@ -154,7 +165,11 @@ func step(dt: float, boat) -> void:
 		boat.angle = -0.42 * bend
 		boat.pos = boat.tow_pos - Boat.dir(boat.tow_yaw + boat.angle) * Rider.ROPE
 		boat.yaw = boat.vel_yaw - 0.45 * bend
-	if not holds and was <= 0.0 and t > 0.0:
+	if kind == "water" and was <= 0.12 and t > 0.12:
+		boat._since_ground = 0.0
+		boat.do_trick(_swipes[0][1])
+	if what != "boat": boat._skim(dt)
+	if not holds and kind != "water" and was <= 0.0 and t > 0.0:
 		boat.no_tricks()
 		boat._last.clear()
 		boat.airborne = true
@@ -188,7 +203,7 @@ func step(dt: float, boat) -> void:
 			pick += 1
 			if pick >= list().size():
 				pick = 0
-				var names := KINDS.map(func(k): return k[0])
+				var names := kinds().map(func(k): return k[0])
 				kind = names[(names.find(kind) + 1) % names.size()]
 		_plan()
 
@@ -221,7 +236,7 @@ func view(cam: Camera3D, boat, tall: bool, dt: float) -> void:
 	var a: float = boat.vel_yaw + PI + 0.95 + 0.16 * sin(boat.time * 0.4)
 	var way := Vector3(sin(a), 0, cos(a))
 	cam.fov = 50.0
-	cam.position = here + way * far + Vector3(0, 0.9, 0)
+	cam.position = here + way * far + Vector3(0, 2.3 if kind == "water" else 0.9, 0)
 	cam.position.y = maxf(cam.position.y, 1.2)
 	cam.look_at(here)
 	cam.h_offset = 0.0 if tall else far * 0.29

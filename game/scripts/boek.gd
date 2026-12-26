@@ -5,6 +5,8 @@ extends RefCounted
 const FILE := "user://best.cfg"
 ## Longest that something new stays unwritten, in seconds: a phone may close the game without a word.
 const LATEST := 30.0
+## How a copy to keep begins.
+const MARK := "Weerribben-voortgang"
 
 static var _cfg: ConfigFile
 static var _due := false
@@ -41,3 +43,25 @@ static func write() -> void:
 	_due = false
 	written += 1
 	_cfg.save(FILE)
+
+
+## Everything in one piece of text, to keep somewhere else. The first line says from when it is.
+static func copy(stars: int) -> String:
+	return "%s %s %d\n%s" % [MARK, Time.get_date_string_from_system(), stars, open().encode_to_text()]
+
+
+## What is in such a text: {date, stars, cfg}, or empty when it is something else.
+static func look_in(text: String) -> Dictionary:
+	var first := text.get_slice("\n", 0).strip_edges()
+	# Only plain values: a book has no business building things.
+	if not first.begins_with(MARK) or text.length() > 400000 or text.contains("Object(") or text.contains("Resource("): return {}
+	var said := first.substr(MARK.length()).strip_edges().split(" ")
+	var c := ConfigFile.new()
+	if said.size() < 2 or c.parse(text.substr(text.find("\n") + 1)) != OK or c.get_sections().is_empty(): return {}
+	return {"date": said[0], "stars": int(said[1]), "cfg": c}
+
+
+static func put_back(c: ConfigFile) -> void:
+	_cfg = c
+	_due = true
+	write()

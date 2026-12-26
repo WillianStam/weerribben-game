@@ -1,0 +1,46 @@
+extends "res://tests/moods.gd"
+## Only who can be seen is drawn (with a window also what the graphics card holds): compares what the walkers are with what is in the lists, all the way round. -- <place>
+
+
+func _run() -> void:
+	for a in OS.get_cmdline_user_args(): Map.go(a)
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	await process_frame
+	main.set_process(false)
+	main.set_physics_process(false)
+	main.waters = Map.place
+	main.play(false)
+	var p = main.world.people
+	var c := main.get_viewport().get_camera_3d() as Camera3D
+	var wrong := 0
+	var why := [0, 0, 0, 0]
+	var most := 0
+	var least := 999
+	var ms := 0
+	for k in 40:
+		await _go(k * Map.route.size() / 40, 1)
+		for i in 60:
+			main.boat.step(DT)
+			c.rotation.y = k * 0.7 + i * 0.02
+			c.global_position = Vector3(main.boat.pos.x, 3.0, main.boat.pos.y)
+			var t := Time.get_ticks_usec()
+			p.update(main.boat.pos, i * DT, DT, 18.0)
+			ms += Time.get_ticks_usec() - t
+		var drawn := 0
+		for mm in p._rows:
+			var r: Array = p._rows[mm]
+			drawn += r[1]
+			if mm.visible_instance_count != r[1]: why[0] += 1
+			for i in r[0].size():
+				var f: Dictionary = r[0][i]
+				if f.i != i: why[1] += 1
+				if i < r[1] and DisplayServer.get_name() != "headless" and mm.get_instance_transform(i).origin.distance_to(f.form.origin) > 0.01: why[2] += 1
+				# Everybody close by and in front is there.
+				if i >= r[1] and f.edge >= 0 and c.is_position_in_frustum(f.at) and Vector2(f.at.x, f.at.z).distance_to(main.boat.pos) < 60.0: why[3] += 1
+		most = maxi(most, drawn)
+		least = mini(least, drawn)
+	for w in why: wrong += w
+	print("OK    " if wrong == 0 and most > 8 else "FOUT  ", "%s fout, %d tot %d van de %d getekend, %.0f us per beeld" % [why, least, most, p.folk.size(), ms / 2400.0])
+	print("KLAAR wandelaars, fouten: %d" % (0 if wrong == 0 and most > 8 else 1))
+	quit()

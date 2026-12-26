@@ -115,7 +115,7 @@ const engine = new Engine($GODOT_CONFIG);
 	const zet = k => { vol.style.transform = 'translateX(' + (k * 100 - 100) + '%)'; hoever.textContent = Math.round(k * 100) + '%'; };
 	const mis = err => { console.error(err); clearInterval(wissel); zin.textContent = 'Er ging iets mis: ' + (err && err.message || err) + '. Herlaad de pagina.'; };
 	// The game itself says when the first picture is there.
-	window.spelKlaar = () => { clearInterval(wissel); zet(1); $('start').classList.add('weg'); setTimeout(() => $('start') && $('start').remove(), 700); setTimeout(bewaar, 9000); };
+	window.spelKlaar = () => { clearInterval(wissel); zet(1); $('start').classList.add('weg'); setTimeout(() => $('start') && $('start').remove(), 700); setTimeout(bewaar, 9000); if (!/firefox/i.test(navigator.userAgent) && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); };
 	// This version works: from now on it starts without internet too. See sw.js.
 	const bewaar = async () => {
 		const sw = navigator.serviceWorker; if (!sw || !window.caches) return;

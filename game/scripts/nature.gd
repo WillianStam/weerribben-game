@@ -28,6 +28,8 @@ signal scared(kind: String)
 
 var list: Array = []     # {kind, node, at, way, seen, gone, look, wings}
 var _hush := 0.0
+## One thing at a time: seconds before the next animal gets your attention.
+var rest := 0.0
 var _winter := false
 
 
@@ -119,6 +121,8 @@ func step(dt: float, boat, birds: Array) -> void:
 	dt = _saved
 	_saved = 0.0
 	_hush = maxf(0.0, _hush - dt)
+	rest = maxf(0.0, rest - dt)
+	if rest > 0.0: return
 	var ahead := Vector2(-sin(boat.vel_yaw), -cos(boat.vel_yaw))
 	for g in birds:
 		if g.get("seen", false) or not g.has("at"): continue
@@ -127,7 +131,9 @@ func step(dt: float, boat, birds: Array) -> void:
 			g.look = g.get("look", 0.0) + dt
 			if g.look > 0.3:
 				g.seen = true
+				rest = 4.0
 				spotted.emit(kind)
+				return
 	for a in list:
 		if not a.node.visible or a.gone > 0.0 or a.seen: continue
 		var far: float = KINDS[a.kind].far
@@ -143,7 +149,9 @@ func step(dt: float, boat, birds: Array) -> void:
 		a.look += dt
 		if a.look > 0.35:
 			a.seen = true
+			rest = 4.0
 			spotted.emit(a.kind)
+			return
 
 
 func _sees(boat, ahead: Vector2, at: Vector2, far: float) -> bool:

@@ -2,7 +2,7 @@ extends Node
 ## All sound. Loops follow the boat; short sounds are played by name. The files come from sound/make_sounds.py.
 
 const LOOPS := ["motor_boat", "motor_punter", "motor_console", "motor_moeras", "water", "wind", "slide", "reeds", "marsh", "siren", "regen", "vuur"]
-const SHORT := ["splash", "plop", "thud", "whoosh", "point", "bank", "gate", "beep", "go", "finish", "click", "quack", "klok", "boe", "donder", "krat", "knal", "carbid", "pijl"]
+const SHORT := ["splash", "plop", "thud", "whoosh", "point", "bank", "gate", "beep", "go", "finish", "click", "quack", "klok", "boe", "donder", "krat", "knal", "carbid", "pijl", "krak"]
 
 var players := {}
 var level := {}

@@ -17,6 +17,18 @@ const FISH := {
 	"meerval": ["Meerval", 1.2, 110, 215, 2500, Color(0.26, 0.24, 0.22), 0.20, ["Je hebt een grotere boot nodig.", "Hij neemt jou mee, niet andersom."]],
 	"laars": ["Laars", 3.5, 28, 31, 100, Color(0.10, 0.22, 0.14), 0.45, ["Links. Weer links.", "Maat 43. Iemand loopt mank."]],
 	"pet": ["Politiepet", 2.0, 24, 24, 400, Color(0.08, 0.11, 0.24), 0.45, ["Er staat WOUTER in.", "Niet aan de telefoon beginnen."]]}
+## For the card: what is true about it, and how to get it on the hook.
+const CARD := {
+	"voorn": ["Rode vinnen, rood oog. Een van de gewoonste vissen van Nederland.", "Bijt overal, de hele dag."],
+	"baars": ["Zijn rugvin zit vol stekels. Jaagt graag in een groepje.", "Bijt overal, de hele dag."],
+	"brasem": ["Zuigt zijn eten uit de modder, met een bek die naar buiten schuift.", "Heeft tijd nodig. Blijf liggen."],
+	"zeelt": ["Kan met heel weinig zuurstof toe en houdt winterslaap in de modder.", "Een beetje geluk, en overdag."],
+	"paling": ["Zwemt duizenden kilometers, naar de Sargassozee, om eitjes te leggen.", "Komt als de zon onder is."],
+	"snoekbaars": ["Ziet in het schemerdonker veel beter dan zijn prooi.", "Komt als de zon onder is."],
+	"snoek": ["Staat doodstil tussen het riet en schiet dan ineens naar voren.", "Houdt van storm."],
+	"meerval": ["De grootste zoetwatervis van Nederland. Kan ruim twee meter worden.", "Heel zeldzaam. Probeer het in het donker."],
+	"laars": ["Zwemt slecht. Komt altijd alleen.", "Hangt ergens aan de bodem."],
+	"pet": ["Ambtsdrager te water. Terugbezorgen op eigen risico.", "Wouter is er een kwijt."]}
 ## What the friends on board call when something comes up.
 const WOW := ["Wat een joekel!", "Gooi maar terug!", "Hij kijkt me aan!", "Die gaat op de barbecue!", "Ik had hem bijna!"]
 const JUNK := ["laars", "pet"]
@@ -94,6 +106,54 @@ static func may(main) -> bool:
 
 
 func _title() -> String: return {"beet": "BEET!", "zie": "Beet gehad", "": "Stil"}.get(state, "Hengelen")
+
+
+## The fish from the side, for the card. known: or only its shadow.
+static func draw(on: CanvasItem, what: String, c: Vector2, long: float, known: bool) -> void:
+	var f: Array = FISH[what]
+	var dark := Color(0.08, 0.11, 0.11, 0.9)
+	var skin: Color = (f[5] as Color).lightened(0.12) if known else dark
+	if what == "laars":
+		for q in [Rect2(-0.16, -0.34, 0.26, 0.60), Rect2(-0.16, 0.10, 0.48, 0.20)]: on.draw_style_box(Look.plate(skin, int(long * 0.07), 0), Rect2(c + q.position * long, q.size * long))
+		on.draw_rect(Rect2(c + Vector2(-0.18, 0.29) * long, Vector2(0.51, 0.05) * long), skin.darkened(0.4))
+		return
+	if what == "pet":
+		on.draw_style_box(Look.plate(skin, int(long * 0.12), 0), Rect2(c + Vector2(-0.36, -0.22) * long, Vector2(0.72, 0.26) * long))
+		on.draw_rect(Rect2(c + Vector2(-0.28, 0.02) * long, Vector2(0.56, 0.12) * long), skin.lightened(0.10))
+		on.draw_style_box(Look.plate(skin.darkened(0.5), int(long * 0.05), 0), Rect2(c + Vector2(-0.02, 0.13) * long, Vector2(0.42, 0.08) * long))
+		if known: on.draw_circle(c + Vector2(0, -0.07) * long, 0.06 * long, Look.GOLD)
+		return
+	# Its real shape, a little thicker, so that an eel is still something to look at.
+	var high: float = maxf(f[6], 0.12) * 0.5
+	var bend := 0.10 if what == "paling" else 0.0
+	var way := func(x: float) -> float: return sin(x * 7.0) * bend
+	var top := PackedVector2Array()
+	var low := PackedVector2Array()
+	for i in 17:
+		var u := i / 16.0
+		var x := -0.40 + 0.86 * u
+		var h: float = high * pow(sin(PI * clampf(0.10 + 0.90 * u, 0.0, 1.0)), 0.75) if i < 16 else 0.01
+		top.append(c + Vector2(x, way.call(x) - h) * long)
+		low.append(c + Vector2(x, way.call(x) + h * 0.92) * long)
+	var fin: Color = Color(0.80, 0.26, 0.14) if known and what in ["voorn", "baars"] else skin.darkened(0.28) if known else dark
+	var t: Vector2 = c + Vector2(-0.38, way.call(-0.38)) * long
+	if what != "paling": on.draw_colored_polygon(PackedVector2Array([t + Vector2(0.03, 0) * long, t + Vector2(-0.13, -0.15) * long, t + Vector2(-0.08, 0) * long, t + Vector2(-0.13, 0.15) * long]), fin)
+	var back := 0.10 if what != "snoek" else -0.20
+	if what != "paling":
+		on.draw_colored_polygon(PackedVector2Array([c + Vector2(back + 0.06, -high * 0.7) * long, c + Vector2(back - 0.05, -high - 0.09) * long, c + Vector2(back - 0.18, -high * 0.6) * long]), fin)
+		on.draw_colored_polygon(PackedVector2Array([c + Vector2(-0.08, high * 0.7) * long, c + Vector2(-0.18, high + 0.07) * long, c + Vector2(-0.22, high * 0.4) * long]), fin)
+	low.reverse()
+	on.draw_colored_polygon(top + low, skin)
+	if not known: return
+	if what in ["baars", "snoekbaars", "snoek"]:
+		for i in 5:
+			var x := -0.22 + 0.10 * i
+			on.draw_line(c + Vector2(x, -high * 0.72) * long, c + Vector2(x - 0.02, high * 0.15) * long, Color(skin.darkened(0.5), 0.6), long * 0.028, true)
+	if what == "meerval":
+		for s in [-1.0, 1.0]: on.draw_polyline(PackedVector2Array([c + Vector2(0.42, 0.02 * s) * long, c + Vector2(0.36, 0.12 + 0.05 * s) * long, c + Vector2(0.24, 0.17 + 0.05 * s) * long]), skin.darkened(0.4), 2.0, true)
+	var eye: Vector2 = c + Vector2(0.37, way.call(0.37) - high * 0.18) * long
+	on.draw_circle(eye, long * 0.030, Color(0.95, 0.86, 0.45) if what != "voorn" else Color(0.90, 0.30, 0.16))
+	on.draw_circle(eye, long * 0.015, Color(0.03, 0.03, 0.03))
 
 
 func on() -> bool: return state != ""

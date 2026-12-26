@@ -113,3 +113,6 @@ if __name__ == "__main__":
     for d, g in ((.21, .30), (.34, .20), (.52, .13)): n = int(d * SR); y[n:] += g * np.convolve(x, np.ones(9) / 9, "same")[:-n]
     save("carbid", fade(y, 0.3), 0.97)
     t = t_(1.0); save("pijl", fade((0.5 * np.sin(2 * np.pi * np.cumsum(900 + 1500 * t ** 0.7 + 60 * np.sin(2 * np.pi * 23 * t)) / SR) * np.minimum(t / .15, 1) + 0.7 * burst(1.0, 900, 6000, 0.03, 2.5, 0.6)[:len(t)]) * np.exp(-t * 1.6), 0.25), 0.55)
+    # Ice that breaks: a few dry cracks close together, and lumps knocking against each other.
+    cr = np.zeros(int(0.9 * SR)); cr[(SR * np.array([.002, .035, .06, .13, .21, .34, .47])).astype(int)] = [1, .7, .8, .5, .45, .3, .2]
+    save("krak", fade(norm(around(cr, burst(0.12, 700, 6500, 0.0004, 60, 0.6))) + 0.45 * norm(around(np.roll(cr, 900), tone([410, 730], 0.12, 38, 0.2))), 0.1), 0.8)

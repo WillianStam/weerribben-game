@@ -476,3 +476,34 @@ Met de blik van iemand die het spel voor het eerst op een telefoon opent.
 - **Oudejaarsnacht** (`jaar.gd`): een achtste weertype voor vrij varen, open van 26 december tot en met 6 januari of met 40 sterren. Vuurwerk boven het water met een spiegeling (twee tekenopdrachten, alles in de shader), vijf melkbussen langs de route die knallen als je langskomt, met een voetbal als deksel die je kunt koppen. Na 45 seconden is het middernacht. In plaats van je hengel heb je een krat vuurpijlen. Drie medailles.
 - **Blokkades** (`pursuit.gd` `way_through`): het gat werd gekozen zonder te kijken naar steigers en aangemeerde bootjes, waardoor je soms nergens langs kon. Nu wordt het gat eerst nagelopen, anders komt de blokkade ergens anders. Test: `blokkade.gd`.
 - **Vastzitten** (`boat.gd`): wie binnen zes seconden twee keer frontaal op hetzelfde vaart, draait vanzelf naar open water.
+
+## Ronde 41: viskaart en de sluis als vluchtweg
+- **Natuurkaart** (`menus.gd` `nature`, `vissen.gd` `CARD`, `draw`): onder de dieren staan nu ook de vissen, met je langste vangst, een weetje dat klopt en een tip zolang je hem nog niet hebt.
+- **De sluis** (`pursuit.gd` LEVELS): een achtervolging in Zwartsluis. De pijl wijst naar de sluis; gaat de deur achter je dicht, dan ben je ze kwijt. Twee keer achter elkaar geeft rust maar geen ster. Test: `sluisjacht.gd`.
+
+## Ronde 42: slalommen achter de boot
+- **Boeien** (`slalom.gd`): vijf keer vier oranje boeien tussen de schansen, om en om links en rechts, met een vaantje naar de kant waar je langs moet. Vier op rij is een slalom; elke volgende is meer waard. Aantikken mag. Medaille "Boeienbaas". Test: `slalom.gd`.
+- **Kaartje "Nu jij!"** staat boven de meldingen in plaats van eroverheen.
+- **Lang spelen** (`tests/duur.gd`): 12,5 minuut varen door alle weertypes en telkens terug naar het menu. Er blijft niets hangen: 1 onderdeel en een halve MB erbij.
+- **Lichter om te tekenen**: wandelaars buiten beeld worden niet meer getekend (`people.gd` `_draw`) en boomkruinen verder dan 300 meter hebben 24 in plaats van 72 driehoeken. Dorp: van 553.000 naar 482.000 driehoeken per beeld, meer: van 274.000 naar 197.000. Test: `wandelaars.gd`, met een venster kijkt hij ook wat er op de grafische kaart staat.
+
+## Ronde 43: ijs
+- **IJsschotsen** (`ijs.gd`): in de winter liggen er velden ijs van kant tot kant in de sloten. Je boeg breekt ze, ze schuiven opzij, kantelen en drijven weg; ver achter je vriest het weer dicht. Medaille "IJsbreker". Een tekenopdracht, alleen in de winter. Test: `ijs.gd`.
+
+## Ronde 44: een ijskoude dag
+- "Een hele dag" heeft een vijfde soort (`dag.gd`, `kou`): sneeuw, ijs breken op weg naar je vrienden, snert bij De Natte Hap, de nieuwjaarsduik van het grote vlot en een kampvuur in de sneeuw. In de winterweken is hij als eerste aan de beurt zodra je een gewone dag hebt gehad. Medaille "Nieuwjaarsduik". Test: `dag_kou.gd`.
+- Het weertype Winter staat van 6 december tot en met 6 januari voor iedereen open.
+
+## Ronde 45: rustig beginnen, en niets kwijtraken
+- **Kopie van je spel** (Opties, knop Kopie): sterren, medailles en boten als bestandje bewaren of terugzetten (`boek.gd`: `copy`, `look_in`, `put_back`). Safari mag opruimen wat een webpagina bewaart als je er een week niet komt. Het spel vraagt de browser nu ook om dat niet te doen. Foto's zitten niet in de kopie. Test: `kopie.gd`.
+- **De eerste halve minuut** van vrij varen kwamen er zeven meldingen in acht seconden. Nu eerst acht tellen alleen de boot, dan dieren (hooguit een per vier seconden), dan vrienden op de kant, dan pas een zwemmer.
+- De wijzer naar je doel gaat onder het kaartje met klusjes door in plaats van eroverheen.
+- IJs dat nog heel is kost een derde van het rekenwerk.
+
+## Ronde 46: om de beurt
+- **Om de beurt** (`beurt.gd`, op de pagina Achter de boot): met zijn tweeën, drieën of vieren op één telefoon. Ieder is een van de vrienden, met zijn eigen kleren, en krijgt een minuut. Dan gaat de telefoon door. Wie de minste punten heeft, haalt de patat. Telt niet voor je eigen record. Medaille "De telefoon rond". Test: `beurt.gd` (ook `-- beeld`).
+
+## Ronde 47: trucs plat op het water
+- Achter de boot kun je nu ook vegen terwijl je op het water ligt (`rider.gd`, SKIMS): platte draai links en rechts, een hand los, en een stukje achterstevoren. Ze houden je combo vast tussen twee sprongen, hooguit twee achter elkaar; de combo groeit er niet van. Steeds hetzelfde levert steeds minder op.
+- Een veeg op het water moet lang, snel en recht zijn, zodat gewoon sturen er nooit een wordt (`controls.gd`, FLAT).
+- Op de pagina Trucs staan ze onder "Op het water". Medaille "Tolletje". Test: `plat.gd`.

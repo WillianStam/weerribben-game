@@ -24,6 +24,7 @@ const LEVELS := {
 	"onweer": {"name": "Onweer", "free": true, "at": 330, "mood": "storm", "from": 2, "goal": "Windkracht acht op de Wijde. De golven zijn schansen en de helikopter blijft aan de grond. De bliksem raakt soms ook een politieboot."},
 	"giethoorn": {"name": "Giethoorn", "free": true, "place": "giethoorn", "at": 90, "mood": "dag", "from": 2, "goal": "Zes bruggen, smalle grachten en overal fluisterboten. Ook de politie zit klem tussen de toeristen. Zwaai terug: dat hoort hier."},
 	"meer": {"name": "Het meer", "free": true, "place": "beulaker", "at": 60, "mood": "avond", "from": 2, "goal": "Open water, nergens een slootje. Maar ze kijken tegen de lage zon in: pak een voorsprong en duik achter de dam."},
+	"sluis": {"name": "De sluis", "free": true, "place": "zwartsluis", "at": 868, "mood": "avond", "from": 2, "goal": "Op het Zwarte Water halen ze je in, maar jij kent de sluiswachter. Vaar de sluis in en de deur gaat achter je dicht. Twee keer achter elkaar telt niet."},
 	"smokkel": {"name": "Smokkel", "free": true, "drops": true, "at": 205, "mood": "avond", "from": 1, "times": [5, 10, 16], "goal": "Siem verkoopt paling zonder bon. Gooi bij elk adres een pakket op de kant, met de politie achter je aan. Elke klant houdt ze even op."},
 	"dienst": {"name": "Politie", "free": true, "cop": true, "at": 100, "mood": "dag", "from": 0, "times": [2, 4, 7], "goal": "Nu ben jij de politie. Blijf vlak achter een vluchter of ram hem tot hij stopt. Elke aanhouding geeft extra tijd."},
 }
@@ -87,6 +88,7 @@ var reach := 62.0
 var known := Vector2.ZERO
 var prize := 0
 var shakes := 0
+var _lock_at := -1
 var _stunned := 0.0
 var _ditch := 0.0
 var _ditch_rest := 0.0
@@ -200,6 +202,7 @@ func start(from := 1, top := 5) -> void:
 	_lean = 0.0
 	_wise = 0.0
 	shakes = 0
+	_lock_at = -1
 	used = 0
 	spins = 0
 	blocks_passed = 0
@@ -782,13 +785,21 @@ func _paint() -> void:
 	shaken.emit()
 
 
-## The gates of the lock went shut between you and them.
-func locked() -> void:
+## The gates of the lock went shut between you and them. Twice in a row gives you your rest, but no star.
+func locked() -> bool:
+	var fresh := not lock_used()
+	_lose_them(12.0, true)
+	if not fresh: return false
 	points += 300
 	prize = 300
-	_lose_them(12.0, true)
 	shakes += 1
+	_lock_at = shakes
 	shaken.emit()
+	return true
+
+
+## The last time you shook them off was with the lock.
+func lock_used() -> bool: return _lock_at == shakes and shakes > 0
 
 
 func _lose_them(seconds: float, at_once := false) -> void:

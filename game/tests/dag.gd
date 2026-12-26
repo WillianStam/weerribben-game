@@ -54,6 +54,7 @@ func _tick() -> void:
 		main.prizes.step(DT, main.boat)
 		main.day.step(DT)
 		return
+	main.world.ijs.step(DT, main.boat)
 	main.prizes.step(DT, main.boat)
 	main.day.step(DT)
 	main.life.nature.step(DT, main.boat, main.life.birds.groups)
@@ -76,6 +77,7 @@ func _run() -> void:
 	main._page("vrij")
 	await _pic()
 	main.prizes.counts.dag = float(main.day.SORTS.keys().find(sort))
+	for k in main.day.SORTS: main.prizes.counts["dag_" + k] = 0.0 if k == sort else 5.0
 	var days: float = main.prizes.counts.get("dag", 0.0)
 	main._begin("dag")
 	check(main.lesson.on and not main.day.on, "wie nog nooit voer, krijgt eerst de les")
@@ -86,7 +88,7 @@ func _run() -> void:
 		if _off <= 0:
 			_off = 100
 			_side = -_side)
-	check(day.on and day.part == 0 and main.world.now == ("mist" if sort == "dier" else "ochtend") and day.sort == sort, "de dag begint 's ochtends")
+	check(day.on and day.part == 0 and main.world.now == {"dier": "mist", "kou": "winter"}.get(sort, "ochtend") and day.sort == sort, "de dag begint 's ochtends")
 	check(main.life.guests.state == "wait" and main.life.guests._who.size() == 3, "drie vrienden op de kant")
 	main.set_process(false)
 	main.set_physics_process(false)
@@ -159,7 +161,8 @@ func _run() -> void:
 				await _pic()
 		elif not look and part_t % 15 == 0: main._process(DT * 15.0)
 	print("      %d s, %.0f m getrokken, bom %.1f, %d wensen, %d botsingen" % [ticks / 60, day.towed, day.splash, day.wishes, day.bumps])
-	check(day.part == 4 and day.towed >= 500.0 and (day.splash > 0.0 if sort == "vlot" else day.spotted or sort == "twee"), "alle vijf de delen gedaan")
+	if sort == "kou": check(day.ice > 3, "%d keer door het ijs" % day.ice)
+	check(day.part == 4 and day.towed >= 500.0 and (day.splash > 0.0 if sort in ["vlot", "kou"] else day.spotted or sort == "twee"), "alle vijf de delen gedaan")
 	check(rode > 44 * 60 and aboard > 40 * 60 and main.mode == "boat" and main.plank != "", "zelf %d s achter de boot, met vrienden aan boord (%d s), %d nagedaan" % [rode / 60, aboard / 60, day.tricks])
 	check(main.world.now == "avond" or day.hour > 0.7, "het is laat geworden")
 	if sort == "twee":

@@ -22,7 +22,7 @@ func _run() -> void:
 	var score: int = main.score
 	main._page("trucs")
 	if DisplayServer.get_name() != "headless":
-		for q in [["boat", "1", 2, 0.55], ["boat", "combo", 3, 1.0], ["wakeboard", "2", 6, 0.8], ["kneeboard", "1", 4, 0.45], ["boat", "basis", 1, 1.4], ["band", "3", 0, 0.7]]:
+		for q in [["boat", "1", 2, 0.55], ["boat", "combo", 3, 1.0], ["wakeboard", "2", 6, 0.8], ["kneeboard", "1", 4, 0.45], ["boat", "basis", 1, 1.4], ["band", "3", 0, 0.7], ["kneeboard", "water", 0, 0.55], ["kneeboard", "water", 3, 1.0], ["wakeboard", "water", 2, 0.6]]:
 			main._trick_with(q[0])
 			main.show.turn_to(q[1])
 			main.show.choose(q[2])
@@ -36,7 +36,7 @@ func _run() -> void:
 	for who in ["boat", "plank", "kneeboard", "wakeboard", "band"]:
 		main._trick_with(who)
 		main.boat.event.connect(func(_a, _b): faults += 1)
-		for k in main.show.KINDS:
+		for k in main.show.kinds():
 			main.show.turn_to(k[0])
 			for i in main.show.list().size():
 				main.show.choose(i)
