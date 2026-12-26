@@ -73,6 +73,8 @@ const MEDALS := [
 	["dag", 1, "Een hele dag", "Vaar een hele dag met je vrienden, van ochtend tot avondzon"],
 	["dag", 4, "De hele zomer", "Beleef vier hele dagen met je vrienden"],
 	["bom", 6, "Zwembad leeg", "Doe een bommetje van 6 meter hoog bij het grote vlot"],
+	["keil", 12, "Keilkoning", "Laat een steentje 12 keer stuiteren"],
+	["keil_winst", 5, "Steenrijk", "Win 5 keer met keilen van een vriend"],
 	["samenlucht", 3, "Luchtpost", "Spring 3 keer tegelijk met een kitesurfer"],
 	["bruggen", 3, "Bruggenspringer", "Spring met je vrienden van 3 verschillende bruggen"],
 	["dag_hitte", 1, "Tropenrooster", "Beleef een bloedhete dag met je vrienden"],
@@ -104,6 +106,7 @@ const CHORES := [
 	["gast", 2, "Zet een vriend af waar die heen wil", "Zet %d vrienden af waar ze heen willen"],
 	["vis", 2, "Lig stil en vang een vis", "Lig stil en vang %d vissen"],
 	["brugsprong", 1, "Stop bij een hoge brug en spring eraf", "Spring %d keer van een brug"],
+	["keilen", 1, "Lig stil op open water en keil een steentje", "Keil %d keer met een vriend"],
 ]
 const CHORE_POINTS := 1000
 const MEDAL_POINTS := 1500

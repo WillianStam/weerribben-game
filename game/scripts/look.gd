@@ -257,6 +257,13 @@ static func _icon(on: Pen, name: String, c: Vector2, k: float, ink: Color) -> vo
 			on.draw_arc(c + Vector2(0, 6) * k, 18.0 * k, PI * 1.08, PI * 1.92, 18, ORANGE, 8.0 * k)
 			for x in [-16, 16]: on.draw_line(c + Vector2(x, 0) * k, c + Vector2(0, 19) * k, ink, 2.0 * k)
 			on.draw_circle(c + Vector2(0, 19) * k, 3.4 * k, ink)
+		"steen":
+			for i in 3:
+				var x: float = [-15.0, 1.0, 13.0][i]
+				on.draw_arc(c + Vector2(x, 11) * k, [6.5, 4.8, 3.4][i] * k, PI * 0.02, PI * 0.98, 10, Color(0.30, 0.62, 0.66), 2.6 * k, true)
+			on.draw_arc(c + Vector2(-7, 9) * k, 9.0 * k, PI * 1.1, PI * 1.9, 14, Color(ink, 0.45), 2.0 * k, true)
+			on.draw_circle(c + Vector2(6, -5) * k, 6.5 * k, ink)
+			on.draw_circle(c + Vector2(11, -4) * k, 4.8 * k, ink)
 		"zon":
 			on.draw_circle(c, 9.5 * k, ink)
 			for i in 8: on.draw_line(c + Vector2.from_angle(i * TAU / 8.0) * 13.5 * k, c + Vector2.from_angle(i * TAU / 8.0) * 20.0 * k, ink, 4.0 * k)

@@ -366,6 +366,7 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	hud.build()
+	life.shout.panel = hud.chores
 	story = Story.new()
 	add_child(story)
 	story.setup(self)
@@ -475,6 +476,8 @@ func _ready() -> void:
 	add_child(day)
 	bom.setup(self)
 	add_child(bom)
+	keil.setup(self)
+	add_child(keil)
 	add_child(doll)
 	doll.stop()
 	doll.wet.connect(func(at, hard):
@@ -1052,6 +1055,7 @@ var day = preload("res://scripts/dag.gd").new()
 var outing := "dag"
 ## Cannonballs off the raft.
 var bom = preload("res://scripts/bommetje.gd").new()
+var keil = preload("res://scripts/keilen.gd").new()
 var _before := []
 func _tricks() -> void:
 	if not show.on:
@@ -1379,6 +1383,22 @@ func _news(what: String) -> void:
 		mode = "boat"
 		day.asked = "hitte"
 		_begin("dag")
+		return
+	if what == "keil":
+		# Lying still where there is a lot of water.
+		waters = "belt"
+		begin_at = "belt"
+		var there := Map.place == "belt"
+		play(false)
+		if there:
+			for i in range(60, Map.route.size() - 1):
+				var ahead: Vector2 = Map.route[i + 1] - Map.route[i]
+				if Map.water_distance(Map.route[i]) > -11.0 or keil.room(Map.route[i], ahead.normalized()) == Vector2.ZERO: continue
+				boat.place(Map.route[i], ahead, 0.0)
+				boat.anchored = true
+				gear = 0
+				world.arrive(boat.pos)
+				break
 		return
 	if what == "brug":
 		# The first high bridge from the start, lying still just before it.
@@ -1761,6 +1781,7 @@ func play_chase() -> void:
 ## Away with the menu: the game runs.
 func _off() -> void:
 	bom.leave()
+	keil.leave()
 	resting = false
 	shot = {}
 	hud.menus.close()
@@ -1980,6 +2001,7 @@ func _pause() -> void:
 		bom.leave()
 		return
 	bom.leave()
+	keil.leave()
 	if not started:
 		return
 	_paused()
@@ -2465,6 +2487,7 @@ func _physics_process(dt: float) -> void:
 		boat.time += dt
 		life.step(dt, false)
 		bom.step(dt)
+		keil.step(dt)
 		day.idle(dt)
 		return
 	if countdown > 0.0:
@@ -2757,6 +2780,8 @@ func _show(dt: float) -> void:
 	day.other.update(dt, boat.time, Vector3(boat.pos.x, boat.y + 1.0, boat.pos.y))
 	bom.offer(dt)
 	bom.update(dt)
+	keil.offer(dt)
+	keil.update(dt)
 	if course.on and not started: course.work(boat.pos, 7.0)
 	if menu_open:
 		# In the menu nobody sails between you and the camera.
@@ -2799,6 +2824,9 @@ func _show(dt: float) -> void:
 		arrow.visible = false
 	elif bom.on:
 		bom.view(cam, portrait, dt)
+		arrow.visible = false
+	elif keil.on:
+		keil.view(cam, portrait, dt)
 		arrow.visible = false
 	elif fire.on and not started:
 		fire.view(cam, portrait)

@@ -823,3 +823,8 @@ Gevonden door alle tussenscènes na te kijken: van dichtbij waren het oranje pop
 - **De tjalk**: een zeilschip van achttien meter met bruine zeilen, roef, luiken, zwaarden en drie mensen aan boord, dat zijn ronde over de Beulaker vaart.
 - Modellen in `make_models.py`: `tjalk`, `vlieger_*`, `surf_*`. Proef: `tests/surfers.gd`.
 
+## Ronde 92: keilen
+
+- **Steentjes keilen** (`keilen.gd`): lig stil waar minstens 42 meter water voor je ligt en er komt een knop. Je staat met een vriend in de boot. Snel vegen is hard gooien. Daarna is het ritme: elke stuiter heeft één tik, op tijd houdt de steen zijn vaart. Zonder tikken een keer of zes, op tijd twaalf tot twintig. Trommelen helpt niet. Drie stenen elk, de beste telt.
+- De ring op het water sluit zich waar de steen neerkomt. Raak je een boot, dan roept er iemand terug.
+- Prijzen Keilkoning en Steenrijk, een klus, een kaart bij Nieuw. Proef: `tests/keilen.gd`.
