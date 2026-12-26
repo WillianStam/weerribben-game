@@ -158,6 +158,12 @@ static func _icon(on: Pen, name: String, c: Vector2, k: float, ink: Color) -> vo
 		"krat":
 			on.draw_rect(Rect2(c + Vector2(-17, -2) * k, Vector2(34, 17) * k), ink)
 			for x in [-11, 0, 11]: on.draw_line(c + Vector2(x, -2) * k, c + Vector2(x, -15) * k, ink, 6.0 * k)
+		"naam":
+			for y in [-11, 12]: on.draw_line(c + Vector2(-20, y) * k, c + Vector2(20, y) * k, ink, 4.0 * k)
+			for x in [-18, 18]: on.draw_line(c + Vector2(x, -11) * k, c + Vector2(x, 12) * k, ink, 4.0 * k)
+			for q in [[Vector2(-10, 6), Vector2(-10, -5)], [Vector2(-10, -5), Vector2(-3, 6)], [Vector2(-3, 6), Vector2(-3, -5)]]: on.draw_line(c + q[0] * k, c + q[1] * k, ink, 3.5 * k, true)
+			on.draw_line(c + Vector2(3, 5) * k, c + Vector2(13, 5) * k, ink, 3.5 * k)
+			on.draw_line(c + Vector2(3, -2) * k, c + Vector2(11, -2) * k, ink, 3.5 * k)
 		"kwast":
 			on.draw_line(c + Vector2(15, -16) * k, c + Vector2(0, 1) * k, ink, 6.0 * k, true)
 			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-5, -6) * k, c + Vector2(6, 5) * k, c + Vector2(-4, 15) * k, c + Vector2(-17, 17) * k, c + Vector2(-13, 4) * k]), ink)

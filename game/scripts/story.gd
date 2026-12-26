@@ -28,7 +28,7 @@ const VILLAGE := [
 	{"part": 1, "name": "Truus wil een show", "goal": "Haal punten met sprongen en tricks", "type": "score", "mode": "boat", "kind": "boat", "at": 430, "limit": 60.0, "stars": [700, 1800, 3000], "unit": "punten",
 		"before": [["truus", "Het terras zit vol en de band is ziek. Jij bent het voorprogramma."], ["jij", "Ik kan niet zingen."], ["truus", "Springen dan. Van de schansen, en in de lucht vegen voor een trick. Een minuut, en maak het een beetje gevaarlijk."]],
 		"after": [["truus", "Tafel vier viel van zijn stoel. Tafel zes heeft bijbesteld.", 1], ["rinus", "Leuk, leuk. Amateurs. Ik ben Rinus. Rinus Reuring. Onthoud die naam, hij staat overal op.", 1]]},
-	{"part": 1, "name": "Rinus Reuring", "goal": "Wees eerder bij de finish dan Rinus", "type": "race", "mode": "boat", "kind": "boat", "at": 346, "metres": 1060, "rivals": [["rinus", 23.6, 2.3]], "stars": [0, 1.5, 4], "unit": "voorsprong",
+	{"part": 1, "name": "Rinus Reuring", "goal": "Wees eerder bij de finish dan Rinus", "type": "race", "mode": "boat", "kind": "boat", "at": 346, "metres": 1060, "rivals": [["rinus", 22.2, 2.3]], "stars": [0, 1.5, 4], "unit": "voorsprong",
 		"before": [["rinus", "Dit hele moeras wordt Reuring Waterpark. Glijbanen. Parkeerdek. Een drijvende frietmuur.", 1], ["jij", "En het dorp dan?"], ["rinus", "Dat wordt de souvenirshop.", 1], ["geert", "Neef. Vaar die man eruit.", 2]],
 		"after": [["rinus", "Mijn motor was koud. En de zon stond verkeerd. En ik heb een zwakke pols.", 2], ["geert", "Wie zaterdag de Gouden Fuik wint, beslist wat er met het water gebeurt. Al honderd jaar zo."], ["jij", "Is dat wettelijk?"], ["geert", "Het staat op een bierviltje. Dus ja."]]},
 	{"part": 1, "name": "Achter Ome Geert", "goal": "Haal punten achter de boot", "type": "score", "mode": "board", "kind": "boat", "plank": "plank", "at": 0, "limit": 70.0, "stars": [900, 2000, 3500], "unit": "punten",
@@ -94,7 +94,7 @@ const VILLAGE := [
 	{"part": 6, "name": "Lichtjes op het water", "goal": "Vis de negen drijvende lantaarns op", "type": "trip", "mode": "boat", "kind": "boat", "at": 490, "spots": [[862, 276], [874, 306], [816, 328], [842, 362], [804, 396], [834, 430], [790, 462], [826, 490], [784, 520]], "props": true, "limit": 75.0, "mood": "nacht", "hit": "Lantaarn aan boord", "stars": [75, 41, 32], "unit": "tijd",
 		"before": [["loes", "Er drijven lichtjes op de Wijde. Onbeheerd. Vannacht. Zonder vergunning.", 2], ["truus", "Zielen van Beulake, zeggen ze."], ["loes", "Zielen hebben ook een vergunning nodig. Ophalen, allemaal."], ["jij", "En als de schipper ze terug wil?"], ["loes", "Dan mag hij een formulier invullen."]],
 		"after": [["jij", "Negen lantaarns. Op de onderkant staat: made in China.", 1], ["truus", "Dat had Beulake in 1776 toch nog niet?"], ["geert", "Ze waren hun tijd vooruit, daar beneden.", 1]]},
-	{"part": 6, "name": "De bleke schipper", "goal": "Wees eerder bij de finish dan het spook", "type": "race", "mode": "boat", "kind": "boat", "at": 434, "metres": 520, "rivals": [["schipper", 24.4, 2.6]], "mood": "nacht", "stars": [0, 1.0, 2.5], "unit": "voorsprong",
+	{"part": 6, "name": "De bleke schipper", "goal": "Wees eerder bij de finish dan het spook", "type": "race", "mode": "boat", "kind": "boat", "at": 434, "metres": 520, "rivals": [["schipper", 23.2, 2.6]], "mood": "nacht", "stars": [0, 1.0, 2.5], "unit": "voorsprong",
 		"before": [["schipper", "Oeoeoeoe... wie stoort de rust van Beulake..."], ["jij", "Ik. Sorry. Mooie boot."], ["schipper", "Wie van mij wint... mag blijven leven. Wie verliest... betaalt vijfenzeventig euro.", 1], ["jij", "Vijfenzeventig euro?", 2], ["schipper", "...oeoeoe."]],
 		"after": [["jij", "Gewonnen van een spook. En weet je wat gek is? Hij rook naar zonnebrand.", 1], ["truus", "Ik ken maar een man die in december naar zonnebrand ruikt.", 1], ["wouter", "Zeg niets meer. Ik haal mijn pet. Nee. Haal jij hem maar."]]},
 	{"part": 6, "name": "Het laken", "goal": "Hou het spook aan. Blijf dichtbij of ram het", "type": "arrest", "mode": "boat", "kind": "console", "cop": true, "at": 470, "who": ["schipper"], "need": 1, "limit": 120.0, "mood": "mist", "stars": [120, 60, 36], "unit": "tijd",
@@ -227,7 +227,7 @@ shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
 uniform float t = 0.0;
 uniform vec3 paint = vec3(1.0, 0.55, 0.13);
-void fragment() { ALBEDO = paint; ALPHA = pow(clamp(UV.y * 2.0, 0.0, 1.0), 2.2) * 0.42 * (0.8 + 0.2 * sin(t * 4.0 + UV.y * 30.0)); }
+void fragment() { ALBEDO = paint; ALPHA = mix(0.12, 1.0, smoothstep(16.0, 50.0, -VERTEX.z)) * pow(clamp(UV.y * 2.0, 0.0, 1.0), 2.2) * 0.42 * (0.8 + 0.2 * sin(t * 4.0 + UV.y * 30.0)); }
 "
 
 ## One new thing at a time: what each job teaches, told when it starts.
@@ -266,6 +266,11 @@ signal finished(good: bool, stars: int, value: float, why: String)
 
 var main: Node
 var done := {}
+## How often you have lost a job you have never won. Nobody has to get stuck: every time it becomes a little kinder.
+var tries := {}
+const KINDEST := 4
+## What the rivals take off their speed after one, two, three lost races.
+const SLOWER := [0.0, 0.08, 0.19, 0.30, 0.38]
 ## Number of the job that runs, or -1.
 var now := -1
 var job: Dictionary = {}
@@ -408,11 +413,54 @@ func clear() -> void:
 	_spots.clear()
 
 
+func mercy(i: int) -> int:
+	return 0 if done.has(i) else mini(tries.get(i, 0), KINDEST)
+
+
+## The same for whatever is not in the job itself: how fast a suspect sails, how firmly things stand on the barge.
+func mild() -> int:
+	return mercy(now) if now >= 0 else 0
+
+
+## The same job for somebody who has lost it `n` times: slower rivals, more time, fewer points, a shorter chase.
+static func kinder(j: Dictionary, n: int) -> Dictionary:
+	if n <= 0: return j
+	var out := j.duplicate(true)
+	for r in out.get("rivals", []): r[1] *= 1.0 - SLOWER[n]
+	if j.unit in ["punten", "sfeer"]: out.stars = j.stars.map(func(s): return int(snappedf(s * (1.0 - 0.16 * n), 50.0 if j.unit == "punten" else 1.0)))
+	if j.type == "move": out.stars[0] = maxi(j.stars[0] - n, 2)
+	if j.type in ["yard", "snow", "pass"]: out.need = maxi(j.need - n / 2, 1)
+	if j.type == "cargo": out.load = j.load + n
+	# Fewer police, and they start further from their worst.
+	if j.has("force"):
+		out.force[0] = maxi(j.force[0] - n / 2, 1)
+		out.force[1] = maxi(j.force[1] - n, out.force[0])
+	if j.get("need", j.stars[0]) == 3 and out.get("need", out.stars[0]) == 2: out.goal = j.goal.replace("drie", "twee")
+	if j.has("limit"):
+		var by: float = 1.0 - 0.12 * n if j.type == "chase" else 1.0 if j.type in ["score", "banana"] else 1.0 + 0.20 * n
+		out.limit = snappedf(j.limit * by, 5.0)
+		out.goal = j.goal.replace("%d seconden" % j.limit, "%d seconden" % out.limit)
+	return out
+
+
+## What to say about it after losing.
+func comfort(why := "") -> String:
+	if why == "Gepakt!" and job.type != "chase": return "Volgende keer komt er minder politie" if job.has("force") else ""
+	match job.type:
+		"race": return "Volgende keer vaart %s wat rustiger" % rivals[0].name_ if rivals.size() == 1 else "Volgende keer varen ze wat rustiger"
+		"score", "banana": return "Volgende keer hoef je minder te halen"
+		"chase": return "Volgende keer hoeft het korter"
+		"move": return "Volgende keer staat alles wat vaster"
+		"arrest": return "Volgende keer vluchten ze minder hard"
+		"cargo": return "Volgende keer krijg je er een bitterbal bij"
+	return "Volgende keer krijg je meer tijd" if job.has("limit") else ""
+
+
 ## Puts everything ready; main.gd then shows the conversation and calls go().
 func prepare(i: int) -> void:
 	clear()
 	now = i
-	job = JOBS[i]
+	job = kinder(JOBS[i], mercy(i))
 	time = 0.0
 	count = 0
 	_mine = 0.0
@@ -1010,6 +1058,8 @@ func _win() -> void:
 		for r in rivals: v = minf(v, (_mine - (r.at - job.at * 4.0)) / 24.0)
 	for k in [1, 2]:
 		if (v <= job.stars[k] if job.unit == "tijd" else v >= job.stars[k]): stars = k + 1
+	# The third star is for the real thing.
+	if mercy(now) > 0: stars = mini(stars, 2)
 	finished.emit(true, stars, v, "")
 
 

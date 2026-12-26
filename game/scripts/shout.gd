@@ -12,6 +12,10 @@ const TEXT := {
 }
 var _pool: Array = []   # [label, seconds left, place, follows]
 var _turn := 0
+const Naam = preload("res://scripts/naam.gd")
+## What your boat is called; "" for nothing.
+var boat_name := ""
+var _named := 0
 ## What makes the sound of it: call_out(text, volume).
 var voice: Node
 
@@ -40,6 +44,10 @@ func call_out(who: String, at: Vector3, follows = null) -> void:
 		if q[1] > 0.0 and q[2].distance_to(at) < 5.0: p = q
 	_turn += 1
 	p[0].text = TEXT[who][(_turn * 7 + randi() % 3) % TEXT[who].size()] if TEXT.has(who) else who
+	# Now and then somebody reads your stern.
+	if who in ["kant", "boot"] and boat_name != "":
+		_named += 1
+		if _named % 6 == 3: p[0].text = Naam.CALLS[_named / 6 % Naam.CALLS.size()] % boat_name
 	p[1] = 1.7
 	p[0].set_meta("wide", p[0].font.get_string_size(p[0].text, HORIZONTAL_ALIGNMENT_LEFT, -1, p[0].font_size).x * p[0].pixel_size)
 	var cam := get_viewport().get_camera_3d() if voice else null

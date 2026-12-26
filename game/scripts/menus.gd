@@ -528,6 +528,11 @@ func shed(d: Dictionary) -> void:
 	room.size_flags_vertical = SIZE_EXPAND_FILL
 	v.add_child(room)
 	if d.coming != "" and not tall: v.add_child(Look.wrap(Look.label(d.coming, 18, Look.WOOD, true), wide))
+	if d.has("write"):
+		var b := Look.button(d.write, Look.TEAL, 26)
+		b.custom_minimum_size.y = 64
+		_press(b, begin.emit.bind("naam"))
+		v.add_child(b)
 	if d.has("go"):
 		var b := Look.button(d.go, Look.ORANGE, 30)
 		b.custom_minimum_size.y = 72

@@ -197,12 +197,14 @@ func _drift(dt: float, boat) -> void:
 		_left = pos
 		state = ""
 		visible = false
-		_passed = mini(_passed + 1, 4)
-		_rest = 20.0 * _passed
+		# You sailed on: every time they leave you alone a good while longer.
+		_passed = mini(_passed + 1, 6)
+		_rest = 25.0 * _passed * sqrt(_passed)
 		return
 	if d < 45.0 and not _asked:
 		_asked = true
-		if state == "wait": main.hud.say("%s wil achter de boot" % name_(), "Vaar er rustig langs")
+		# Twice in the middle of the screen is enough; after that they only call from the bank.
+		if state == "wait" and _passed < 2: main.hud.say("%s wil achter de boot" % name_(), "Vaar er rustig langs")
 		main.life.shout.call_out(ASK[_rng.randi() % ASK.size()].replace("\"", ""), Vector3(pos.x, 2.0, pos.y))
 	if d > 60.0: _asked = false
 	if d > REACH or _t < 1.2 or boat.airborne: return

@@ -38,7 +38,7 @@ const BOATS := {
 ## Which of the four first boats it is most like: for the sound of the engine and the trick in a chase.
 const LIKE := {"fluister": "punter", "zwaan": "boat", "visser": "boat", "sloep": "punter", "rubber": "boat", "ton": "boat", "koffer": "boat", "ski": "console", "speed": "console"}
 
-const SLOTS := {"motor": "Motor", "boeg": "Voorop", "achter": "Achterop", "dak": "Dak", "binnen": "Aan boord", "verf": "Kleur"}
+const SLOTS := {"motor": "Motor", "boeg": "Voorop", "achter": "Achterop", "dak": "Dak", "binnen": "Binnen", "verf": "Kleur", "naam": "Naam"}
 ## What goes where: name, what it does, stars you need, and what changes: speed, accel, turn, grip, wake as factors,
 ## reeds as what is left of your speed in there, soft: how much of a blow you feel, quiet: how far they hear you, high: how far it sticks out.
 const PARTS := {

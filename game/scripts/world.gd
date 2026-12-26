@@ -790,6 +790,32 @@ static func puff(size: float, c: Color) -> QuadMesh:
 	return q
 
 
+## Flying water: a handful of loose drops in a little mist. Give the particles an angle, so that no two look alike.
+static var _wet: ImageTexture
+static func drops(size: float, c: Color) -> QuadMesh:
+	if not _wet:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 12
+		var n := 64
+		var some := []
+		for k in 20:
+			var far := pow(rng.randf(), 0.8) * 27.0
+			var a := rng.randf() * TAU
+			some.append([Vector2(32, 32) + Vector2(cos(a), sin(a)) * far, lerpf(0.9, 3.0, pow(rng.randf(), 2.5)), rng.randf_range(0.45, 1.0)])
+		var im := Image.create(n, n, true, Image.FORMAT_RGBA8)
+		for y in n:
+			for x in n:
+				var p := Vector2(x + 0.5, y + 0.5)
+				var v := 0.16 * smoothstep(30.0, 4.0, p.distance_to(Vector2(32, 32)))
+				for d in some: v = maxf(v, d[2] * smoothstep(d[1] + 0.8, d[1] - 0.8, ((p - d[0]) * Vector2(1.35, 0.8)).length()))
+				im.set_pixel(x, y, Color(1, 1, 1, v))
+		im.generate_mipmaps()
+		_wet = ImageTexture.create_from_image(im)
+	var q := puff(size, c)
+	q.material.albedo_texture = _wet
+	return q
+
+
 static func add(parent: Node3D, mesh: Mesh, m: Material, at: Vector3, rot := Vector3.ZERO) -> MeshInstance3D:
 	var n := MeshInstance3D.new()
 	n.mesh = mesh

@@ -679,3 +679,26 @@ Met de blik van iemand die het spel voor het eerst op een telefoon opent.
 - Nieuwskaartje: "Bekijken" en "Proberen" zetten je naast je eigen vlot neer.
 - **De regel bovenin** zegt nu wat je telt ("Vaten 2 / 6", "Haal 800 punten", "Niet geflitst worden") in plaats van alleen cijfers (`story.COUNTED`).
 - Je beste cijfer levert een kiekje van het vlot op (`jury._photo`), ook voor het album. Achter de boot hoor je vooraf dat de jury klaarzit.
+- **De bleke schipper** (opdracht 28) was te streng: foutloos varen gaf net een ster en een tik was verlies. Hij vaart nu 23,2 in plaats van 24,4; met een botsing win je nog, foutloos geeft een of twee sterren.
+
+## Ronde 75: niemand loopt vast in het verhaal
+
+- **Gemeten met trage duimen.** De testspeler kreeg menselijke handen: een kwart seconde te laat, alleen een flauwe of scherpe bocht, en soms even niet opletten. Die haalde alle ritten, maar verloor alle twaalf races, en het verhaal gaat pas verder als je wint.
+- **Elke verloren poging maakt de volgende milder**, tot en met de vierde: tegenstanders varen rustiger, er is meer tijd, je hoeft minder punten, een achtervolging duurt korter met minder politie, verdachten vluchten minder hard, op het ponton staat alles vaster en het waait minder. Het verliesscherm zegt wat er milder wordt.
+- **Hoogstens twee sterren** op een mildere poging. Heb je hem eenmaal gehaald, dan is het weer het echte werk, voor de derde ster.
+- De trage testspeler wint elke race nu uiterlijk bij de vierde poging. De eerste race (Rinus) begint iets rustiger.
+- Nalopen: `tests/groentje.gd -- 5,11 duim vaak`, en `DUIM=1 KEER=3` voor `tests/story.gd`.
+- **Vrienden op de kant zeuren niet meer**: vaar je door, dan blijven ze steeds langer weg, en na twee keer roepen ze alleen nog vanaf de kant.
+- **Echte druppels** achter de boot, de plank en bij een plons, in plaats van zachte witte bollen; even zwaar om te tekenen.
+- **Berichten in beeld** blijven staand vrij van het lijstje met klussen.
+
+## Ronde 76: hoe heet je boot?
+
+- **Een naam op de spiegel** (`naam.gd`): twee woorden, links en rechts van de motor, op alle boten. Je kijkt er de hele rit tegenaan. Twintig namen om uit te kiezen in de schuur (Bouwen, Naam); de boot draait daar vanzelf met zijn achterkant naar je toe.
+- **Zelf verzinnen** kan ook, met het invoervenstertje van de telefoon. Een naam van een woord krijgt er de thuishaven Belt naast, net als bij echte boten.
+- Lichte letters op een donkere boot en donkere op een lichte, ook na overschilderen.
+- **Ze lezen hem voor:** nu en dan roept iemand op de kant of in een andere boot je bij de naam.
+- Nieuwtje "Een naam op je boot", met een knop naar de schuur. Proef: `tests/naam.gd`.
+- **De gele pijl leunt altijd naar je toe.** Wees hij opzij, dan was hij plat van de zijkant gezien een naald; nu lees je links, rechts en achter je in een oogopslag.
+- **De lichtzuil** bij een bestemming vervaagt als je er vlakbij bent, in plaats van het halve scherm wit te maken.
+- Staand loopt de tekst van de radio niet meer door de regel met je doel.

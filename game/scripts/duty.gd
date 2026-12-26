@@ -114,7 +114,7 @@ func _send(ahead: int) -> void:
 	it.tough = c[7]
 	it._wake.material_override = main.world._shader(World.WAKE)
 	it.threw.connect(_drop)
-	it.flee(main.route_at + ahead, 20.4 + minf(count * 0.6, 5.0) - (2.4 if _who == "berta" else 0.0))
+	it.flee(main.route_at + ahead, 20.4 + minf(count * 0.6, 5.0) - (2.4 if _who == "berta" else 0.0) - 1.4 * main.story.mild())
 	grip = 0.0
 	main.hud.say(c[0], c[1])
 	main.sound.one("beep", 1.3)

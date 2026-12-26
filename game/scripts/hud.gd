@@ -330,8 +330,10 @@ func layout(s: Vector2, is_tall: bool) -> void:
 	mini_button.size = mini.size
 	_place(labels.time, s.x - mx - d - 316, my, 300)
 	_place(labels.best, s.x - mx - d - 316, my + 50, 300)
-	_place(labels.message, 0, s.y * (0.27 if tall else 0.20), s.x)
-	_place(labels.sub, 0, s.y * (0.27 if tall else 0.20) + 58, s.x)
+	# Upright it stays clear of the three chores under the little map.
+	var text_y := maxf(s.y * 0.27, my + d + 172.0) if tall else s.y * 0.20
+	_place(labels.message, 0, text_y, s.x)
+	_place(labels.sub, 0, text_y + 58, s.x)
 	_place(labels.gain, 0, s.y - 170, s.x)
 	_place(labels.count, 0, s.y * (0.385 if tall else 0.36), s.x)
 	siren.size = Vector2(340, 58)
@@ -386,7 +388,7 @@ func _draw_thumbs() -> void:
 				for i in 2:
 					thumbs.draw_string_outline(_font, Vector2(box.position.x, box.get_center().y + i * 30 - 4), words[i], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 25, 8, Color(INK, 0.7 * a))
 					thumbs.draw_string(_font, Vector2(box.position.x, box.get_center().y + i * 30 - 4), words[i], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 25, Color(CREAM, a))
-		var y := s.y * (0.355 if tall else 0.13)
+		var y: float = labels.message.position.y + 130.0 if tall else s.y * 0.13
 		var line := "Beide duimen tegelijk: springen" if not heat.visible and not praise.busy() else ""
 		thumbs.draw_string_outline(_font, Vector2(0, y), line, HORIZONTAL_ALIGNMENT_CENTER, s.x, 28, 9, Color(INK, 0.75 * a))
 		thumbs.draw_string(_font, Vector2(0, y), line, HORIZONTAL_ALIGNMENT_CENTER, s.x, 28, Color(1.0, 0.76, 0.32, a))
@@ -421,6 +423,8 @@ func set_radio(dt: float, station: int, text: Array, may: bool) -> void:
 	var talks: bool = station >= 0 and text[1] != "" and not text[1].begins_with("(")
 	radio_name.visible = may and not wait and (talks or _radio_show > 0.0)
 	radio_words.visible = radio_name.visible
+	# Upright there is room to the right as long as the three chores are away; then it stays clear of the line with the goal.
+	if tall and radio_words.visible: radio_words.size.x = play_ui.size.x - 2.0 * radio_words.position.x - (388.0 if chores.visible else 0.0)
 	for l in [radio_name, radio_words]: l.modulate.a = 1.0 if talks else clampf(_radio_show * 2.0, 0.0, 1.0)
 	radio_name.text = text[0]
 	radio_words.text = text[1]

@@ -14,12 +14,25 @@ func _init() -> void:
 	_run.call_deferred()
 
 
+## DUIM=1: the same skipper with real thumbs, a quarter of a second late and only a soft or a sharp turn.
+var _hand: Array = []
+var _turned := 0.0
+func _slow_hand(steer: float) -> float:
+	# People see the boat turning and let go in time.
+	steer += angle_difference(_turned, main.boat.vel_yaw) / DT * 0.45
+	_turned = main.boat.vel_yaw
+	_hand.append(signf(steer) * (1.0 if absf(steer) > 0.62 else 0.45 if absf(steer) > 0.16 else 0.0))
+	return _hand.pop_front() if _hand.size() > 15 else 0.0
+
+
 func check(ok: bool, text: String) -> void:
 	if not ok: bad += 1
 	print("OK    " if ok else "FOUT  ", text)
 
 
 func job(i: int) -> Dictionary:
+	# KEER=3: as it is after three lost tries.
+	if OS.has_environment("KEER"): main.story.tries[i] = int(OS.get_environment("KEER"))
 	main.play_job(i, false)
 	main.set_physics_process(false)
 	main.countdown = 0.0
@@ -92,6 +105,7 @@ func job(i: int) -> Dictionary:
 			if j.type == "poles" and main.story.count < j.need: _seek(main.life.poles)
 		if end.is_empty() and k % 15 == 0: main._process(DT * 15)
 		main.life.step(DT, true)
+		if OS.has_environment("DUIM"): boat.steer = _slow_hand(boat.steer)
 		boat.step(DT)
 		if main.mode == "board": main.gardens.step(boat)
 		main.pursuit.step(DT)

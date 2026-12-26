@@ -27,6 +27,7 @@ const PAINTS := [{"name": "Zoals Ome Geert hem kreeg", "show": Color(0.13, 0.36,
 	{"name": "Karnemelk", "show": Color(0.80, 0.77, 0.68), "need": 15}, {"name": "Kikkergroen", "show": Color(0.30, 0.58, 0.16), "need": 19}, {"name": "Teer en modder", "show": Color(0.13, 0.12, 0.12), "need": 23}, {"name": "Oranje boven", "show": Color(0.95, 0.42, 0.06), "need": 28}, {"name": "De Gouden Fuik", "show": Color(0.85, 0.62, 0.18), "need": 34}]
 const Craft = preload("res://scripts/craft.gd")
 const Dress = preload("res://scripts/dress.gd")
+const Naam = preload("res://scripts/naam.gd")
 const Book = preload("res://scripts/boek.gd")
 const Jaar = preload("res://scripts/jaar.gd")
 const Nieuws = preload("res://scripts/nieuws.gd")
@@ -141,7 +142,7 @@ var pin := {}
 const BEAM := "
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
-void fragment() { float up = 1.0 - clamp(UV.y * 2.0, 0.0, 1.0); ALBEDO = vec3(1.0, 0.62, 0.16); ALPHA = 0.55 * pow(1.0 - clamp(up, 0.0, 1.0), 1.4) * (0.35 + 0.65 * abs(NORMAL.z)) * smoothstep(7.0, 30.0, -VERTEX.z); }
+void fragment() { float up = 1.0 - clamp(UV.y * 2.0, 0.0, 1.0); ALBEDO = vec3(1.0, 0.62, 0.16); ALPHA = 0.55 * pow(1.0 - clamp(up, 0.0, 1.0), 1.4) * (0.35 + 0.65 * abs(NORMAL.z)) * smoothstep(16.0, 48.0, -VERTEX.z); }
 "
 var ring: MeshInstance3D
 var sound: Node
@@ -404,6 +405,7 @@ func _ready() -> void:
 	order.setup(self)
 	add_child(jury)
 	jury.setup(self)
+	boat_name = boat_name
 	vissen.said.connect(func(text, sub): hud.say(text, sub))
 	vissen.sounded.connect(func(what):
 		var tune: Array = {"uit": ["whoosh", 1.5, 0.4], "plons": ["plop", 1.5, 0.5], "beet": ["splash", 1.7, 0.6], "op": ["whoosh", 0.8, 0.6]}[what]
@@ -536,12 +538,14 @@ func _ready() -> void:
 		parts = cfg.get_value("last", "parts", {})
 		Dress.set_all(cfg.get_value("last", "ik", {}))
 		paint = clampi(cfg.get_value("last", "paint", 0), 0, PAINTS.size() - 1)
+		boat_name = cfg.get_value("last", "naam", boat_name)
 		# Before there were levels there was one record, in the village.
 		jacht_times = cfg.get_value("jacht", "times", {"dorp": cfg.get_value("jacht", "time", 0.0)})
 		jacht_free = cfg.get_value("jacht", "free", {})
 		jacht_skill = cfg.get_value("jacht", "skill", {})
 		jacht_medals = cfg.get_value("jacht", "medals", {"dorp": cfg.get_value("jacht", "stars", 0)})
 		story.done = cfg.get_value("story", "done", {})
+		story.tries = cfg.get_value("story", "tries", {})
 		lesson.known = cfg.get_value("story", "lessen", {})
 		# Whoever played before the boats had to be earned keeps them all. The rowing boat was quicker then: its records grow along.
 		all_boats = cfg.get_value("last", "all_boats", not cfg.has_section_key("last", "round12"))
@@ -727,7 +731,10 @@ func _model(holder: Node3D, file: String, height: float) -> Node3D:
 	m.set_meta("model", true)
 	holder.add_child(m)
 	if Craft.BOATS.has(file) and paint > 0: Craft.paint(m, file, PAINTS[paint].show)
-	if Craft.BOATS.has(file): Craft.slim(m, file)
+	if Craft.BOATS.has(file):
+		Craft.slim(m, file)
+		var coat = Craft.BOATS[file].coat
+		Naam.put(m, file, boat_name, PAINTS[paint].show if paint > 0 else coat if coat is Color else Color.BLACK)
 	return m
 
 
@@ -735,7 +742,9 @@ func _model(holder: Node3D, file: String, height: float) -> Node3D:
 func _spray_paint() -> void:
 	var c: Color = [Color(0.86, 0.32, 0.55), Color(0.20, 0.62, 0.28), Color(0.95, 0.52, 0.08), Color(0.45, 0.26, 0.68), Color(0.12, 0.52, 0.80), Color(0.90, 0.82, 0.20)].pick_random()
 	for m in body.get_children():
-		if m.has_meta("model"): Craft.paint(m, kind, c)
+		if m.has_meta("model"):
+			Craft.paint(m, kind, c)
+			Naam.put(m, kind, boat_name, c)
 
 
 ## Who has found all the ducks gets one on the bow.
@@ -811,6 +820,10 @@ func _choose_board(new_board: String) -> void:
 var tab := "boot"
 var slot := "motor"
 var body_slot := "haar"
+var boat_name: String = Naam.NAMES[0]:
+	set(v):
+		boat_name = v
+		if life and life.shout: life.shout.boat_name = v
 var wish := ""
 
 
@@ -837,6 +850,12 @@ func _choose_item(what: String) -> void:
 		"bouw":
 			if slot == "verf":
 				_choose_paint(int(what))
+				return
+			if slot == "naam":
+				boat_name = what
+				_keep("last", "naam", what)
+				_set_player()
+				_page("schuur")
 				return
 			var on: Dictionary = parts.get(kind, {})
 			on[slot] = what
@@ -908,9 +927,9 @@ func _shed() -> Dictionary:
 			if wish == "" and not _from_shed.is_valid(): d.go = "Varen"
 			else: d.coming = _lack(look_at)
 		"bouw":
-			var free: Array = Craft.SLOTS.keys().filter(func(k): return k == "verf" or not Craft.fits(kind, k).is_empty())
+			var free: Array = Craft.SLOTS.keys().filter(func(k): return k in ["verf", "naam"] or not Craft.fits(kind, k).is_empty())
 			if not free.has(slot): slot = free[0]
-			d.slots = free.map(func(k): return [k, Craft.SLOTS[k], {"motor": "motor", "boeg": "boeg", "achter": "achter", "dak": "dak", "binnen": "krat", "verf": "kwast"}[k]])
+			d.slots = free.map(func(k): return [k, Craft.SLOTS[k], {"motor": "motor", "boeg": "boeg", "achter": "achter", "dak": "dak", "binnen": "krat", "verf": "kwast", "naam": "naam"}[k]])
 			d.slot = slot
 			var t: Dictionary = Boat.TYPES[kind]
 			var now: Dictionary = Craft.tuned(kind, t, on)
@@ -920,6 +939,11 @@ func _shed() -> Dictionary:
 				d.info = "Meer kleuren krijg je met sterren uit het verhaal."
 				d.colours = PAINTS.map(func(p): return [p.show, p.need - stars])
 				d.colour = paint
+			elif slot == "naam":
+				d.items = [["", "Geen naam", 0]] + (Naam.NAMES if boat_name in Naam.NAMES or boat_name == "" else [boat_name] + Naam.NAMES).map(func(n): return [n, n, 0])
+				if OS.has_feature("web"): d.write = "Zelf verzinnen"
+				d.on = boat_name
+				d.info = "Achterop, links en rechts van de motor. Op elke boot die je vaart."
 			else:
 				var list: Dictionary = Craft.PARTS[slot]
 				d.items = Craft.fits(kind, slot).map(func(k): return [k, list[k].name, list[k].need if list[k].need > stars else 0])
@@ -1104,6 +1128,7 @@ func _page(page: String) -> void:
 		return
 	if page == "schuur":
 		workshop.face(world._sun.basis.z)
+		workshop.stern = tab == "bouw" and slot == "naam"
 		var what: String = {"plank": plank, "ik": "ik"}.get(tab, wish if wish != "" else kind)
 		workshop.show_up(what, what, story.total(), func(to, file):
 			var piece := _model(to, file, 0.0)
@@ -1273,6 +1298,11 @@ func _news(what: String) -> void:
 		_page("plank")
 		return
 	mode = "boat"
+	if what == "naam":
+		tab = "bouw"
+		slot = "naam"
+		_page("schuur")
+		return
 	if what == "verhaal":
 		var j: int = Story.JOBS.find_custom(func(q): return q.name == "De inboedel van Sjaak")
 		_page("verhaal")
@@ -1306,8 +1336,21 @@ func _news(what: String) -> void:
 	play(false)
 
 
+## Your own words on the stern.
+func _write_name() -> void:
+	var said = JavaScriptBridge.eval("prompt('Hoe heet je boot?',%s)" % JSON.stringify(boat_name)) if OS.has_feature("web") else null
+	if said != null: _call_her(str(said))
+
+
+func _call_her(said: String) -> void:
+	tab = "bouw"
+	slot = "naam"
+	_choose_item(Naam.clean(said))
+
+
 func _begin(what: String) -> void:
 	match what:
+		"naam": _write_name()
 		"race": play(true)
 		"run":
 			if players > 1: turns.begin(self, players)
@@ -1346,6 +1389,7 @@ func play_job(i: int, talk := true) -> void:
 	_set_player()
 	game = "story"
 	story.prepare(i)
+	j = story.job
 	held.clear()
 	world.mood(j.get("mood", "dag"))
 	if world.winter.visible: world.winter.show_up(true)
@@ -1875,6 +1919,11 @@ func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 	var j: Dictionary = story.job
 	sound.one("finish", 1.0 if good else 0.7)
 	var gifts := []
+	var kinder := ""
+	if not good and not story.done.has(i):
+		if story.mercy(i) < Story.KINDEST: kinder = story.comfort(why)
+		story.tries[i] = story.tries.get(i, 0) + 1
+		_keep("story", "tries", story.tries)
 	var show := func():
 		var buttons := []
 		var on_: int = story.after(i)
@@ -1890,6 +1939,7 @@ func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 			_main_menu()
 			_page("verhaal" if i >= Story.FIRST else "dorp")])
 		var rows := [j.goal] if not good else []
+		if kinder != "": rows.append(kinder)
 		if good and stars < 3 and j.unit != "voorsprong": rows.append("Drie sterren: %s" % ("binnen %d s" % j.stars[2] if j.unit == "tijd" else "alle %d bitterballen heel" % j.stars[2] if j.unit == "ballen" else "alle zes over" if j.unit == "stukken" else "%d%% sfeer" % j.stars[2] if j.unit == "sfeer" else "een plons van %.1f meter" % j.stars[2] if j.unit == "plons" else "%d punten" % j.stars[2]))
 		elif good and stars < 3: rows.append("Drie sterren: win met %d s voorsprong" % j.stars[2])
 		rows.append_array(gifts)
@@ -2749,8 +2799,12 @@ func _show(dt: float) -> void:
 		if arrow.visible:
 			arrow.position = boat_node.position + Vector3(0, 2.5, 0)
 			var to: Vector2 = target - boat.pos
-			arrow.rotation = Vector3(0.6, atan2(-to.x, -to.y), 0)
-			arrow.scale = Vector3.ONE * (1.0 + 0.06 * sin(boat.time * 6.0))
+			# It always leans towards you: flat it would be a needle as soon as it points aside.
+			var way := Vector3(to.x, 0, to.y).normalized() if to != Vector2.ZERO else Vector3.FORWARD
+			var me := cam.position - arrow.position
+			var face := (Vector3(me.x, 0, me.z).normalized() * 0.60 + Vector3.UP * 0.80).normalized()
+			var nose := (way - face * way.dot(face)).normalized()
+			arrow.basis = Basis(face.cross(-nose), face, -nose).scaled(Vector3.ONE * (1.0 + 0.06 * sin(boat.time * 6.0)))
 			if duty.on and to.length() < 70.0:
 				arrow.position = Vector3(target.x, 3.6 + 0.25 * sin(boat.time * 5.0), target.y)
 				arrow.rotation = Vector3(-PI * 0.5, 0, 0)
@@ -3389,7 +3443,9 @@ func _build_boat() -> void:
 	spray.gravity = Vector3(0, -9, 0)
 	spray.scale_amount_min = 0.5
 	spray.scale_amount_max = 1.4
-	spray.mesh = World.puff(0.34, Color(0.93, 0.97, 0.98, 0.55))
+	spray.angle_min = -180.0
+	spray.angle_max = 180.0
+	spray.mesh = World.drops(0.44, Color(0.95, 0.98, 1.0, 0.85))
 	boat_node.add_child(spray)
 
 	splash = spray.duplicate()

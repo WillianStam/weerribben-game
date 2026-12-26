@@ -100,9 +100,21 @@ var _me: Person
 ## Your own finger turns it; after a while it goes back to swaying by itself.
 var _spin := 0.0
 var _push := 0.0
+## Shows you the stern, until your own finger turns it on.
+var stern := false:
+	set(v):
+		if v and not stern: _aim = true
+		elif not v and stern:
+			_aim = false
+			_back = true
+		stern = v
+var _aim := false
+var _back := false
 
 
 func push(dx: float) -> void:
+	_aim = false
+	_back = false
 	_push = clampf(_push - dx * 0.5, -9.0, 9.0)
 	_spin -= dx * 0.009
 
@@ -217,6 +229,10 @@ func update(dt: float) -> void:
 	if absf(_push) > 0.01:
 		_spin -= _push * 0.012
 		_push *= exp(-6.0 * dt)
+	if _aim: _spin = lerp_angle(_spin, PI * 0.5 - 0.25, 1.0 - exp(-4.0 * dt))
+	elif _back:
+		_spin = lerp_angle(_spin, 0.0, 1.0 - exp(-4.0 * dt))
+		if absf(_spin) < 0.01: _back = false
 	stand.rotation.y = _spin
 	if _me:
 		_me.pose({"hl": Vector3(-0.33, 0.98, -0.10 + 0.015 * sin(_turn * 1.7)), "hr": Vector3(0.30, 1.02, -0.16) if fmod(_turn, 7.0) > 1.3 else Vector3(0.40, 1.82 + 0.05 * sin(_turn * 14.0), -0.10), "hip": Vector3(0, 0.93 + 0.004 * sin(_turn * 1.7), 0), "look": Vector3(0, 0.22 * sin(_turn * 0.5), 0)}, dt, 9.0)

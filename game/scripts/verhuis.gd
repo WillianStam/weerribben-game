@@ -51,6 +51,8 @@ var _v := Vector2.ZERO
 var _push := Vector2.ZERO
 ## How hard it is for what holds on least: from 1 it slides. Quick to rise, slow to fall, so that you see it.
 var strain := 0.0
+## Above 1 after a lost try in the story: somebody has tied things down.
+var firm := 1.0
 var _said := 0.0
 var _hurry := 0.0
 var _hit := 0.0
@@ -91,6 +93,9 @@ func begin(boat) -> void:
 	var tale: Dictionary = main.story.job if main.game == "story" else {}
 	trip = tale.get("trip", TRIPS.get(Map.place, TRIPS.belt))
 	wind = tale.get("wind", 0.0)
+	var mild: int = main.story.mild() if tale else 0
+	firm = 1.0 + 0.22 * mild
+	wind *= 1.0 - 0.18 * mild
 	time = 0.0
 	lost = 0
 	strain = 0.0
@@ -136,7 +141,7 @@ func step(dt: float, boat) -> void:
 	_pull(dt, boat)
 	var now := 0.0
 	for g in goods:
-		if g.state == "on": now = maxf(now, _push.length() / GOODS[g.i][3])
+		if g.state == "on": now = maxf(now, _push.length() / GOODS[g.i][3] / firm)
 		g.t += dt
 		g.was = g.pos
 		g.was_y = g.y
@@ -223,7 +228,7 @@ func _below(g: Dictionary) -> Dictionary:
 func _slide(g: Dictionary, dt: float, boat) -> void:
 	var what: Array = GOODS[g.i]
 	var push := _local(_push)
-	var grip: float = what[3]
+	var grip: float = what[3] * firm
 	var under := _below(g)
 	if (g.v as Vector2).length() < 0.05 and push.length() < grip:
 		g.v = Vector2.ZERO
