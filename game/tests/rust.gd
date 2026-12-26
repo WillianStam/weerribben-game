@@ -50,5 +50,27 @@ func _run() -> void:
 	main._choose("boat", "boat")
 	main.play(false)
 	check(main.hud.chores.mine().size() == 3, "in de boot alle drie")
+	# The arrow draws back when you go the right way, and is there again when you have to steer.
+	main.boat.place(Map.route[60], (Map.route[62] - Map.route[60]).normalized(), 8.0)
+	main.route_at = 60
+	main.course.begin(Map.route[110])
+	for i in 200: main.course.work(main.boat.pos, 50.0)
+	main._process(DT)
+	var goal: Vector2 = main._lead(main._spot()) if main._spot() != null else Vector2.INF
+	check(goal != Vector2.INF, "er is een doel")
+	var way: Vector2 = (goal - main.boat.pos).normalized()
+	var sail := func(d: Vector2, sec: float) -> void:
+		for i in int(sec / DT):
+			main.boat.vel_yaw = atan2(-d.x, -d.y)
+			main.boat.speed = 8.0
+			main._process(DT)
+	sail.call(way.rotated(0.9), 0.5)
+	check(main.arrow.visible and main._arrow_paint[1].albedo_color.a > 0.95, "de pijl staat er als je moet sturen")
+	sail.call(way, 3.0)
+	check(not main.arrow.visible or main._arrow_paint[1].albedo_color.a < 0.2, "ga je goed, dan trekt hij weg")
+	sail.call(way.rotated(0.9), 0.6)
+	check(main.arrow.visible and main._arrow_paint[1].albedo_color.a > 0.95, "en hij is er zo weer")
+	sail.call(-way, 6.0)
+	check(not main.arrow.visible and not main.pin.is_empty(), "vaar je er lang van weg, dan blijft alleen de speld")
 	print("KLAAR rust, fouten: ", bad)
 	quit()

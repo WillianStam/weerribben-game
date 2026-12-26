@@ -9,7 +9,7 @@ static var MID := Vector2(1385, -325)
 const FAR := 280.0
 const NEAR := 95.0
 const DECK := 0.45
-const SKINS := [Color(0.80, 0.58, 0.45), Color(0.88, 0.67, 0.54), Color(0.58, 0.38, 0.26), Color(0.76, 0.52, 0.38), Color(0.42, 0.26, 0.18)]
+const SKINS := [Color(0.80, 0.58, 0.45), Color(0.88, 0.67, 0.54), Color(0.58, 0.38, 0.26), Color(0.76, 0.52, 0.38), Color(0.53, 0.34, 0.24)]
 const HAIRS := [Color(0.34, 0.20, 0.10), Color(0.78, 0.60, 0.30), Color(0.12, 0.09, 0.07), Color(0.60, 0.28, 0.12), Color(0.50, 0.38, 0.22)]
 const TINTS := [Color(0.10, 0.45, 0.52), Color(0.85, 0.28, 0.20), Color(0.94, 0.74, 0.18), Color(0.20, 0.34, 0.62), Color(0.88, 0.40, 0.58), Color(0.28, 0.52, 0.26)]
 ## what, where on the raft, which way they face, parts, pattern of the shorts

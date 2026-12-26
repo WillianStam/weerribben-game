@@ -145,6 +145,8 @@ var fluff: CPUParticles3D
 var trail: Array[Vector4] = []
 var cam: Camera3D
 var arrow: Node3D
+var _arrow_paint: Array[StandardMaterial3D] = []
+var _sure := 0.0       # how long you have been going the right way
 var pin := {}
 ## A column of light on the place where you have to go.
 const BEAM := "
@@ -2893,12 +2895,19 @@ func _show(dt: float) -> void:
 		if countdown > 0.0: arrow.visible = false      # the number stands there
 		if not pin.is_empty() and pin.seen and (pin.far < 80 or absf(pin.at.x - hud.play_ui.size.x * 0.5) < 130.0): arrow.visible = false
 		# The lock helps you, but you do not have to: sail away from it for a while and only the pin at the edge stays.
-		if not _to_lock(): _away = 0.0
+		# The same for friends and other goals in free roam, a bit later: you are out for fun.
+		var loose_goal: bool = game == "vrij" and not duty.on and not lesson.on and not day.on
+		if not _to_lock() and not loose_goal: _away = 0.0
 		else:
 			var off: float = Vector2(-sin(boat.vel_yaw), -cos(boat.vel_yaw)).dot((target - boat.pos).normalized())
 			_away = 0.0 if off > 0.35 else _away + dt if off < 0.0 or _away > 3.0 else _away
-			if _away > 3.0: arrow.visible = false
+			if _away > (3.0 if _to_lock() else 5.0): arrow.visible = false
 		if arrow.visible:
+			# On the right track it draws back, so that you see your boat. Something to steer for: there it is again.
+			var track: float = Vector2(-sin(boat.vel_yaw), -cos(boat.vel_yaw)).dot((target - boat.pos).normalized())
+			_sure = clampf(_sure + (dt if track > 0.94 and boat.speed > 3.0 else -5.0 * dt if track < 0.90 else 0.0), 0.0, 2.6)
+			var clear := lerpf(1.0, 0.16, smoothstep(1.4, 2.6, _sure))
+			for m in _arrow_paint: m.albedo_color.a = clear
 			arrow.position = boat_node.position + Vector3(0, 2.5, 0)
 			var to: Vector2 = target - boat.pos
 			# It always leans towards you: flat it would be a needle as soon as it points aside.
@@ -2906,7 +2915,7 @@ func _show(dt: float) -> void:
 			var me := cam.position - arrow.position
 			var face := (Vector3(me.x, 0, me.z).normalized() * 0.60 + Vector3.UP * 0.80).normalized()
 			var nose := (way - face * way.dot(face)).normalized()
-			arrow.basis = Basis(face.cross(-nose), face, -nose).scaled(Vector3.ONE * (1.0 + 0.06 * sin(boat.time * 6.0)))
+			arrow.basis = Basis(face.cross(-nose), face, -nose).scaled(Vector3.ONE * (0.55 + 0.45 * clear) * (1.0 + 0.06 * sin(boat.time * 6.0)))
 			if duty.on and to.length() < 70.0:
 				arrow.position = Vector3(target.x, 3.6 + 0.25 * sin(boat.time * 5.0), target.y)
 				arrow.rotation = Vector3(-PI * 0.5, 0, 0)
@@ -3757,6 +3766,7 @@ func _build_boat() -> void:
 		m.render_priority = 20 + k
 		m.disable_fog = true
 		m.albedo_color = [Color(0.07, 0.10, 0.10), Color(1.0, 0.56, 0.10)][k]
+		_arrow_paint.append(m)
 		World.add(arrow, st.commit(), m, Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	beam = World.add(self, World.cyl(1.5, 16.0, 1.5), world._shader(BEAM), Vector3.ZERO)
 	for n in [arrow, beam]: preload("res://scripts/album.gd").aside(n)

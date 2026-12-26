@@ -790,3 +790,10 @@ Gevonden door alle tussenscènes na te kijken: van dichtbij waren het oranje pop
 - **Schapen met lammeren** in een op de vier weilanden. Ze gaan net zo aan de kant, en zeggen "bèèèh".
 - Proef: `tests/tuin.gd` telt of er niemand kwijt is en luistert of elk dier het goede geluid maakt.
 
+## Ronde 88: rust in beeld, en nieuwe plaatjes
+
+- **De grote pijl trekt zich terug** als je een paar seconden de goede kant op vaart, zodat je je boot ziet. Moet je sturen, dan staat hij er meteen weer. Vaar je in vrij varen langer van je doel weg, dan blijft alleen de speld aan de rand.
+- **Startscherm**: nieuwe plaatjes voor Het vlot, Vrij varen (met vrienden aan boord, geen politie meer vooraan) en Achter de boot (jij op het kneeboard, een vriend in de lucht).
+- **Donkere huidskleuren** iets lichter, zodat ook in de schaduw elk gezicht te zien is.
+- **Wilde dieren opnieuw geboetseerd**: ree, otter, ooievaar en roerdomp zijn nu elk één vloeiend lijf in plaats van losse bollen. Nieuwe hulp in `make_models.py`: `melt()` smelt onderdelen samen en laat elk stukje zijn eigen kleur houden. De plaatjes op de natuurkaart zijn mee vernieuwd.
+

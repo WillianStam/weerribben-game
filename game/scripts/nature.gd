@@ -6,7 +6,7 @@ const Map = preload("res://scripts/map.gd")
 ## name, where to look, what is true about it, from how far you see it (m), shy, how many there are, also in winter.
 const KINDS := {
 	"eend": {"name": "Wilde eend", "where": "Langs elke oever", "fact": "Het harde gekwaak komt van het vrouwtje.", "far": 22.0},
-	"meerkoet": {"name": "Meerkoet", "where": "Dicht bij het riet", "fact": "Heeft geen zwemvliezen, maar lobben aan zijn tenen.", "far": 22.0},
+	"meerkoet": {"name": "Meerkoet", "where": "Dicht bij het riet", "fact": "Geen zwemvliezen, maar lobben aan zijn tenen.", "far": 22.0},
 	"zwaan": {"name": "Knobbelzwaan", "where": "Altijd met zijn tweeën", "fact": "Blaast hij? Dan ben je te dichtbij.", "far": 36.0},
 	"reiger": {"name": "Blauwe reiger", "where": "Stil aan de waterkant", "fact": "Staat doodstil tot er een vis voorbijkomt.", "far": 24.0},
 	"ooievaar": {"name": "Ooievaar", "where": "In het natte weiland", "fact": "Heeft bijna geen stem en kleppert met zijn snavel.", "far": 34.0, "many": 4, "winter": true},
