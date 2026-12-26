@@ -102,6 +102,25 @@ func _run() -> void:
 	await _pic()
 	check(main.lap == "eigen" and main._own().has("fresh"), "racen of een nieuwe")
 
+	# More than one: each with its own times, and the fifth pushes out the first.
+	var one: String = main.TRACKS.eigen.id
+	var best_one: float = main.best
+	var pts2: PackedVector2Array = card.pts.slice(0, card.pts.size() - 12)
+	main.laid(main.Baan.card("belt", pts2), 44.0)
+	check(main.Baan.all().size() == 2 and main.best == 44.0 and main._key().ends_with(main.TRACKS.eigen.id) and main.TRACKS.eigen.id != one, "een tweede baan erbij, met een eigen record")
+	main._page("race")
+	main._process(DT)
+	await _pic()
+	main.hud.menus.choose_mood.emit(one)
+	check(main.TRACKS.eigen.pts == card.pts and main.best == best_one and Map.way == way, "terug naar de eerste: %.1f s staat er nog" % main.best)
+	main._begin("baan")
+	await _pic()
+	check(not main.TRACKS.eigen.has("pts") and main._own().moods.size() == 3, "een nieuwe uitzetten, maar de oude staan erbij")
+	main.hud.menus.choose_mood.emit(one)
+	for k in 3: main.laid(main.Baan.card("belt", pts2), 50.0 + k)
+	check(main.Baan.all().size() == 4 and not main.Baan.all().any(func(c): return c.id == one) and not main.Book.open().has_section_key("race", main.TRACK + "boat_boat_eigen" + one), "meer dan vier: de oudste gaat weg, met zijn record")
+	main.Book.open().set_value("baan", "lijst", [])
+
 	# Somebody else's course: yours is still there afterwards.
 	main.Book.open().set_value("baan", "pts", PackedVector2Array())
 	main._main_menu()

@@ -6,6 +6,7 @@ const Map = preload("res://scripts/map.gd")
 
 ## Hit something that moves or was put there by the game: which one, and whether it was head on.
 signal touched(id: int, hard: bool)
+signal off_ramp(r: Dictionary)
 
 ## Every boat drives in its own way. turn: how sharp, quick: how fast it answers the helm,
 ## grip: how soon it stops sliding, wake: height of the wave behind it. bars: speed, steering, drift.
@@ -223,10 +224,17 @@ func step(dt: float) -> void:
 		if airborne:
 			_land()
 		airborne = false
+	# Skimming just over the slope is still going up it.
+	elif not airborne and y - s <= 0.35 and (s - _last_surface) / dt > 2.5:
+		_since_slope = 0.0
+		_since_ground = 0.0
 	elif y - s > 0.35 and not airborne:
 		airborne = true
 		air_time = 0.0
 		if _since_slope < 0.25 and not launched and Map.near(before, "ramp").any(func(r): return r.has("crooked") and r.p.distance_to(before) < 4.0): event.emit("Van de kromme wilg", 80)
+		if _since_slope < 0.25 and not launched:
+			for r in Map.near(before, "ramp"):
+				if r.has("look") and r.p.distance_to(before) < 5.5: off_ramp.emit(r)
 		launched = launched or _since_slope < 0.25
 	if airborne:
 		air_time += dt

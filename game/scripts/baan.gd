@@ -15,6 +15,7 @@ const STEP := 4.0
 const LEAST := 240.0
 const MOST := 2400.0
 const SLOWEST := 400.0     # seconds
+const KEEP := 4            # courses
 
 var main: Node
 var on := false
@@ -56,7 +57,42 @@ static func card(place: String, pts: PackedVector2Array) -> Dictionary:
 static func mine() -> Dictionary:
 	var cfg := Book.open()
 	var where: String = cfg.get_value("baan", "place", "belt")
-	return card(where if Map.PLACES.has(where) else "belt", cfg.get_value("baan", "pts", PackedVector2Array()))
+	var out := card(where if Map.PLACES.has(where) else "belt", cfg.get_value("baan", "pts", PackedVector2Array()))
+	out.id = cfg.get_value("baan", "id", "")
+	return out
+
+
+## All that you have laid, oldest first: {place, pts, id}. The id is in the name of its records.
+static func all() -> Array:
+	var cfg := Book.open()
+	var list: Array = cfg.get_value("baan", "lijst", [])
+	var now: PackedVector2Array = cfg.get_value("baan", "pts", PackedVector2Array())
+	if list.is_empty() and not now.is_empty(): return [{"place": cfg.get_value("baan", "place", "belt"), "pts": now, "id": cfg.get_value("baan", "id", "")}]
+	return list
+
+
+## The one to race from now on.
+static func pick(id: String) -> void:
+	var cfg := Book.open()
+	for c in all():
+		if c.id != id: continue
+		for k in c: cfg.set_value("baan", k, c[k])
+	Book.keep()
+
+
+## One more. Gives back what has to go to make room for it.
+static func keep(new_card: Dictionary) -> Array:
+	var cfg := Book.open()
+	var list := all().duplicate()
+	var id := str(int(Time.get_unix_time_from_system()))
+	while list.any(func(c): return c.id == id): id += "a"
+	list.append({"place": new_card.place, "pts": new_card.pts, "id": id})
+	var gone := []
+	while list.size() > KEEP: gone.append(list.pop_front())
+	cfg.set_value("baan", "lijst", list)
+	pick(id)
+	new_card.id = id
+	return gone
 
 
 ## Points four metres apart, flowing through the kept ones, and three more past the finish.

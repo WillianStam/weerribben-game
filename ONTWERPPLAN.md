@@ -930,3 +930,15 @@ Gevonden door alle tussenscènes na te kijken: van dichtbij waren het oranje pop
 - **Een tweede vlotje** naast het eerste (`bouwsel`): vaten en planken, een lijn met haringen, drie zakken piepers en de tent van Geert, met Rinus in de beste stoel. De camera's van het vlot, het hoofdscherm en de albumfoto gaan daarvoor een stap achteruit.
 - In het verhaal vaart het schip altijd net voor je uit (`schip.lead`). 104 opdrachten, 312 sterren.
 
+## Ronde 108: schansen van alles, en duimen die iets te vroeg zijn
+
+- **Vier nieuwe schansen** (`blender/make_models.py`, `world.gd wreck`): een hooiwagen, een gezonken halve steiger met meeuw, een omgevallen frietreclame van Rinus en de schans van de wakeclub. Samen met de omgeslagen boot vijf soorten, in alle vijf de dorpen. De eerste keer van elke soort telt in beeld mee, soms roept er iemand iets, en alle vijf geeft de medaille *Van alles af*.
+- **Springen ging soms niet, terwijl je het wel goed deed.** De nieuwe test sprong van alle 137 schansen: bij 33 daarvan werd de duim op de helling geweigerd, omdat de boot een vingerdikte boven het hout zweefde. Dat telt nu gewoon als varen op de helling (`boat.gd`, `rider.gd`).
+- **Te vroeg drukken mag** (`main._jump`): vlak voor een schans of vlak voor de landing wacht de sprong op het goede moment.
+- Test: `tests/schansen.gd -- <plaats>`.
+
+## Ronde 109: gitaar op het vlot, en vier eigen banen
+
+- **Gitaar op je eigen vlot** (`vlot.gd music`): zit je even op het vlot en zijn jullie met zijn vieren, dan staat naast *Inrichten* de knop *Gitaar*. Jij zit op het krat voor de bank, de rest klapt, zwaait en zingt op zijn eigen plek mee. Daarna praten ze gewoon verder.
+- **Vier eigen racebanen bewaren** (`baan.gd all/pick/keep`): kiezen op de pagina van *Eigen baan*, elk met een eigen record en geest. Een vijfde baan duwt de oudste weg. Bedenk je je bij *Nieuwe baan*, dan staan de oude er nog.
+

@@ -10,6 +10,7 @@ const Look = preload("res://scripts/look.gd")
 const Book = preload("res://scripts/boek.gd")
 const Zitten = preload("res://scripts/zitten.gd")
 const DECK := 0.45
+const PLAYER := Vector3(-1.02, 1.05, 0.30)
 const FAR := 260.0
 const NEAR := 95.0
 ## In the order of the jobs of the summer: the part of the model, and what they call it.
@@ -84,6 +85,9 @@ var _here := []
 var _glad := 0.0
 var _said: Array = []
 var _hid: Array = []
+## You, with the guitar, on the crate in front of the sofa. Only as long as the song lasts.
+var _you: Person
+var _wood: Node3D
 
 
 func setup(new_main: Node) -> void:
@@ -344,6 +348,12 @@ func _act(who: Person, i: int, clock: float, dt: float, eye: Vector3) -> void:
 			p.knee = b * Vector3(0, 0.7, -0.7)
 			p.hl = at + b * Vector3(-0.20, 0.22, -0.34)
 			p.hr = at + (high if cheer else b * Vector3(0.10, 0.72, -0.26) if fmod(ph, 8.0) < 1.6 else b * Vector3(0.22, 0.34, -0.36))
+	if sitting and main.band.on and not f[1] in ["drijf", "bad", "piano"]:
+		# The poses of the fire, from the hips up.
+		var q: Dictionary = main.band.sits(-1 if who == _you else i, {})
+		for k in ["bend", "look"]: p[k] = q[k]
+		for k in ["hl", "hr"]:
+			if q.has(k): p[k] = p.hip + b * (q[k] - Vector3(0, 0.36, 0))
 	who.pose(p, dt, 9.0)
 
 
@@ -408,11 +418,45 @@ func _say() -> void:
 	t = 0.0
 	main.hud.menus.film(_here.pop_front(), -1, [], func(): if t > 0.4: _say(), rise)
 	if done.has(3): main.hud.menus.beside_skip("Inrichten", furnish)
+	# With the four of you there is a choir.
+	if done.has(12): main.hud.menus.beside_skip("Gitaar", music, true)
+
+
+## A song in between. The others clap and sing where they are.
+func music() -> void:
+	if not sitting or main.band.on: return
+	_you = Person.new()
+	_whole.add_child(_you)
+	_you.like(main.crew.who)
+	_you.set_meta("f", [12, "gitaar", PLAYER, 2.75, 0])
+	_wood = load("res://models/gitaar.glb").instantiate()
+	_whole.add_child(_wood)
+	var b := Basis(Vector3.UP, 2.75)
+	_wood.transform = Transform3D(b * Basis.from_euler(Vector3(-0.22, 0.0, -0.20)), PLAYER + b * Vector3(0.12, 0.33, -0.31))
+	_folk.append(_you)
+	main.band.begin(main.band.next_song(), -1, _music_over)
+
+
+func _music_over() -> void:
+	_put_away()
+	if not sitting: return
+	if _here.is_empty(): _here = _talk().duplicate()
+	_say()
+
+
+func _put_away() -> void:
+	if not _you: return
+	main.band.stop()
+	_folk.erase(_you)
+	_you.queue_free()
+	_wood.queue_free()
+	_you = null
+	_wood = null
 
 
 func _rest(dt: float) -> void:
 	_turn += dt * 0.6
-	if main.hud.menus.page == "vlot": return
+	if main.hud.menus.page == "vlot" or main.band.on: return
 	if t > 3.6: _say()
 
 
@@ -455,6 +499,7 @@ func _done_furnishing() -> void:
 ## And off again.
 func rise() -> void:
 	if not sitting: return
+	_put_away()
 	sitting = false
 	_near = -5.0
 	main.hud.menus.close()
@@ -579,6 +624,10 @@ func view(cam: Camera3D, portrait: bool) -> void:
 	if two:
 		mid.x -= 2.2
 		far *= 1.22
+	if sitting and main.band.on:
+		a = -0.42 + 0.10 * sin(_turn * 0.3)
+		far *= 0.62 if not two else 0.52
+		mid = _whole.position + Vector3(-0.2, 1.0 if portrait else 0.75, 0.0)
 	if sitting and main.hud.menus.page == "vlot":
 		a = -0.35 + 0.12 * sin(_turn * 0.5)
 		if not portrait: far *= 1.4

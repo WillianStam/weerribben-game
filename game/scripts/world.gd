@@ -1481,9 +1481,11 @@ func _obstacles() -> void:
 			_until(ramp(r, 1), 240.0)
 			_sign(r)
 			continue
-		if i % 4 > 0:
-			_until(ramp(r, 1 + i % 2), 240.0)
+		if i % 5 > 0:
+			r.look = WRECKS[(i + i / 5) % 4]
+			_until(wreck(r), 240.0)
 			continue
+		r.look = "romp"
 		var n := Node3D.new()
 		n.position = Vector3(r.p.x, 0, r.p.y)
 		n.rotation.y = atan2(-r.d.x, -r.d.y)
@@ -1508,6 +1510,16 @@ func _obstacles() -> void:
 		n.scale.x = l[3] * 2.0 / 16.5
 		add_child(n)
 		_until(n, 240.0)
+
+
+## What lies about in this water that you can sail up: a hay wagon, a billboard of Rinus, a jetty, a ramp of the wakeboard club.
+const WRECKS := ["steiger", "bord", "hooi", "wake"]
+func wreck(r: Dictionary) -> Node3D:
+	var n: Node3D = load("res://models/schans_%s.glb" % r.look).instantiate()
+	n.position = Vector3(r.p.x, 0, r.p.y)
+	n.rotation.y = atan2(-r.d.x, -r.d.y)
+	add_child(n)
+	return n
 
 
 ## Other things to jump from. kind: 1 planks on oil drums, 2 a jetty that has sunk at one end, 3 the pontoon of the police.

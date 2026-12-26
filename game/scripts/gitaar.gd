@@ -214,7 +214,7 @@ func begin(which: int, at_seat: int, after: Callable) -> void:
 	state = "speel"
 	_ask.visible = false
 	main.hud.menus.close()
-	main.fire.stays = true
+	main.fire.stays = seat >= 0
 	_box.visible = true
 	for c in _end.get_children(): c.queue_free()
 	var away := Look.button("Stoppen", Color(Look.INK, 0.8), 20, done)
@@ -233,7 +233,7 @@ func begin(which: int, at_seat: int, after: Callable) -> void:
 	_flash = [9.0, 9.0]
 	_said = ["", 0.0, Look.CREAM]
 	_load()
-	if not is_instance_valid(_wood) and seat < main.fire._folk.size():
+	if not is_instance_valid(_wood) and seat >= 0 and seat < main.fire._folk.size():
 		_wood = preload("res://models/gitaar.glb").instantiate()
 		main.fire._folk[seat].add_child(_wood)
 		_wood.position = Vector3(0.12, 0.62, -0.31)

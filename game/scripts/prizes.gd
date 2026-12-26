@@ -84,6 +84,7 @@ const MEDALS := [
 	["dag_hitte", 1, "Tropenrooster", "Beleef een bloedhete dag met je vrienden"],
 	["golf", 30, "Eindeloze golf", "Surf 30 seconden achter de boot zonder touw"],
 	["eigenbaan", 1, "Uitzetter", "Zet zelf een racebaan uit"],
+	["schansen", 5, "Van alles af", "Spring van alle vijf de soorten schansen: van de frietreclame tot de hooiwagen"],
 	["boeggolf", 10, "Meesurfen met de piepers", "Spring 10 keer van de golven van het vrachtschip"],
 	["dag_tent", 1, "Kampeerder", "Blijf een nacht slapen met je vrienden"],
 	["tent", 90, "Strak als een trommel", "Zet de tent voor 90 procent recht"],

@@ -989,12 +989,12 @@ func film(say: Array, part, end: Array, tap_: Callable, skip_: Callable) -> void
 
 
 ## One more button in the film, beside the one that skips.
-func beside_skip(text: String, action: Callable) -> void:
+func beside_skip(text: String, action: Callable, second := false) -> void:
 	var bar := view.y * (0.13 if tall else 0.12)
 	var b := Look.button(text, Look.TEAL, 22)
 	_press(b, action)
 	panel.add_child(b)
-	b.position = Vector2(margins().x, 12 if not tall else bar - 70)
+	b.position = Vector2(margins().x + (172.0 if second else 0.0), 12 if not tall else bar - 70)
 	b.size = Vector2(160, 54)
 
 

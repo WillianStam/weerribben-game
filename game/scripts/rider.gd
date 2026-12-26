@@ -400,6 +400,10 @@ func step(dt: float) -> void:
 		if airborne:
 			_land()
 		airborne = false
+	# Skimming just over the slope is still going up it.
+	elif not airborne and y - s <= 0.3 and (s - _last_surface) / dt > 2.0:
+		_since_slope = 0.0
+		_since_ground = 0.0
 	elif y - s > 0.3 and not airborne:
 		airborne = true
 		air_time = 0.0

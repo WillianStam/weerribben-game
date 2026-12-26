@@ -534,6 +534,13 @@ func _ready() -> void:
 		pursuit.level = k
 		_page("jacht"))
 	m.choose_mood.connect(func(k):
+		if m.page == "race":
+			if k == "nieuw": return
+			Baan.pick(k)
+			TRACKS.eigen = Baan.mine()
+			_set_track("eigen")
+			_page("race")
+			return
 		if outing == "gitaar":
 			band.song = band.SONGS.find_custom(func(q): return q.key == k)
 			_page("vrij")
@@ -755,6 +762,7 @@ func _set_player() -> void:
 	else:
 		boat.touched.connect(life.touched)
 		boat.touched.connect(pursuit.rammed)
+		boat.off_ramp.connect(_off_ramp)
 		if kind == "boat" and not duty.aboard: boat.tune = Story.tune(story.job.part) if game == "story" and not story.job.is_empty() else Story.tune(story.part()) if game == "vrij" else 1.0
 	boat.event.connect(_on_event)
 	boat.crashed.connect(_on_crash)
@@ -885,7 +893,7 @@ func _race_stars(time: float) -> int:
 
 
 func _key() -> String:
-	return TRACK + ({"kalenberg": "dorp_", "giethoorn": "giet_"}.get(Map.place, "") if mode == "board" else "") + mode + "_" + kind + ("_" + track if mode == "boat" and track != "rond" else "") + ("_" + plank if mode == "board" and plank != "plank" else "")
+	return TRACK + ({"kalenberg": "dorp_", "giethoorn": "giet_"}.get(Map.place, "") if mode == "board" else "") + mode + "_" + kind + ("_" + track + (TRACKS.eigen.get("id", "") if track == "eigen" else "") if mode == "boat" and track != "rond" else "") + ("_" + plank if mode == "board" and plank != "plank" else "")
 
 
 func _choose_board(new_board: String) -> void:
@@ -1451,6 +1459,20 @@ func _news(what: String) -> void:
 		boat.place(s.pos - ax[0] * 62.0 - ax[1] * 8.0, ax[0])
 		world.arrive(boat.pos)
 		return
+	if what == "schansen":
+		waters = "belt"
+		begin_at = "belt"
+		var there := Map.place == "belt"
+		play(false)
+		if there:
+			# Straight water in front of it, starting with the hay.
+			for look in ["hooi", "bord", "steiger", "wake"]:
+				for r in Map.ramps:
+					if r.get("look", "") != look or range(9).any(func(q): return Map.water_distance(r.p + r.d * (q * 9.0 - 54.0)) > -3.5): continue
+					boat.place(r.p - r.d * 52.0, r.d)
+					world.arrive(boat.pos)
+					return
+		return
 	if what == "touw":
 		waters = "belt"
 		begin_at = "belt"
@@ -1530,8 +1552,15 @@ func _call_her(said: String) -> void:
 func _own() -> Dictionary:
 	if lap != "eigen": return {}
 	var spots := {"places": Map.PLACES.keys().map(func(k): return [k, Map.PLACES[k].name]), "place": waters, "bars": []}
-	if not TRACKS.eigen.has("pts"): return spots.merged({"goal": TRACKS.eigen.say, "start": "Uitzetten", "record": ""}, true)
-	return {"fresh": func(): _begin("baan")}
+	var all := Baan.all()
+	var names: Array = range(all.size()).map(func(i): return [all[i].id, "%d: %d m" % [i + 1, int(Baan.card(all[i].place, all[i].pts).far / 10.0) * 10]])
+	if not TRACKS.eigen.has("pts"):
+		# Changed your mind? The ones you have are still there.
+		if names: spots.merge({"moods": names + [["nieuw", "Nieuw"]], "mood": "nieuw"})
+		return spots.merged({"goal": TRACKS.eigen.say, "start": "Uitzetten", "record": ""}, true)
+	var out := {"fresh": func(): _begin("baan")}
+	if all.size() > 1: out.merge({"moods": names, "mood": TRACKS.eigen.get("id", "")})
+	return out
 
 
 func _begin(what: String) -> void:
@@ -2709,6 +2738,7 @@ func _physics_process(dt: float) -> void:
 	shower.step(dt)
 	if game != "race" and mode == "boat" and not duty.aboard and not pursuit.on: life.nature.step(dt, boat, life.birds.groups)
 	boat.step(dt)
+	_still_wanted(dt)
 	if mode == "board":
 		_peak = maxf(_peak, boat.y) if boat.airborne else 0.0
 		slalom.step(boat)
@@ -3435,6 +3465,23 @@ func _light_spot() -> void:
 	_sweet.material_override.albedo_color = Color(0.85, 1.0, 0.92, 0.30 + 0.08 * sin(boat.time * 5.0)).lerp(Color(1.0, 0.80, 0.25, 0.75), smoothstep(0.35, 0.85, boat.grip))
 
 
+## Off something that was never meant for it: five kinds of them, and now and then somebody has an opinion.
+const RAMPS := {"romp": ["Van de omgeslagen boot", ["Die ligt daar al sinds 1998!", "Hij is niet gezonken. Hij rust."]], "steiger": ["Van de halve steiger", ["Daar lag ik aan!", "De andere helft ligt verderop!"]], "bord": ["Van de frietreclame", ["Mijn reclame! Die is NIEUW!", "Zestien procent korting op mayo!"]],
+	"hooi": ["Van de hooiwagen", ["Mijn hooi! Dat was droog!", "Heb je de tractor ook gezien?"]], "wake": ["Van de wakeschans", ["Die is alleen voor leden!", "Zeven van de tien!"]]}
+var _quip := 0.0
+var _after := ""   # to say once you are down again: in the air you are looking at the ring
+func _off_ramp(r: Dictionary) -> void:
+	var d: Array = RAMPS[r.look]
+	var key := "van_" + String(r.look)
+	if prizes.counts.get(key, 0.0) < 1.0:
+		prizes.counts[key] = 1.0
+		prizes.add("schansen")
+		_after = d[0] + "!"
+	if boat.time - _quip < 25.0 and boat.time > _quip: return
+	_quip = boat.time
+	life.shout.call_out(d[1][randi() % 2], Vector3(r.p.x + r.d.y * 3.0, 2.4, r.p.y - r.d.x * 3.0))
+
+
 func _let_go() -> void:
 	hud.say("Touw los!", "Blijf op de lichte plek, die schuift over de golf")
 	sound.one("whoosh", 1.1, 0.6)
@@ -3538,7 +3585,40 @@ func _read_controls() -> void:
 	boat.brake = read[1] or Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_S)
 
 
+## Thumbs are a little early more often than late. Just before you touch the water, or just before a ramp: it waits for the right moment.
+var _want := 0.0
+var _up := false   # waiting for a slope, not for the water
 func _jump() -> void:
+	if countdown > 0.0: return
+	_up = _ramp_soon()
+	_want = 0.55 if _up else 0.2 if boat.airborne else 0.0
+	if not _up and not boat.airborne: _leap()
+
+
+func _ramp_soon() -> bool:
+	if mode != "boat" or boat.airborne or boat._since_slope < 0.1: return false
+	var way := Boat.dir(boat.vel_yaw)
+	for r in Map.near(boat.pos, "ramp"):
+		if not r.has("look") or way.dot(r.d) < 0.6: continue
+		var to: Vector2 = boat.pos - r.p
+		var left: float = -Map.RAMP.l * 0.5 - to.dot(r.d)
+		if left > 0.0 and left < boat.speed * 0.22 and absf(to.cross(r.d)) < Map.RAMP.w * 0.5: return true
+	return false
+
+
+func _still_wanted(dt: float) -> void:
+	if _after != "" and not boat.airborne:
+		if game in ["vrij", "race"]: hud.say(_after, "%d van de %d soorten schansen gehad" % [int(prizes.counts.schansen), RAMPS.size()])
+		_after = ""
+	if _want <= 0.0: return
+	_want -= dt
+	if boat.airborne or boat._since_ground > 0.12: return
+	if _up and Map.ramp(boat.pos) < 1.0 and _want > 0.0: return
+	_want = 0.0
+	_leap()
+
+
+func _leap() -> void:
 	if countdown <= 0.0 and boat.jump():
 		sound.one("plop", 0.9 if boat.launched else 1.25, 0.8 if boat.launched else 0.45)
 
@@ -3985,15 +4065,14 @@ func play_lay() -> void:
 	baan.begin()
 
 
-## Laid out: the old one and its records make way, and this run is the first ghost.
+## Laid out: this run is the first ghost. With more than four the oldest one makes way, and its records.
 func laid(new_card: Dictionary, sec: float) -> void:
 	var cfg := Book.open()
-	cfg.set_value("baan", "place", new_card.place)
-	cfg.set_value("baan", "pts", new_card.pts)
-	for k in Boat.TYPES:
-		var key: String = TRACK + "boat_" + k + "_eigen"
-		if cfg.has_section_key("race", key): cfg.erase_section_key("race", key)
-		if FileAccess.file_exists(ghost.path(key)): DirAccess.remove_absolute(ghost.path(key))
+	for old in Baan.keep(new_card):
+		for k in Boat.TYPES:
+			var key: String = TRACK + "boat_" + k + "_eigen" + old.id
+			if cfg.has_section_key("race", key): cfg.erase_section_key("race", key)
+			if FileAccess.file_exists(ghost.path(key)): DirAccess.remove_absolute(ghost.path(key))
 	lap = "eigen"
 	cfg.set_value("last", "lap", lap)
 	TRACKS.eigen = new_card
