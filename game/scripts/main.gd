@@ -495,6 +495,8 @@ func _ready() -> void:
 	add_child(band)
 	add_child(bak)
 	bak.setup(self)
+	add_child(steek)
+	steek.setup(self)
 	add_child(doll)
 	doll.stop()
 	doll.wet.connect(func(at, hard):
@@ -1110,6 +1112,7 @@ var slinger = preload("res://scripts/slinger.gd").new()
 var helling = preload("res://scripts/helling.gd").new()
 var band = preload("res://scripts/gitaar.gd").new()
 var bak = preload("res://scripts/bakken.gd").new()
+var steek = preload("res://scripts/steken.gd").new()
 var _before := []
 func _tricks() -> void:
 	if not show.on:
@@ -1281,6 +1284,10 @@ func _page(page: String) -> void:
 				var s: Dictionary = band.SONGS[band.song]
 				var had: int = band.record(s.key)
 				m.ready_page("vrij", {"title": "Gitaar bij het vuur", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": [], "kind": kind, "info": "", "bars": [], "moods": band.SONGS.map(func(q): return [q.key, q.name]), "mood": s.key, "goal": "Kroonkurken rollen naar je duimen. Tik als er een in de ring ligt, dan speel jij de noot. Gaat het lekker, dan klappen je vrienden mee, en daarna gaan ze zingen. " + ("Op de wijs van %s." % s.tune if s.key != "vlooien" else "Snel, en met twee duimen tegelijk."), "record": ["Nog niet gespeeld", "Je beste: 1 ster", "Je beste: 2 sterren", "Je beste: 3 sterren"][had], "start": "Spelen", "begin": "gitaar"})
+				return
+			if outing == "steek":
+				world.mood("dag")
+				m.ready_page("vrij", {"title": "Het steekspel", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": [], "kind": kind, "info": "", "bars": [], "goal": "Twee punters, twee stokken, één blijft er droog. Sleep je bal op de buik van de ander tot het klapt. Blijf daarna staan: druk op de kant waar je níét heen valt. Vijf man uit het dorp, drie droge broeken.", "record": "Beste: %d punten" % steek.record() if steek.record() > 0 else "", "start": "Op de plank", "begin": "steek"})
 				return
 			if outing == "bak":
 				world.mood("avond")
@@ -1535,7 +1542,7 @@ func _news(what: String) -> void:
 				world.arrive(boat.pos)
 				break
 		return
-	if what in ["banaan", "sjouw", "nat", "gitaar", "bak"]:
+	if what in ["banaan", "sjouw", "nat", "gitaar", "bak", "steek"]:
 		outing = what
 		_page("vrij")
 		return
@@ -1603,6 +1610,7 @@ func _begin(what: String) -> void:
 		"jacht": play_chase()
 		"gitaar": play_guitar()
 		"bak": play_grill()
+		"steek": play_still("steek")
 		_:
 			# The first time out: how to sail, and what the police thinks of it.
 			var todo := ["varen", "ogen"].filter(func(k): return not lesson.known.has(k) and (k != "varen" or story.done.is_empty()))
@@ -1848,6 +1856,9 @@ func play_still(part: String) -> void:
 		world.arrive(boat.pos)
 		slinger.begin()
 		return
+	if part == "steek":
+		steek.begin()
+		return
 	if part == "helling":
 		var there: Array = helling.berth()
 		boat.place(there[0], there[1], 0.0)
@@ -2036,8 +2047,10 @@ func _off() -> void:
 	slinger.leave()
 	helling.leave()
 	bak.leave()
+	steek.leave()
 	band.stop()
 	bak.leave()
+	steek.leave()
 	resting = false
 	shot = {}
 	hud.menus.close()
@@ -2201,6 +2214,7 @@ func _main_menu() -> void:
 	slinger.leave()
 	helling.leave()
 	bak.leave()
+	steek.leave()
 	_no_foe()
 	TRACKS.eigen = Baan.mine()
 	again.clear()
@@ -2270,6 +2284,7 @@ func _pause() -> void:
 	slinger.leave()
 	helling.leave()
 	bak.leave()
+	steek.leave()
 	if not started:
 		return
 	_paused()
@@ -2453,16 +2468,17 @@ func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 
 
 ## Weather for sailing around, and the stars that bring it.
-const OUTINGS := [["dag", "Een hele dag"], ["vrij", "Vrij varen"], ["banaan", "De banaan"], ["nat", "Het watergevecht"], ["sjouw", "De verhuizing"], ["gitaar", "Gitaar bij het vuur"], ["bak", "De barbecue"], ["kamp", "De waterspelen"]]
+const OUTINGS := [["dag", "Een hele dag"], ["vrij", "Vrij varen"], ["banaan", "De banaan"], ["nat", "Het watergevecht"], ["sjouw", "De verhuizing"], ["gitaar", "Gitaar bij het vuur"], ["bak", "De barbecue"], ["steek", "Het steekspel"], ["kamp", "De waterspelen"]]
 ## The same on cards: a line about each, the colour and the picture.
 const OUTING_CARDS := {
-	"dag": ["Met je vrienden, van de ochtend tot het vuur", Color(0.62, 0.40, 0.12), "dag"],
-	"vrij": ["Je eigen gang, in vijf dorpen, bij elk weer", Color(0.28, 0.42, 0.20), "vrij"],
+	"dag": ["Met je vrienden, tot het vuur", Color(0.62, 0.40, 0.12), "dag"],
+	"vrij": ["In vijf dorpen, bij elk weer", Color(0.28, 0.42, 0.20), "vrij"],
 	"banaan": ["Gooi ze er alle vier af", Color(0.80, 0.52, 0.08), "banaan"],
 	"nat": ["Vier boten, en een emmer ballonnen", Color(0.10, 0.44, 0.66), "nat"],
 	"sjouw": ["Een piano achter je boot", Color(0.62, 0.26, 0.20), "sjouw"],
 	"gitaar": ["Speel zo dat iedereen meezingt", Color(0.52, 0.26, 0.10), "gitaar"],
 	"bak": ["Goudbruin, en niet voor de eend", Color(0.60, 0.20, 0.12), "bak"],
+	"steek": ["Stoot ze van hun plank", Color(0.12, 0.42, 0.40), "steek"],
 	"kamp": ["Met zijn allen op één telefoon", Color(0.16, 0.28, 0.58), "kamp"]}
 const MOODS := [["dag", "Overdag", 0], ["avond", "Avondzon", 3], ["mist", "Mist", 7], ["nacht", "Nacht", 12], ["storm", "Storm", 18], ["winter", "Winter", 25], ["kerstnacht", "Kerstnacht", 32], ["oudjaar", "Oudejaarsnacht", 40]]
 
@@ -2769,6 +2785,7 @@ func _physics_process(dt: float) -> void:
 		helling.step(dt)
 		band.step(dt)
 		bak.step(dt)
+		steek.step(dt)
 		day.idle(dt)
 		if game == "story" and day.tent.on: day.tent.step(dt)
 		return
@@ -3079,6 +3096,7 @@ func _show(dt: float) -> void:
 	fire.update(dt)
 	band.update()
 	bak.update(dt)
+	steek.update(dt)
 	day.other.update(dt, boat.time, Vector3(boat.pos.x, boat.y + 1.0, boat.pos.y))
 	bom.offer(dt)
 	bom.update(dt)
@@ -3088,6 +3106,7 @@ func _show(dt: float) -> void:
 	slinger.offer(dt)
 	slinger.update(dt)
 	helling.offer(dt)
+	steek.offer(dt)
 	helling.update(dt)
 	day.tent.update(dt)
 	if course.on and not started: course.work(boat.pos, 7.0)
@@ -3144,6 +3163,9 @@ func _show(dt: float) -> void:
 		arrow.visible = false
 	elif day.tent.on and not started and not (fire.on and not fire.told):
 		day.tent.view(cam, portrait, dt)
+		arrow.visible = false
+	elif steek.on:
+		steek.view(cam, portrait, dt)
 		arrow.visible = false
 	elif bak.on:
 		bak.view(cam, portrait, dt)

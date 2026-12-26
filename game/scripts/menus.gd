@@ -307,12 +307,18 @@ func water(list: Array) -> void:
 	for i in list.size():
 		var q: Array = list[i]
 		var at: Rect2
-		if tall:
+		if tall and list.size() > 6:
+			# Two by two: in a strip you cannot see what the picture is.
+			var rows := ceili(list.size() / 2.0)
+			var h := minf(300.0, (r.size.y - gap * (rows - 1)) / rows)
+			var w := (r.size.x - gap) * 0.5
+			at = Rect2((i % 2) * (w + gap), r.size.y - (rows - i / 2) * (h + gap) + gap, w, h)
+		elif tall:
 			var h := minf(270.0, (r.size.y - gap * (list.size() - 1)) / list.size())
 			at = Rect2(0, r.size.y - (list.size() - i) * (h + gap) + gap, r.size.x, h)
 		else:
 			# The big ones above, the rest below.
-			var first := 2 if list.size() < 6 else 3
+			var first := 2 if list.size() < 6 else 3 if list.size() < 8 else 4
 			var row := 0 if i < first else 1
 			var many := first if row == 0 else list.size() - first
 			var w := (r.size.x - gap * (many - 1)) / many

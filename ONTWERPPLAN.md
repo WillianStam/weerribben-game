@@ -969,3 +969,9 @@ Gevonden door alle tussenscènes na te kijken: van dichtbij waren het oranje pop
 - Vet vat vlam: dan gaat het ruim twee keer zo snel, tot je erop tikt. En twee keer per avond komt er een eend langs.
 - Te vroeg tikken kost niets. Te laat is houtskool. Ook het negende onderdeel in de hoed van de waterspelen. Test: `tests/bakken.gd`.
 
+## Ronde 114: het steekspel
+
+- **Steken op het water** (`steken.gd`): twee punters varen op elkaar af, op elk een plank met iemand erop en een stok met een bal. Je sleept je bal op de buik van de ander tot het klapt, en blijft daarna staan door op de andere kant te drukken. Vijf dorpsgenoten op volgorde van stevigheid: Gijs, Siem, Riet, ome Geert en brigadier Wouter. Drie droge broeken.
+- Te spelen bij Vrij varen, naast het grote vlot (knop onder het bommetje), en als tiende onderdeel in de hoed van de waterspelen. Drie medailles. Test: `tests/steken.gd`.
+- De spelletjeskeuze is een tegelwand geworden: rechtop twee naast elkaar, zodat je ziet wat het is.
+

@@ -19,6 +19,7 @@ const PARTS := {
 	"touw": ["De touwslinger", "Drie keer zwaaien aan het touw. De beste zwaai telt."],
 	"helling": ["De trailerhelling", "Drie boten achteruit het water in. Alle punten samen tellen."],
 	"bak": ["De barbecue", "Een rooster vol voor de anderen. Wie het mooist bakt, wint."],
+	"steek": ["Het steekspel", "Stoot het dorp van de plank. Drie droge broeken, alle punten tellen."],
 	"race": ["De Wijde", "Een race over het grote water. De snelste tijd telt."],
 }
 const ALL := ["plank", "banaan", "race"]
@@ -28,7 +29,7 @@ const SEVEN := ["keil", "plank", "bom", "banaan", "touw", "nat", "race"]
 const PLANS := [["drie", "De driekamp"], ["lot", "Het lot kiest er drie"], ["zes", "De zevenkamp"]]
 const ABOUT := {
 	"drie": "Eerst trucs achter de boot, dan de anderen van de banaan gooien, en tot slot een race over De Wijde.",
-	"lot": "Trucs, banaan, race, keilen, bommetjes, het touw, de trailerhelling, de barbecue of een watergevecht: drie van de negen, en elke keer andere.",
+	"lot": "Trucs, banaan, race, keilen, bommetjes, het touw, de trailerhelling, de barbecue, het steekspel of een watergevecht: drie van de tien, en elke keer andere.",
 	"zes": "Keilen, trucs, bommetjes, de banaan, het touw, een watergevecht en een race. Reken op een hele avond.",
 }
 
@@ -49,7 +50,7 @@ var _was := {}
 
 ## Three out of the hat: a race is always last.
 static func draw() -> Array:
-	var hat := SEVEN + ["helling", "bak"]
+	var hat := SEVEN + ["helling", "bak", "steek"]
 	hat.shuffle()
 	hat = hat.slice(0, 3)
 	hat.sort_custom(func(a, b): return a != "race" and b == "race")
@@ -110,7 +111,7 @@ func total() -> Array:
 
 func _show(i: int) -> String:
 	if parts[at] == "bom": return ("%.1f meter" % (had[i] / 10.0)).replace(".", ",")
-	if parts[at] in ["touw", "helling", "bak"]: return "%d punten" % had[i]
+	if parts[at] in ["touw", "helling", "bak", "steek"]: return "%d punten" % had[i]
 	if parts[at] == "keil": return "%d keer" % had[i]
 	if parts[at] != "race": return str(had[i])
 	return "niet gehaald" if had[i] <= -LONG * 100.0 else main.Hud.clock(-had[i] / 100.0)
@@ -145,7 +146,7 @@ func go() -> void:
 	if part == "bak":
 		main.play_grill()
 		return
-	if part in ["keil", "bom", "touw", "helling"]:
+	if part in ["keil", "bom", "touw", "helling", "steek"]:
 		main.play_still(part)
 		return
 	var need := "board" if part == "plank" else "boat"
