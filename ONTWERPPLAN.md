@@ -625,3 +625,18 @@ Met de blik van iemand die het spel voor het eerst op een telefoon opent.
 - **Verven:** de hoeken van de lak hebben een 1 in hun UV; donker in de hoek blijft donker, en een tweede kleur gaat over de kale boot (`Craft._corners`).
 - `tests/vloot.gd` maakt van elke boot twee foto's en telt wat hij kost. De foto's in het menu zijn opnieuw gemaakt.
 - **Verhaal:** het hele verhaal, wat er niet werkt en een voorstel staan in `VERHAAL.md`. Aan het verhaal in het spel is niets veranderd.
+
+## Ronde 69: Het vlot
+
+- **Nieuw verhaal naast het oude** (`zomer.gd`): een zomer in zes weekends van vier opdrachten, met Sproet, Lange en Krullie als hoofdpersonen (getekend, `ui/figuren`). De eerste drie van een weekend mogen in elke volgorde, de vierde is de avond. De opdrachten staan in `Story.JOBS` achter de 68 van het dorp, dus oude opslag blijft kloppen (`Story.FIRST`).
+- **Het vlot** (`vlot.gd`, model `bouwsel`): na elke opdracht valt er een stuk op je eigen vlot (`reveal`). Wat er is wordt één vorm, dus één tekenopdracht; de vrienden zitten erop. In weekend 5 slaat het los, in weekend 6 komt alles terug.
+- **Thuisbasis:** het vlot ligt achter het hoofdmenu, vrij varen in Belt-Schutsloot begint ernaast, en je mag er bommetjes van doen (`bommetje.mid_`).
+- **Alles wat het spel kan komt langs:** varen, vrienden halen, bommetje, slepen, trucs, schans, vissen, stil varen, vluchten, spuiterij en riet, bouwen in de schuur, de banaan, de tuinen, gooien, een spoor volgen, de verhuizing, de sluis, mist, storm en een race. Nieuwe soorten: `plons`, `vis`, `dier`; `shed` opent eerst de schuur; `friends` kan met `many` en `to: ons`.
+- **Beginscherm:** Het vlot (verhaal), Vrij varen, Vandaag (dagrace, drie klussen, een hele dag), en daaronder de wedstrijden. De verhalen van het dorp zitten achter een knop op de verhaalpagina.
+- Zeven nieuwe filmpjes in `scene.gd`, allemaal rond het vlot zoals het er op dat moment bij ligt.
+- `tests/vlot.gd` loopt de hele zomer door; `tests/story.gd` speelt alle 92 opdrachten.
+- Klussen op het scherm: getallen vielen half weg (0/6 in plaats van 0/600), nu passen ze.
+- **Even zitten** (`zitten.gd`, `vlot.sit`): naast je eigen vlot kun je aanleggen. Je hoort een gesprekje dat past bij hoe ver je bent (26 stuks), en het wordt later: van dag naar avond, naar nacht, en weer dag. 's Avonds brandt de vuurkorf.
+- **Foto per weekend:** aan het eind van elk weekend komt er een foto van het vlot in het album (`vlot.PHOTO`).
+- **In beeld:** het aftelcijfer staat niet meer door de tekst, de radiotekst wacht op wat er midden in beeld staat, en vijf opdrachten begonnen met een brug voor de camera.
+- **Schuim:** het spoor achter elke boot kolkt vlak achter de motor en lost verderop op in draden; het leek op berkenbast (`WAKE` in `world.gd`).

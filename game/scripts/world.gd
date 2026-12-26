@@ -482,10 +482,15 @@ void vertex() {
 }
 void fragment() {
 	float side = abs(UV.y * 2.0 - 1.0);
-	float n = texture(noise, w.xz * 0.42).r * 0.6 + texture(noise, w.xz * 1.1).r * 0.4;
+	float big = texture(noise, w.xz * 0.42).r;
+	float small = texture(noise, w.xz * 1.1 + big * 0.35).r;
+	float n = big * 0.6 + small * 0.4;
+	// Behind the motor it boils and is nearly closed; the older it gets, the more it is only threads.
+	float web = 1.0 - smoothstep(0.02, 0.17, abs(small - 0.5));
+	float closed = smoothstep(0.22, 0.72, n + 0.34 - UV.x * 1.25);
 	float edge = smoothstep(0.62, 0.90, side) * smoothstep(1.0, 0.93, side);
 	float core = smoothstep(0.42, 0.0, side) * (1.0 - UV.x);
-	float a = (edge * 0.75 + core * 0.95) * smoothstep(0.30 + UV.x * 0.25, 0.62 + UV.x * 0.2, n + 0.12);
+	float a = (edge * 0.75 + core * 0.95) * clamp(closed * (0.72 + 0.28 * small) + web * (0.22 + 0.45 * UV.x), 0.0, 1.0);
 	// The crest itself: water that stands up, white on top when it is a big one.
 	a = a * min(power * 2.6, 1.0) * pow(1.0 - UV.x, 1.3) * 0.85;
 	a = max(a, smoothstep(0.30, 0.70, high) * smoothstep(0.72, 0.97, face) * smoothstep(0.34, 0.70, n) * 0.85);
@@ -494,7 +499,7 @@ void fragment() {
 	float out_ = smoothstep(0.76, 0.90, side);
 	vec3 deep = mix(vec3(0.060, 0.105, 0.100), mix(low, middle, 0.6) * 0.62, 0.16 + 0.42 * out_ + 0.25 * (n - 0.5));
 	// Peat: churned up it is as brown as tea.
-	vec3 froth = mix(vec3(0.93, 0.92, 0.86), vec3(0.66, 0.47, 0.27), core * smoothstep(0.35, 0.75, n) * 0.75);
+	vec3 froth = mix(vec3(0.93, 0.92, 0.86), vec3(0.70, 0.56, 0.38), core * (0.06 + 0.34 * smoothstep(0.35, 0.80, big)));
 	froth *= clamp(0.30 + 1.3 * dot(middle, vec3(0.33)), 0.0, 1.0);
 	ALBEDO = mix(deep, froth, a / max(max(a, body), 0.001));
 	ALPHA = max(a, body);

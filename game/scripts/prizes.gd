@@ -92,7 +92,7 @@ const CHORES := [
 	["stam", 2, "Spring over een boomstam", "Spring %d keer over een boomstam"], ["soort_dag", 2, "Spot een bijzonder dier", "Spot %d bijzondere dieren"], ["fles", 1, "Gooi in een sprong je flesje weg", "Gooi %d keer in een sprong je flesje weg"],
 	["km", 3, "Vaar een kilometer", "Vaar %d kilometer"], ["hengel", 1, "Stoor een hengelaar", "Stoor %d hengelaars"], ["plons", 2, "Klap of plons een keer", "Klap of plons %d keer"],
 	["hap", 1, "Haal bitterballen bij De Natte Hap", "Haal %d keer bitterballen"], ["over", 1, "Spring over een varende boot", "Spring over %d varende boten"],
-	["sleep", 4, "Sleep een vriend 100 meter achter je boot", "Sleep een vriend %d00 meter achter je boot"], ["vriend", 2, "Laat een vriend achter je boot een truc doen", "Laat vrienden %d trucs doen achter je boot"],
+	["sleep", 4, "Sleep een vriend 100 meter", "Sleep een vriend %d00 meter"], ["vriend", 2, "Laat een vriend achter je boot een truc doen", "Laat vrienden %d trucs doen achter je boot"],
 	["gast", 2, "Zet een vriend af waar die heen wil", "Zet %d vrienden af waar ze heen willen"],
 	["vis", 2, "Lig stil en vang een vis", "Lig stil en vang %d vissen"],
 ]

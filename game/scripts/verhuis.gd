@@ -60,6 +60,8 @@ var _model: Node3D
 var _hull: Node3D
 var _rope: MeshInstance3D
 var _friend: Person
+## How hard a storm shoves from the side.
+var wind := 0.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -86,7 +88,9 @@ func begin(boat) -> void:
 	stop()
 	on = true
 	visible = true
-	trip = TRIPS[Map.place]
+	var tale: Dictionary = main.story.job if main.game == "story" else {}
+	trip = tale.get("trip", TRIPS.get(Map.place, TRIPS.belt))
+	wind = tale.get("wind", 0.0)
 	time = 0.0
 	lost = 0
 	strain = 0.0
@@ -182,6 +186,11 @@ func _pull(dt: float, boat) -> void:
 	_v = v
 	# What stands on it wants to go straight on.
 	_push = _push.lerp(_eased(-hard), 1.0 - exp(-7.0 * dt))
+	if wind > 0.0:
+		# In gusts, always from the same side: you feel it coming.
+		var gust := maxf(0.0, sin(time * 0.9) + 0.35 * sin(time * 2.3)) * wind
+		pos += Vector2(0.75, 0.66) * gust * 0.22 * dt
+		_push += Vector2(0.75, 0.66) * gust * 0.55 * dt * 7.0
 	if jolt != Vector2.ZERO:
 		_hit = 0.7
 		main.sound.one("thud", _rng.randf_range(0.85, 1.05), 0.6)

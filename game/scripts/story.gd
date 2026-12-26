@@ -6,12 +6,13 @@ const Boat = preload("res://scripts/boat.gd")
 const World = preload("res://scripts/world.gd")
 const Person = preload("res://scripts/person.gd")
 const Rival = preload("res://scripts/rival.gd")
-const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "sjaak": "Sjaak Fuik", "riet": "Riet", "loes": "Loes van de Gemeente", "barones": "Barones van Beulake", "schipper": "De bleke schipper", "harm": "Boer Harm", "berta": "Berta", "wim": "Weerman Wim", "gijs": "Gids Gijs", "oma": "Oma", "jij": "Jij"}
-const PARTS := ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter", "De Grote Regatta", "De klok van Beulake", "De koe van Harm", "Code paars", "De geitenhoorn", "Het eten staat klaar", "Kom varen", "De klomp van Sjaak", "Eén laars", "De bonte was", "Links bij links"]
-const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"], [118, "Hoornblazer van Giethoorn"], [133, "Kleinkind van Beulake"], [146, "Schipper van de zomer"], [158, "Schutpatroon van Zwartsluis"], [170, "Fluisteraar van het riet"], [182, "Drager van de vlag"], [194, "Verhuizer van de Wieden"]]
+const Zomer = preload("res://scripts/zomer.gd")
+const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "sjaak": "Sjaak Fuik", "riet": "Riet", "loes": "Loes van de Gemeente", "barones": "Barones van Beulake", "schipper": "De bleke schipper", "harm": "Boer Harm", "berta": "Berta", "wim": "Weerman Wim", "gijs": "Gids Gijs", "oma": "Oma", "sproet": "Sproet", "lange": "Lange", "krullie": "Krullie", "jij": "Jij"}
+const PARTS: Array = ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter", "De Grote Regatta", "De klok van Beulake", "De koe van Harm", "Code paars", "De geitenhoorn", "Het eten staat klaar", "Kom varen", "De klomp van Sjaak", "Eén laars", "De bonte was", "Links bij links"] + Zomer.WEEKENDS
+const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"], [118, "Hoornblazer van Giethoorn"], [133, "Kleinkind van Beulake"], [146, "Schipper van de zomer"], [158, "Schutpatroon van Zwartsluis"], [170, "Fluisteraar van het riet"], [182, "Drager van de vlag"], [194, "Verhuizer van de Wieden"], [225, "Vlotbouwer"], [258, "Kapitein van De Koffer"]]
 
 ## at: where on the lap you start. way: 1 along, -1 against. Everything with three numbers is for one, two and three stars.
-const JOBS := [
+const VILLAGE := [
 	{"part": 0, "name": "Aangespoeld", "goal": "Vaar langs de drie ringen", "type": "trip", "mode": "boat", "kind": "boat", "at": 2, "spots": [34, 62, 100], "stars": [150, 46, 32], "unit": "tijd",
 		"before": [["geert", "Hé! Neef! Jij bent toch van mijn zus? Die met die rolkoffer?"], ["jij", "Ome Geert. Mooi... dorp heb je hier."], ["geert", "Dorp, dorp. Dit is het centrum van de wereld, jongen. Alleen weet de wereld dat nog niet.", 1], ["geert", "Hier, pak mijn bootje. Duim links of rechts om te sturen. Beide duimen tegelijk en je springt."], ["geert", "Er ligt een boomstam in de vaart. Die lag er al toen ik trouwde. Gewoon overheen."]],
 		"after": [["geert", "Kijk! Droog gebleven! Nou ja. Bijna.", 1], ["geert", "Blijf jij maar een weekje. Ik heb wel wat klusjes."]]},
@@ -21,7 +22,7 @@ const JOBS := [
 	{"part": 0, "name": "Zes is zes", "goal": "Breng de klok weg zonder geflitst te worden", "type": "sneak", "mode": "boat", "kind": "punter", "at": 226, "spots": [336], "mood": "mist", "limit": 90.0, "stars": [90, 46, 36], "unit": "tijd",
 		"before": [["wouter", "Goedemiddag. Brigadier Wouter, waterpolitie. Ziet u dat bordje?"], ["jij", "Die zes?"], ["wouter", "Die zes. Ik heb het zelf geschilderd. Het is het mooiste wat ik heb."], ["geert", "Neef! Breng jij de klok van opa even naar de overkant? En rustig langs Wouter. Onder de 45 ziet hij het door de vingers."], ["wouter", "Dat heb ik niet gehoord."]],
 		"after": [["wouter", "Netjes. Heel netjes. Ik heb een traan in mijn oog.", 1], ["geert", "De klok staat stil. Maar dat deed hij al sinds 1974."]]},
-	{"part": 0, "name": "De fuik van Siem", "goal": "Tik drie fuikpalen aan en schud Siem af", "type": "poles", "mode": "boat", "kind": "boat", "at": 238, "need": 3, "limit": 100.0, "stars": [100, 52, 38], "unit": "tijd",
+	{"part": 0, "name": "De fuik van Siem", "goal": "Tik drie fuikpalen aan en schud Siem af", "type": "poles", "mode": "boat", "kind": "boat", "at": 242, "need": 3, "limit": 100.0, "stars": [100, 52, 38], "unit": "tijd",
 		"before": [["truus", "Siem Fuik heeft mijn mooiste theedoek als net gebruikt. Dat vraagt om een antwoord.", 2], ["jij", "Een goed gesprek?", 1], ["truus", "Nee. Tik drie van zijn palen aan en maak dat je wegkomt."], ["siem", "IK HOOR ALLES! GELUID DRAAGT VER OVER WATER!", 2]],
 		"after": [["siem", "Jij... jij vaart als mijn vrouw. En dat is een compliment.", 1], ["siem", "Kom een keer paling eten. Neem je eigen theedoek mee."]]},
 	{"part": 1, "name": "Truus wil een show", "goal": "Haal punten met sprongen en tricks", "type": "score", "mode": "boat", "kind": "boat", "at": 430, "limit": 60.0, "stars": [700, 1800, 3000], "unit": "punten",
@@ -56,7 +57,7 @@ const JOBS := [
 		"after": [["loes", "Uitstekend. Formulier 12b, neemt u maar mee naar huis.", 1], ["siem", "MIJN SNEEUWPOPPEN! IK HAD ZE NAMEN GEGEVEN!", 2], ["jij", "Sorry, Siem.", 2], ["siem", "Die ene was jij.", 1]]},
 	{"part": 3, "name": "Kerstpakketten", "goal": "Gooi bij acht huizen een pakket op de kant", "type": "deliver", "mode": "boat", "kind": "boat", "at": 190, "spots": [206, 226, 246, 266, 286, 306, 326, 346], "limit": 90.0, "mood": "winter", "stars": [90, 45, 32], "unit": "tijd", "gift": "Kerstpakket!", "thanks": ["Alweer paling!", "Een kaars! Die brandt!", "Is dit van vorig jaar?", "Au! Vrolijk kerstfeest!", "Mijn sneeuwschep!", "Een sok. Eén sok.", "Nog een paling!", "Wie is Geert?"],
 		"before": [["geert", "Iedereen zit in het donker. Dus krijgt iedereen een pakket: een kaars, een worst en een paling."], ["jij", "In die volgorde?"], ["geert", "Van boven naar onder. Gooi ze maar op de kant. De paling vindt zijn eigen weg wel.", 1]],
-		"after": [["truus", "Zes pakketten, zes keer gescholden. Ze zijn weer in de kerststemming.", 1], ["wouter", "STOP! Er is een piek gestolen! Van de grote boom! Goud! Glimmend! En er voer net een boot heel hard langs!", 2]]},
+		"after": [["truus", "Acht pakketten, acht keer gescholden. Ze zijn weer in de kerststemming.", 1], ["wouter", "STOP! Er is een piek gestolen! Van de grote boom! Goud! Glimmend! En er voer net een boot heel hard langs!", 2]]},
 	{"part": 3, "name": "Kerstdienst", "goal": "Blijf 55 seconden uit handen van de politie", "type": "chase", "mode": "boat", "kind": "boat", "at": 160, "limit": 55.0, "force": [2, 4], "mood": "winter", "stars": [0, 2500, 6000], "unit": "punten",
 		"before": [["jij", "Weer ik?!", 2], ["wouter", "U vaart altijd weg als ik kom. Dat is verdacht."], ["jij", "U komt altijd met vijf boten!", 2], ["geert", "Praten kan met kerst. Varen, neef! Omgevallen sneeuwpoppen leiden ze af."]],
 		"after": [["loes", "Brigadier? Er zit iets glimmends in het nest van die ijsvogel."], ["wouter", "Dat is... de piek. De ijsvogel heeft hem gestolen."], ["wouter", "Vogel! In naam der wet en der pieken!", 2], ["geert", "Hij heeft een advocaat, Wouter. Laat maar.", 1]]},
@@ -129,10 +130,10 @@ const JOBS := [
 	{"part": 9, "place": "giethoorn", "name": "Vreemd water", "goal": "Verken Giethoorn, onder alle bruggen door", "type": "trip", "mode": "boat", "kind": "boat", "at": 92, "spots": [118, 146, 172, 198, 226], "limit": 70.0, "stars": [70, 28, 22], "unit": "tijd", "hit": "Brug gehad",
 		"before": [["truus", "Neef. Kijk naar mijn muur. Wat zie je?"], ["jij", "Een spijker."], ["truus", "Precies. Daar hing de gouden geitenhoorn. Al sinds mijn overgrootmoeder. En waar hangt hij nu? In Giethoorn!", 2], ["geert", "Ze zeggen dat hij van hen is. Omdat ze zo heten. Dan is Zwolle zeker van de zwollen."], ["truus", "Ga kijken. Doe alsof je een toerist bent."], ["jij", "Hoe doe je dat?"], ["geert", "Dwars op het water liggen en zwaaien.", 1]],
 		"after": [["gijs", "Welkom in Giethoorn! Ik ben Gijs, uw gids! Links een brug! Rechts een brug! Voor u... raad eens!"], ["jij", "Een brug?"], ["gijs", "U bent hier vaker geweest! En om vijf uur de gouden geitenhoorn. Eeuwenoud. Vorige week gevonden.", 1]]},
-	{"part": 9, "place": "giethoorn", "name": "Stroopwafeldiplomatie", "goal": "Gooi bij vijf toeristen een stroopwafel op de kant", "type": "deliver", "mode": "boat", "kind": "punter", "at": 96, "spots": [114, 136, 158, 182, 206], "limit": 65.0, "stars": [65, 32, 24], "unit": "tijd", "gift": "Stroopwafel!", "bag": Color(0.80, 0.52, 0.20), "thanks": ["Sank joe!", "Is this cheese?", "Achter de molen!", "Hij hangt bij de brug!", "Welke brug? Ha!"],
+	{"part": 9, "place": "giethoorn", "name": "Stroopwafeldiplomatie", "goal": "Gooi bij vijf toeristen een stroopwafel op de kant", "type": "deliver", "mode": "boat", "kind": "punter", "at": 100, "spots": [114, 136, 158, 182, 206], "limit": 65.0, "stars": [65, 32, 24], "unit": "tijd", "gift": "Stroopwafel!", "bag": Color(0.80, 0.52, 0.20), "thanks": ["Sank joe!", "Is this cheese?", "Achter de molen!", "Hij hangt bij de brug!", "Welke brug? Ha!"],
 		"before": [["geert", "Je moet weten waar ze hem bewaren. Vraag het de toeristen, die zien alles. Door een schermpje, maar toch."], ["truus", "Neem stroopwafels mee. Niemand liegt met een stroopwafel in zijn mond."], ["jij", "Omdat ze eerlijk worden?"], ["truus", "Omdat ze vastplakken.", 1]],
 		"after": [["jij", "Hij ligt op een vlot in het meer. Met een lampje erop. En een bewaker."], ["geert", "Een bewaker?"], ["jij", "Een gans.", 1], ["truus", "Dan moet het in de mist. En stil."]]},
-	{"part": 9, "place": "giethoorn", "name": "Fluisterstand", "goal": "Pak de hoorn en sluip langs de politie", "type": "sneak", "mode": "boat", "kind": "punter", "at": 208, "spots": [300], "props": "hoorn", "limit": 70.0, "mood": "mist", "stars": [70, 36, 29], "unit": "tijd",
+	{"part": 9, "place": "giethoorn", "name": "Fluisterstand", "goal": "Pak de hoorn en sluip langs de politie", "type": "sneak", "mode": "boat", "kind": "punter", "at": 212, "spots": [300], "props": "hoorn", "limit": 70.0, "mood": "mist", "stars": [70, 36, 29], "unit": "tijd",
 		"before": [["wouter", "Ik ben uitgeleend aan Giethoorn. Er zou vannacht iets gestolen worden. Weet jij daar iets van?"], ["jij", "Nee."], ["wouter", "Mooi. Dan hoef ik dat niet op te schrijven.", 1], ["truus", "Hij flitst bij de ingang van het meer. Gas los als je hem ziet. En de gans heet Gerrit."]],
 		"after": [["jij", "Ik heb hem! Hij is zwaar. En er staat iets op de onderkant.", 1], ["truus", "Wat dan?"], ["jij", "'Eigendom van De Natte Bever.' En een prijsje. Twee vijftig."], ["gijs", "HOUD DE DIEF! LINKS EEN DIEF! RECHTS EEN DIEF!", 2]]},
 	{"part": 9, "place": "giethoorn", "name": "Houd de dief", "goal": "Hou de hoorn 60 seconden uit handen van de politie", "type": "chase", "mode": "boat", "kind": "boat", "at": 440, "limit": 60.0, "force": [2, 5], "mood": "avond", "stars": [0, 2500, 6000], "unit": "punten",
@@ -208,7 +209,7 @@ const JOBS := [
 	{"part": 14, "name": "De vlag in top", "goal": "Laat de vlag zien aan de hele Wieden", "type": "score", "flag": true, "mode": "board", "kind": "boat", "plank": "kneeboard", "at": 0, "limit": 75.0, "stars": [2500, 7000, 15000], "unit": "punten",
 		"before": [["truus", "Heel Belt-Schutsloot zit op de steiger. Ik heb gezegd dat de vlag komt."], ["geert", "Bind hem om, neef. Als een cape.", 1], ["jij", "Hij is wel een beetje klein."], ["truus", "Zestig graden.", 1], ["geert", "Hij is niet klein. Hij is van dichtbij."]],
 		"after": [["truus", "Staande ovatie! Nou ja, ze wilden toch al naar huis.", 1], ["geert", "In 1987 was hij groter dan mijn boot.", 2], ["oma", "In 1987 was jij ook groter dan je boot, jongen. Tenminste, dat zei je.", 1], ["jij", "Zal ik hem in de mast hangen?"], ["geert", "Nee. Hou jij hem maar. Hij past jou precies.", 1], ["riet", "Mooi.", 1]]},
-	{"part": 15, "past": 3, "name": "De inboedel van Sjaak", "goal": "Breng minstens drie stukken huisraad over", "type": "move", "mode": "boat", "kind": "boat", "at": 57, "stars": [3, 5, 6], "unit": "stukken",
+	{"part": 15, "past": 3, "name": "De inboedel van Sjaak", "goal": "Breng minstens drie stukken huisraad over", "type": "move", "mode": "boat", "kind": "boat", "at": 58, "stars": [3, 5, 6], "unit": "stukken",
 		"before": [["sjaak", "IK GA VERHUIZEN!", 1], ["jij", "Waar naartoe?"], ["sjaak", "Nee, niet morgen. Vandaag!", 2], ["geert", "Naar Riet. In Kalenberg. Zij vindt alleen linkerlaarzen, hij verliest alleen linkerklompen. Dat moest er een keer van komen.", 1], ["riet", "Links.", 1], ["siem", "ZIJN SPULLEN STAAN AL VIJFTIG JAAR IN MIJN SCHUUR. NEEM DE PIANO MAAR MEE.", 2], ["jij", "Is alles goed vastgebonden?"], ["siem", "NEE."]],
 		"after": [["jij", "Aan de overkant! Bijna alles is nog droog.", 1], ["sjaak", "Mooi klokje, hè? Hij loopt al vijftig jaar achter."], ["geert", "Net als jij, Sjaak.", 1], ["sjaak", "Wat zeg je?", 2], ["geert", "NIKS."]]},
 	{"part": 15, "place": "giethoorn", "name": "U bent uitgenodigd", "goal": "Gooi bij zes huizen de uitnodiging op de kant", "type": "deliver", "mode": "boat", "kind": "boat", "at": 90, "spots": [108, 128, 150, 172, 196, 220], "limit": 80.0, "stars": [80, 34, 27], "unit": "tijd", "gift": "Uitnodiging!", "bag": Color(0.92, 0.62, 0.70), "thanks": ["Is er taart?", "Wie is Sjaak?", "Mag de hond ook mee?", "Ik neem een linkersok mee!", "Au! Dat is dik papier!", "Ik ken ze niet, maar ik kom!"],
@@ -230,7 +231,7 @@ void fragment() { ALBEDO = paint; ALPHA = pow(clamp(UV.y * 2.0, 0.0, 1.0), 2.2) 
 "
 
 ## One new thing at a time: what each job teaches, told when it starts.
-const LEARN := {
+const TIPS := {
 	"De inboedel van Sjaak": "Niets staat vast. Valt er iets af? Gas los, en vaar er vlak langs",
 	"Het vrijgezellenfeest": "Hard erin en scherp de bocht om. Zwemmers haal je op met je gas los",
 	"Aangespoeld": "Beide duimen tegelijk is springen: zo kom je over een boomstam",
@@ -310,6 +311,21 @@ func setup(new_main: Node) -> void:
 	_ring.visible = false
 
 
+## Every job there is: first the stories of the village, then the summer with the raft. The numbers stay as they are: what
+## somebody has done is kept by number.
+static var JOBS: Array = VILLAGE + Zomer.JOBS
+static var LEARN: Dictionary = TIPS.merged(Zomer.LEARN)
+## Where the summer begins.
+static var FIRST: int = VILLAGE.size()
+
+
+## What is done of the summer, counted from its first job.
+func summer() -> Dictionary:
+	var out := {}
+	for k in done: if int(k) >= FIRST: out[int(k) - FIRST] = true
+	return out
+
+
 func total() -> int:
 	var n := 0
 	for k in done: n += int(done[k])
@@ -325,9 +341,23 @@ func rank() -> String:
 
 ## The first job that is not done yet, or the last one.
 func next_job() -> int:
-	for i in JOBS.size():
+	for i in range(FIRST, JOBS.size()):
 		if not done.has(i): return i
 	return JOBS.size() - 1
+
+
+## The same for the stories of the village.
+func next_old() -> int:
+	for i in FIRST:
+		if not done.has(i): return i
+	return FIRST - 1
+
+
+## What to play after this one: the next in its own story that you have not done yet. -1: that was all.
+func after(i: int) -> int:
+	if i < FIRST: return i + 1 if i + 1 < FIRST else -1
+	var n := next_job()
+	return -1 if done.has(n) else n
 
 
 func open(i: int) -> bool:
@@ -336,16 +366,23 @@ func open(i: int) -> bool:
 
 ## The winter jobs may be played around Christmas without finishing the rest first; the one at the lock once you know how to sail.
 static func may(i: int, finished_: Dictionary) -> bool:
+	if i >= FIRST:
+		var k := (i - FIRST) % 4
+		var start := i - k
+		if finished_.has(i) or i == FIRST: return true
+		if k == 3: return range(start, i).all(func(q): return finished_.has(q))
+		return finished_.has(FIRST) if start == FIRST else finished_.has(start - 1)
 	return i == 0 or finished_.has(i - 1) or finished_.has(i) or JOBS[i].has("early") and World.december() or JOBS[i].has("past") and finished_.has(JOBS[i].past)
 
 
 static func tune(part: int) -> float:
+	if part >= 16: part -= 16
 	return TUNES[clampi(part, 0, TUNES.size() - 1)]
 
 
 ## The part you have got to by now.
 func part() -> int:
-	return JOBS[next_job()].part
+	return clampi(maxi(JOBS[next_old()].part, JOBS[next_job()].part - 16), 0, 99)
 
 
 func clear() -> void:
@@ -387,7 +424,7 @@ func prepare(i: int) -> void:
 	_far = 0.0
 	for s in job.get("spots", []): _spots.append(Vector2(s[0], s[1]) if s is Array else Map.route[s])
 	if job.has("props"):
-		for p in _spots: _props.append(_horn(p) if job.props is String and job.props == "hoorn" else _parasol(p) if job.props is String and job.props == "parasol" else _bottle(p) if job.props is String and job.props == "fles" else _shoe(p, job.props) if job.props is String and job.props in ["klomp", "laars"] else _camper(p) if job.props is String else _lantern(p))
+		for p in _spots: _props.append(_horn(p) if job.props is String and job.props == "hoorn" else _parasol(p) if job.props is String and job.props == "parasol" else _bottle(p) if job.props is String and job.props == "fles" else _vat(p) if job.props is String and job.props == "vat" else _wreck(p, _props.size()) if job.props is String and job.props == "wrak" else _krat(p) if job.props is String and job.props == "krat" else _shoe(p, job.props) if job.props is String and job.props in ["klomp", "laars"] else _camper(p) if job.props is String else _lantern(p))
 	if job.type == "deliver":
 		for k in job.spots.size(): _folk.append(_customer(job.spots[k], k))
 	if job.type == "race":
@@ -403,6 +440,9 @@ func prepare(i: int) -> void:
 			elif d[0] == "oma":
 				r.build("boat", "woman", OMA)
 				Rival.tray(r)
+			elif d[0] == "geert":
+				var c: Array = main.scene.CAST.geert
+				r.build(c[0], c[1], c[2])
 			elif d[0] == "rinus": r.build("console", "man", {0: Color(0.86, 0.56, 0.38), 1: Color(0.92, 0.90, 0.86), 2: Color(0.75, 0.20, 0.42), 4: Color(0.86, 0.70, 0.32), 3: Color(0.95, 0.94, 0.92)})
 			elif d[0] == "sjaak": r.build("visser", "fisher", {1: Color(0.42, 0.44, 0.40), 2: Color(0.10, 0.20, 0.52), 4: Color(0.62, 0.60, 0.57), 5: Color(0.80, 0.68, 0.42)})
 			else: r.build("visser", "fisher", {1: Color(0.42, 0.44, 0.40), 2: Color(0.22, 0.30, 0.20), 4: Color(0.62, 0.60, 0.57), 5: Color(0.80, 0.68, 0.42)})
@@ -493,6 +533,50 @@ func _bottle(p: Vector2) -> Node3D:
 	return n
 
 
+## A blue oil drum on its side.
+func _vat(p: Vector2) -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	n.position = Vector3(p.x, 0, p.y)
+	World.add(n, World.cyl(0.42, 1.30), World.material(Color(0.12, 0.38, 0.72)), Vector3(0, 0.18, 0), Vector3(PI * 0.5, 0, 0))
+	for z in [-0.62, -0.22, 0.22, 0.62]: World.add(n, World.cyl(0.445, 0.07), World.material(Color(0.07, 0.24, 0.50)), Vector3(0, 0.18, z), Vector3(PI * 0.5, 0, 0))
+	World.add(n, World.cyl(0.08, 0.06), World.material(Color(0.92, 0.90, 0.84)), Vector3(0.16, 0.34, 0.66), Vector3(PI * 0.5, 0, 0))
+	World.melt(n)
+	return n
+
+
+## Pieces of your own raft, found by others: a little smaller, or the roof would fill the canal.
+func _wreck(p: Vector2, i: int) -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	n.position = Vector3(p.x, 0, p.y)
+	var m := MeshInstance3D.new()
+	m.mesh = main.vlot.part(["dak", "hangmat", "bord", "tol", "piano", "vuurkorf", "was", "naam"][i % 8])
+	n.add_child(m)
+	var box := m.get_aabb()
+	var k := minf(1.0, 2.6 / maxf(box.size.x, box.size.z))
+	m.scale = Vector3.ONE * k
+	m.position = -box.get_center() * k + Vector3(0, box.size.y * 0.5 * k - 0.12, 0)
+	n.rotation = Vector3(0.10, i * 1.3, 0.12)
+	return n
+
+
+## An empty crate with a bottle beside it.
+func _krat(p: Vector2) -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	n.position = Vector3(p.x, 0, p.y)
+	var yellow := World.material(Color(0.92, 0.66, 0.10))
+	for x in [-0.42, 0.42]: World.add(n, World.box(0.06, 0.52, 0.66), yellow, Vector3(x, 0.24, 0), Vector3(0, 0, 0.2))
+	for z in [-0.32, 0.32]: World.add(n, World.box(0.88, 0.52, 0.06), yellow, Vector3(0, 0.24, z), Vector3(0, 0, 0.2))
+	World.add(n, World.box(0.86, 0.06, 0.64), World.material(Color(0.45, 0.28, 0.06)), Vector3(0, 0.02, 0), Vector3(0, 0, 0.2))
+	for x in [0.95, 1.25]:
+		World.add(n, World.cyl(0.10, 0.44), World.material(Color(0.14, 0.40, 0.18)), Vector3(x, 0.10, x - 1.0), Vector3(1.3, x * 3.0, 0))
+		World.add(n, World.cyl(0.04, 0.24), World.material(Color(0.14, 0.40, 0.18)), Vector3(x + 0.1, 0.16, x - 0.72), Vector3(1.3, x * 3.0, 0))
+	World.melt(n)
+	return n
+
+
 ## A clog or a boot as big as a bucket, half sunk.
 func _shoe(p: Vector2, what: String) -> Node3D:
 	var n := Node3D.new()
@@ -553,7 +637,7 @@ func friends() -> bool:
 
 ## Where they want to go.
 func place() -> Vector2:
-	return {"snack": main.life.guests.Snack.at, "vlot": main.life.feest.MID + Vector2(0, 13)}.get(job.get("to", ""), Vector2(9000, 9000))
+	return {"snack": main.life.guests.Snack.at, "vlot": main.life.feest.MID + Vector2(0, 13), "ons": main.vlot.MID + Vector2(-9, -3)}.get(job.get("to", ""), Vector2(9000, 9000))
 
 
 ## Whoever has to be there, is there: on the bank, in the water or on board. Also after you sailed on without them.
@@ -563,11 +647,11 @@ func _call_friends() -> void:
 	if job.has("quay") and guests.state == "" and _glad <= 0.0:
 		var best: Vector2 = guests._quays[0]
 		for q in guests._quays: if q.distance_to(Map.route[job.quay]) < best.distance_to(Map.route[job.quay]): best = q
-		guests.appear(best, 3)
+		guests.appear(best, job.get("many", 3))
 		if _bags.is_empty():
 			var side: Vector2 = Map.to_bank(best)
-			for i in 3:
-				var p := best + side * 0.7 + side.orthogonal() * (i - 1) * 0.85
+			for i in job.get("many", 3):
+				var p: Vector2 = best + side * 0.7 + side.orthogonal() * (i - 1) * 0.85
 				_bags.append(_bag(Vector3(p.x, maxf(Map.ground(p), 0.12), p.y), i))
 	if job.type == "wish" and guests.state == "":
 		guests.appear(main.boat.pos, 3)
@@ -619,6 +703,8 @@ func target():
 	if job.type == "move": return main.sjouw.target()
 	if job.type == "banana": return main.banaan.target()
 	if job.type == "snow": return _snowman()
+	if job.type in ["plons", "vis"]: return main.vlot.MID + Vector2(-9, -3) if job.type == "plons" or count == 0 and main.boat.pos.distance_to(main.vlot.MID) > 45.0 else null
+	if job.type == "dier" and count >= _spots.size(): return _animal.get("at")
 	if job.type == "poles": return _pole()
 	if job.type == "pass": return _boat_ahead()
 	if job.type == "arrest": return main.duty.target()
@@ -720,13 +806,32 @@ func step(dt: float) -> void:
 			_toll = 4.2
 			main.sound.one("klok", 1.0, clampf(1.0 - boat.pos.distance_to(_spots[-1]) / 420.0, 0.12, 0.9))
 	match job.type:
-		"trip", "sneak", "deliver", "cargo":
+		"plons":
+			if main.bom.on: return
+			if boat.pos.distance_to(main.vlot.MID) < 24.0 and absf(boat.speed) < 7.5 and not boat.airborne:
+				_mine += dt
+				if _mine > 0.5:
+					_mine = 0.0
+					main.bom.begin(main.vlot.MID)
+			else: _mine = 0.0
+		"vis":
+			if count >= job.need and main.vissen.state in ["", "uit", "wacht"] or count >= job.need and main.vissen._t > 2.0:
+				_win()
+				return
+		"trip", "sneak", "deliver", "cargo", "dier":
+			if job.type == "dier" and count >= _spots.size():
+				_follow_animal()
+				if running and time > job.limit: _lose("De tijd is om")
+				return
 			var p: Vector2 = _spots[count]
 			if boat.pos.distance_to(p) < (7.0 if job.type == "deliver" else 12.0 if job.get("mood", "") == "storm" else 5.5):      # you fly from roller to roller and cannot steer up there
 				if job.type == "deliver": _throw(_folk[count])
 				if job.has("props"): _props[count].visible = false
 				count += 1
 				main.sound.one("gate", 1.0 + 0.08 * count, 0.8)
+				if count >= _spots.size() and job.type == "dier":
+					_put_animal()
+					return
 				if count >= _spots.size():
 					# At the end of the trail: there they are.
 					if job.name == "Gepiep in de nacht": main.life.stil.calm = 1.0
@@ -834,6 +939,46 @@ func note(what: String) -> void:
 	elif what == "gepakt": _lose("Gepakt!")
 
 
+## The animal at the end of the trail: close to the last thing it dropped, and shy.
+var _animal := {}
+func _put_animal() -> void:
+	_animal = {}
+	var nature = main.life.nature
+	nature.reset()
+	nature.rest = 0.0
+	for a in nature.list:
+		if a.kind != job.animal: continue
+		if _animal.is_empty(): _animal = a
+	# The trail leads back to where you started: they live under your own raft.
+	_animal.at = main.vlot.MID + Vector2(5.6, 5.2)
+	_animal.yaw = 0.6
+	main.hud.say("Daar beweegt iets, bij jullie vlot!", "Gas los. Zachtjes erheen")
+
+
+func _follow_animal() -> void:
+	if _animal.is_empty() or _animal.seen:
+		_win()
+		return
+	# Frightened: it comes up again, a little later.
+	if _animal.gone > 3.0:
+		_animal.gone = 0.0
+		_animal.look = 0.0
+	elif _animal.gone > 0.0 and _animal.gone < 0.1: main.hud.say("Weg is hij!", "Rustiger. Hij komt zo weer boven")
+
+
+## Back from the board of your own raft.
+func jumped(metres: float) -> void:
+	if not running or job.type != "plons": return
+	_glad = metres
+	_win()
+
+
+## Something on the hook.
+func fished(what: String) -> void:
+	if not running or job.type != "vis" or what in main.vissen.JUNK: return
+	count += 1
+
+
 func left() -> int:
 	return maxi(0, int(job.get("load", 0)) - _lost)
 
@@ -858,6 +1003,7 @@ func _win() -> void:
 	if job.unit == "punten": v = main.score + (main.pursuit.points if job.type == "chase" else 0.0)
 	if job.unit == "ballen": v = left()
 	if job.unit == "stukken": v = main.sjouw.aboard()
+	if job.unit == "plons": v = _glad
 	if job.unit == "sfeer": v = roundf(_glad * 100.0)
 	if job.unit == "voorsprong":
 		v = 99.0
@@ -882,10 +1028,13 @@ func line() -> String:
 			if mate.state != "tow": return "Haal %s op   %d / %d m" % [mate.name_(), int(_mine), job.need]
 			return "%s   %d / %d m" % [mate.name_(), int(_mine), job.need]
 		if job.type == "wish": return "%d / %d   %s" % [count, job.need, guests.WISH[guests._wish] if guests._wish >= 0 else "..."]
-		if guests.state in ["wait", ""]: return "Haal je vrienden op"
+		if guests.state in ["wait", ""]: return "Haal %s op" % (main.life.mate.FRIENDS[job.pal].name if job.has("pal") else "je vrienden")
 		if job.has("swim") and mate.state != "tow": return "Haal %s op   Sfeer %d%%" % [mate.name_(), roundi(guests.fun * 100.0)]
 		return guests.line()
 	match job.type:
+		"plons": return "Leg stil naast jullie vlot"
+		"vis": return "Vissen %d / %d" % [count, job.need]
+		"dier": return "Spoor %d / %d" % [count, _spots.size()] if count < _spots.size() else "Zachtjes naar de %s" % job.animal
 		"trip", "deliver": return "%d / %d" % [count, _spots.size()]
 		"poles": return "Palen %d / %d" % [mini(count, job.need), job.need] if count < job.need else "Schud Siem af"
 		"snow": return "Poppen %d / %d" % [count, job.need]
@@ -910,6 +1059,7 @@ func text(v: float) -> String:
 	match job.unit:
 		"tijd": return "%.1f s" % v
 		"punten": return "%d punten" % v
+		"plons": return "Een plons van %.1f meter" % v
 		"ballen": return "%d bitterballen heel" % v
 		"stukken": return "%d van de 6 stukken over" % v
 		"sfeer": return "%d%% sfeer" % v

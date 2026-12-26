@@ -26,7 +26,7 @@ const LIST := {
 		["Achtervolgd? Vaar onder het afdak door", "Nieuwe kleur, twee sterren minder", "spuit"]]},
 }
 ## Which job needs which lesson.
-const BEFORE := {"Aangespoeld": "varen", "Zes is zes": "stil", "Truus wil een show": "truc", "Foldertje erbij": "fles", "Het verdwenen bord": "ogen", "Zwaailicht in de nacht": "spuit"}
+const BEFORE := {"De rolkoffer": "varen", "Planken van niemand": "stil", "De bank van Truus": "truc", "De plank met de zes": "ogen", "Licht uit, neef uit": "spuit", "Aangespoeld": "varen", "Zes is zes": "stil", "Truus wil een show": "truc", "Foldertje erbij": "fles", "Het verdwenen bord": "ogen", "Zwaailicht in de nacht": "spuit"}
 const THANKS := 2.4
 
 signal learnt(id: String)
@@ -277,7 +277,7 @@ func update(_dt: float) -> void:
 	var s := card.size
 	skip_button.size = Vector2(150, 50)
 	var r := _paper()
-	skip_button.position = Vector2(r.end.x - 160, r.end.y + 10) if tall else Vector2(r.end.x + 12, r.position.y)
+	skip_button.position = Vector2(r.end.x - 160, r.end.y + 10)
 	card.queue_redraw()
 
 

@@ -1623,6 +1623,103 @@ def eiland():
     for sx in (-1, 1): tube([(0.9 + sx * 0.25, -3.75, 0.95), (0.9 + sx * 0.25, -3.95, 0.85), (0.9 + sx * 0.25, -3.95, -0.6)], [0.025] * 3, steel, 6)
     for z in (0.2, -0.1): tube([(0.65, -3.95, z), (1.15, -3.95, z)], [0.022] * 2, steel, 5)
 
+def bouwsel():
+    """The raft you build yourselves in one summer. Every job adds a piece, and every piece is a group of its own."""
+    def part(name): GROUP[0] = name; PIVOT[name] = Vector((0, 0, 0))
+    SEGMENTS[0] = 1; Z = 0.45
+    old = mat("old", (0.52, 0.40, 0.28)); old2 = mat("old2", (0.43, 0.33, 0.24)); new = mat("new", (0.74, 0.55, 0.33)); new2 = mat("new2", (0.66, 0.47, 0.27)); beam = mat("beam", (0.36, 0.26, 0.17)); drum = mat("drum", (0.10, 0.34, 0.68)); lid = mat("lid", (0.07, 0.22, 0.48)); w = mat("white", (0.93, 0.91, 0.85)); dark = mat("dark", (0.11, 0.11, 0.12)); red = mat("red", (0.82, 0.17, 0.13)); yel = mat("yel", (0.96, 0.74, 0.14)); crate = mat("crate", (0.92, 0.66, 0.10)); gl = mat("glassg", (0.12, 0.36, 0.18)); steel = mat("steel", (0.70, 0.72, 0.73)); teal = mat("teal", (0.12, 0.52, 0.50)); rope = mat("rope", (0.82, 0.72, 0.52)); gold = mat("gold", (0.95, 0.70, 0.18)); blue = mat("blauw", (0.14, 0.32, 0.72)); warm = mat("lamp", (1.0, 0.88, 0.52)); reed = mat("riet", (0.76, 0.63, 0.38)); reed2 = mat("riet2", (0.62, 0.50, 0.29)); tyre = mat("tyre", (0.075, 0.075, 0.08))
+    def vat(x, y, L=1.06): tube([(x - L / 2 - 0.02, y, 0.04), (x - L / 2, y, 0.04), (x + L / 2, y, 0.04), (x + L / 2 + 0.02, y, 0.04)], [0.27, 0.31, 0.31, 0.27], drum, 12, round_ends=False); [tube([(x + d, y, 0.04), (x + d + 0.05, y, 0.04)], [0.325] * 2, lid, 12, round_ends=False) for d in (-0.24, 0.19)]
+    def paal(x, y, h=2.6, m=None, r=0.045): tube([(x, y, 0.36), (x, y, h)], [r, r * 0.8], m or beam, 7)
+    # What you start with: a few drums, some old planks and hope.
+    part("begin")
+    for y in (-1.15, 1.15): vat(-1.25, y); vat(1.25, y)
+    for y in (-1.35, 0, 1.35): box((0, y, 0.34), (4.2, 0.12, 0.10), beam, 0)
+    for k in range(13): j = 0.09 * math.sin(k * 5.1); box((-1.86 + k * 0.31, j, 0.42), (0.27, 3.05 + 0.24 * math.sin(k * 2.7), 0.05), old if k % 3 else old2, 0.006, ((0, 0, 1), 0.012 * math.sin(k * 3.3)))
+    part("koffer"); box((0.05, -0.10, 0.63), (0.98, 0.62, 0.36), red, 0.05); [box((0.05 + sx * 0.33, -0.10, 0.635), (0.07, 0.635, 0.375), dark, 0.02) for sx in (-1, 1)]; [tube([(0.05 + sx * 0.12, -0.41, 0.66), (0.05 + sx * 0.10, -0.47, 0.66)], [0.016] * 2, steel, 5) for sx in (-1, 1)]; tube([(-0.05, -0.47, 0.66), (0.15, -0.47, 0.66)], [0.024] * 2, dark, 6); [box((x, y, 0.817), (0.17, 0.12, 0.006), c, 0, ((0, 0, 1), r)) for x, y, c, r in ((-0.10, 0.05, yel, 0.3), (0.16, -0.22, teal, -0.2), (0.17, 0.06, w, 0.1))]; bottle(-0.14, -0.24, 0.82, gl, w); bottle(0.02, -0.02, 0.82, gl, w)
+    part("kratten")
+    for x, y, r in ((-1.02, -0.25, 0.2), (1.02, -0.62, -0.25)):
+        for z in (0.58, 0.86): box((x, y, z), (0.48, 0.38, 0.26), crate, 0.015, ((0, 0, 1), r)); box((x, y, z + 0.02), (0.30, 0.39, 0.07), beam, 0, ((0, 0, 1), r))
+        box((x, y, 1.02), (0.46, 0.36, 0.07), teal if x < 0 else red, 0.03, ((0, 0, 1), r))
+    # Six drums more, a strip of deck and a board to jump off.
+    part("vaten")
+    for y in (-2.55, 2.55): vat(-2.7, y); vat(0, y); vat(2.75, y)
+    for y in (-2.7, 0.0, 2.7): box((0, y, 0.355), (7.3, 0.12, 0.09), beam, 0)
+    for k in range(18): box((2.93, -2.86 + k * 0.336, 0.42), (1.50, 0.30, 0.05), old if k % 4 else old2, 0.006)
+    box((3.1, -4.05, 0.625), (0.52, 3.15, 0.07), teal, 0.012); box((3.1, -5.42, 0.627), (0.535, 0.32, 0.076), w, 0.012)
+    for y in (-2.62, -2.92): box((3.1, y, 0.52), (0.62, 0.12, 0.16), beam, 0)
+    # The name of the raft: a board with a suitcase on it, and a flag.
+    part("naam"); paal(-3.55, 2.85, 3.0); v = [(-3.50 + 1.15 * i / 6, 2.85 + 0.07 * math.sin(i * 1.4), 2.92 - 0.02 * i - z) for z in (0, 0.72) for i in range(7)]; f = [(i, i + 1, i + 8, i + 7) for i in range(6)]
+    obj("tray", v, f + [q[::-1] for q in f], yel, smooth=60); [box((-2.98, 2.85 + s * 0.085, 2.50), (0.44, 0.012, 0.26), red, 0) for s in (-1, 1)]; [box((-2.98, 2.85 + s * 0.085, 2.66), (0.16, 0.014, 0.05), dark, 0) for s in (-1, 1)]
+    part("banden")
+    for x in (-3.0, -1.5, 0.0, 1.5): loop((x, -3.12, 0.22), 0.27, 0.09, tyre, 15, "xz"); loop((x, 3.12, 0.22), 0.27, 0.09, tyre, 15, "xz")
+    for y in (-1.6, 0, 1.6): loop((-3.86, y, 0.22), 0.27, 0.09, tyre, 15, "yz"); loop((3.86, y, 0.22), 0.27, 0.09, tyre, 15, "yz")
+    # A cable drum on its side with the tea tray of your grandmother.
+    part("theeblad"); X, Y = 1.55, 0.35; [tube([(X, Y, z), (X, Y, z + 0.05)], [0.40] * 2, new2, 18, round_ends=False) for z in (0.45, 0.88)]; tube([(X, Y, 0.48), (X, Y, 0.90)], [0.17] * 2, beam, 10, round_ends=False)
+    tube([(X, Y, 0.935), (X, Y, 0.95), (X, Y, 0.985)], [0.30, 0.31, 0.335], steel, 20, round_ends=False); tube([(X, Y, 0.986), (X, Y, 0.989)], [0.30] * 2, w, 20, round_ends=False); ball((X, Y + 0.04, 1.08), (0.105, 0.105, 0.09), blue, 12, 7); tube([(X + 0.09, Y + 0.04, 1.07), (X + 0.19, Y + 0.04, 1.13)], [0.024, 0.014], blue, 6); [tube([(X + a, Y + b, 0.99), (X + a, Y + b, 1.055)], [0.034, 0.045], w, 9, round_ends=False) for a, b in ((-0.16, -0.10), (0.03, -0.19), (0.19, -0.10))]
+    part("bank"); s1 = mat("sofa", (0.28, 0.46, 0.34)); s2 = mat("sofa2", (0.36, 0.55, 0.41))
+    box((0, 1.18, 0.66), (2.15, 0.82, 0.30), s1, 0.06); box((0, 1.52, 0.98), (2.15, 0.24, 0.66), s1, 0.09)
+    for sx in (-1, 1): box((sx * 1.08, 1.14, 0.80), (0.24, 0.88, 0.52), s1, 0.09)
+    for k in (-1, 0, 1): box((k * 0.64, 1.08, 0.83), (0.61, 0.66, 0.15), s2, 0.05); box((k * 0.64, 1.38, 1.05), (0.59, 0.14, 0.44), s2, 0.06, ((1, 0, 0), -0.15))
+    box((-0.75, 1.22, 1.04), (0.38, 0.13, 0.36), yel, 0.05, ((1, 0, 0), -0.4)); box((0.80, 1.22, 1.04), (0.36, 0.13, 0.34), red, 0.05, ((1, 0, 0), -0.35))
+    part("vuurkorf"); X, Y = -1.62, -1.02; tube([(X, Y, 0.70), (X, Y, 0.74), (X, Y, 1.02)], [0.18, 0.24, 0.32], dark, 12, round_ends=False); [tube([(X + 0.22 * math.cos(a), Y + 0.22 * math.sin(a), 0.74), (X + 0.30 * math.cos(a), Y + 0.30 * math.sin(a), 0.44)], [0.018] * 2, dark, 5) for a in (0.5, 2.6, 4.7)]; [tube([(X - 0.20 * math.cos(a), Y - 0.20 * math.sin(a), 1.00), (X + 0.20 * math.cos(a), Y + 0.20 * math.sin(a), 1.10)], [0.045] * 2, beam, 6) for a in (0.2, 1.2, 2.3)]; tube([(X, Y, 1.02), (X, Y, 1.04)], [0.29] * 2, mat("gloed", (1.0, 0.42, 0.08)), 12, round_ends=False)
+    # A real floor, from wood that belonged to somebody else.
+    part("vloer")
+    for k in range(18):
+        y = -2.86 + k * 0.336
+        for a, b in ((-3.72, -2.10),): box(((a + b) / 2, y, 0.422), (b - a, 0.322, 0.055), new if (k * 7) % 5 else new2, 0.006)
+        if abs(y) > 1.62: box((0.04, y, 0.422), (4.24, 0.322, 0.055), new2 if (k * 3) % 4 == 0 else new, 0.006)
+    for sx in (-1, 1): box((sx * 3.74, 0, 0.40), (0.07, 6.1, 0.13), beam, 0.01)
+    for sy in (-1, 1): box((0 if sy > 0 else -0.55, sy * 3.05, 0.40), (7.5 if sy > 0 else 6.4, 0.07, 0.13), beam, 0.01)
+    # The sign of the brigadier: 6 km an hour, face up.
+    part("bord"); box((-2.75, -1.15, 0.455), (0.95, 0.95, 0.02), old2, 0); tube([(-2.75, -1.15, 0.466), (-2.75, -1.15, 0.490)], [0.40] * 2, red, 22, round_ends=False); tube([(-2.75, -1.15, 0.491), (-2.75, -1.15, 0.496)], [0.315] * 2, w, 22, round_ends=False); loop((-2.75, -1.24, 0.500), 0.085, 0.028, dark, 13, "xy", seg=5); tube([(-2.838, -1.24, 0.500), (-2.825, -1.10, 0.500), (-2.755, -1.00, 0.500), (-2.68, -0.985, 0.500)], [0.028] * 4, dark, 5)
+    part("licht"); paal(3.55, 2.85, 2.25); tube([(3.55, 2.85, 2.25), (3.55, 2.85, 2.31)], [0.15] * 2, dark, 12, round_ends=False); tube([(3.55, 2.85, 2.31), (3.55, 2.85, 2.44), (3.55, 2.85, 2.53)], [0.13, 0.125, 0.07], mat("zwaai", (0.12, 0.36, 1.0)), 12)
+    part("motor"); box((-0.6, -3.10, 0.46), (0.62, 0.10, 0.44), beam, 0.01); moved(lambda: outboard(-3.17, 0.64, 0.95, (0.96, 0.74, 0.14), (0.16, 0.40, 0.34), 0.66), (-0.6, 0, 0))
+    part("hangmat"); paal(-3.52, -2.75, 1.9); paal(-3.52, 1.35, 1.9); n = 13; v = []
+    for i in range(n):
+        u = i / (n - 1); y = -2.45 + 3.5 * u; z = 1.62 - 1.02 * math.sin(math.pi * u) ** 0.75; b = 0.10 + 0.36 * math.sin(math.pi * u) ** 0.6; v += [(-3.52 - b, y, z + 0.20 * b), (-3.52, y, z), (-3.52 + b, y, z + 0.20 * b)]
+    f = [(i * 3 + k, i * 3 + k + 1, i * 3 + k + 4, i * 3 + k + 3) for i in range(n - 1) for k in range(2)]; obj("tray", v, f, None, mats=[red, w], idx=[(q // 2) % 2 for q in range(len(f))], smooth=60); obj("tray", [(a, b, c - 0.02) for a, b, c in v], [q[::-1] for q in f], None, mats=[red, w], idx=[(q // 2) % 2 for q in range(len(f))], smooth=60); tube([(-3.52, -2.75, 1.78), (-3.52, -2.45, 1.64)], [0.014] * 2, rope, 4); tube([(-3.52, 1.05, 1.64), (-3.52, 1.35, 1.78)], [0.014] * 2, rope, 4)
+    # Everything that hung on a washing line on Monday.
+    part("was"); paal(2.15, 2.85, 2.2, r=0.035); n = 9; q = [(2.15 + 1.4 * i / (n - 1), 2.85, 2.14 - 0.35 * math.sin(math.pi * i / (n - 1)) * 0.6) for i in range(n)]; tube(q, [0.009] * n, rope, 4)
+    def doek(x, z, pts, m): v = [(x + a, 2.85, z + b) for a, b in pts]; f = [tuple(range(len(v)))]; obj("tray", v, f, m); obj("tray", [(a, b - 0.012, c) for a, b, c in v], [f[0][::-1]], m)
+    doek(2.45, 2.02, [(-0.20, 0), (0.20, 0), (0.20, -0.16), (0.05, -0.30), (-0.05, -0.30), (-0.20, -0.16)], red); doek(2.86, 1.95, [(-0.17, 0), (0.17, 0), (0.19, -0.62), (0.03, -0.62), (0, -0.25), (-0.03, -0.62), (-0.19, -0.62)], blue); doek(3.28, 2.02, [(-0.16, 0), (0.16, 0), (0.30, -0.14), (0.22, -0.24), (0.16, -0.18), (0.16, -0.55), (-0.16, -0.55), (-0.16, -0.18), (-0.22, -0.24), (-0.30, -0.14)], yel)
+    part("dak")
+    for x in (-1.75, 1.75): paal(x, 0.35, 2.45); paal(x, 2.80, 2.45); box((x, 1.57, 2.44), (0.09, 2.7, 0.09), beam, 0)
+    H = 3.42; r_ = random.Random(4)
+    for s in (-1, 1):
+        n = 15; v = []
+        for j, (y, z) in enumerate(((0.0, H), (0.85, 2.92), (1.75, 2.36))):
+            for i in range(n): x = -2.15 + 4.3 * i / (n - 1); v.append((x, 1.57 + s * (y + (0.07 * r_.random() if j == 2 else 0)), z + (0.03 * r_.random() if j else 0)))
+        for (y, z) in ((1.70, 2.22), (0.80, 2.76), (0.0, H - 0.18)): v += [(-2.12 + 4.24 * i / (n - 1), 1.57 + s * y, z) for i in range(n)]
+        f = [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(5) for i in range(n - 1)]
+        f += [(0, n, 4 * n, 5 * n), (n, 2 * n, 3 * n, 4 * n), (n - 1, 6 * n - 1, 5 * n - 1, 2 * n - 1), (2 * n - 1, 5 * n - 1, 4 * n - 1, 3 * n - 1)]
+        obj("riet", v, f, None, mats=[reed, reed2], idx=[1 if q % 5 == 2 or q >= 28 else 0 for q in range(len(f))], smooth=25)
+    tube([(-2.2, 1.57, H + 0.02), (2.2, 1.57, H + 0.02)], [0.12] * 2, reed2, 8); [loop((x, 1.57, H + 0.02), 0.128, 0.018, rope, 11, "yz", seg=4) for x in (-1.6, -0.55, 0.55, 1.6)]
+    # The tenants under the floor have their own front door by now.
+    part("otter"); fur = mat("fur", (0.40, 0.27, 0.17)); snout = mat("snout", (0.78, 0.66, 0.52)); X, Y = 2.80, 1.55
+    for k in range(15): a = k * 2 * math.pi / 15; tube([(X + 0.42 * math.cos(a), Y + 0.42 * math.sin(a), 0.46), (X + 0.50 * math.cos(a + 0.5), Y + 0.50 * math.sin(a + 0.5), 0.62)], [0.07, 0.05], reed if k % 2 else reed2, 5)
+    tube([(X, Y, 0.455), (X, Y, 0.47)], [0.40] * 2, dark, 14, round_ends=False)
+    for dx, dy, h, a in ((-0.15, -0.08, 0.74, 0.2), (0.15, -0.04, 0.70, -0.3), (0.0, 0.17, 0.78, 0.0)):
+        ball((X + dx, Y + dy, h), (0.105, 0.12, 0.10), fur, 10, 7); tube([(X + dx, Y + dy, 0.46), (X + dx, Y + dy, h - 0.03)], [0.10, 0.08], fur, 8); ball((X + dx + a * 0.1, Y + dy - 0.09, h - 0.03), (0.06, 0.06, 0.045), snout, 8, 5); ball((X + dx + a * 0.1, Y + dy - 0.145, h - 0.015), 0.018, dark, 6, 4)
+        for s in (-1, 1): ball((X + dx + s * 0.042 + a * 0.1, Y + dy - 0.10, h + 0.03), 0.014, dark, 5, 4); ball((X + dx + s * 0.085, Y + dy, h + 0.075), 0.026, fur, 6, 4)
+    part("piano"); blk = mat("lak", (0.24, 0.12, 0.07)); X, Y = -2.72, 2.25; ivory = mat("ivory", (0.94, 0.92, 0.84))
+    box((X, Y + 0.14, 1.05), (1.42, 0.36, 1.20), blk, 0.02); box((X, Y + 0.12, 1.66), (1.50, 0.46, 0.04), blk, 0.01); box((X, Y - 0.16, 1.11), (1.42, 0.32, 0.10), blk, 0.015); box((X, Y - 0.18, 1.172), (1.24, 0.20, 0.025), ivory, 0.004); box((X, Y - 0.045, 1.43), (0.44, 0.012, 0.26), ivory, 0.002, ((1, 0, 0), 0.15))
+    for k in range(17):
+        if k % 7 not in (2, 6): box((X - 0.57 + k * 0.071, Y - 0.145, 1.19), (0.032, 0.12, 0.022), dark, 0.002)
+    for sx in (-1, 1): box((X + sx * 0.66, Y - 0.26, 0.77), (0.08, 0.10, 0.62), blk, 0.012); tube([(X + sx * 0.42, Y - 0.12, 1.43), (X + sx * 0.42, Y - 0.12, 1.61)], [0.02] * 2, ivory, 6)
+    # A toll gate, for whoever wants to come on board.
+    part("tol"); paal(-3.5, -2.88, 1.35, red, 0.06); box((-2.95, -2.98, 1.22), (1.45, 0.07, 0.12), w, 0.01); [box((-3.42 + k * 0.40, -2.98, 1.22), (0.19, 0.075, 0.125), red, 0.008) for k in range(4)]; box((-2.75, -2.95, 0.62), (0.40, 0.28, 0.32), beam, 0.02); box((-2.75, -2.95, 0.72), (0.42, 0.30, 0.05), gold, 0.006); box((-2.75, -2.95, 0.785), (0.12, 0.03, 0.012), dark, 0)
+    part("bel"); paal(-1.95, -2.80, 2.15, r=0.055); box((-1.72, -2.80, 2.10), (0.55, 0.08, 0.08), beam, 0.01); tube([(-1.52, -2.80, 2.02), (-1.52, -2.80, 1.97), (-1.52, -2.80, 1.84), (-1.52, -2.80, 1.74)], [0.05, 0.11, 0.135, 0.19], gold, 14, round_ends=False); tube([(-1.52, -2.80, 1.84), (-1.52, -2.80, 1.45)], [0.012] * 2, rope, 4); ball((-1.52, -2.80, 1.70), 0.04, dark, 7, 5)
+    part("lampjes"); P = [(-3.7, -2.95), (-3.7, 2.98), (3.7, 2.98), (3.7, -2.3)]
+    for x, y in P: paal(x, y, 2.75, r=0.032)
+    for a, b in zip(P, P[1:]):
+        m = 12; q = [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 2.70 - 1.7 * t * (1 - t)) for t in np.linspace(0, 1, m)]; tube(q, [0.009] * m, dark, 4); [ball((x, y, z - 0.07), 0.06, [warm, red, warm, teal, warm, yel][i % 6], 6, 4) for i, (x, y, z) in enumerate(q[1:-1])]
+    part("beker"); tube([(0, 1.57, 3.50), (0, 1.57, 3.60)], [0.16, 0.14], beam, 10, round_ends=False); tube([(0, 1.57, 3.60), (0, 1.57, 3.72), (0, 1.57, 3.95), (0, 1.57, 4.25)], [0.05, 0.05, 0.24, 0.17], gold, 14, round_ends=False); [loop((0, 1.57, z), r, 0.018, w, 15, "xy", seg=4) for z, r in ((3.95, 0.245), (4.10, 0.21), (4.25, 0.175))]
+    # The chair that stayed empty all summer.
+    part("stoel"); X, Y = 1.42, -2.02; pr = mat("paars", (0.48, 0.30, 0.66)); wl = mat("walnut", (0.50, 0.29, 0.14)); box((X, Y, 0.86), (0.52, 0.50, 0.05), wl, 0.015); box((X, Y, 0.91), (0.46, 0.44, 0.07), pr, 0.03); [tube([(X + 0.23, Y + s * 0.21, 0.86), (X + 0.33, Y + s * 0.21, 1.62)], [0.024] * 2, wl, 6) for s in (-1, 1)]; [box((X + 0.25 + 0.05 * k, Y, 1.08 + 0.21 * k), (0.03, 0.42, 0.09), wl, 0.01) for k in range(3)]; [tube([(X + a * 0.22, Y + s * 0.21, 0.52), (X + a * 0.20, Y + s * 0.21, 0.86)], [0.022] * 2, wl, 6) for s in (-1, 1) for a in (-1, 1)]; [tube([(X - 0.45, Y + s * 0.21, 0.58), (X - 0.2, Y + s * 0.21, 0.49), (X + 0.15, Y + s * 0.21, 0.49), (X + 0.46, Y + s * 0.21, 0.60)], [0.022] * 4, wl, 6) for s in (-1, 1)]
+    part("tafel"); cloth = mat("kleed", (0.92, 0.90, 0.84)); box((-0.15, -2.02, 1.13), (2.35, 0.84, 0.05), new, 0.012); box((-0.15, -2.02, 1.162), (2.10, 0.86, 0.012), cloth, 0); [box((-0.15, -2.02 + s * 0.43, 1.06), (2.10, 0.012, 0.20), red, 0) for s in (-1, 1)]; [box((-0.15 + a * 1.02, -2.02 + s * 0.32, 0.78), (0.08, 0.08, 0.68), beam, 0.01) for a in (-1, 1) for s in (-1, 1)]
+    for k in range(6): x = -0.90 + 0.75 * (k // 2); y = -2.02 + (0.24 if k % 2 else -0.24); tube([(x, y, 1.17), (x, y, 1.185)], [0.10, 0.135], w, 14, round_ends=False); ball((x, y, 1.20), (0.07, 0.07, 0.035), mat("eten", (0.80, 0.50, 0.20)), 8, 4)
+    tube([(-0.52, -2.02, 1.17), (-0.52, -2.02, 1.34)], [0.15, 0.16], steel, 14, round_ends=False); tube([(-0.52, -2.02, 1.335), (-0.52, -2.02, 1.35)], [0.145] * 2, mat("soep", (0.86, 0.52, 0.16)), 12, round_ends=False); [bottle(x, -2.02, 1.17, gl, w) for x in (0.2, 0.32)]
+
 def ton():
     """Your own little raft on blue drums, with a garden chair at the helm."""
     w1 = mat("verf", (0.66, 0.50, 0.32)); w2 = mat("wood2", (0.44, 0.31, 0.19)); drum = mat("drum", (0.10, 0.30, 0.62)); lid = mat("lid", (0.07, 0.20, 0.44)); w = mat("white", (0.92, 0.90, 0.84)); steel = mat("steel", (0.70, 0.72, 0.73)); rope = mat("rope", (0.80, 0.70, 0.50)); green = mat("stoel", (0.20, 0.42, 0.30)); tyre = mat("tyre", (0.07, 0.07, 0.075))
@@ -1712,7 +1809,7 @@ def onderdelen():
                 if o["group"] == n:
                     for v in o.data.vertices: v.co += Vector((-3.6 + 1.8 * (i % 5), 3.0 - 2.2 * (i // 5), 0))
 
-FLEET = {"moeras": lambda: moeras(), "console": console, "ton": ton, "speed": speed, "rubber": rubber, "zwaan": zwaan, "ski": ski, "eiland": eiland, "onderdelen": onderdelen, "werk_gras": werk_gras, "werk_hok": werk_hok, "werk_winkel": werk_winkel, "post": post, "hoepel": hoepel, "kaplaars": kaplaars, "ijsvogel": ijsvogel, "otter": otter, "ringslang": ringslang, "otternest": otternest, "roerdomp": roerdomp, "ree": ree, "zeearend": zeearend, "vuurvlinder": vuurvlinder, "ooievaar": ooievaar, "weidemolen": weidemolen, "speeltuin": speeltuin, "werk_schuur": werk_schuur, "werk_zaak": werk_zaak, "koepont": koepont, "berta": berta, "kerktoren": kerktoren, "zeilboot": zeilboot, "boei_rood": lambda: boei((0.78, 0.10, 0.08)), "boei_groen": lambda: boei((0.08, 0.42, 0.18)), "sneeuwpop": sneeuwpop, "kerstboom": kerstboom, "spuiterij": spuiterij, "eend": eend, "snackbar": snackbar, "klomp": klomp, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "banaan": banaan, "verhuizing": verhuizing, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
+FLEET = {"moeras": lambda: moeras(), "console": console, "ton": ton, "speed": speed, "rubber": rubber, "zwaan": zwaan, "ski": ski, "eiland": eiland, "bouwsel": bouwsel, "onderdelen": onderdelen, "werk_gras": werk_gras, "werk_hok": werk_hok, "werk_winkel": werk_winkel, "post": post, "hoepel": hoepel, "kaplaars": kaplaars, "ijsvogel": ijsvogel, "otter": otter, "ringslang": ringslang, "otternest": otternest, "roerdomp": roerdomp, "ree": ree, "zeearend": zeearend, "vuurvlinder": vuurvlinder, "ooievaar": ooievaar, "weidemolen": weidemolen, "speeltuin": speeltuin, "werk_schuur": werk_schuur, "werk_zaak": werk_zaak, "koepont": koepont, "berta": berta, "kerktoren": kerktoren, "zeilboot": zeilboot, "boei_rood": lambda: boei((0.78, 0.10, 0.08)), "boei_groen": lambda: boei((0.08, 0.42, 0.18)), "sneeuwpop": sneeuwpop, "kerstboom": kerstboom, "spuiterij": spuiterij, "eend": eend, "snackbar": snackbar, "klomp": klomp, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "banaan": banaan, "verhuizing": verhuizing, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
 
 # ---------------------------------------------------------------- pollard willow
 def tree(kind):
@@ -1925,7 +2022,7 @@ tris = sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == "MESH" for
 
 # ---------------------------------------------------------------- preview
 sc = bpy.context.scene; cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam
-view = {"onderdelen": ((-7, 9, 6.5), (0, 0, 0.9)), "eiland": ((-9, -14, 8), (0, 0, 0.8)), "speed": ((-4.2, -5.0, 3.4), (0, 0, 0.5)), "verhuizing": ((-5, -6, 4), (0, 0, 0.8)), "klomp": ((-2.0, 2.2, 1.7), (0, 0, 0.3)), "stam": ((4, -17, 4), (0, 0, 1.6)), "stam_schuin": ((4, -17, 4), (0, 0, 2.0)), "koepont": ((-6.4, 6.6, 4.4), (0, 0.1, 0.7)), "berta": ((-4.6, 5.9, 3.3), (0, -0.2, 1.15)), "kerktoren": ((-19, 17, 7.5), (-3, -2, 5.6)), "moeras": ((-4.6, -5.6, 3.6), (0, -0.3, 0.9)), "zeilboot": ((-7.5, -8.5, 4.0), (0, 0, 2.6)), "boei_rood": ((-2.6, 4.4, 2.6), (0, 0, 1.0)), "boei_groen": ((-3.6, -4.4, 2.6), (0, 0, 0.9)), "punter": ((-4.2, -6.2, 3.4), (0, -0.1, 0.5)), "console": ((-4.4, -5.6, 3.6), (0, 0, 0.8)), "boat": ((-3.2, -5.2, 3.0), (0, -0.2, 0.5)), "hull": ((4, -4, -2.5), (0, 0, 0.2)), "log": ((3, -14, 5), (0, 0, 0.3)), "alder": ((9, -9, 4), (0, 0, 3.2)), "willow": ((6, -6, 3), (0, 0, 2.3)), "heli": ((-9, 9, 3.5), (0, -1, 0.3)), "politieski": ((-3, 3.6, 2.2), (0, 0, 0.5)), "sneeuwpop": ((2.0, 4.2, 2.0), (0, 0, 0.95)), "kerstboom": ((3.5, 7.5, 3.0), (0, 0, 1.7)), "spuiterij": ((-8, 10, 4.5), (0, 0, 2)), "tjasker": ((-7.5, 5, 3.5), (0, -0.6, 1.8)), "molen": ((-14, 15, 5), (0, 0, 4.4)), "toren": ((9, -11, 6), (0, 0, 4)), **{k: ((1.7, 2.1, 1.5), (0, 0, z)) for k, z in (("ijsvogel", 0.9), ("otter", 0), ("ringslang", 0), ("roerdomp", 0.7), ("ree", 0.8), ("ooievaar", 0.7))}, "zeearend": ((1.7, 2.4, 1.6), (0, 0, 0)), "vuurvlinder": ((0.35, 0.5, 0.7), (0, 0, 0))}.get(WHAT, ((-5, 6, 3.6), (0, 0, 0.5)))
+view = {"onderdelen": ((-7, 9, 6.5), (0, 0, 0.9)), "eiland": ((-9, -14, 8), (0, 0, 0.8)), "bouwsel": ((-6, -11, 6.5), (0, 0, 1.2)), "speed": ((-4.2, -5.0, 3.4), (0, 0, 0.5)), "verhuizing": ((-5, -6, 4), (0, 0, 0.8)), "klomp": ((-2.0, 2.2, 1.7), (0, 0, 0.3)), "stam": ((4, -17, 4), (0, 0, 1.6)), "stam_schuin": ((4, -17, 4), (0, 0, 2.0)), "koepont": ((-6.4, 6.6, 4.4), (0, 0.1, 0.7)), "berta": ((-4.6, 5.9, 3.3), (0, -0.2, 1.15)), "kerktoren": ((-19, 17, 7.5), (-3, -2, 5.6)), "moeras": ((-4.6, -5.6, 3.6), (0, -0.3, 0.9)), "zeilboot": ((-7.5, -8.5, 4.0), (0, 0, 2.6)), "boei_rood": ((-2.6, 4.4, 2.6), (0, 0, 1.0)), "boei_groen": ((-3.6, -4.4, 2.6), (0, 0, 0.9)), "punter": ((-4.2, -6.2, 3.4), (0, -0.1, 0.5)), "console": ((-4.4, -5.6, 3.6), (0, 0, 0.8)), "boat": ((-3.2, -5.2, 3.0), (0, -0.2, 0.5)), "hull": ((4, -4, -2.5), (0, 0, 0.2)), "log": ((3, -14, 5), (0, 0, 0.3)), "alder": ((9, -9, 4), (0, 0, 3.2)), "willow": ((6, -6, 3), (0, 0, 2.3)), "heli": ((-9, 9, 3.5), (0, -1, 0.3)), "politieski": ((-3, 3.6, 2.2), (0, 0, 0.5)), "sneeuwpop": ((2.0, 4.2, 2.0), (0, 0, 0.95)), "kerstboom": ((3.5, 7.5, 3.0), (0, 0, 1.7)), "spuiterij": ((-8, 10, 4.5), (0, 0, 2)), "tjasker": ((-7.5, 5, 3.5), (0, -0.6, 1.8)), "molen": ((-14, 15, 5), (0, 0, 4.4)), "toren": ((9, -11, 6), (0, 0, 4)), **{k: ((1.7, 2.1, 1.5), (0, 0, z)) for k, z in (("ijsvogel", 0.9), ("otter", 0), ("ringslang", 0), ("roerdomp", 0.7), ("ree", 0.8), ("ooievaar", 0.7))}, "zeearend": ((1.7, 2.4, 1.6), (0, 0, 0)), "vuurvlinder": ((0.35, 0.5, 0.7), (0, 0, 0))}.get(WHAT, ((-5, 6, 3.6), (0, 0, 0.5)))
 cam.location = view[0]; cam.rotation_euler = (Vector(view[1]) - Vector(view[0])).to_track_quat("-Z", "Y").to_euler()
 sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 4; sun.rotation_euler = (0.8, -0.2, 0.9 if WHAT != "hull" else 3); sc.collection.objects.link(sun)
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True

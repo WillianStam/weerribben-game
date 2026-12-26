@@ -1,0 +1,460 @@
+extends Node3D
+## Your own raft. It starts as four drums and some old planks, and every job of the summer adds a piece that you can see.
+## Your friends sit on it, and after a job you get to watch the new piece arrive.
+
+const Map = preload("res://scripts/map.gd")
+const Person = preload("res://scripts/person.gd")
+const World = preload("res://scripts/world.gd")
+const Mate = preload("res://scripts/mate.gd")
+const Look = preload("res://scripts/look.gd")
+const Book = preload("res://scripts/boek.gd")
+const Zitten = preload("res://scripts/zitten.gd")
+const DECK := 0.45
+const FAR := 260.0
+const NEAR := 95.0
+## In the order of the jobs of the summer: the part of the model, and what they call it.
+const PIECES := [
+	["koffer", "Een koffer als tafel"], ["kratten", "Twee kratten om op te zitten"], ["vaten", "Zes vaten en een springplank"], ["naam", "Een vlag, met de koffer erop"],
+	["banden", "Banden rondom"], ["theeblad", "Een haspel met het theeblad van oma"], ["bank", "De oude bank van Truus"], ["vuurkorf", "Een vuurkorf"],
+	["vloer", "Een echte vloer"], ["bord", "Een plank met een zes erop"], ["licht", "Een zwaailicht"], ["motor", "Een motor achterop"],
+	["hangmat", "Een hangmat"], ["was", "Een eigen waslijn"], ["dak", "Een rieten dak"], ["otter", "Een voordeur voor de otters"],
+	["bel", "Een klok uit het water"], ["piano", "Een piano"], ["tol", "Een slagboom"], ["", ""],
+	["lampjes", "Lampjes rondom"], ["beker", "De Gouden Fuik, op het dak"], ["stoel", "De stoel van oma"], ["tafel", "Een gedekte tafel"]]
+## The storm takes the raft apart; until everybody brings back what they found, this is what is left.
+const STORM := 19
+## The picture for the album at the end of every weekend.
+const PHOTO := {3: "Weekend 1. Het vlot heeft een vlag.", 7: "Weekend 2. De snoek zat op de bank.", 11: "Weekend 3. De motor doet het niet.", 15: "Weekend 4. Er wonen ook otters.", 19: "Weekend 5. Wat er nog van over was.", 23: "Weekend 6. Zes borden, twaalf mensen."}
+const LEFT := ["koffer", "kratten", "vaten", "bank"]
+## Who sits where from which job on: how, where, which way, and which friend or whose clothes.
+const FOLK := [
+	[1, "zit", Vector3(-1.02, 1.05, 0.25), -0.6, 0], [4, "zit", Vector3(1.02, 1.05, 0.62), 0.5, 1], [6, "bank", Vector3(-0.64, 0.92, -1.08), PI, 0], [6, "bank", Vector3(0.64, 0.92, -1.08), PI, 1],
+	[11, "sta", Vector3(-2.55, DECK, 0.10), 2.4, "wouter"], [12, "sta", Vector3(1.9, DECK, 1.55), 2.7, 2], [17, "piano", Vector3(-2.72, 0.95, -1.62), 0.0, 3],
+	[20, "sta", Vector3(-0.9, DECK, 2.75), 2.9, "truus"], [20, "sta", Vector3(-3.0, DECK, 1.55), 2.0, "siem"], [22, "stoel", Vector3(1.38, 0.98, 2.02), PI * 0.5, "oma"], [23, "sta", Vector3(0.5, DECK, 2.85), 2.6, "geert"]]
+
+## Where your boat lies beside it.
+const MOOR := Vector2(-2.5, -6.6)
+
+static var MID := Vector2(850, 92)
+
+var main: Node
+## Number of jobs of the summer that are done, as {0..23: true}.
+var done := {}
+var shown: Array = []
+var on := false
+var t := 0.0
+var _all := {}
+var _whole: MeshInstance3D
+var _folk: Array = []
+var _fresh: Node3D
+var _loose := false
+var _wash: Array = []
+var _light: OmniLight3D
+var _flame: MeshInstance3D
+var _after := Callable()
+var _turn := 0.0
+var _gap := 0.0     # seconds between two pieces that land
+var _landed := false
+var _photo := ""
+var _bare := false
+## Sitting down with the others for a moment.
+var sitting := false
+var _ask: Button
+var _near := 0.0
+var _here := []
+var _glad := 0.0
+var _said: Array = []
+var _hid: Array = []
+
+
+func setup(new_main: Node) -> void:
+	main = new_main
+	MID = _home()
+	visible = false
+	_ask = Look.button("Even zitten", Look.TEAL, 26, sit)
+	_ask.visible = false
+	main.hud.play_ui.add_child(_ask)
+
+
+## At home it lies where the canal comes out into the lake. Elsewhere there is only a place for the picture.
+static func _home() -> Vector2:
+	if Map.place == "belt": return Vector2(850, 92)
+	var best := 0
+	for i in Map.route.size():
+		if Map.water_distance(Map.route[i]) < Map.water_distance(Map.route[best]): best = i
+	return Map.route[best]
+
+
+func _load() -> void:
+	if not _all.is_empty(): return
+	var m: Node3D = load("res://models/bouwsel.glb").instantiate()
+	for g in m.find_children("*", "MeshInstance3D", true, false): _all[String(g.name)] = g.mesh
+	m.free()
+	_whole = MeshInstance3D.new()
+	add_child(_whole)
+	_fresh = Node3D.new()
+	add_child(_fresh)
+
+
+func part(what: String) -> Mesh:
+	_load()
+	return _all[what]
+
+
+static func have(n: Dictionary) -> Array:
+	var out := ["begin"]
+	var broken: bool = n.has(STORM) and not n.has(STORM + 1)
+	for i in PIECES.size():
+		var what: String = PIECES[i][0]
+		if what != "" and n.has(i) and (not broken or what in LEFT): out.append(what)
+	return out
+
+
+## Puts the raft together out of what there is: one shape, one draw.
+func build(list: Array) -> void:
+	_load()
+	if shown == list and _whole.mesh: return
+	shown = list.duplicate()
+	var all := SurfaceTool.new()
+	all.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mat: Material
+	for what in list:
+		if not _all.has(what): continue
+		all.append_from(_all[what], 0, Transform3D.IDENTITY)
+		mat = _all[what].surface_get_material(0)
+	_whole.mesh = all.commit()
+	_whole.mesh.surface_set_material(0, mat)
+
+
+func people(n: Dictionary) -> void:
+	for f in _folk: f.queue_free()
+	_folk.clear()
+	var broken: bool = n.has(STORM) and not n.has(STORM + 1)
+	for f in FOLK:
+		if not n.has(f[0]) or broken and f[0] > 11: continue
+		if f[1] == "zit" and n.has(6): continue      # they moved to the sofa
+		var who := Person.new()
+		_whole.add_child(who)
+		if f[4] is int: Mate.dress(who, f[4], true)
+		else:
+			var c: Array = main.scene.CAST[f[4]]
+			who.wear(c[1], c[2])
+		who.visibility_range_end = NEAR + 20.0
+		who.set_meta("f", f)
+		_folk.append(who)
+
+
+## As it is now, in its place on the lake.
+func show_up(n: Dictionary) -> void:
+	done = n.duplicate()
+	# Before the first piece there are only four drums and some planks, and only the story knows about them.
+	_bare = n.is_empty() and main.game == "story" and main.story.now >= main.story.FIRST
+	if Map.place != "belt" or n.is_empty() and not _bare:
+		visible = false
+		return
+	build(have(n))
+	people(n)
+
+
+## Is there something of your own to come home to?
+func home() -> bool: return Map.place == "belt" and not done.is_empty()
+
+
+## Behind the menu: to and fro in front of the raft, which lies in the free half of the screen.
+func look(cam: Camera3D, portrait: bool, turn: float) -> void:
+	var a := -0.35 + 0.45 * sin(turn * 0.5)
+	var far := 21.0 if portrait else 15.0
+	cam.fov = 50.0
+	cam.position = Vector3(MID.x + sin(a) * far, 5.4 if portrait else 3.6, MID.y + cos(a) * far)
+	cam.look_at(Vector3(MID.x, 1.2, MID.y))
+	cam.h_offset = 0.0 if portrait else 4.6
+	cam.v_offset = -1.9 if portrait else 1.5
+
+
+func blocks(at: Vector2) -> Array:
+	if not visible or at.distance_to(MID) > 60.0: return []
+	var wide := 7.6 if shown.has("vaten") else 4.3
+	return [[MID.x, MID.y, 0.0, wide, 6.3 if shown.has("vaten") else 3.3, 1.5, 960]]
+
+
+func _process(dt: float) -> void:
+	if not main or not _whole or not on and done.is_empty() and not _bare: return
+	var eye: Vector3 = main.cam.position
+	var far := MID.distance_to(Vector2(eye.x, eye.z))
+	visible = on or Map.place == "belt" and far < FAR
+	if not visible: return
+	t += dt
+	_glad = maxf(0.0, _glad - dt)
+	var clock: float = main.boat.time
+	_whole.position = Vector3(MID.x, Map.wave(MID, clock) * 0.4, MID.y)
+	_whole.rotation = Vector3(0.008 * sin(clock * 0.8), 0, 0.009 * sin(clock * 0.95 + 1.0))
+	if on: _show(dt)
+	elif sitting: _rest(dt)
+	else: _offer(dt, far)
+	# The string of lights: one warm lamp over the table, and only when it is dark.
+	var lit: bool = shown.has("lampjes") and far < NEAR and main.world.now in ["nacht", "kerstnacht", "oudjaar"]
+	if lit and not _light:
+		_light = OmniLight3D.new()
+		_light.light_color = Color(1.0, 0.72, 0.36)
+		_light.light_energy = 2.6
+		_light.omni_range = 9.0
+		_light.shadow_enabled = false
+		_whole.add_child(_light)
+		_light.position = Vector3(0.4, 2.5, 1.6)
+	if _light: _light.visible = lit
+	# A fire in the basket from the evening on.
+	var burns: bool = shown.has("vuurkorf") and far < NEAR and main.world.now in ["avond", "nacht", "kerstnacht", "oudjaar"]
+	if burns and not _flame:
+		_flame = MeshInstance3D.new()
+		_flame.mesh = CylinderMesh.new()
+		_flame.mesh.top_radius = 0.0
+		_flame.mesh.bottom_radius = 0.17
+		_flame.mesh.height = 0.55
+		_flame.mesh.radial_segments = 7
+		_flame.mesh.rings = 1
+		var hot := StandardMaterial3D.new()
+		hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		hot.albedo_color = Color(1.0, 0.62, 0.16)
+		_flame.material_override = hot
+		_whole.add_child(_flame)
+	if _flame:
+		_flame.visible = burns
+		if burns:
+			var box: AABB = _all["vuurkorf"].get_aabb()
+			var h := 1.0 + 0.22 * sin(clock * 11.0) + 0.14 * sin(clock * 17.3)
+			_flame.scale = Vector3(1.0 + 0.10 * sin(clock * 13.0), h, 1.0)
+			_flame.position = Vector3(box.get_center().x, box.end.y - 0.06 + 0.27 * h, box.get_center().z)
+			_flame.rotation = Vector3(0.10 * sin(clock * 7.0), clock, 0.10 * sin(clock * 9.0))
+	if far > NEAR: return
+	for i in _folk.size(): _act(_folk[i], i, clock, dt, eye - _whole.position)
+
+
+func _act(who: Person, i: int, clock: float, dt: float, eye: Vector3) -> void:
+	var f: Array = who.get_meta("f")
+	var at: Vector3 = f[2]
+	var yaw: float = f[3]
+	var b := Basis(Vector3.UP, yaw)
+	var ph := clock + i * 1.7
+	var look := clampf(angle_difference(yaw, atan2(-(eye.x - at.x), -(eye.z - at.z))), -1.1, 1.1) if eye.length() < 40.0 and i % 2 == 0 else 0.35 * sin(ph * 0.4)
+	var cheer := _glad > 0.0
+	var high := b * Vector3(0.32 + 0.08 * sin(ph * 9.0), 1.72 if f[1] == "sta" else 1.12, -0.12)
+	var p := {"look": Vector3(0, look, 0)}
+	match f[1]:
+		"sta":
+			var hop := absf(sin(ph * 5.0)) * 0.12 if cheer else 0.0
+			p.hip = at + b * Vector3(0.03 * sin(ph * 1.3), 0.92 + hop, 0)
+			p.turn = Vector3(0, yaw, 0)
+			p.fl = at + b * Vector3(-0.14, 0.08 + hop * 0.6, 0)
+			p.fr = at + b * Vector3(0.14, 0.08 + hop * 0.6, 0)
+			p.hl = at + (b * Vector3(-0.32, 1.75 + 0.1 * sin(ph * 8.0), -0.12) if cheer else b * Vector3(-0.26, 0.98, -0.16))
+			p.hr = at + (high if cheer else b * Vector3(0.12, 1.42, -0.24) if fmod(ph, 9.0) < 1.6 else b * Vector3(0.24, 1.08, -0.30))
+		"piano":
+			p.hip = at + Vector3(0, 0.05, 0)
+			p.turn = Vector3(-0.08 + 0.05 * sin(ph * 3.0), yaw, 0.04 * sin(ph * 1.5))
+			p.fl = at + b * Vector3(-0.15, -0.42, -0.36)
+			p.fr = at + b * Vector3(0.15, -0.42, -0.36)
+			p.knee = b * Vector3(0, 0.7, -0.7)
+			p.hl = at + b * Vector3(-0.22 + 0.14 * sin(ph * 2.3), 0.30 + 0.03 * sin(ph * 11.0), -0.46)
+			p.hr = at + b * Vector3(0.22 + 0.14 * sin(ph * 3.1), 0.30 + 0.03 * cos(ph * 12.0), -0.46)
+		_:
+			var out := -0.52 if f[1] == "bank" else -0.36
+			var drop := DECK + 0.08 - at.y
+			p.hip = at + Vector3(0, 0.11, 0)
+			p.turn = Vector3(0.10 if f[1] == "bank" else 0.05 * sin(ph * 1.6) if f[1] == "stoel" else -0.05, yaw, 0)
+			p.fl = at + b * Vector3(-0.13, drop, out)
+			p.fr = at + b * Vector3(0.13, drop, out)
+			p.knee = b * Vector3(0, 0.7, -0.7)
+			p.hl = at + b * Vector3(-0.20, 0.22, -0.34)
+			p.hr = at + (high if cheer else b * Vector3(0.10, 0.72, -0.26) if fmod(ph, 8.0) < 1.6 else b * Vector3(0.22, 0.34, -0.36))
+	who.pose(p, dt, 9.0)
+
+
+# --- Sitting down ---------------------------------------------------------------
+
+## The button beside the one for a jump: as long as you lie still here, and there is somebody to sit with.
+func _offer(dt: float, _far: float) -> void:
+	var near: bool = main.started and main.game == "vrij" and main.mode == "boat" and not _folk.is_empty() and not main.day.on and not main.bom.on and not main.vissen.on() and not main.pursuit.on and absf(main.boat.speed) < 7.5 and main.boat.pos.distance_to(MID) < 26.0
+	_near = _near + dt if near else 0.0
+	_ask.visible = _near > 0.6
+	if _ask.visible:
+		var view_: Vector2 = main.hud.play_ui.size
+		_ask.size = Vector2(230, 78)
+		# Above the other button, or beside it where there is less height.
+		_ask.position = Vector2((view_.x - 230.0) * 0.5, view_.y - 418.0) if main.hud.tall else Vector2(view_.x * 0.5 - (401.0 if main.bom._ask.visible else 115.0), view_.y - 214.0)
+
+
+## An hour goes by, or two: you hear what they have to say, and it gets later.
+func sit() -> void:
+	if sitting or on: return
+	sitting = true
+	_ask.visible = false
+	_near = 0.0
+	main.controls.clear()
+	main.started = false
+	main.menu_open = true
+	main.hud.menu_open(true)
+	main.boat.speed = 0.0
+	main.boat.place(MID + MOOR, Vector2(1.0, -0.12), 0.0)
+	var late: String = {"dag": "avond", "avond": "nacht", "nacht": "dag", "mist": "dag", "storm": "avond"}.get(main.mood, main.mood)
+	if main._mood_open(late):
+		main.mood = late
+		main.world.mood(late)
+	t = 0.0
+	_turn = 0.0
+	_landed = false
+	_loose = false
+	_here = _talk().duplicate()
+	_say()
+
+
+## Something you have not heard yet; when you have heard it all, it starts again.
+func _talk() -> Array:
+	var may := range(Zitten.TALKS.size()).filter(func(i): return done.has(Zitten.TALKS[i][0]))
+	var heard: Array = Book.open().get_value("story", "gezeten", [])
+	var fresh := may.filter(func(i): return not i in heard)
+	if fresh.is_empty():
+		heard = []
+		fresh = may
+	if fresh.is_empty(): return [["", "Je zit. Verder even niks."]]
+	var i: int = fresh.pick_random()
+	Book.open().set_value("story", "gezeten", heard + [i])
+	return Zitten.TALKS[i][1]
+
+
+func _say() -> void:
+	if _here.is_empty():
+		rise()
+		return
+	t = 0.0
+	main.hud.menus.film(_here.pop_front(), -1, [], func(): if t > 0.4: _say(), rise)
+
+
+func _rest(dt: float) -> void:
+	_turn += dt * 0.6
+	if t > 3.6: _say()
+
+
+## And off again.
+func rise() -> void:
+	if not sitting: return
+	sitting = false
+	_near = -5.0
+	main.hud.menus.close()
+	main.hud.menu_open(false)
+	main.menu_open = false
+	main.started = true
+	main.controls.clear()
+	main.hud.say({"avond": "Het is avond geworden", "nacht": "Het is al laat", "dag": "Een nieuwe dag"}.get(main.mood, "Daar gaan we weer"), "")
+
+
+# --- A new piece ---------------------------------------------------------------
+
+## i: number of the job of the summer that was just done. lines: what they say about it. after: when the picture goes.
+func reveal(i: int, n: Dictionary, lines: Array, after: Callable) -> void:
+	_load()
+	var was := n.duplicate()
+	was.erase(i)
+	done = n.duplicate()
+	_after = after
+	_said = lines
+	on = true
+	visible = true
+	t = 0.0
+	_turn = 0.0
+	_landed = false
+	_loose = i == STORM
+	_photo = PHOTO.get(i, "")
+	for c in _fresh.get_children(): c.free()
+	_wash.clear()
+	var old := have(was)
+	var now := have(n)
+	build(now.filter(func(q): return old.has(q)))
+	people(was if not _loose else n)
+	var fresh := now.filter(func(q): return not old.has(q)) if not _loose else old.filter(func(q): return not now.has(q))
+	_gap = minf(0.22, 1.6 / maxi(fresh.size(), 1))
+	for what in fresh:
+		var m := MeshInstance3D.new()
+		m.mesh = _all[what]
+		_fresh.add_child(m)
+		_wash.append(m)
+	# Your own boat lies beside it, out of the way of the camera.
+	main.boat.place(MID + Vector2(-8.2, -3.2), Vector2(1.0, 0.25), 0.0)
+	main.world.arrive(MID)
+	for q in [main.life.traffic, main.life.police, main.life.fisher]: q.visible = false
+	main.sound.one("whoosh", 0.8, 0.5)
+	var name_: String = PIECES[i][1]
+	main.hud.menus.film(["", "Wat er nog van over is." if _loose else name_ + "." if name_ != "" else "Kijk nou."], -1, [], tap, leave)
+
+
+## A tap goes on, but not before you have seen it land.
+func tap() -> void:
+	if not on or not _landed or t < 1.7: return
+	if _said.is_empty(): leave()
+	else:
+		main.hud.menus.film(_said.pop_front(), -1, [], tap, leave)
+		t = 1.8
+
+
+func leave() -> void:
+	if not on: return
+	on = false
+	for q in [main.life.traffic, main.life.police, main.life.fisher]: q.visible = true
+	for c in _fresh.get_children(): c.queue_free()
+	_wash.clear()
+	show_up(done)
+	main.hud.menus.close()
+	var f := _after
+	_after = Callable()
+	if f.is_valid(): f.call()
+
+
+func stop() -> void:
+	if sitting: rise()
+	if not on: return
+	_after = Callable()
+	leave()
+
+
+func _show(dt: float) -> void:
+	_turn += dt
+	_fresh.transform = _whole.transform
+	for k in _wash.size():
+		var m: Node3D = _wash[k]
+		if _loose:
+			# Everything drifts away on its own, in all directions.
+			var a := k * 2.4
+			var far := minf(_turn, 7.0) * 0.9
+			var tip := smoothstep(0.0, 1.5, _turn)
+			m.position = Vector3(cos(a) * far, -0.25 * tip + 0.08 * sin(_turn * 1.7 + k), sin(a) * far * 0.7)
+			m.rotation = Vector3(0.10 * tip * sin(k * 1.3 + _turn * 0.6), 0.10 * tip * sin(k), 0.12 * tip * cos(k * 2.1 + _turn * 0.5))
+			continue
+		# It comes from above, lands and settles.
+		var s := clampf((_turn - 0.75 - k * _gap) / 0.42, 0.0, 1.0)
+		var after := maxf(0.0, _turn - 1.17 - k * _gap)
+		m.visible = s > 0.0
+		m.position.y = 6.5 * (1.0 - s * s)
+		m.scale.y = 1.0 - 0.16 * exp(-6.0 * after) * cos(17.0 * after) if after > 0.0 else 1.06
+	if not _landed and _turn > (1.17 if not _loose else 0.6):
+		_landed = true
+		if not _loose:
+			_glad = 3.0
+			main.sound.one("krat", 0.8, 1.0)
+			main.sound.one("thud", 0.9, 0.7)
+			main._drip(Vector3(MID.x, 0.2, MID.y + 3.2), 1.5)
+		else: main.sound.one("splash", 0.6, 0.8)
+	if _photo != "" and _turn > 2.6:
+		main.hud.album.take(Vector3(MID.x - 5.6, 3.0, MID.y + 10.4), Vector3(MID.x + 0.2, 1.5, MID.y), 44.0, _photo)
+		_photo = ""
+	if t > 4.6 and _landed: tap()
+
+
+func view(cam: Camera3D, portrait: bool) -> void:
+	var big := shown.has("vaten")
+	var mid := _whole.position + Vector3(0.6 if big else 0.0, 1.25 if big else 0.9, 0.0)
+	var a := -0.52 + 0.05 * _turn
+	var far := (18.0 if portrait else 11.2) * (1.0 if big else 0.72)
+	cam.h_offset = 0.0
+	cam.v_offset = 0.0
+	cam.fov = 56.0 if portrait else 44.0
+	cam.position = mid + Vector3(sin(a) * far, (2.7 if not portrait else 4.4) * (1.0 if big else 0.8), cos(a) * far)
+	if _landed and not _loose and _turn < 1.5: cam.position.y += 0.05 * sin(_turn * 60.0) * (1.5 - _turn) * 3.0
+	cam.look_at(mid)

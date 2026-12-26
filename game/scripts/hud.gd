@@ -324,7 +324,7 @@ func layout(s: Vector2, is_tall: bool) -> void:
 	_place(labels.best, s.x - mx - d - 316, my + 50, 300)
 	_place(labels.message, 0, s.y * (0.27 if tall else 0.20), s.x)
 	_place(labels.sub, 0, s.y * (0.27 if tall else 0.20) + 58, s.x)
-	_place(labels.count, 0, s.y * 0.3, s.x)
+	_place(labels.count, 0, s.y * (0.385 if tall else 0.36), s.x)
 	siren.size = Vector2(340, 58)
 	siren.position = Vector2(s.x * 0.5 - 170, my + (262.0 if tall else 0.0))
 	dial.size = Vector2(300, 84)
@@ -397,7 +397,9 @@ func show_radio(seconds: float) -> void:
 
 
 func set_radio(dt: float, station: int, text: Array, may: bool) -> void:
-	_radio_show = maxf(0.0, _radio_show - dt)
+	# A message in the middle of the screen goes first; the name of the song waits.
+	var wait: bool = labels.message.visible
+	if not wait: _radio_show = maxf(0.0, _radio_show - dt)
 	if station != _station:
 		_station = station
 		radio_button.queue_redraw()
@@ -408,7 +410,7 @@ func set_radio(dt: float, station: int, text: Array, may: bool) -> void:
 		_radio_said = name_now
 		if station >= 0: _radio_show = maxf(_radio_show, 6.0)
 	var talks: bool = station >= 0 and text[1] != "" and not text[1].begins_with("(")
-	radio_name.visible = may and (talks or _radio_show > 0.0)
+	radio_name.visible = may and not wait and (talks or _radio_show > 0.0)
 	radio_words.visible = radio_name.visible
 	for l in [radio_name, radio_words]: l.modulate.a = 1.0 if talks else clampf(_radio_show * 2.0, 0.0, 1.0)
 	radio_name.text = text[0]

@@ -206,6 +206,10 @@ var workshop := Workshop.new()
 var _tap: Array = []
 var toss := Toss.new()
 var vissen := preload("res://scripts/vissen.gd").new()
+## Your own raft, that grows with the story.
+var vlot := preload("res://scripts/vlot.gd").new()
+## The shed is part of a job: what happens when you walk out of it.
+var _from_shed := Callable()
 const Doll = preload("res://scripts/doll.gd")
 const Wash = preload("res://scripts/wash.gd")
 const Course = preload("res://scripts/course.gd")
@@ -388,6 +392,8 @@ func _ready() -> void:
 	_new_year()
 	add_child(vissen)
 	vissen.setup()
+	add_child(vlot)
+	vlot.setup(self)
 	vissen.said.connect(func(text, sub): hud.say(text, sub))
 	vissen.sounded.connect(func(what):
 		var tune: Array = {"uit": ["whoosh", 1.5, 0.4], "plons": ["plop", 1.5, 0.5], "beet": ["splash", 1.7, 0.6], "op": ["whoosh", 0.8, 0.6]}[what]
@@ -889,7 +895,7 @@ func _shed() -> Dictionary:
 			var b := Craft.bars(t.bars, t, now)
 			d.bars = [["Snelheid", b[0]], ["Sturen", b[1]], ["Drift", b[2]]]
 			d.low = _low(now.high)
-			if wish == "": d.go = "Varen"
+			if wish == "" and not _from_shed.is_valid(): d.go = "Varen"
 			else: d.coming = "Nog %d sterren uit het verhaal." % (t_need(look_at) - story.total())
 		"bouw":
 			var free: Array = Craft.SLOTS.keys().filter(func(k): return k == "verf" or not Craft.fits(kind, k).is_empty())
@@ -913,6 +919,7 @@ func _shed() -> Dictionary:
 				var b := Craft.bars(t.bars, t, now)
 				d.bars = [["Snelheid", b[0], t.bars[0]], ["Sturen", b[1], t.bars[1]], ["Drift", b[2], t.bars[2]]]
 				d.low = _low(now.high)
+			if _from_shed.is_valid(): d.go = "Klaar, varen"
 		"ik":
 			d.place = "De spiegel"
 			d.coming = ""
@@ -1034,6 +1041,13 @@ func _rings() -> Dictionary:
 
 ## Shows a page of the menu.
 func _page(page: String) -> void:
+	if _from_shed.is_valid() and page != "schuur":
+		var f := _from_shed
+		_from_shed = Callable()
+		workshop.leave()
+		_return_parts()
+		f.call()
+		return
 	if page == "pauze":
 		shot = {}
 		_paused()
@@ -1051,7 +1065,7 @@ func _page(page: String) -> void:
 		duty.aboard = cop
 		_set_player()
 		to_start()
-	if page in ["race", "vrij", "jacht", "plank", "schuur", "home", "verhaal"] and track != (lap if page == "race" else _round()):
+	if page in ["race", "vrij", "jacht", "plank", "schuur", "home", "verhaal", "dorp", "vandaag"] and track != (lap if page == "race" else _round()):
 		_set_track(lap if page == "race" else _round())
 		to_start()
 	var type: Dictionary = Boat.TYPES[kind]
@@ -1088,7 +1102,8 @@ func _page(page: String) -> void:
 			m.news(Nieuws.LIST)
 		"home":
 			var i: int = story.next_job()
-			m.home({"fresh": Nieuws.fresh(), "on": Verder.line(self), "job": i, "job_name": Story.JOBS[i].name, "part": Story.PARTS[Story.JOBS[i].part], "stars": story.total(), "rank": story.rank(), "chores": chores_now(), "chase": "%d van de %d sterren" % [_chase_stars(), Pursuit.LEVELS.size() * 3] if _chase_stars() > 0 else "Kun jij ze afschudden?"})
+			var all_: bool = story.done.has(i)
+			m.home({"line": "Alles gehaald. Speel ze nog eens" if all_ else "Weekend %d: %s" % [Story.JOBS[i].week + 1, Story.JOBS[i].name], "row": _streak(), "fresh": Nieuws.fresh(), "on": Verder.line(self), "job": i, "job_name": Story.JOBS[i].name, "part": Story.PARTS[Story.JOBS[i].part], "stars": story.total(), "rank": story.rank(), "chores": chores_now(), "chase": "%d van de %d sterren" % [_chase_stars(), Pursuit.LEVELS.size() * 3] if _chase_stars() > 0 else "Kun jij ze afschudden?"})
 		"race":
 			m.ready_page("race", {"title": "Tijdrace", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "levels": TRACKS.keys().map(func(k): return [k, TRACKS[k].name]), "level": lap, "medals": _race_stars(best), "goal": TRACKS[lap].say + (((" Al %d dagen op rij." % _streak() if _streak() > 1 else "") if lap == "dag" else " Je snelste race vaart als geest met je mee.") + ("\n\nTwee sterren onder %s, drie onder %s." % [Hud.clock(_race_goal(2)), Hud.clock(_race_goal(3))])), "record": "Record " + _best_text() if best > 0.0 else "", "start": "Start", "begin": "race"})
 		"vrij":
@@ -1129,6 +1144,17 @@ func _page(page: String) -> void:
 		"trucs": _tricks()
 		"verhaal":
 			m.story(story.done, story.next_job(), story.rank(), story.total())
+		"dorp":
+			m.story(story.done, story.next_old(), story.rank(), story.total(), -1, true)
+		"vandaag":
+			_today()
+			m.today({"race": TRACKS.dag.say, "row": _streak(), "done": int(Book.open().get_value("daily", "last", 0)) == Prizes.today(), "chores": chores_now()})
+		"dagrace":
+			lap = "dag"
+			_page("race")
+		"heledag":
+			outing = "dag"
+			_page("vrij")
 		"radio":
 			m.radio(radio.stations, radio.total, radio.now)
 		"prijzen":
@@ -1232,7 +1258,10 @@ func _news(what: String) -> void:
 	if what == "verhaal":
 		var j: int = Story.JOBS.find_custom(func(q): return q.name == "De inboedel van Sjaak")
 		_page("verhaal")
-		if not story.done.has(j): hud.menus.story(story.done, story.next_job(), story.rank(), story.total(), j)
+		if not story.done.has(j): hud.menus.story(story.done, story.next_old(), story.rank(), story.total(), j, true)
+		return
+	if what == "vlot":
+		_page("verhaal")
 		return
 	if what in ["banaan", "sjouw"]:
 		outing = what
@@ -1315,10 +1344,15 @@ func play_job(i: int, talk := true) -> void:
 	var learn := func():
 		if need == "" or lesson.known.has(need) or story.done.has(i): start.call()
 		else: lesson.begin(need, play_job.bind(i, false))
-	hud.menus.me = "jij2" if j.part >= 3 else "jij"
-	var speak := func(): hud.menus.talk(j.before, learn, "%d. %s" % [i + 1, j.name])
+	hud.menus.me = "jij2" if j.part >= 3 and j.part not in [16, 17] else "jij"
+	var go := learn if not j.has("shed") else func():
+		# First into the shed; you walk out of it to the start.
+		_from_shed = play_job.bind(i, false)
+		tab = "bouw"
+		_page("schuur")
+	var speak := func(): hud.menus.talk(j.before, go, "%d. %s" % [i + 1, j.name] if i < Story.FIRST else "Weekend %d: %s" % [j.week + 1, j.name])
 	# Every part of the story opens with a short film.
-	if talk and (i == 0 or Story.JOBS[i - 1].part != j.part) and Scene.FILMS.has(j.part):
+	if talk and (i == 0 or Story.JOBS[i - 1].part != j.part and not (i > Story.FIRST and story.done.has(i))) and Scene.FILMS.has(j.part):
 		scene.begin(j.part, func():
 			world.mood(j.get("mood", "dag"))
 			if world.winter.visible: world.winter.show_up(true)
@@ -1531,6 +1565,7 @@ func _off() -> void:
 
 
 func to_start() -> void:
+	if not vlot.on: vlot.show_up(story.summer())
 	day.stop()
 	beside.stop()
 	slalom.show_up(mode == "board" and Map.home())
@@ -1540,7 +1575,7 @@ func to_start() -> void:
 	if game == "story" and story.job.has("flag"): _wear_wash(true, INF)
 	course.stop()
 	way_at = 0
-	var today: bool = not Map.course.is_empty() and mode == "boat" and (game == "race" or menu_open)
+	var today: bool = not Map.course.is_empty() and mode == "boat" and (game == "race" or menu_open and hud.menus.page != "home")
 	route_at = Map.nearest_route(Map.way[0]) if today else posmod(Map.gates[TRACKS[track].from % Map.gates.size()].i - 8, Map.route.size())
 	# For testing: free riding with #plek=118 behind the web address starts at that point of the lap.
 	if OS.has_feature("web") and mode == "boat" and countdown <= 0.0:
@@ -1553,6 +1588,11 @@ func to_start() -> void:
 	if today:
 		a = Map.way[0]
 		boat.place(a, Map.way[4] - a)
+	elif game == "vrij" and mode == "boat" and not duty.aboard and vlot.home():
+		# Your own raft is where you live.
+		a = vlot.MID + vlot.MOOR
+		route_at = Map.nearest_route(a)
+		boat.place(a, Vector2(1.0, -0.12))
 	else: boat.place(a, Map.route[(route_at + 3) % Map.route.size()] - a)
 	next_gate = TRACKS[track].from % Map.marks().size()
 	score = 0
@@ -1649,6 +1689,8 @@ func _main_menu() -> void:
 	banaan.stop()
 	sjouw.stop()
 	turns.stop()
+	vlot.stop()
+	_from_shed = Callable()
 	hud.album.settle()
 	scene.stop()
 	lesson.stop()
@@ -1697,7 +1739,12 @@ func _best_text() -> String:
 
 
 func _pause() -> void:
+	if vlot.sitting: return
 	hud.album.settle()
+	# Out of the evening on the board: that is the end of the job, not a break in it.
+	if bom.on and game == "story" and bom.best > 0.0:
+		bom.leave()
+		return
 	bom.leave()
 	if not started:
 		return
@@ -1793,13 +1840,14 @@ func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 	var gifts := []
 	var show := func():
 		var buttons := []
-		if good and i + 1 < Story.JOBS.size(): buttons.append(["Volgende", true, play_job.bind(i + 1)])
+		var on_: int = story.after(i)
+		if good and on_ >= 0: buttons.append(["Volgende", true, play_job.bind(on_)])
 		buttons.append(["Opnieuw", not good, play_job.bind(i, false)])
 		buttons.append(["Verhaal", false, func():
 			_main_menu()
-			_page("verhaal")])
+			_page("verhaal" if i >= Story.FIRST else "dorp")])
 		var rows := [j.goal] if not good else []
-		if good and stars < 3 and j.unit != "voorsprong": rows.append("Drie sterren: %s" % ("binnen %d s" % j.stars[2] if j.unit == "tijd" else "alle %d bitterballen heel" % j.stars[2] if j.unit == "ballen" else "alle zes over" if j.unit == "stukken" else "%d%% sfeer" % j.stars[2] if j.unit == "sfeer" else "%d punten" % j.stars[2]))
+		if good and stars < 3 and j.unit != "voorsprong": rows.append("Drie sterren: %s" % ("binnen %d s" % j.stars[2] if j.unit == "tijd" else "alle %d bitterballen heel" % j.stars[2] if j.unit == "ballen" else "alle zes over" if j.unit == "stukken" else "%d%% sfeer" % j.stars[2] if j.unit == "sfeer" else "een plons van %.1f meter" % j.stars[2] if j.unit == "plons" else "%d punten" % j.stars[2]))
 		elif good and stars < 3: rows.append("Drie sterren: win met %d s voorsprong" % j.stars[2])
 		rows.append_array(gifts)
 		if not held.is_empty(): rows.append("Onderweg: %s%s" % [", ".join(held.slice(0, 3)), " en nog %d" % (held.size() - 3) if held.size() > 3 else ""])
@@ -1813,7 +1861,10 @@ func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 		for k in Boat.TYPES:
 			var need: int = Boat.TYPES[k].get("need", 0)
 			if had < need and story.total() >= need and not all_boats: gifts.append("Nieuw in de schuur: de %s!" % Boat.TYPES[k].name.to_lower())
-		if first and i + 1 < Story.JOBS.size() and Story.tune(Story.JOBS[i + 1].part) > Story.tune(j.part): gifts.append("Ome Geert heeft je motor opgevoerd")
+		var raft: String = vlot.PIECES[i - Story.FIRST][1] if i >= Story.FIRST else ""
+		if raft != "" and first: gifts.append("Op het vlot: %s" % (raft.left(1).to_lower() + raft.substr(1)))
+		if first and Story.Zomer.OPENS.has(j.name): gifts.append("Nieuw in Vrij varen: %s" % Story.Zomer.OPENS[j.name].left(1).to_lower() + Story.Zomer.OPENS[j.name].substr(1))
+		if first and story.after(i) >= 0 and Story.tune(Story.JOBS[story.after(i)].part) > Story.tune(j.part): gifts.append("Ome Geert heeft je motor opgevoerd")
 		for q in MOODS:
 			if had < q[2] and story.total() >= q[2] and not all_boats: gifts.append("Vrij varen kan nu ook bij: %s" % str(q[1]).to_lower())
 		for where in Craft.PARTS:
@@ -1823,11 +1874,14 @@ func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 		for p in PAINTS:
 			if had < p.need and story.total() >= p.need: gifts.append("Nieuwe verf: %s" % p.name)
 		menu_open = true
+		# The summer: look at what the raft has got.
+		var grow := func(then: Callable): vlot.reveal(i - Story.FIRST, story.summer(), j.raft.duplicate(), then)
 		var last := func(): scene.begin(j.film, func():
 			world.mood("nacht")
 			to_start()
 			show.call())
-		hud.menus.talk(j.after, last if j.has("film") else show, "Gelukt!")
+		var then: Callable = last if j.has("film") else show
+		hud.menus.talk(j.after, then if i < Story.FIRST else grow.bind(then), "Gelukt!")
 	else: show.call()
 
 
@@ -2446,6 +2500,9 @@ func _show(dt: float) -> void:
 	if scene.on:
 		scene.shoot(cam, portrait)
 		arrow.visible = false
+	elif vlot.on or vlot.sitting:
+		vlot.view(cam, portrait)
+		arrow.visible = false
 	elif bom.on:
 		bom.view(cam, portrait, dt)
 		arrow.visible = false
@@ -2488,6 +2545,10 @@ func _show(dt: float) -> void:
 	elif menu_open:
 		# Walk around the boat while choosing; the menu covers the other half of the screen.
 		menu_turn += dt * 0.25
+		if game == "vrij" and not board and vlot.home() and boat.pos.distance_to(vlot.MID) < 20.0:
+			vlot.look(cam, portrait, menu_turn)
+			arrow.visible = false
+			return
 		var far := (6.4 if board else 8.2) * (1.35 if portrait else 1.0)
 		cam.fov = 50.0
 		cam.position = here + Vector3(sin(menu_turn) * far, 5.2 if portrait else 2.6, cos(menu_turn) * far)
@@ -2612,7 +2673,8 @@ func _show(dt: float) -> void:
 		beam.visible = arrow.visible and spot != null
 		# Goal in sight right behind the arrow: the pin says enough.
 		if beam.visible: beam.position = Vector3(spot.x, 8.0 if not (game == "story" and story.friends()) else -90.0, spot.y)      # not over your own friends
-		pin = _pin(spot) if beam.visible else {}
+		pin = _pin(spot) if beam.visible and countdown <= 0.0 else {}
+		if countdown > 0.0: arrow.visible = false      # the number stands there
 		if not pin.is_empty() and pin.seen and (pin.far < 80 or absf(pin.at.x - hud.play_ui.size.x * 0.5) < 130.0): arrow.visible = false
 		if arrow.visible:
 			arrow.position = boat_node.position + Vector3(0, 2.5, 0)
@@ -2682,7 +2744,7 @@ func _pin(spot: Vector2) -> Dictionary:
 		# Not through the line at the top.
 		var line: Rect2 = hud.goal.get_global_rect()
 		# Lower still while something is written there.
-		_pin_low = move_toward(_pin_low, 248.0 if hud._message > 0.0 else 158.0, 9.0)
+		_pin_low = move_toward(_pin_low, (330.0 if hud.tall and hud.hint > 0.0 else 248.0) if hud._message > 0.0 else 158.0, 9.0)
 		q.y = maxf(q.y, line.position.y + _pin_low)
 	# The card with the little jobs lies on the right: the pointer goes below it.
 	if hud.chores.visible and Rect2(hud.chores.position, hud.chores.size).grow_individual(50, 40, 90, 0).has_point(q): q.y = hud.chores.position.y + hud.chores.size.y + 52.0
@@ -2969,6 +3031,7 @@ func _fish(what: String, cm: int, best: bool) -> void:
 		prizes.add("vis")
 	if best: prizes.best("vis_" + what, cm)
 	life.guests.fished(vissen.WOW.pick_random())
+	story.fished(what)
 	score += f[4] + (cm if not junk else 0)
 	sound.one("bank", 1.1 if not junk else 0.7, 0.8)
 	hud.say("%s! %d cm" % [f[0], cm] if not junk else "%s!" % f[0], f[7].pick_random())

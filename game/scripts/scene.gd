@@ -27,9 +27,9 @@ const CAST := {
 	"schipper": ["punter", "man", {}],
 	"berta": ["berta", "koe", {}],
 	"gijs": ["fluister", "tourist", {0: Color(0.82, 0.58, 0.44), 1: Color(0.12, 0.48, 0.40), 2: Color(0.90, 0.88, 0.80), 4: Color(0.72, 0.36, 0.12), 5: Color(0.12, 0.48, 0.40), 6: Color(0.92, 0.80, 0.30)}],
-	"sproet": ["fluister", "tourist", {0: Color(0.88, 0.67, 0.54), 1: Color(0.12, 0.42, 0.55), 2: Color(0.88, 0.40, 0.30), 4: Color(0.70, 0.32, 0.12), 6: Color(0.92, 0.88, 0.70)}],
-	"lange": ["fluister", "man", {0: Color(0.80, 0.58, 0.45), 1: Color(0.90, 0.66, 0.14), 2: Color(0.20, 0.34, 0.62), 4: Color(0.78, 0.60, 0.30)}],
-	"krullie": ["fluister", "woman", {0: Color(0.58, 0.38, 0.26), 1: Color(0.80, 0.16, 0.14), 2: Color(0.30, 0.42, 0.30), 4: Color(0.12, 0.09, 0.07)}],
+	"sproet": ["fluister", "tourist", {0: Color(0.88, 0.67, 0.54), 1: Color(0.85, 0.24, 0.18), 2: Color(0.94, 0.90, 0.80), 4: Color(0.70, 0.32, 0.12), 6: Color(0.92, 0.88, 0.70)}],
+	"lange": ["fluister", "man", {0: Color(0.80, 0.58, 0.45), 1: Color(0.24, 0.42, 0.66), 2: Color(0.90, 0.88, 0.80), 4: Color(0.78, 0.60, 0.30)}],
+	"krullie": ["fluister", "woman", {0: Color(0.58, 0.38, 0.26), 1: Color(0.94, 0.70, 0.14), 2: Color(0.16, 0.22, 0.38), 4: Color(0.12, 0.09, 0.07)}],
 	"oma": ["boat", "woman", {0: Color(0.86, 0.66, 0.56), 1: Color(0.36, 0.30, 0.62), 2: Color(0.36, 0.30, 0.62), 4: Color(0.94, 0.94, 0.95)}],
 }
 ## By number of the part; "slot" comes after the last job.
@@ -92,6 +92,36 @@ const FILMS := {
 		{"sec": 4.2, "cam": [[-30, 2, 9], [-14, 1.5, 6]], "see": [[40, 0, 1.0], [44, 0, 1.0]], "say": ["", "Kalenberg. Een gracht, een brug, en verder riet. Ergens daarin woont Riet."], "put": {"jij": [6, -1.6, 2.0], "geert": [2, 1.6, 2.0]}},
 		{"sec": 3.8, "cam": [[37.5, -1.0, 1.7], [37, -0.8, 1.6]], "see": "riet", "fov": 44, "say": ["riet", "Laars."], "put": {"riet": [32, 0.6, 0.0], "jij": [16, -1.6, 0.0], "geert": [15, 1.6, 0.0]}},
 		{"sec": 3.8, "cam": [[24, 0.4, 1.8], [23, 0.3, 1.7]], "see": [[15, 0, 1.1], [15, 0, 1.1]], "fov": 50, "say": ["jij", "Is dat een groet?"], "title": true, "put": {"riet": [70, 0, 0.0]}}]},
+	# The summer: all of these play beside your own raft, as it is at that moment.
+	16: {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "dag", "shots": [
+		{"sec": 4.4, "cam": [[-30, -19, 6], [-13, -9.5, 2.6]], "see": [[0, 0, 0.4], [0, 0, 0.4]], "say": ["", "Eind juni. Achter op de Belterwijde drijven vier vaten en een paar planken."], "put": {"neef": [-13, 8, 0.0], "geert": [-13, 12, 0.0]}},
+		{"sec": 3.4, "cam": [[-6.5, 9.4, 1.8], [-7.4, 9.5, 1.7]], "see": "neef", "fov": 42, "say": ["jij", "Oom, wat is dat?"], "put": {"geert": [-14, 11, 0.0], "neef": [-13, 7.6, 0.0]}},
+		{"sec": 3.8, "cam": [[-7.6, 9.4, 1.8], [-8.4, 9.6, 1.7]], "see": "geert", "fov": 42, "say": ["geert", "Dat, neef, is een begin."], "title": true}]},
+	17: {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "dag", "shots": [
+		{"sec": 4.2, "cam": [[-11, 8.5, 1.5], [-9.5, 8, 1.7]], "see": [[0, 0, 1.2], [0, 0, 1.2]], "fov": 50, "say": ["", "Het tweede weekend. Het vlot heeft een vlag. Het lekt ook, maar nu officieel."], "put": {"lange": [70, 12, 0.0]}},
+		{"sec": 3.6, "cam": [[34, 8, 1.6], [30, 8.4, 1.5]], "see": "lange", "fov": 46, "say": ["sproet", "DAAR IS LANGE! Hij zwaait! Met allebei zijn handen!"], "sound": ["whoosh", 0.9], "put": {"lange": [54, 11, -9.0, "juich"]}},
+		{"sec": 3.6, "cam": [[14, 13, 2.4], [15, 13.4, 2.2]], "see": [[4, 6, 1.0], [4, 6, 1.0]], "fov": 50, "say": ["lange", "Ik zie jullie vlag! Ik zie alleen de... boomstam niet."], "sound": ["thud", 0.7], "title": true, "put": {"lange": [-90, 40, 0.0]}}]},
+	18: {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "mist", "shots": [
+		{"sec": 4.2, "cam": [[26, 14, 3.0], [20, 11, 2.2]], "see": "wouter", "fov": 46, "say": ["wouter", "Hier lag vorige week niks. En nu ligt er een bank. Met een snoek erop."], "put": {"wouter": [10, 7.5, 0.0]}},
+		{"sec": 3.8, "cam": [[-9, 9, 1.8], [-8, 8.4, 1.7]], "see": [[0, 0, 1.2], [0, 0, 1.2]], "fov": 48, "say": ["sproet", "Niet bewegen. Dan denkt hij dat we een eiland zijn."], "title": true, "put": {"wouter": [22, 14, 0.0]}}]},
+	19: {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "dag", "shots": [
+		{"sec": 3.8, "cam": [[30, 9.5, 1.7], [31, 9.5, 1.6]], "see": "rinus", "fov": 44, "say": ["rinus", "Hier komt de frietmuur! Dat drijvende ding kan weg!"], "put": {"rinus": [14, 7.5, 6.0, "juich"], "krullie": [60, 30, 0.0]}},
+		{"sec": 3.8, "cam": [[21.5, 13.4, 1.7], [21, 13.2, 1.6]], "see": "krullie", "fov": 42, "say": ["krullie", "Ik ben van de personeelszaken. Ik zeg niks. Maar mooi vlot."], "put": {"rinus": [80, 8, 0.0], "krullie": [15, 12, 0.0]}},
+		{"sec": 3.4, "cam": [[-11, 9, 2.2], [-9.5, 8.4, 2.0]], "see": [[0, 0, 1.4], [0, 0, 1.4]], "fov": 48, "say": ["lange", "Er ontbreekt alleen een dak."], "title": true}]},
+	20: {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "avond", "shots": [
+		{"sec": 4.4, "cam": [[-24, 20, 5], [-14, 12, 2.6]], "see": [[0, 0, 1.6], [0, 0, 1.6]], "fov": 48, "say": ["", "Elke avond zet Geert een bord te veel neer. Niemand vraagt waarom."], "put": {"geert": [-6, 7.2, 0.0]}},
+		{"sec": 3.6, "cam": [[0.6, 9.6, 1.8], [-0.4, 9.4, 1.7]], "see": "geert", "fov": 42, "say": ["krullie", "Voor wie is dat bord, Geert?"]},
+		{"sec": 4.0, "cam": [[-0.4, 9.4, 1.7], [-1.0, 9.2, 1.65]], "see": "geert", "fov": 38, "say": ["geert", "Voor als er iemand komt."], "title": true}]},
+	21: {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "dag", "shots": [
+		{"sec": 4.6, "cam": [[-20, 18, 7], [-12, 11, 3]], "see": [[0, 0, 0.8], [0, 0, 0.8]], "fov": 48, "say": ["", "Maandag. Zes vaten, een bank, en vier mensen die een tijdje niks zeggen."], "put": {"truus": [60, 10, 0.0]}},
+		{"sec": 4.0, "cam": [[25, 6.0, 1.7], [24, 6.2, 1.6]], "see": "truus", "fov": 46, "say": ["truus", "WIE VAN JULLIE MIST ER EEN PIANO?"], "sound": ["boe", 1.2], "title": true, "put": {"truus": [38, 8.6, -5.0, "juich"]}}]},
+	"koffer": {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "avond", "shots": [
+		{"sec": 4.8, "cam": [[-46, 40, 10], [-22, 20, 5]], "see": [[0, 0, 1.6], [0, 0, 1.6]], "fov": 48, "say": ["", "De laatste zaterdag van augustus. Een vlot voor zes, en iedereen is er."],
+			"put": {"rinus": [15, 6, 0.0, "juich"], "loes": [-16, 9, 0.0], "siem": [20, -9, 0.0], "sjaak": [13, 14, 0.0, "juich"], "riet": [-13, -7, 0.0], "gijs": [8, 20, 0.0], "barones": [-14, -26, 1.0], "berta": [28, 14, 0.4]}},
+		{"sec": 4.2, "cam": [[6.4, 6.6, 1.9], [5.6, 6.0, 1.9]], "see": [[1.2, 2.0, 1.5], [1.0, 2.0, 1.5]], "fov": 42, "say": ["oma", "Vijftig jaar, Geert. Je zei: ik kom zo."]},
+		{"sec": 4.0, "cam": [[-3.4, 8.2, 1.8], [-2.8, 7.8, 1.8]], "see": [[0.4, 2.6, 1.6], [0.4, 2.6, 1.6]], "fov": 40, "say": ["geert", "Ik was er bijna, Oma. Er lag een boomstam."]},
+		{"sec": 4.2, "cam": [[-8, 11, 2.4], [-9, 11.4, 2.5]], "see": [[0, 0, 1.6], [0, 0, 1.6]], "fov": 46, "say": ["jij", "Volgend jaar weer. Kom varen. Neem een koffer mee."]},
+		{"sec": 7.5, "cam": [[-13, 16, 3.4], [-34, 40, 15]], "see": [[0, 0, 1.8], [0, 0, 5]], "fov": 48, "mood": "nacht", "end": ["Einde", "Het weekendje duurde de hele zomer."]}]},
 	"vlot": {"line": [Vector2(1385, -325), Vector2(1, 0)], "at": 437, "mood": "avond", "shots": [
 		{"sec": 4.6, "cam": [[-46, 40, 9], [-26, 26, 5]], "see": [[0, 0, 1.5], [0, 0, 1.5]], "fov": 50, "say": ["", "Alle boten. Alle koffers. Iedereen die ooit op een kaart stond."],
 			"put": {"jij": [-26, 15, 5.0, "juich"], "geert": [-34, 19, 4.0], "truus": [14, 13, 0.0, "juich"], "oma": [-4, 10.5, 0.0, "juich"], "siem": [24, 7, 0.4], "rinus": [22, -8, 0.0, "juich"], "wouter": [-20, -9, 1.0, "zwaai"], "loes": [-18, 6, 0.4], "berta": [30, 14, 0.4], "gijs": [6, 17, 0.0], "barones": [-14, -26, 1.0]}},

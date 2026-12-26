@@ -28,7 +28,10 @@ func _run() -> void:
 	main.pending = 1300
 	main._bank()
 	check(r.now == 1 and r.total == 2600, "vrijgespeeld en meteen aan: %s" % r.text()[0])
-	main._process(0.1)
+	# What stands in the middle of the screen goes first, then the station.
+	for k in 80:
+		main._process(0.1)
+		if main.hud.radio_name.visible: break
 	check(r._player.playing and main.hud.radio_name.visible, "speelt, en de zender staat in beeld")
 	check(not r.chat.is_empty() and r.text()[1] == r.chat.text, "eerst de presentator: %s" % r.text()[1])
 	r._player.stop()

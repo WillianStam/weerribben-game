@@ -1,5 +1,5 @@
 extends SceneTree
-## Plays all twelve jobs with the automatic skipper: each must be possible, and the stars must be spread sensibly.
+## Plays every job with the automatic skipper: each must be possible, and the stars must be spread sensibly.
 ## Run: godot --headless --path game -s tests/story.gd  (JOBS=0,3,5 plays only those)
 const Map = preload("res://scripts/map.gd")
 const Boat = preload("res://scripts/boat.gd")
@@ -68,7 +68,7 @@ func job(i: int) -> Dictionary:
 					if boat.speed < 6.0: boat.brake = false
 			if j.type == "trip" and j.spots.any(func(s): return s is Array):
 				var s = main.story.target()
-				if s != null and boat.pos.distance_to(s) < 75.0:
+				if s != null and main.story.count < j.spots.size() and j.spots[main.story.count] is Array and boat.pos.distance_to(s) < 75.0:
 					_aim(s)
 					var d: Vector2 = s - boat.pos
 					boat.brake = absf(angle_difference(boat.vel_yaw, atan2(-d.x, -d.y))) > 0.75
@@ -88,6 +88,7 @@ func job(i: int) -> Dictionary:
 				if s != null and main.banaan.aboard() < 2:
 					_aim(s)
 					boat.brake = boat.speed > (9.0 if boat.pos.distance_to(s) < 25.0 else 16.0)
+			if j.type in ["plons", "vis", "dier"]: _quietly(j, k)
 			if j.type == "poles" and main.story.count < j.need: _seek(main.life.poles)
 		if end.is_empty() and k % 15 == 0: main._process(DT * 15)
 		main.life.step(DT, true)
@@ -96,6 +97,9 @@ func job(i: int) -> Dictionary:
 		main.pursuit.step(DT)
 		main.duty.step(DT)
 		for q in [main.banaan, main.sjouw]: if q.on: q.step(DT, boat)
+		if main.bom.on: main.bom.step(DT)
+		if main.vissen.on(): main.vissen.step(DT, main)
+		if j.type == "dier": main.life.nature.step(DT, boat, main.life.birds.groups)
 		main.story.step(DT)
 		if main.course.on: main.course.step(DT, boat.pos)
 		main.route_at = Map.nearest_route(boat.pos, main.route_at)
@@ -136,6 +140,7 @@ func _aim(at: Vector2) -> void:
 
 
 ## Fetch friends, pull one along, do what they ask.
+var _lost := 0
 func _with_friends(k: int) -> void:
 	var boat = main.boat
 	var g = main.life.guests
@@ -156,15 +161,51 @@ func _with_friends(k: int) -> void:
 		return
 	if at == null: return
 	var d: float = boat.pos.distance_to(at)
+	# Past the quay with the nose in the reeds: anybody would take another run at it.
+	_lost = _lost + 1 if g.state == "wait" and d < 60.0 else 0
+	if _lost > 60 * 25:
+		_lost = 0
+		var back := posmod(Map.nearest_route(at) - 12, Map.route.size())
+		boat.place(Map.route[back], Map.route[back + 2] - Map.route[back], 8.0)
 	var mate_there: bool = at == m.pos
 	if main.course.on and at == g.to and d > 40.0:
 		_aim(main.course.ahead(boat.pos))
 		var to: Vector2 = main.course.ahead(boat.pos) - boat.pos
 		boat.brake = absf(angle_difference(boat.vel_yaw, atan2(-to.x, -to.y))) > 0.75
 		return
-	if d < 60.0 and (not mate_there or d < 30.0 or main.story.place() != Vector2(9000, 9000)) or at == g.to and not Map.route.has(at) and main.story.job.to == "vlot": _aim(at + (Map.to_bank(at) * -2.6 if g.state == "wait" and not mate_there else Vector2.ZERO))
+	if d < 60.0 and (not mate_there or d < 30.0 or main.story.place() != Vector2(9000, 9000)) or at == g.to and not Map.route.has(at) and main.story.job.to in ["vlot", "ons"]: _aim(at + (Map.to_bank(at) * -2.6 if g.state == "wait" and not mate_there else Vector2.ZERO))
 	if mate_there: boat.brake = d < 32.0 and boat.speed > 9.0
-	else: boat.brake = d < 26.0 and boat.speed > 7.0 or d < (8.5 if g.state == "wait" else 22.0 if main.story.job.to == "vlot" else 14.0)
+	else: boat.brake = d < 26.0 and boat.speed > 7.0 or d < (8.5 if g.state == "wait" else 22.0 if main.story.job.to in ["vlot", "ons"] else 14.0)
+
+
+## The evenings on the raft: lie still beside it and jump, fish, or follow a trail without a sound.
+func _quietly(j: Dictionary, k: int) -> void:
+	var boat = main.boat
+	var bom = main.bom
+	if bom.on:
+		match bom.state:
+			"sta", "nat": bom.press()
+			"ren": if bom._z > bom.EDGE - 0.35: bom.press()
+			"lucht":
+				# One turn and then stretched out just before the water.
+				if not bom.held: bom.press()
+			"klaar": bom.leave()
+		return
+	var at = main.story.target()
+	if at != null and (j.type != "dier" or boat.pos.distance_to(at) < 60.0):
+		_aim(at)
+		var d: Vector2 = at - boat.pos
+		var most := 12.0 if j.type == "dier" and main.story.count >= j.spots.size() else 14.0
+		if j.type != "dier" and d.length() < 22.0: most = 4.0
+		boat.brake = boat.speed > most or absf(angle_difference(boat.vel_yaw, atan2(-d.x, -d.y))) > 0.75
+	if j.type == "dier" and OS.has_environment("LOG") and k % 240 == 0: print("      ", main.story.count, " ", boat.pos.round(), " ", boat.speed, " ", at, " ", main.story._animal)
+	if j.type == "vis" and at == null:
+		boat.brake = boat.speed > 3.0
+		if boat.speed < 5.0 and not main.vissen.on():
+			boat.crawl = true
+			main.vissen.tap(boat)
+		elif main.vissen.state == "beet" and main.vissen._t > 0.4: main.vissen.tap(boat)
+		elif main.vissen.state == "zie" and main.vissen._t > 1.5: main.vissen.tap(boat)
 
 
 func _seek(poles: Array) -> void:

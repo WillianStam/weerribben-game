@@ -52,7 +52,7 @@ func _run() -> void:
 	check("Bijna" in _words(m) and main.story.now < 0, "Sjaak wacht tot je kunt varen")
 	main.story.done = {0: 1, 1: 1, 2: 1, 3: 1}
 	var i: int = main.Story.JOBS.find_custom(func(j): return j.name == "Eén klomp")
-	check(main.story.open(i) and not main.story.open(i + 1) and main.story.next_job() == 4, "daarna mag het, en het verhaal zelf gaat gewoon verder")
+	check(main.story.open(i) and not main.story.open(i + 1) and main.story.next_old() == 4, "daarna mag het, en het verhaal zelf gaat gewoon verder")
 	main.outing = "vrij"
 	main._page("vrij")
 	m.choose_place.emit("giethoorn")

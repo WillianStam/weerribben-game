@@ -47,7 +47,10 @@ func _draw() -> void:
 		if not list.is_empty(): rows(self, list, Look.big(), Look.body(), 1.0, _one if _one < list.size() else -1)
 		return
 	if prizes == null: return
-	rows(self, range(3).map(func(i): return [prizes.chore_text(i), int(prizes.chores[i][1]), prizes.chore_size(i)]), Look.big(), Look.body(), 1.0, _one)
+	rows(self, range(3).map(func(i): return [prizes.chore_text(i), int(prizes.chores[i][1]) * prizes.chore_unit(i), prizes.chore_size(i) * prizes.chore_unit(i)]), Look.big(), Look.body(), 1.0, _one)
+
+
+static func _far(c: Array) -> String: return "%d/%d" % [c[1], c[2]] if c[2] < 1000 else "%d%%" % (100 * c[1] / c[2])
 
 
 ## Draws them on anything: [text, done so far, how many].
@@ -63,12 +66,12 @@ static func rows(on: Control, list: Array, big: Font, body: Font, _k: float, one
 	for i in which:
 		var c: Array = list[i]
 		var size := 19
-		while size > 14 and body.get_string_size(c[0], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > w - 126: size -= 1
-		on.draw_string(body, Vector2(46, y + 34), c[0], HORIZONTAL_ALIGNMENT_LEFT, w - 122, size, Look.CREAM)
+		var room := w - 46.0 - 26.0 - big.get_string_size(_far(c), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		while size > 12 and body.get_string_size(c[0], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room: size -= 1
+		on.draw_string(body, Vector2(46, y + 34), c[0], HORIZONTAL_ALIGNMENT_LEFT, room, size, Look.CREAM)
 		y += ROW
 	y = 0.0
 	for i in which:
 		var c: Array = list[i]
-		var far := "%d/%d" % [c[1], c[2]] if c[2] < 1000 else "%d%%" % (100 * c[1] / c[2])
-		on.draw_string(big, Vector2(w - 90, y + 35), far, HORIZONTAL_ALIGNMENT_RIGHT, 74, 21 if far.length() < 7 else 17, Look.ORANGE)
+		on.draw_string(big, Vector2(w - 116, y + 35), _far(c), HORIZONTAL_ALIGNMENT_RIGHT, 100, 20, Look.ORANGE)
 		y += ROW

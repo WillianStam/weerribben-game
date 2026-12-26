@@ -449,6 +449,7 @@ func step(dt: float, playing: bool) -> void:
 	if boat.pos.distance_to(Party.MID) < 60.0: around.append_array(party.blocks())
 	if police.visible and not police.busy and police.pos.distance_to(boat.pos) < 26.0: around.append([police.pos.x, police.pos.y, police.yaw, 2.2, 5.6, 1.9, 910])
 	around.append_array(feest.blocks(boat.pos))
+	around.append_array(main.vlot.blocks(boat.pos))
 	around.append_array(regatta.blocks(boat.pos))
 	around.append_array(beulake.blocks(boat.pos))
 	around.append_array(snack.blocks(boat.pos))
@@ -790,7 +791,9 @@ func dots() -> Array:
 	for p in main.prizes.near(main.boat.pos, 150.0): out.append([p, Color(1.0, 0.85, 0.15), 4.5])
 	if fisher.busy: out.append([fisher.pos, Color(0.45, 0.80, 0.35), 6.0])
 	if main.boat.pos.distance_to(Snack.at) < 160.0: out.append([Snack.at, Color(0.95, 0.30, 0.22), 5.5])
-	if main.game == "vrij" and not main.racing: out.append([Party.MID, Color(1.0, 0.62, 0.20), 5.0])
+	if main.game == "vrij" and not main.racing:
+		out.append([Party.MID, Color(1.0, 0.62, 0.20), 5.0])
+		if Map.place == "belt" and not main.vlot.done.is_empty(): out.append([main.vlot.MID, Color(0.95, 0.25, 0.18), 6.5])
 	return out
 
 

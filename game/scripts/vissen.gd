@@ -102,7 +102,7 @@ func setup() -> void:
 ## Can there be a rod out at all here?
 static func may(main) -> bool:
 	var b = main.boat
-	return main.started and main.mode == "boat" and main.game == "vrij" and not main.world.jaar.on and not main.pursuit.on and not main.duty.on and not main.lesson.on and main.countdown <= 0.0 and not b.airborne and not b.on_land and b.hold < 0.0 and (b.anchored or b.crawl and b.speed < 6.0)
+	return main.started and main.mode == "boat" and (main.game == "vrij" or main.game == "story" and main.story.job.get("type", "") == "vis") and not main.world.jaar.on and not main.pursuit.on and not main.duty.on and not main.lesson.on and main.countdown <= 0.0 and not b.airborne and not b.on_land and b.hold < 0.0 and (b.anchored or b.crawl and b.speed < 6.0)
 
 
 func _title() -> String: return {"beet": "BEET!", "zie": "Beet gehad", "": "Stil"}.get(state, "Hengelen")
@@ -263,6 +263,12 @@ func step(dt: float, main) -> void:
 		"wacht":
 			if _t >= _wait:
 				_choose(main.mood in ["nacht", "avond", "kerstnacht", "oudjaar"], main.mood == "storm")
+				# The last one of the evening has to be the big one; and no boots on the menu twice.
+				if main.game == "story":
+					if main.story.count >= main.story.job.need - 1:
+						kind = "snoek"
+						cm = _rng.randi_range(88, 126)
+					elif kind in JUNK and catches > 0: kind = "baars"
 				_go("beet")
 				line = "Tik nu op de hengel"
 				sounded.emit("beet")

@@ -30,6 +30,8 @@ const SAYS := {
 const NAMES := {"bom": "Bommetje!", "half": "Half bommetje", "plat": "Platte!", "potlood": "Potlood", "duik": "Snoekduik", "laat": "Van de plank gevallen"}
 
 var main: Node
+## The middle of the raft you jump from.
+var mid_ := Feest.MID
 var on := false
 ## "sta" waiting for a tap, "ren", "lucht", "nat", "klaar"
 var state := ""
@@ -64,7 +66,7 @@ var _faces: Array = []
 
 func setup(new_main: Node) -> void:
 	main = new_main
-	_ask = Look.button("Bommetje doen!", Look.ORANGE, 30, begin)
+	_ask = Look.button("Bommetje doen!", Look.ORANGE, 30, func(): begin(_where()))
 	_ask.visible = false
 	main.hud.play_ui.add_child(_ask)
 	_box = Control.new()
@@ -83,10 +85,17 @@ func setup(new_main: Node) -> void:
 	_box.add_child(_end)
 
 
+## The big raft, or your own if it already has a board; whichever is near.
+func _where() -> Vector2:
+	if main.boat.pos.distance_to(Feest.MID) < 26.0: return Feest.MID
+	if main.vlot.visible and main.vlot.shown.has("vaten") and main.boat.pos.distance_to(main.vlot.MID) < 26.0: return main.vlot.MID
+	return Vector2.INF
+
+
 ## The button is there as long as you hang around beside the raft, slowly.
 func offer(dt: float) -> void:
 	if on: return
-	var near: bool = Map.place == "belt" and main.started and main.game == "vrij" and main.mode == "boat" and main.countdown <= 0.0 and not main.pursuit.on and absf(main.boat.speed) < 7.5 and main.boat.pos.distance_to(Feest.MID) < 26.0
+	var near: bool = Map.place == "belt" and main.started and main.game == "vrij" and main.mode == "boat" and main.countdown <= 0.0 and not main.pursuit.on and absf(main.boat.speed) < 7.5 and _where() != Vector2.INF
 	_near = _near + dt if near else 0.0
 	_ask.visible = _near > 0.6
 	if _ask.visible:
@@ -95,9 +104,10 @@ func offer(dt: float) -> void:
 		_ask.position = Vector2((view.x - 310.0) * 0.5, view.y - (330.0 if main.hud.tall else 214.0))
 
 
-func begin() -> void:
+func begin(at := Feest.MID) -> void:
 	if on: return
 	on = true
+	mid_ = at
 	_ask.visible = false
 	main.controls.clear()
 	main.started = false
@@ -146,6 +156,7 @@ func leave() -> void:
 		main._on_event("Bommetje: %.1f m" % best, int(best * 10.0) * 10)
 		main.boat.flow = 1.0
 		main.day.jumped(best)
+		main.story.jumped(best)
 
 
 func _next() -> void:
@@ -246,7 +257,7 @@ func _down() -> void:
 	var fair := clampi(roundi(metres * 1.35), 1, 10)
 	marks = [clampi(fair - 1, 1, 10), clampi(fair + (1 if what in ["bom", "plat"] else 0), 1, 10), clampi(maxi(fair, 8), 1, 10)]
 	main.prizes.most("bom", metres)
-	var at := Vector3(Feest.MID.x + LANE + _x, 0.1, Feest.MID.y + _z)
+	var at := Vector3(mid_.x + LANE + _x, 0.1, mid_.y + _z)
 	var up := sqrt(2.0 * G * maxf(metres, 0.6))
 	_spray.position = at
 	_spray.initial_velocity_min = up * 0.45
@@ -261,7 +272,8 @@ func _down() -> void:
 	if what == "plat": main.sound.one("thud", 1.3, 0.9)
 	if metres > 3.0:
 		main.life.feest.bash()
-		main.life.shout.call_out(["WOEHOE!", "Hahaha!", "Mijn haar!", "Mijn bier!"].pick_random(), Vector3(Feest.MID.x + 0.5, 2.6, Feest.MID.y + 2.5))
+		main.vlot._glad = 3.0
+		main.life.shout.call_out(["WOEHOE!", "Hahaha!", "Mijn haar!", "Mijn bier!"].pick_random(), Vector3(mid_.x + 0.5, 2.6, mid_.y + 2.5))
 
 
 func _photo() -> void:
@@ -297,7 +309,7 @@ func update(dt: float) -> void:
 	_tap.queue_redraw()
 	var p := {}
 	var turn_ := Basis(Vector3.UP, PI)
-	var at := Vector3(Feest.MID.x + LANE + _x, _y, Feest.MID.y + _z)
+	var at := Vector3(mid_.x + LANE + _x, _y, mid_.y + _z)
 	who.visible = true
 	match state:
 		"sta":
@@ -330,7 +342,7 @@ func update(dt: float) -> void:
 
 
 func view(cam: Camera3D, portrait: bool, dt: float) -> void:
-	var mid := Vector3(Feest.MID.x, 0, Feest.MID.y)
+	var mid := Vector3(mid_.x, 0, mid_.y)
 	var look := mid + Vector3(LANE, 1.7, clampf(_z, 1.0, 11.0) * 0.72 + 1.6)
 	if state in ["nat", "klaar"]: look.y = 1.5 + 0.2 * metres
 	elif state == "lucht": look.y = 1.7 + 0.80 * maxf(_y - 0.4, 0.0)

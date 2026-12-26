@@ -136,6 +136,8 @@ func appear(where_: Vector2, many := -1) -> void:
 		var who := Person.new()
 		add_child(who)
 		if main.day.on: Mate.dress(who, main.day.group[i % main.day.group.size()], true)
+		elif main.game == "story" and main.story.job.has("pal"): Mate.dress(who, main.story.job.pal, true)
+		elif main.game == "story" and main.story.now >= main.story.FIRST: Mate.dress(who, [0, 2, 4][i % 3], true)
 		else: _random(who, first, i)
 		who.visibility_range_end = 120.0
 		_who.append(who)
@@ -256,6 +258,7 @@ func board() -> void:
 func _choose() -> void:
 	var list := []
 	if Map.place == "belt": list.append([Feest.MID + Vector2(0.0, 13.0), "het grote vlot"])
+	if main.vlot.home() and main.vlot.shown.has("vaten"): list.append([main.vlot.MID + Vector2(-9, -3), "jullie vlot"])
 	list.append([Snack.at, "De Natte Hap"])
 	var far := Vector2.INF
 	for k in 30:
@@ -277,7 +280,7 @@ func _ride(dt: float, boat, chased: bool) -> void:
 	if main.day.on and main.day.other.state in ["klaar", "vaart"]: _wish = -1
 	else: _want(dt, boat, chased)
 	# At the raft there is all the room in the world: turning in slowly is good enough.
-	var raft: bool = where == "het grote vlot" or main.day.on
+	var raft: bool = where in ["het grote vlot", "jullie vlot"] or main.day.on
 	if to.distance_to(boat.pos) < (24.0 if raft else 15.0) and absf(boat.speed) < (8.0 if raft else STILL):
 		if not _led() or (main.day.may_land() if main.day.on else main.story.may_land()): land()
 
@@ -459,6 +462,7 @@ func update(dt: float, boat) -> void:
 	if state == "out":
 		var goal := Vector3(to.x, 0.5, to.y)
 		if where == "het grote vlot": goal = Vector3(Feest.MID.x, 0.45, Feest.MID.y)
+		elif where == "jullie vlot": goal = Vector3(main.vlot.MID.x, 0.45, main.vlot.MID.y)
 		elif where != "De Natte Hap": goal.y = maxf(Map.ground(to), 0.12)
 		for i in _who.size():
 			var f := clampf((_t - i * 0.12) / 0.75, 0.0, 1.0)

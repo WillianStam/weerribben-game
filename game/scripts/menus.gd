@@ -196,11 +196,6 @@ func home(s: Dictionary) -> void:
 	_put(logo, Rect2(m.x, m.y, 520, 150))
 	var who := Look.label("%s   %d sterren" % [s.rank, s.stars], 24, Look.CREAM, true, 10)
 	_put(who, Rect2(m.x + 6, m.y + 140, 460, 32))
-	if not tall and s.has("chores"):
-		var todo := Control.new()
-		todo.mouse_filter = MOUSE_FILTER_IGNORE
-		todo.draw.connect(func(): Chores.rows(todo, s.chores, Look.big(), Look.body(), 1.0, -1))
-		_put(todo, Rect2(m.x, view.y - 176, 460, 150))
 	if s.get("on", "") != "":
 		# The phone threw the game away, or you went to look at something: back to where you were.
 		var back := Look.button("", Look.ORANGE)
@@ -214,7 +209,7 @@ func home(s: Dictionary) -> void:
 		card.draw.connect(func():
 			Look.icon(card, "bank", Vector2(42, 40), 1.0, Look.CREAM)
 			card.draw_string(Look.big(), Vector2(82, 36), "Nieuw!", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Look.GOLD)
-			card.draw_string(Look.body(), Vector2(82, 62), "Deel 16, en een piano op reis", HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 90, 20, Look.CREAM))
+			card.draw_string(Look.body(), Vector2(82, 62), "Een zomer op je eigen vlot", HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 90, 20, Look.CREAM))
 		_press(card, go.emit.bind("nieuw"))
 		_put(card, Rect2(m.x, m.y + (186 if s.get("on", "") == "" else 276), 380, 78))
 	var r := _side(596.0 if tall else 612.0)
@@ -226,14 +221,16 @@ func home(s: Dictionary) -> void:
 	var half := (w - gap) * 0.5
 	var y := 0.0
 	var high := 196.0 if not tall else 186.0
-	_card(Rect2(0, y, w, high), "verhaal", "Verhaal", "%s: %s" % [s.part, s.job_name], Look.ORANGE, go.emit.bind("verhaal"), true)
+	_card(Rect2(0, y, w, high), "vlot", "Het vlot", s.line, Look.ORANGE, go.emit.bind("verhaal"), true)
 	y += high + gap
 	high = 148.0 if not tall else 140.0
-	_card(Rect2(0, y, half, high), "jacht", "Achtervolging", s.chase, Color(0.16, 0.28, 0.58), go.emit.bind("jacht"))
-	_card(Rect2(half + gap, y, half, high), "race", "Tijdrace", "Tien banen", Look.TEAL, go.emit.bind("race"))
+	_card(Rect2(0, y, half, high), "vrij", "Vrij varen", "Een dag, banaan of piano", Color(0.28, 0.42, 0.20), go.emit.bind("water"))
+	_card(Rect2(half + gap, y, half, high), "dag", "Vandaag", "Dagrace en drie klussen" if s.row < 1 else "Al %d %s op rij" % [s.row, "dag" if s.row == 1 else "dagen"], Color(0.62, 0.40, 0.12), go.emit.bind("vandaag"))
 	y += high + gap
-	_card(Rect2(0, y, half, high), "plank", "Achter de boot", "Of dwars door het dorp", Color(0.62, 0.26, 0.20), go.emit.bind("plank"))
-	_card(Rect2(half + gap, y, half, high), "vrij", "Vrij varen", "Een dag, banaan of piano", Color(0.28, 0.42, 0.20), go.emit.bind("water"))
+	var third := (w - 2 * gap) / 3.0
+	_card(Rect2(0, y, third, high), "race", "Tijdrace", "Tien banen", Look.TEAL, go.emit.bind("race"))
+	_card(Rect2(third + gap, y, third, high), "jacht", "Achtervolging", s.chase, Color(0.16, 0.28, 0.58), go.emit.bind("jacht"))
+	_card(Rect2(2 * (third + gap), y, third, high), "plank", "Achter de boot", "Trucs en tuinen", Color(0.62, 0.26, 0.20), go.emit.bind("plank"))
 	y += high + gap
 	gap = 8.0
 	var part := (w - 5 * gap) / 6.0
@@ -248,6 +245,35 @@ func home(s: Dictionary) -> void:
 		b.position = Vector2(i * (part + gap), y)
 		b.size = Vector2(part, r.size.y - y)
 		i += 1
+
+
+## What is there today and not tomorrow: the race, the three chores, and a whole day out.
+func today(s: Dictionary) -> void:
+	_open("vandaag", 0.35)
+	_back("home")
+	_title("Vandaag", "%d %s op rij de dagrace gevaren" % [s.row, "dag" if s.row == 1 else "dagen"] if s.row > 0 else "Morgen is alles weer anders")
+	var m := margins()
+	var gap := 16.0
+	var top := m.y + 112.0
+	var r := Rect2(m.x, top, view.x - 2 * m.x, view.y - top - maxf(m.y, 24.0) - (20.0 if tall else 0.0))
+	panel = Control.new()
+	panel.mouse_filter = MOUSE_FILTER_IGNORE
+	_put(panel, r)
+	var low := Chores.ROW * 3 + 12.0
+	var high := minf(r.size.y - low - gap - 40.0, 330.0) if not tall else 270.0
+	var half := (r.size.x - gap) * 0.5
+	_card(Rect2(0, 0, half if not tall else r.size.x, high), "race", "Dagrace", "Gevaren! Kan het nog sneller?" if s.done else s.race.get_slice(".", 0), Look.TEAL, go.emit.bind("dagrace"), true)
+	_card(Rect2(half + gap, 0, half, high) if not tall else Rect2(0, high + gap, r.size.x, high), "dag", "Een hele dag", "Met je vrienden, van de ochtend tot het vuur", Color(0.62, 0.40, 0.12), go.emit.bind("heledag"), true)
+	var y := high + gap if not tall else 2.0 * (high + gap)
+	var head := Look.label("Drie klussen, onderweg te doen", 24, Look.CREAM, true, 10)
+	panel.add_child(head)
+	head.position = Vector2(4, y)
+	var todo := Control.new()
+	todo.mouse_filter = MOUSE_FILTER_IGNORE
+	todo.draw.connect(func(): Chores.rows(todo, s.chores, Look.big(), Look.body(), 1.0, -1))
+	panel.add_child(todo)
+	todo.position = Vector2(0, y + 38)
+	todo.size = Vector2(r.size.x if tall else minf(r.size.x, 760.0), low)
 
 
 func _logo(c: Control) -> void:
@@ -294,6 +320,13 @@ func water(list: Array) -> void:
 static func fit(font: Font, text: String, wide: float, size: int) -> int:
 	while size > 12 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > wide: size -= 1
 	return size
+
+
+## Too long even then: whole words, and dots.
+static func short(font: Font, text: String, wide: float, size: int) -> String:
+	if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= wide: return text
+	while text != "" and font.get_string_size(text + "...", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > wide: text = text.rsplit(" ", true, 1)[0] if " " in text else ""
+	return text.trim_suffix(",") + "..."
 
 
 func _card(r: Rect2, picture: String, title: String, sub: String, colour: Color, action: Callable, main := false) -> Button:
@@ -783,20 +816,24 @@ func lessons(list: Dictionary, known: Dictionary) -> void:
 
 
 ## at: the job to show, if that is not the next one.
-func story(done: Dictionary, next: int, rank: String, stars: int, at := -1) -> void:
+## The summer with the raft, or with old: the stories of the village.
+func story(done: Dictionary, next: int, rank: String, stars: int, at := -1, old := false) -> void:
 	_open("verhaal", LIST)
 	_back("home")
-	_title("Van toerist naar local", "%s, %d van %d sterren" % [rank, stars, Story.JOBS.size() * 3])
+	_title("Verhalen van het dorp" if old else "Het vlot", ("%d van %d sterren" % [stars, Story.JOBS.size() * 3]) if tall else "%s, %d van %d sterren" % [rank, stars, Story.JOBS.size() * 3])
+	var other := Look.button("Het vlot" if old else "Verhalen van het dorp", Look.TEAL if old else Look.WOOD, 24)
+	_press(other, go.emit.bind("verhaal" if old else "dorp"))
 	var m := margins()
 	var learn := Look.button("Les", Look.WOOD, 26)
 	_press(learn, go.emit.bind("lessen"))
 	_put(learn, Rect2(view.x - m.x - 92, m.y, 92, 76))
-	var top := m.y + 104
+	var top := m.y + (184 if tall else 104)
+	_put(other, Rect2(m.x, m.y + 100, view.x - 2 * m.x, 68) if tall else Rect2(view.x - m.x - 92 - 16 - 330, m.y, 330, 76))
 	var v := _scroll(Rect2(m.x, top, view.x - 2 * m.x, view.y - top - (40 if tall else 14)))
 	var part := -1
 	var grid: GridContainer
 	var here: Button
-	for i in Story.JOBS.size():
+	for i in (range(Story.FIRST) if old else range(Story.FIRST, Story.JOBS.size())):
 		var j: Dictionary = Story.JOBS[i]
 		if j.part != part:
 			part = j.part
@@ -809,7 +846,7 @@ func story(done: Dictionary, next: int, rank: String, stars: int, at := -1) -> v
 					got += done.get(k, 0)
 			var head := HBoxContainer.new()
 			head.add_theme_constant_override("separation", 14)
-			head.add_child(Look.label("%d. %s" % [part + 1, Story.PARTS[part]], 32, Look.GOLD, true, 8))
+			head.add_child(Look.label("%s %d: %s" % ["Deel" if old else "Weekend", part + 1 if old else j.week + 1, Story.PARTS[part]], 32, Look.GOLD, true, 8))
 			head.add_child(Look.label("%d / %d" % [got, of], 22, Color(Look.CREAM, 0.75), true, 6))
 			v.add_child(head)
 			grid = GridContainer.new()
@@ -818,7 +855,7 @@ func story(done: Dictionary, next: int, rank: String, stars: int, at := -1) -> v
 			grid.add_theme_constant_override("v_separation", 12)
 			v.add_child(grid)
 		var may: bool = Story.may(i, done)
-		var b := Look.button("", Look.ORANGE if i == next and not done.has(i) else (Look.PAPER if may else Color(0.30, 0.34, 0.33)))
+		var b := Look.button("", Look.ORANGE if (i == next or not old) and may and not done.has(i) else (Look.PAPER if may else Color(0.30, 0.34, 0.33)))
 		b.custom_minimum_size = Vector2((view.x - 2 * m.x) / grid.columns - (0 if tall else 7), 100)
 		b.disabled = not may
 		if i == (next if at < 0 else at): here = b
@@ -834,8 +871,11 @@ func story(done: Dictionary, next: int, rank: String, stars: int, at := -1) -> v
 			var box := Rect2(10, 9, 76, 76)
 			b.draw_rect(box.grow(3), Look.WOOD if may else Color(0.12, 0.15, 0.15))
 			b.draw_texture_rect(face, box, false, Color.WHITE if may else Color(0.30, 0.36, 0.37))
-			b.draw_string(Look.big(), Vector2(104, 42), "%d  %s" % [i + 1, j.name], HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 250, 27, ink)
-			b.draw_string(Look.body(), Vector2(104, 70), j.goal if may else "Nog op slot", HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 120 - (134 if may else 60), 18, Color(ink, 0.85))
+			b.draw_string(Look.big(), Vector2(104, 42), "%d  %s" % [i + 1 if old else i + 1 - Story.FIRST, j.name], HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 250, 27, ink)
+			var wide := b.size.x - 116 - (134 if may else 60)
+			var goal: String = j.goal if may else "Eerst de andere drie van dit weekend" if j.has("eve") and Story.may(i - 1, done) else "Nog op slot"
+			var size := maxi(16, fit(Look.body(), goal, wide, 18))
+			b.draw_string(Look.body(), Vector2(104, 70), short(Look.body(), goal, wide, size), HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(ink, 0.85))
 			if may:
 				for k in 3: Look.star(b, Vector2(b.size.x - 122 + k * 40, 42), 15, k < done.get(i, 0))
 			else: Look.icon(b, "slot", Vector2(b.size.x - 50, 42), 1.1, ink))
@@ -897,7 +937,7 @@ func film(say: Array, part, end: Array, tap_: Callable, skip_: Callable) -> void
 		c.add_child(big)
 		big.position = Vector2(0, view.y * (0.15 if end else 0.20))
 		big.size = Vector2(view.x, 100)
-		var small := Look.label(end[1] if end else "Deel %d" % (part + 1), 26 if end else 32, Look.GOLD, true, 9)
+		var small := Look.label(end[1] if end else ("Deel %d" % (part + 1) if part < 16 else "Weekend %d" % (part - 15)), 26 if end else 32, Look.GOLD, true, 9)
 		small.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		if tall: small = Look.wrap(small, view.x - 2 * m.x)
 		c.add_child(small)
