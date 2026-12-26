@@ -21,7 +21,7 @@ func extras() -> int:
 ## Is there fresh red paint on what stands there: as a material, or in the corners of the mesh.
 func red() -> bool:
 	var want: Color = main.PAINTS[1].show
-	var deep := Color(pow(want.r, 2.2), pow(want.g, 2.2), pow(want.b, 2.2))
+	var deep := Vector3(want.r, want.g, want.b)
 	for g in main.workshop.stand.find_children("*", "MeshInstance3D", true, false):
 		for i in g.mesh.get_surface_count():
 			var m: Material = g.get_active_material(i)
@@ -29,7 +29,10 @@ func red() -> bool:
 			var cols = g.mesh.surface_get_arrays(i)[Mesh.ARRAY_COLOR]
 			if cols != null:
 				for c in cols:
-					if absf(c.r - deep.r) + absf(c.g - deep.g) + absf(c.b - deep.b) < 0.02: return true
+					# The same red, or that red in the shade.
+					var q := Vector3(c.r, c.g, c.b)
+					var k := q.dot(deep) / deep.length_squared()
+					if k > 0.75 and q.distance_to(deep * k) < 0.012: return true
 	return false
 
 

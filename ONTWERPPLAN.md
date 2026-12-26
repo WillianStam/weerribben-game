@@ -615,3 +615,13 @@ Met de blik van iemand die het spel voor het eerst op een telefoon opent.
 - Ook de foto van de banaan: van dichtbij, schuin van voren, als er twee door de lucht vliegen (`banaan._picture`).
 - Leeg fotoalbum: een knop naar Vrij varen. Vanaf Nieuws kom je in het verhaal meteen bij deel 16.
 - Slepen telt op het scherm in meters (300/600) en in de prijzenkast in kilometers.
+
+## Ronde 68: de vloot opnieuw
+
+- **Kleur die klopt:** alle modellen met kleuren in de hoeken waren te donker, zwart liep dicht. De spelmotor leest die getallen zoals ze op het scherm staan en niet als licht; `flatten` slaat ze nu zo op. Geldt voor boten, dieren, molens, schuren, alles uit `FLEET`.
+- **Schaduw in de hoeken** (`shade`): per hoekpunt hoeveel lucht het ziet, vooraf uitgerekend. Diepte zonder een lamp erbij, het kost het spel niets.
+- **Vormen:** ronde banden op rubberboot en politieboot, strepen die de romp volgen (`decal`), stootranden (`strake`), een zwaan met veren en een ronde hals, planken met ronde punten, een kap die op het dek ligt, een windscherm met zijkanten, een tuinstoel met latten, een motorkap met luchtrooster.
+- **Lichter:** consoleboot van 22 naar 5 tekenopdrachten, moerasboot 22 naar 6, roeiboot 20 naar 11, punter 16 naar 6. De meeste boten 10 tot 25 procent minder driehoeken. Alle modellen samen van 21,7 naar 17,0 MB.
+- **Verven:** de hoeken van de lak hebben een 1 in hun UV; donker in de hoek blijft donker, en een tweede kleur gaat over de kale boot (`Craft._corners`).
+- `tests/vloot.gd` maakt van elke boot twee foto's en telt wat hij kost. De foto's in het menu zijn opnieuw gemaakt.
+- **Verhaal:** het hele verhaal, wat er niet werkt en een voorstel staan in `VERHAAL.md`. Aan het verhaal in het spel is niets veranderd.

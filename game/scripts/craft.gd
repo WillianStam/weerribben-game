@@ -11,13 +11,13 @@ const BOATS := {
 		"mounts": {"motor": [Vector3(0, 0.62, 2.03), 1.0], "boeg": [Vector3(0, 0.90, -2.10), 0.9], "achter": [Vector3(0, 0.56, 1.72), 1.0], "dak": [Vector3(0, 0.07, 0.30), 1.0], "binnen": [Vector3(0, 0.07, 0.42), 0.85]}},
 	"fluister": {"coat": Color(0.86, 0.87, 0.84), "duck": Vector3(0, 0.45, -1.4), "guest": Vector3(0, 0.10, -0.9), "room": 0.30, "place": "werk_schuur", "high": 1.0, "outboard": true,
 		"mounts": {"motor": [Vector3(0, 0.52, 2.44), 0.75], "boeg": [Vector3(0, 0.74, -2.15), 0.8], "achter": [Vector3(0, 0.56, 2.15), 0.9], "dak": [Vector3(0, 0.07, 0.35), 0.95], "binnen": [Vector3(0, 0.07, 0.30), 0.75]}},
-	"punter": {"coat": "band", "duck": Vector3(0, 0.80, -2.55), "guest": Vector3(0, 0.44, -1.9), "room": 0.30, "place": "werk_schuur", "flip": [1.44, 0.0], "high": 1.2, "outboard": true,
+	"punter": {"coat": Color(0.16, 0.38, 0.24), "duck": Vector3(0, 0.80, -2.55), "guest": Vector3(0, 0.44, -1.9), "room": 0.30, "place": "werk_schuur", "flip": [1.44, 0.0], "high": 1.2, "outboard": true,
 		"mounts": {"motor": [Vector3(0, 0.56, 2.93), 0.92], "boeg": [Vector3(0, 0.80, -2.85), 0.8], "achter": [Vector3(0, 0.55, 2.55), 0.75], "dak": [Vector3(0, 0.05, -0.10), 0.95], "binnen": [Vector3(0, 0.04, 1.02), 0.62]}},
 	"zwaan": {"coat": Color(0.95, 0.94, 0.90), "duck": Vector3(0, 0.55, -1.05), "guest": Vector3(0, 0.12, -0.75), "room": 0.30, "place": "werk_gras", "high": 2.3, "outboard": true,
 		"mounts": {"motor": [Vector3(0, 0.56, 1.92), 0.72], "dak": [Vector3(0, 0.09, 0.45), 0.95], "binnen": [Vector3(0, 0.09, -0.80), 0.55]}},
-	"visser": {"coat": Color(0.20, 0.33, 0.25), "duck": Vector3(0, 0.62, -2.05), "guest": Vector3(0, 0.10, -0.3), "room": 0.30, "place": "werk_schuur", "high": 1.75, "outboard": true,
+	"visser": {"coat": Color(0.20, 0.40, 0.30), "duck": Vector3(0, 0.62, -2.05), "guest": Vector3(0, 0.10, -0.3), "room": 0.30, "place": "werk_schuur", "high": 1.75, "outboard": true,
 		"mounts": {"motor": [Vector3(0, 0.60, 2.68), 0.95], "boeg": [Vector3(0, 0.78, -2.35), 0.85], "achter": [Vector3(0, 0.58, 2.30), 0.95], "dak": [Vector3(0, 0.07, 0.75), 1.0]}},
-	"console": {"coat": "navy", "duck": Vector3(0, 1.05, -2.05), "guest": Vector3(0, 0.78, -1.75), "room": 0.55, "place": "werk_zaak", "high": 2.3, "outboard": true,
+	"console": {"coat": Color(0.07, 0.17, 0.33), "duck": Vector3(0, 1.05, -2.05), "guest": Vector3(0, 0.78, -1.75), "room": 0.55, "place": "werk_zaak", "high": 2.3, "outboard": true,
 		"mounts": {"motor": [Vector3(0, 0.86, 2.50), 1.22], "boeg": [Vector3(0, 1.10, -2.45), 1.0], "achter": [Vector3(0, 0.80, 2.15), 1.0], "dak": [Vector3(0, 0.17, 0.25), 1.12], "binnen": [Vector3(0, 0.17, -0.98), 0.9]}},
 	"rubber": {"coat": Color(0.90, 0.40, 0.08), "duck": Vector3(0, 0.80, -1.85), "guest": Vector3(0, 0.38, -1.15), "room": 0.35, "place": "werk_zaak", "high": 1.0, "outboard": true,
 		"mounts": {"motor": [Vector3(0, 0.62, 2.02), 1.05], "boeg": [Vector3(0, 0.80, -2.00), 0.9], "achter": [Vector3(0, 0.62, 1.88), 0.9], "dak": [Vector3(0, 0.06, 0.20), 1.0], "binnen": [Vector3(0, 0.05, -0.35), 0.85]}},
@@ -25,7 +25,7 @@ const BOATS := {
 		"mounts": {"motor": [Vector3(0, 0.69, 2.55), 1.0], "boeg": [Vector3(0, 1.05, -2.40), 1.0], "achter": [Vector3(0, 0.69, 2.40), 1.05], "dak": [Vector3(0, 0.11, 0.75), 1.1], "binnen": [Vector3(0, 0.11, -0.12), 0.85]}},
 	"ski": {"coat": Color(0.12, 0.62, 0.56), "duck": Vector3(0, 0.62, -1.10), "guest": Vector3(0, 0.80, 0.95), "room": 0.2, "place": "werk_winkel", "high": 1.15,
 		"mounts": {"boeg": [Vector3(0, 0.52, -1.28), 0.6], "achter": [Vector3(0, 0.62, 1.20), 0.62]}},
-	"moeras": {"coat": "swamp", "duck": Vector3(0, 0.60, -1.95), "guest": Vector3(0, 0.52, -1.75), "room": 0.30, "place": "werk_zaak", "high": 2.3,
+	"moeras": {"coat": Color(0.34, 0.40, 0.20), "duck": Vector3(0, 0.60, -1.95), "guest": Vector3(0, 0.52, -1.75), "room": 0.30, "place": "werk_zaak", "high": 2.3,
 		"mounts": {"boeg": [Vector3(0, 0.64, -2.20), 1.0], "binnen": [Vector3(0, 0.02, -1.15), 0.95]}},
 	"ton": {"coat": Color(0.66, 0.50, 0.32), "duck": Vector3(0, 0.38, -1.75), "guest": Vector3(0, 0.38, -1.4), "room": 0.75, "place": "werk_gras", "high": 1.3, "outboard": true,
 		"mounts": {"motor": [Vector3(0, 0.62, 2.17), 0.95], "boeg": [Vector3(0, 0.50, -2.05), 1.0], "achter": [Vector3(0, 0.36, 1.75), 1.0], "dak": [Vector3(0, 0.36, 0.45), 1.15], "binnen": [Vector3(0, 0.36, -0.25), 1.0]}},
@@ -82,6 +82,7 @@ const TOP := 2.4
 
 static var _greys := {}
 static var _painted := {}
+static var _bare := {}   # a painted mesh -> the one it was made from
 static var _scene: PackedScene
 
 
@@ -172,24 +173,33 @@ static func paint(m: Node3D, kind: String, c: Color) -> void:
 
 
 static func _corners(g: MeshInstance3D, from: Color, to: Color) -> void:
+	# A second coat goes over the boat as it came from the yard, not over the first one.
+	if _bare.has(g.mesh): g.mesh = _bare[g.mesh]
 	var key := [g.mesh.get_rid(), to]
 	if not _painted.has(key):
-		var was := Vector3(pow(from.r, 2.2), pow(from.g, 2.2), pow(from.b, 2.2))
-		var now := Color(pow(to.r, 2.2), pow(to.g, 2.2), pow(to.b, 2.2))
+		var was := Vector3(from.r, from.g, from.b)
 		var fresh := ArrayMesh.new()
 		for i in g.mesh.get_surface_count():
 			var a: Array = g.mesh.surface_get_arrays(i)
-			if a[Mesh.ARRAY_COLOR] != null:
+			var mat := g.mesh.surface_get_material(i)
+			if mat and mat.resource_name == "flat":
 				var cols: PackedColorArray = a[Mesh.ARRAY_COLOR]
+				# The corners of the coat carry a 1 in their UV. What is darker there than the coat lies in the shade: that stays.
+				var on: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
 				for k in cols.size():
-					var q := cols[k]
-					if absf(q.r - was.x) + absf(q.g - was.y) + absf(q.b - was.z) < 0.03: cols[k] = now
+					if on[k].x < 0.5: continue
+					var shade := minf(1.0, Vector3(cols[k].r, cols[k].g, cols[k].b).dot(was) / was.length_squared())
+					cols[k] = Color(to.r * shade, to.g * shade, to.b * shade)
 				a[Mesh.ARRAY_COLOR] = cols
 			fresh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 			fresh.surface_set_material(i, g.mesh.surface_get_material(i))
 		# The old mesh is kept as well: its number must not go to another one.
 		_painted[key] = [fresh, g.mesh]
-		if _painted.size() > 24: _painted.erase(_painted.keys()[0])
+		_bare[fresh] = g.mesh
+		if _painted.size() > 24:
+			var last: Array = _painted.keys()[0]
+			_bare.erase(_painted[last][0])
+			_painted.erase(last)
 		g.mesh = fresh
 	else: g.mesh = _painted[key][0]
 
@@ -252,7 +262,7 @@ static func _one(old: Mesh, coat: String) -> Array:
 	var groups := {}
 	for i in old.get_surface_count():
 		var mat := old.surface_get_material(i) as StandardMaterial3D
-		if not mat or mat.resource_name == coat or mat.albedo_texture or mat.normal_texture or mat.emission_enabled or mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		if not mat or mat.resource_name in [coat, "flat"] or mat.albedo_texture or mat.normal_texture or mat.emission_enabled or mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 			keep.append(i)
 			continue
 		var sort := [mat.metallic > 0.4, mat.roughness < 0.4, mat.cull_mode]
@@ -275,7 +285,7 @@ static func _one(old: Mesh, coat: String) -> Array:
 			at.append_array(a[Mesh.ARRAY_VERTEX])
 			up.append_array(a[Mesh.ARRAY_NORMAL])
 			var own = a[Mesh.ARRAY_COLOR] if mat.vertex_color_use_as_albedo else null
-			for k in a[Mesh.ARRAY_VERTEX].size(): ink.append(c * own[k].linear_to_srgb() if own else c)
+			for k in a[Mesh.ARRAY_VERTEX].size(): ink.append(c * own[k] if own else c)
 			if a[Mesh.ARRAY_INDEX]:
 				for k in a[Mesh.ARRAY_INDEX]: order.append(base + k)
 			else:
