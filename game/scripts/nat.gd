@@ -74,7 +74,8 @@ func setup(new_main: Node) -> void:
 	visible = false
 
 
-func begin(boat, long := TIME) -> void:
+## arena: where the others are, when that is not in front of you. who: your friends, by number, for a day out.
+func begin(boat, long := TIME, arena := Vector2.INF, who := []) -> void:
 	stop()
 	if _skins.is_empty():
 		for c in PAINT: _skins.append(World.material(c, 0.1))
@@ -96,14 +97,20 @@ func begin(boat, long := TIME) -> void:
 	_empty = false
 	_spots.clear()
 	for q in Map.circuit:
-		if q.distance_to(boat.pos) < 170.0 and Map.water_distance(q) < -14.0: _spots.append(q)
-	_crew()
+		if q.distance_to(boat.pos if arena == Vector2.INF else arena) < 170.0 and Map.water_distance(q) < -14.0: _spots.append(q)
+	_crew(who)
+	if arena != Vector2.INF:
+		for i in BOATS.size(): _foe(i, _spots[(i * 11) % _spots.size()] if not _spots.is_empty() else arena)
+		return
 	var way := Boat.dir(boat.yaw)
 	for i in BOATS.size(): _foe(i, boat.pos + way * (48.0 + 17.0 * i) + way.orthogonal() * (13.0 if i % 2 else -13.0))
 
 
 func stop() -> void:
 	on = false
+	if visible and main.day.on:
+		for w in main.life.guests._who:
+			if is_instance_valid(w): w.visible = true
 	visible = false
 	for f in foes: f.r.queue_free()
 	foes.clear()
@@ -123,7 +130,7 @@ func finish() -> void: on = false
 
 
 ## Your friends take the seats there are.
-func _crew() -> void:
+func _crew(who: Array) -> void:
 	_model = null
 	for c in main.body.get_children():
 		if c.has_meta("model") and c is Node3D: _model = c
@@ -132,7 +139,7 @@ func _crew() -> void:
 	for i in mini(3, Guests.SEATS.get(main.kind, []).size()):
 		var p := Person.new()
 		_model.add_child(p)
-		Mate.dress(p, (first + i) % Mate.FRIENDS.size(), true)
+		Mate.dress(p, who[i] if i < who.size() else (first + i) % Mate.FRIENDS.size(), true)
 		p.add_child(_balloon(i))
 		folk.append(p)
 		_throw.append([9.0, Vector2.ZERO])
@@ -399,11 +406,11 @@ func _me(b: Dictionary) -> void:
 	mine += 1
 	var lost := row
 	row = 0
-	main.score = maxi(0, main.score - 50)
+	if main.game == "nat" or main.game == "story": main.score = maxi(0, main.score - 50)
 	main.shake = maxf(main.shake, 0.22)
 	if _said <= 0.0:
 		_said = 4.0
-		main.hud.say("Nat! -50", "Daar gaat je reeks van %d" % lost if lost > 1 else MINE[_rng.randi() % MINE.size()])
+		main.hud.say("Nat!" if main.day.on else "Nat! -50", "Daar gaat je reeks van %d" % lost if lost > 1 else MINE[_rng.randi() % MINE.size()])
 
 
 func _paint(f: Dictionary) -> void:
@@ -443,9 +450,7 @@ func stars(points: int) -> int: return STARS.filter(func(q): return points >= q)
 ## Where to go when nobody is around.
 func target():
 	if not on: return null
-	var best = null
-	for f in foes:
-		if f.out <= 0.0 and (best == null or f.r.pos.distance_squared_to(main.boat.pos) < best.distance_squared_to(main.boat.pos)): best = f.r.pos
+	var best = nearest()
 	return best if best != null and best.distance_to(main.boat.pos) > 32.0 else null
 
 
@@ -453,11 +458,19 @@ func target():
 func room() -> float: return 0.42 if visible else 0.0
 
 
+## The nearest one who is still dry.
+func nearest():
+	var best = null
+	for f in foes:
+		if f.out <= 0.0 and (best == null or f.r.pos.distance_squared_to(main.boat.pos) < best.distance_squared_to(main.boat.pos)): best = f.r.pos
+	return best
+
+
 func dots() -> Array:
 	return foes.map(func(f): return [f.r.pos, Color(0.16, 0.60, 1.0) if f.out > 0.0 else Color(1.0, 0.42, 0.13), 6.0]) if on else []
 
 
-func line() -> String: return "%s   Drijfnat %d" % ["Emmer vullen %d" % int(bucket) if main.boat.speed < CALM and bucket < BUCKET - 0.5 else "Ballonnen %d" % int(bucket), drenched]
+func line() -> String: return ("%s   Drijfnat %d" + (" / %d" % main.day.SOAK if main.day.on else "")) % ["Emmer vullen %d" % int(bucket) if main.boat.speed < CALM and bucket < BUCKET - 0.5 else "Ballonnen %d" % int(bucket), drenched]
 
 
 func blocks(at: Vector2) -> Array:
@@ -471,6 +484,10 @@ func blocks(at: Vector2) -> Array:
 
 func update(dt: float, boat) -> void:
 	if not visible: return
+	# On a day out your friends are already in the boat. Two of everybody is one too many.
+	if main.day.on:
+		for w in main.life.guests._who:
+			if is_instance_valid(w): w.visible = false
 	_beat += 1
 	var k := Engine.get_physics_interpolation_fraction()
 	for b in balls:

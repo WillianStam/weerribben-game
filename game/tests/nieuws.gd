@@ -41,6 +41,8 @@ func _run() -> void:
 	await process_frame
 	check(m.page == "nieuw" and "Sjaak is verliefd" in _words(m) and "Aanhaken" in _words(m), "de pagina staat er")
 	check(not Nieuws.fresh(), "gezien is gezien")
+	var cut: Array = m._box.find_children("*", "Label", true, false).filter(func(l): return l.get_parent() is Control and l.position == Vector2(102, 54) and l.position.y + l.get_minimum_size().y > l.get_parent().size.y)
+	check(cut.is_empty(), "elke tekst past op zijn kaart (%s)" % [cut.map(func(l): return l.text.left(20))])
 	main._page("home")
 	await process_frame
 	check(m._box.get_child_count() < before, "en het kaartje is weg van het beginscherm")
@@ -68,6 +70,15 @@ func _run() -> void:
 	main._news("thuis")
 	await process_frame
 	check(main.started and main.mode == "boat" and main.boat.pos.distance_to(main.vlot.MID) < 12.0, "en met een vlot lig je ernaast (%.0f m)" % main.boat.pos.distance_to(main.vlot.MID))
+	main._news("brug")
+	main.countdown = 0.0
+	for k in 80:
+		main._physics_process(1.0 / 60.0)
+		main._process(1.0 / 60.0)
+	check(main.started and main.bom._ask.visible and main.bom._ask.text == "Van de brug!", "je ligt meteen bij een brug om vanaf te springen")
+	for w in ["varen", "ogen"]: main.lesson.known[w] = true
+	main._news("hitte")
+	check(main.day.on and main.day.sort == "hitte" and main.day.asked == "", "de hittedag begint")
 	check(Nieuws.LIST.all(func(n): return n[2].length() <= 115 and n[3].length() <= 9), "elk bericht past staand op zijn kaart")
 	print("KLAAR nieuws, fouten: %d" % bad)
 	quit()

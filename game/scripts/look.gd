@@ -246,6 +246,16 @@ static func _icon(on: Pen, name: String, c: Vector2, k: float, ink: Color) -> vo
 			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-9, 13) * k, c + Vector2(-5, 6) * k, c + Vector2(-1, 13) * k]), ink)
 			on.draw_arc(c + Vector2(-5, -4) * k, 8.0 * k, PI, PI * 1.5, 8, Color(1, 1, 1, 0.75 * ink.a), 3.0 * k)
 			for q in [Vector2(13, -13), Vector2(17, -1), Vector2(12, 11)]: on.draw_circle(c + q * k, 3.4 * k, Color(0.30, 0.68, 1.0, ink.a))
+		"brug":
+			on.draw_arc(c + Vector2(0, 22) * k, 24.0 * k, PI * 1.12, PI * 1.88, 16, ink, 6.0 * k)
+			on.draw_line(c + Vector2(-20, 1) * k, c + Vector2(20, 1) * k, ink, 3.5 * k)
+			for x in [-18, 18]: on.draw_line(c + Vector2(x, 0) * k, c + Vector2(x, 13) * k, ink, 4.0 * k)
+			for x in [-8, 8]:
+				on.draw_circle(c + Vector2(x, -17) * k, 4.0 * k, ORANGE)
+				on.draw_line(c + Vector2(x, -12) * k, c + Vector2(x, -4) * k, ORANGE, 5.0 * k)
+		"zon":
+			on.draw_circle(c, 9.5 * k, ink)
+			for i in 8: on.draw_line(c + Vector2.from_angle(i * TAU / 8.0) * 13.5 * k, c + Vector2.from_angle(i * TAU / 8.0) * 20.0 * k, ink, 4.0 * k)
 		"trampoline":
 			on.draw_polyline(PackedVector2Array([c + Vector2(-20, 4) * k, c + Vector2(0, 9) * k, c + Vector2(20, 4) * k]), ink, 5.0 * k)
 			for x in [-16, 16]: on.draw_line(c + Vector2(x, 5) * k, c + Vector2(x * 1.1, 18) * k, ink, 3.5 * k)

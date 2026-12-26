@@ -75,6 +75,8 @@ var _asks := 0
 var caption := ""
 var _shot := false
 var _smile := 0.0
+## Where the boat was when somebody called for a picture.
+var _was_at := Vector2.ZERO
 var _from_there := Vector3.INF
 ## How often you sailed on: then they ask less.
 var _passed := 0
@@ -368,11 +370,14 @@ func _photo(boat) -> void:
 	var p := here + best * far
 	main.sound.one("click", 0.7)
 	_from_there = Vector3(p.x, 2.1, p.y)
+	_was_at = here
 
 
 ## They have turned round and their arms are up.
 func _click() -> void:
-	var from := _from_there
+	# The photographer sails along: they need a moment to turn round, and the boat does not wait.
+	var gone: Vector2 = main.boat.pos - _was_at
+	var from := _from_there + Vector3(gone.x, 0.0, gone.y)
 	_from_there = Vector3.INF
 	main.hud.album.take(from, main.body.global_position + Vector3(0, 0.95, 0), 40.0, caption if caption != "" else Album.BOARD[_rng.randi() % Album.BOARD.size()])
 	caption = ""

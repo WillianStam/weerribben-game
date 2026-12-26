@@ -749,9 +749,12 @@ func news(list: Array) -> void:
 	grid.add_theme_constant_override("v_separation", 14)
 	v.add_child(grid)
 	var w := (wide - 14 * (grid.columns - 1)) / grid.columns
+	# All cards as high as the longest story needs: lying down the lines are shorter.
+	var high := 164.0
+	for d in list: high = maxf(high, 54.0 + Look.body().get_multiline_string_size(d[2], HORIZONTAL_ALIGNMENT_LEFT, w - 120 - (150.0 if d[3] != "" else 0.0), 20).y * 1.12 + 14.0)
 	for d in list:
 		var c := Control.new()
-		c.custom_minimum_size = Vector2(w, 164)
+		c.custom_minimum_size = Vector2(w, high)
 		c.mouse_filter = MOUSE_FILTER_PASS
 		var side := 150.0 if d[3] != "" else 0.0
 		c.draw.connect(func():
@@ -766,7 +769,7 @@ func news(list: Array) -> void:
 			var b := Look.button(d[3], Look.ORANGE, 24)
 			_press(b, news_go.emit.bind(d[4]))
 			c.add_child(b)
-			b.position = Vector2(w - 144, 84)
+			b.position = Vector2(w - 144, high - 80)
 			b.size = Vector2(130, 66)
 		grid.add_child(c)
 

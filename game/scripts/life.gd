@@ -202,7 +202,8 @@ func setup(world: Node3D) -> void:
 		if not main.started: return
 		shout.call_out("visser", at)
 		main.prizes.add("hengel")
-		if main.hud._message <= 0.0 and main.game != "story": main.hud.say(["\"Daar gaat mijn snoek!\"", "\"Drie uur zit ik hier!\"", "\"Ik had bijna beet!\""].pick_random()))
+		# Large across the screen only the first time: after that the little cloud above his head says enough.
+		if main.prizes.counts.get("hengel", 0.0) <= 1.0 and main.hud._message <= 0.0 and main.game != "story": main.hud.say("\"Drie uur zit ik hier!\"", "Een visser op de kant"))
 	main.world.winter.toppled.connect(func(left):
 		if not main.started: return
 		main.prizes.add("pop")

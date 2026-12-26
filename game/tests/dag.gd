@@ -50,6 +50,7 @@ func _tick() -> void:
 		return
 	main.life.step(DT, true)
 	main.boat.step(DT)
+	if main.nat.on: main.nat.step(DT, main.boat)
 	if main.mode == "board":
 		main.prizes.step(DT, main.boat)
 		main.day.step(DT)
@@ -139,6 +140,14 @@ func _run() -> void:
 					elif main.day.other.state == "vaart":
 						gaps.append(main.day.other.lead())
 						if slow: main.boat.brake = main.boat.speed > 19.0
+				3 when sort == "hitte":
+					var to: Vector2 = main.day.place()
+					var way := Boat.dir(main.boat.vel_yaw)
+					if to.distance_to(main.boat.pos) > 60.0: _sail(0.0, 0.0)
+					else:
+						_aim(to + (way * 9.0 - way.orthogonal() * signf((to - main.boat.pos).dot(way.orthogonal()) + 0.01) * 9.0 if to.distance_to(main.boat.pos) < 16.0 else Vector2.ZERO))
+						if Map.water_distance(main.boat.pos + way * 22.0) > -8.0: _aim(Map.circuit[Map.circuit.size() / 2])
+						main.boat.brake = main.boat.speed > 14.0
 				3 when sort == "dier":
 					_sail(30.0, 0.0)
 					main.boat.brake = main.boat.brake or main.boat.speed > 12.0
@@ -166,6 +175,7 @@ func _run() -> void:
 	check(day.part == 4 and day.towed >= 500.0 and (day.splash > 0.0 if sort in ["vlot", "kou"] else day.spotted or sort == "twee"), "alle vijf de delen gedaan")
 	check(rode > 44 * 60 and aboard > 40 * 60 and main.mode == "boat" and main.plank != "", "zelf %d s achter de boot, met vrienden aan boord (%d s), %d nagedaan" % [rode / 60, aboard / 60, day.tricks])
 	check(main.world.now == "avond" or day.hour > 0.7, "het is laat geworden")
+	if sort == "hitte": check(day.soaked >= 3 and not main.nat.visible and main.life.guests._who.all(func(w): return w.visible), "drie boten drijfnat (zelf %d keer), en daarna zit iedereen gewoon in de boot" % day.hits)
 	if sort == "twee":
 		print("      race: %d s, voorsprong van %d tot %d m, %s" % [gaps.size() / 60, gaps.min(), gaps.max(), "gewonnen" if day.spotted else "verloren"])
 		check(day.spotted == (not slow), "wie doorvaart wint, wie treuzelt niet")

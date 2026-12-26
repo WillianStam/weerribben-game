@@ -808,3 +808,12 @@ Gevonden door alle tussenscènes na te kijken: van dichtbij waren het oranje pop
 - **In het verhaal**: "Om de mooiste plek" (weekend 6) is nu een watergevecht met Rinus en Siem in plaats van nog een race (type "fight").
 - Gemeten: stap 0,27 ms en beeld 0,83 ms, evenveel tekenwerk als de banaan.
 
+## Ronde 90: 33 graden
+
+- **Een hele dag, zesde soort: "Hitte"**. Na de patat vaar je de plas op en moet je drie boten drijfnat gooien, met je eigen drie vrienden aan de emmers. Eigen regels op de foto-pagina en bij het kampvuur, en een prijs: Tropenrooster.
+- **Groepsfoto's**: de fotograaf vaart nu mee. Eerst bleef hij staan waar de boot was, en dan vielen de hoofden van de foto als je doorvoer.
+- **De visser op de kant** roept alleen de eerste keer groot door het beeld; daarna is het wolkje boven zijn hoofd genoeg.
+- Lang haar hoort bij een shirt of een zwemvest.
+- **Van de brug** (`bommetje.gd`): lig stil bij een hoge brug (vrij varen, in elk dorp; niet de ophaalbruggen) en klim met twee vrienden op de reling. Aftellen, springen op "NU!", oprollen. Tegelijk geeft een meter extra; wie blijft staan krijgt een duw. Prijs Bruggenspringer en een nieuw klusje. Proef: `tests/brug.gd` (met de naam van een dorp erachter kijkt hij daar).
+- **Wat is er nieuw?**: liggend vielen de laatste regels van een kaart af. De kaarten zijn nu zo hoog als de langste tekst nodig heeft, en een proef let daarop.
+

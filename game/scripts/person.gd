@@ -166,6 +166,9 @@ static func _shift(list: PackedInt32Array, base: int) -> PackedInt32Array:
 static func _dress(outfit: String, parts := []) -> ArrayMesh:
 	if _meta.is_empty():
 		_load()
+	# Long hair goes with a shirt or a vest.
+	if parts.has("bare") and not parts.has("vest") and not parts.has("blok") and parts.any(func(p): return p in ["long", "staart", "langrand", "staartrand"]):
+		parts = parts.map(func(p): return "sleeves" if p == "bare" else p)
 	# With something on your head your hair lies flat.
 	if parts.any(func(p): return p in HATS):
 		parts = parts.map(func(p): return {"crop": "hair", "long": "langrand", "staart": "staartrand", "krul": "krulrand"}.get(p, p))

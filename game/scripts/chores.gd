@@ -8,7 +8,7 @@ var prizes: Node
 var other: Callable
 ## Behind the boat: the jobs that only the skipper can do stay away.
 var board := false
-const SKIPPER := ["bocht", "sleep", "vriend", "gast", "vis", "hap"]
+const SKIPPER := ["bocht", "sleep", "vriend", "gast", "vis", "hap", "brugsprong"]
 var _left := 0.0
 var _one := -1
 

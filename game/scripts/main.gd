@@ -1375,6 +1375,29 @@ func _news(what: String) -> void:
 		play(false)
 		if here: boat.place(vlot.MID + vlot.MOOR, Vector2(1.0, -0.12), 0.0)
 		return
+	if what == "hitte":
+		mode = "boat"
+		day.asked = "hitte"
+		_begin("dag")
+		return
+	if what == "brug":
+		# The first high bridge from the start, lying still just before it.
+		waters = "belt"
+		begin_at = "belt"
+		var there := Map.place == "belt"
+		play(false)
+		if there:
+			for i in range(60, Map.route.size()):
+				var spot: Array = []
+				for b in Map.near(Map.route[i], "bridge"):
+					if spot.is_empty() and b[6] == "foot" and Map.route[i].distance_to(Vector2(b[0], b[1])) < 12.0: spot = bom.edge(b)
+				if spot.is_empty(): continue
+				boat.place(Map.route[i - 1], Map.route[i] - Map.route[i - 1], 0.0)
+				boat.anchored = true
+				gear = 0          # at walking pace, so you do not drift past it
+				world.arrive(boat.pos)
+				break
+		return
 	if what in ["banaan", "sjouw", "nat"]:
 		outing = what
 		_page("vrij")
@@ -2502,7 +2525,7 @@ func _physics_process(dt: float) -> void:
 			return
 	if nat.on:
 		nat.step(dt, boat)
-		if nat.left <= 0.0 and not boat.airborne:
+		if game == "nat" and nat.left <= 0.0 and not boat.airborne:
 			_fight_over()
 			return
 	if sjouw.on:
@@ -2999,7 +3022,7 @@ func _show(dt: float) -> void:
 	if game == "jacht": clock = Hud.clock(duty.left if duty.aboard else pursuit.time)
 	elif game == "story" and story.now >= 0: clock = Hud.clock(story.clock())
 	elif banaan.on: clock = Hud.clock(maxf(banaan.left, 0.0))
-	elif nat.on: clock = Hud.clock(maxf(nat.left, 0.0))
+	elif nat.on and game == "nat": clock = Hud.clock(maxf(nat.left, 0.0))
 	elif sjouw.on: clock = Hud.clock(sjouw.time)
 	elif racing and not (loose and board):
 		clock = Hud.clock(maxf(run_time() - race_time, 0.0) if board else race_time)
