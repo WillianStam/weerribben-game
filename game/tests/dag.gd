@@ -160,6 +160,7 @@ func _run() -> void:
 				if day.part == 4 and day._been: said.foto = 1
 				await _pic()
 		elif not look and part_t % 15 == 0: main._process(DT * 15.0)
+	if ticks >= limit: print("      vast op %s bij punt %d, %.1f van de kant, snelheid %.1f, deel %d, doel %s, hoogte %s, vriend %s bij %s, gast %s, weg %s" % [main.boat.pos, main.route_at, Map.water_distance(main.boat.pos), main.boat.speed, day.part, day.place(), main.boat.y, main.life.mate.state, main.life.mate.pos, main.life.guests.state, main.astray])
 	print("      %d s, %.0f m getrokken, bom %.1f, %d wensen, %d botsingen" % [ticks / 60, day.towed, day.splash, day.wishes, day.bumps])
 	if sort == "kou": check(day.ice > 1, "%d keer door het ijs" % day.ice)
 	check(day.part == 4 and day.towed >= 500.0 and (day.splash > 0.0 if sort in ["vlot", "kou"] else day.spotted or sort == "twee"), "alle vijf de delen gedaan")

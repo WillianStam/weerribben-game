@@ -227,6 +227,8 @@ static func _icon(on: Pen, name: String, c: Vector2, k: float, ink: Color) -> vo
 			on.draw_colored_polygon(PackedVector2Array([Vector2(-11, -19), Vector2(5, -19), Vector2(5, 2), Vector2(16, 6), Vector2(18, 14), Vector2(-11, 14)].map(func(q): return c + q * k)), boot)
 			on.draw_rect(Rect2(c + Vector2(-12, 15) * k, Vector2(31, 4) * k), Color(0.55, 0.16, 0.08, ink.a))
 			on.draw_line(c + Vector2(-11, -13) * k, c + Vector2(5, -13) * k, Color(0.98, 0.95, 0.88, ink.a), 3.0 * k)
+		"bank":
+			for r in [Rect2(-15, -14, 30, 15), Rect2(-21, -6, 8, 18), Rect2(13, -6, 8, 18), Rect2(-12, 3, 24, 9), Rect2(-18, 12, 4, 5), Rect2(14, 12, 4, 5)]: on.draw_rect(Rect2(c + r.position * k, r.size * k), ink)
 		"banaan":
 			var peel := PackedVector2Array()
 			for i in 9: peel.append(c + Vector2(cos(0.25 + i * 0.33), sin(0.25 + i * 0.33)) * Vector2(20, 17) * k + Vector2(0, -5) * k)

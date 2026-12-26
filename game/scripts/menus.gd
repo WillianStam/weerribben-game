@@ -212,9 +212,9 @@ func home(s: Dictionary) -> void:
 	if s.get("fresh", false):
 		var card := Look.button("", Look.TEAL)
 		card.draw.connect(func():
-			Look.icon(card, "banaan", Vector2(42, 40), 1.0, Look.CREAM)
+			Look.icon(card, "bank", Vector2(42, 40), 1.0, Look.CREAM)
 			card.draw_string(Look.big(), Vector2(82, 36), "Nieuw!", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Look.GOLD)
-			card.draw_string(Look.body(), Vector2(82, 62), "Vier vrienden op een banaan", HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 90, 20, Look.CREAM))
+			card.draw_string(Look.body(), Vector2(82, 62), "Een piano achter je boot", HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 90, 20, Look.CREAM))
 		_press(card, go.emit.bind("nieuw"))
 		_put(card, Rect2(m.x, m.y + (186 if s.get("on", "") == "" else 276), 380, 78))
 	var r := _side(596.0 if tall else 612.0)
@@ -233,7 +233,7 @@ func home(s: Dictionary) -> void:
 	_card(Rect2(half + gap, y, half, high), "race", "Tijdrace", "Tien banen", Look.TEAL, go.emit.bind("race"))
 	y += high + gap
 	_card(Rect2(0, y, half, high), "plank", "Achter de boot", "Of dwars door het dorp", Color(0.62, 0.26, 0.20), go.emit.bind("plank"))
-	_card(Rect2(half + gap, y, half, high), "vrij", "Vrij varen", "Een hele dag, of de banaan", Color(0.28, 0.42, 0.20), go.emit.bind("vrij"))
+	_card(Rect2(half + gap, y, half, high), "vrij", "Vrij varen", "Een dag, een banaan, een piano", Color(0.28, 0.42, 0.20), go.emit.bind("vrij"))
 	y += high + gap
 	gap = 8.0
 	var part := (w - 5 * gap) / 6.0

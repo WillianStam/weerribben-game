@@ -58,7 +58,7 @@ func _run() -> void:
 	check(seen[0] != seen[1] and seen[1] != seen[2], "iedereen ziet er anders uit")
 	check(main.best == record, "je eigen record blijft staan")
 	_button("Revanche").pressed.emit()
-	check(t.on and t.now == 0 and t.had == [-1, -1, -1], "revanche")
+	check(t.on and t.now == 0 and t.had == [null, null, null], "revanche")
 	main._main_menu()
 	check(not t.on and main.run_time() == main.RUN_TIME, "in het menu is het voorbij")
 	print("KLAAR beurt, fouten: ", bad)

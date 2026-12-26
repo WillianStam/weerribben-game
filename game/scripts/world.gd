@@ -247,15 +247,18 @@ const FAR := "
 shader_type spatial;
 global uniform float snow;
 uniform vec3 paint : source_color;
+uniform vec3 paint_willow : source_color;
 varying vec3 tone;
+varying vec3 own;
 varying float up;
 void vertex() {
 	up = NORMAL.y;
+	own = mix(paint, paint_willow, INSTANCE_CUSTOM.z);
 	if (distance(CAMERA_POSITION_WORLD, vec3(INSTANCE_CUSTOM.x, 6.0, INSTANCE_CUSTOM.y)) < TREES) VERTEX = vec3(0.0);
 	tone = COLOR.rgb * COLOR.rgb;
 }
 void fragment() {
-	ALBEDO = mix(mix(paint, vec3(0.18, 0.21, 0.27), snow * 0.75) * tone, vec3(0.80, 0.84, 0.90), snow * smoothstep(0.25, 0.75, up));
+	ALBEDO = mix(mix(own, vec3(0.18, 0.21, 0.27), snow * 0.75) * tone, vec3(0.80, 0.84, 0.90), snow * smoothstep(0.25, 0.75, up));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }
@@ -840,7 +843,7 @@ func _multi(mesh: Mesh, m: Material, xf: Array, mid: Vector3, from: float, to: f
 		mm.set_instance_transform(i, xf[i].translated(-mid))
 		# The middle of the block its detailed version is in.
 		if near > 0.0: mm.set_instance_color(i, Color.WHITE)
-		if near > 0.0: mm.set_instance_custom_data(i, Color((floorf(xf[i].origin.x / near) + 0.5) * near, (floorf(xf[i].origin.z / near) + 0.5) * near, 0.0))
+		if near > 0.0: mm.set_instance_custom_data(i, Color((floorf(xf[i].origin.x / near) + 0.5) * near, (floorf(xf[i].origin.z / near) + 0.5) * near, 1.0 if _pollard.has(Vector2(xf[i].origin.x, xf[i].origin.z)) else 0.0))
 	var n := MultiMeshInstance3D.new()
 	n.multimesh = mm
 	n.position = mid
@@ -1093,6 +1096,10 @@ func _add_ring(mesh: ArrayMesh, m: Material, step: float, y: float) -> void:
 
 # --- Trees and village --------------------------------------------------------
 
+## Where the willows are: from afar both kinds are the same shape, in one go, and only the colour differs.
+var _pollard := {}
+
+
 func _trees() -> void:
 	var woods: Array = []
 	var willows: Array = []
@@ -1118,23 +1125,26 @@ func _trees() -> void:
 				if not mesh.surface_get_material(k).albedo_texture:
 					mesh.surface_set_material(k, leaf)
 		_scatter(meshes, null, list, 56.0, 0.0, TREES, true)
-		# Far away a rounded shape in the same colours is enough.
-		var crown := _crown(1.55, 1.3) if file == "willow" else _crown(2.5, 2.5)
-		var shade := _shader(FAR.replace("TREES", "80.0"))
-		shade.set_shader_parameter("paint", Color(0.17, 0.24, 0.08) if file == "willow" else Color(0.10, 0.17, 0.055))
-		var up := list.map(func(t): return t * Transform3D(Basis(), Vector3(0, 3.4 if file == "willow" else 3.8, 0)))
-		_scatter([crown], shade, up, 168.0, 0.0, 300.0, false, 56.0)
-		# And a dozen pixels do with fewer corners.
-		_scatter([_crown(1.55, 1.3, 3, 6) if file == "willow" else _crown(2.5, 2.5, 3, 6)], shade, up, 168.0, 298.0, 650.0, false, 56.0)
-		var stem := cyl(0.33, 2.4) if file == "willow" else cyl(0.20, 3.4, 0.12)
-		stem.radial_segments = 5
-		stem.rings = 0
-		var bark := _shader(FAR.replace("TREES", "80.0"))
-		bark.set_shader_parameter("paint", Color(0.33, 0.28, 0.21))
-		_scatter([stem], bark, list.map(func(t): return t * Transform3D(Basis(), Vector3(0, 1.1 if file == "willow" else 1.4, 0))), 112.0, 0.0, 350.0, false, 56.0)
+	# Far away a rounded shape in the same colours is enough: the crown and the stem of the alder, and for a willow lower and thicker.
+	for t in willows: _pollard[Vector2(t.origin.x, t.origin.z)] = true
+	var place := func(up_willow: float, up_alder: float, thick: Vector3) -> Array:
+		return willows.map(func(t): return t * Transform3D(Basis.from_scale(thick), Vector3(0, up_willow, 0))) + woods.map(func(t): return t * Transform3D(Basis(), Vector3(0, up_alder, 0)))
+	var shade := _shader(FAR.replace("TREES", "80.0"))
+	shade.set_shader_parameter("paint", Color(0.10, 0.17, 0.055))
+	shade.set_shader_parameter("paint_willow", Color(0.17, 0.24, 0.08))
+	var up: Array = place.call(3.4, 3.8, Vector3(0.62, 0.52, 0.62))
+	_scatter([_crown(2.5, 2.5)], shade, up, 168.0, 0.0, 300.0, false, 56.0)
+	# And a dozen pixels do with fewer corners.
+	_scatter([_crown(2.5, 2.5, 3, 6)], shade, up, 168.0, 298.0, 650.0, false, 56.0)
+	var stem := cyl(0.20, 3.4, 0.14)
+	stem.radial_segments = 5
+	stem.rings = 0
+	var bark := _shader(FAR.replace("TREES", "80.0"))
+	for k in ["paint", "paint_willow"]: bark.set_shader_parameter(k, Color(0.33, 0.28, 0.21))
+	_scatter([stem], bark, place.call(1.1, 1.4, Vector3(1.9, 0.7, 1.9)), 112.0, 0.0, 350.0, false, 56.0)
+	_pollard.clear()
 
 
-## Crown of a tree far away: a lumpy shape, dark below and light on top.
 func _crown(wide: float, high: float, rows := 5, seg := 9) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

@@ -42,7 +42,7 @@ func _run() -> void:
 		for i in current_scene.story.JOBS.size(): current_scene.story.done[i] = 3
 		current_scene.all_boats = true
 	# Something to start with, like play_banana.
-	if a.size() > 3: current_scene.call(a[3])
+	if a.size() > 3: current_scene.callv(a[3], a.slice(4))
 	var began := Time.get_ticks_msec()
 	var turns := 0
 	var same := 0

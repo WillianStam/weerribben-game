@@ -579,3 +579,16 @@ Met de blik van iemand die het spel voor het eerst op een telefoon opent.
 
 - Het pakket van het spel (`index.pck`, 17 MB) gaat in ruim vijftig stukken online (`art/knip.py`, `docs/stuk/`), geknipt op de grenzen van bestanden en genoemd naar hun inhoud. De laadpagina plakt ze weer aan elkaar. Na een update haalt een telefoon alleen de stukken op die anders zijn: 2 tot 5 MB in plaats van alles. De stukken van de versie die nu online staat blijven een keer langer liggen, voor wie net aan het laden is.
 - `index.pck` zelf staat na het exporteren in `blender/preview/` (niet in git), om de online stukken mee te vergelijken.
+
+## Ronde 63: de driekamp
+
+- Vierde keus bij Vrij varen: met twee, drie of vier op één telefoon trucs achter de boot, de banaan en een race over De Wijde (`beurt.gd`, `PARTS`). Wie een onderdeel wint krijgt zoveel punten als er spelers zijn; gelijk is gelijk. Boot, baan en records van jezelf blijven zoals ze waren. Prijs: De patat is geregeld.
+- `tests/driekamp.gd` (`beeld`).
+
+## Ronde 64: de verhuizing
+
+- Vijfde keus bij Vrij varen: huisraad op een dekschuit achter je eigen boot, door Belt-Schutsloot, Giethoorn of Kalenberg (`verhuis.gd`, model `verhuizing`). De schuit volgt als een aanhanger en voelt elke bocht en elke stoot tegen de kant. Elk stuk heeft zijn eigen grip: opa's klok gaat het eerst, de piano het laatst. Wat erop staat schuift mee. Overboord drijft het, en met je gas los hijs je het weer op.
+- Gemeten met de stuurman: vast 13 m/s geeft drie sterren, 15 tot 17 kost twee stukken, volgas houdt alleen de piano over. Harder kan dus alleen door in de bochten in te houden.
+- Een vriend zit op de bank, waar die ook heen gaat.
+- Verre wilgen en elzen zijn dezelfde vorm in een andere kleur, en gaan nu in een keer: 385 naar 355 tekenopdrachten in het dorp, zonder zichtbaar verschil.
+- Prijzen: Erkend verhuizer en Alles droog over. `tests/verhuis.gd` (`beeld`).
