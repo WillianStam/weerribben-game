@@ -21,25 +21,28 @@ const PIECES := [
 	["bel", "Een klok uit het water"], ["piano", "Een piano"], ["tol", "Een slagboom"], ["", ""],
 	["lampjes", "Lampjes rondom"], ["beker", "De Gouden Fuik, op het dak"], ["stoel", "De stoel van oma"], ["tafel", "Een gedekte tafel"],
 	["zwemtrap", "Een zwemtrap"], ["stenen", "Een emmer platte stenen"], ["vlieger", "De vlieger van Slof"], ["koffers", "Vijf natte koffers"],
-	["deurmat", "Een deurmat"], ["postbus", "Een brievenbus"], ["oudeplank", "De plank van Geert"], ["voordeur", "Een voordeur, zonder huis"]]
+	["deurmat", "Een deurmat"], ["postbus", "Een brievenbus"], ["oudeplank", "De plank van Geert"], ["voordeur", "Een voordeur, zonder huis"],
+	["bijvlot", "Een tweede vlotje"], ["haringen", "Acht haringen aan de lijn"], ["piepers", "Drie zakken piepers"], ["tent", "De tent van Geert"]]
 ## The storm takes the raft apart; until everybody brings back what they found, this is what is left.
 const STORM := 19
 ## Pieces that would land out of sight: first the camera goes there. What it looks at, and from where.
-const CLOSE := {24: [Vector3(3.7, 0.8, -0.2), Vector3(8.6, 2.0, -4.6)], 25: [Vector3(3.2, 0.8, -1.6), Vector3(6.6, 2.1, -5.4)], 26: [Vector3(-1.8, 4.4, 0.6), Vector3(-9.0, 2.0, 17.0)], 27: [Vector3(2.7, 0.9, -2.2), Vector3(5.6, 2.3, -7.0)], 28: [Vector3(2.9, 0.6, -0.15), Vector3(7.0, 2.3, 1.6)], 29: [Vector3(3.4, 1.3, 0.72), Vector3(7.4, 2.0, 3.0)], 30: [Vector3(-3.5, 1.6, -0.5), Vector3(-8.6, 2.2, -3.6)], 31: [Vector3(3.4, 1.5, -0.1), Vector3(8.6, 2.2, -1.7)]}
+const CLOSE := {24: [Vector3(3.7, 0.8, -0.2), Vector3(8.6, 2.0, -4.6)], 25: [Vector3(3.2, 0.8, -1.6), Vector3(6.6, 2.1, -5.4)], 26: [Vector3(-1.8, 4.4, 0.6), Vector3(-9.0, 2.0, 17.0)], 27: [Vector3(2.7, 0.9, -2.2), Vector3(5.6, 2.3, -7.0)], 28: [Vector3(2.9, 0.6, -0.15), Vector3(7.0, 2.3, 1.6)], 29: [Vector3(3.4, 1.3, 0.72), Vector3(7.4, 2.0, 3.0)], 30: [Vector3(-3.5, 1.6, -0.5), Vector3(-8.6, 2.2, -3.6)], 31: [Vector3(3.4, 1.5, -0.1), Vector3(8.6, 2.2, -1.7)], 32: [Vector3(-6.3, 0.6, 0.0), Vector3(-9.5, 3.6, 9.0)], 33: [Vector3(-6.3, 1.4, 1.2), Vector3(-7.4, 2.4, 7.2)], 34: [Vector3(-5.6, 0.8, 0.6), Vector3(-6.6, 2.4, 6.6)], 35: [Vector3(-6.2, 1.2, 0.0), Vector3(-9.0, 3.2, 8.6)]}
 ## The picture for the album at the end of every weekend.
-const PHOTO := {3: "Weekend 1. Het vlot heeft een vlag.", 7: "Weekend 2. De snoek zat op de bank.", 11: "Weekend 3. De motor doet het niet.", 15: "Weekend 4. Er wonen ook otters.", 19: "Weekend 5. Wat er nog van over was.", 23: "Weekend 6. Zes borden, twaalf mensen.", 27: "Weekend 7. Iedereen ging naar huis. Hier.", 31: "Weekend 8. Bij Slof thuis. De deur is dicht."}
+const PHOTO := {3: "Weekend 1. Het vlot heeft een vlag.", 7: "Weekend 2. De snoek zat op de bank.", 11: "Weekend 3. De motor doet het niet.", 15: "Weekend 4. Er wonen ook otters.", 19: "Weekend 5. Wat er nog van over was.", 23: "Weekend 6. Zes borden, twaalf mensen.", 27: "Weekend 7. Iedereen ging naar huis. Hier.", 31: "Weekend 8. Bij Slof thuis. De deur is dicht.", 35: "Weekend 9. Met vakantie. Naar huis."}
 ## What you may change yourself while you sit there: [key, name, number of jobs it takes, whose weekend that is].
 const FLAGS := [["", "De koffer", 4], ["piraat", "Piraat", 4], ["kikker", "Kikker", 8], ["bier", "Een pul", 12], ["oranje", "Oranje", 16]]
 const BESIDE := [["", "Niks ernaast", 0], ["flamingo", "Een flamingo", 8], ["glijbaan", "Een glijbaan", 12], ["hottub", "Een hottub", 20]]
 ## Where that floats, seen from the middle of the raft, and who enjoys it: how, where, which way, which friend.
 const SPOT := Vector2(-2.3, 4.85)
+## The second raft, with the tent.
+const NEXT := Vector2(-6.35, 0.1)
 const GUEST := {"flamingo": [0, "drijf", Vector3(-2.3, 0.36, 4.72), PI, 2], "hottub": [0, "bad", Vector3(-2.55, 0.86, 4.45), 2.6, 2]}
 const LEFT := ["koffer", "kratten", "vaten", "bank"]
 ## Who sits where from which job on: how, where, which way, and which friend or whose clothes.
 const FOLK := [
 	[1, "zit", Vector3(-1.02, 1.05, 0.25), -0.6, 0], [4, "zit", Vector3(1.02, 1.05, 0.62), 0.5, 1], [6, "bank", Vector3(-0.64, 0.92, -1.08), PI, 0], [6, "bank", Vector3(0.64, 0.92, -1.08), PI, 1],
 	[11, "sta", Vector3(-2.55, DECK, 0.10), 2.4, "wouter"], [12, "sta", Vector3(1.9, DECK, 1.55), 2.7, 2], [17, "piano", Vector3(-2.72, 0.95, -1.62), 0.0, 3],
-	[20, "sta", Vector3(-0.9, DECK, 2.75), 2.9, "truus"], [20, "sta", Vector3(-3.0, DECK, 1.55), 2.0, "siem"], [22, "stoel", Vector3(1.38, 0.98, 2.02), PI * 0.5, "oma"], [23, "sta", Vector3(0.5, DECK, 2.85), 2.6, "geert"], [26, "sta", Vector3(2.45, DECK, -0.95), -1.2, 4]]
+	[20, "sta", Vector3(-0.9, DECK, 2.75), 2.9, "truus"], [20, "sta", Vector3(-3.0, DECK, 1.55), 2.0, "siem"], [22, "stoel", Vector3(1.38, 0.98, 2.02), PI * 0.5, "oma"], [23, "sta", Vector3(0.5, DECK, 2.85), 2.6, "geert"], [26, "sta", Vector3(2.45, DECK, -0.95), -1.2, 4], [35, "stoel", Vector3(-7.55, 0.94, 0.95), PI + 0.35, "rinus"]]
 
 ## Where your boat lies beside it.
 const MOOR := Vector2(-2.5, -6.6)
@@ -191,8 +194,11 @@ func look(cam: Camera3D, portrait: bool, turn: float) -> void:
 	var a := -0.35 + 0.45 * sin(turn * 0.5)
 	var far := 21.0 if portrait else 15.0
 	cam.fov = 50.0
-	cam.position = Vector3(MID.x + sin(a) * far, 5.4 if portrait else 3.6, MID.y + cos(a) * far)
-	cam.look_at(Vector3(MID.x, 1.2, MID.y))
+	# Both rafts in the picture.
+	var x := MID.x - (1.8 if shown.has("bijvlot") else 0.0)
+	if shown.has("bijvlot"): far *= 1.12
+	cam.position = Vector3(x + sin(a) * far, 5.4 if portrait else 3.6, MID.y + cos(a) * far)
+	cam.look_at(Vector3(x, 1.2, MID.y))
 	cam.h_offset = 0.0 if portrait else 4.6
 	cam.v_offset = -1.9 if portrait else 1.5
 
@@ -201,6 +207,7 @@ func blocks(at: Vector2) -> Array:
 	if not visible or at.distance_to(MID) > 60.0: return []
 	var wide := 7.6 if shown.has("vaten") else 4.3
 	var out := [[MID.x, MID.y, 0.0, wide, 6.3 if shown.has("vaten") else 3.3, 1.5, 960]]
+	if shown.has("bijvlot"): out.append([MID.x + NEXT.x, MID.y + NEXT.y, 0.0, 3.6, 3.8, 1.5, 962])
 	if beside != "" and shown.has("naam"): out.append([MID.x + SPOT.x, MID.y + SPOT.y, 0.0, 2.6, 2.8, 1.5, 961])
 	return out
 
@@ -491,7 +498,7 @@ func reveal(i: int, n: Dictionary, lines: Array, after: Callable) -> void:
 		_fresh.add_child(m)
 		_wash.append(m)
 	# Your own boat lies beside it, out of the way of the camera.
-	main.boat.place(MID + Vector2(-8.2, -3.2), Vector2(1.0, 0.25), 0.0)
+	main.boat.place(MID + (Vector2(-8.2, -3.2) if i < 32 else MOOR), Vector2(1.0, 0.25), 0.0)
 	main.world.arrive(MID)
 	for q in [main.life.traffic, main.life.police, main.life.fisher]: q.visible = false
 	main.sound.one("whoosh", 0.8, 0.5)
@@ -556,7 +563,8 @@ func _show(dt: float) -> void:
 			main._drip(Vector3(MID.x, 0.2, MID.y + 3.2), 1.5)
 		else: main.sound.one("splash", 0.6, 0.8)
 	if _photo != "" and _turn > 2.6:
-		main.hud.album.take(Vector3(MID.x - 5.6, 3.0, MID.y + 10.4), Vector3(MID.x + 0.2, 1.5, MID.y), 44.0, _photo)
+		var two := 2.2 if shown.has("bijvlot") else 0.0
+		main.hud.album.take(Vector3(MID.x - 5.6 - two, 3.0 + 0.3 * two, MID.y + 10.4 + two), Vector3(MID.x + 0.2 - two, 1.5, MID.y), 44.0, _photo)
 		_photo = ""
 	if t > 4.6 and _landed: tap()
 
@@ -566,6 +574,11 @@ func view(cam: Camera3D, portrait: bool) -> void:
 	var mid := _whole.position + Vector3(0.6 if big else 0.0, 1.25 if big else 0.9, 0.0)
 	var a := -0.52 + 0.05 * _turn
 	var far := (18.0 if portrait else 11.2) * (1.0 if big else 0.72)
+	# With the second raft beside it everything lies further to the left.
+	var two := shown.has("bijvlot") or on and _piece == 32
+	if two:
+		mid.x -= 2.2
+		far *= 1.22
 	if sitting and main.hud.menus.page == "vlot":
 		a = -0.35 + 0.12 * sin(_turn * 0.5)
 		if not portrait: far *= 1.4

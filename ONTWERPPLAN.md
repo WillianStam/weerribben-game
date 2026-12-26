@@ -909,3 +909,24 @@ Gevonden door alle tussenscènes na te kijken: van dichtbij waren het oranje pop
 - **Golven die iets doen.** Twee lange rollers vanaf de boeg en vier achter het hek. Wat je ziet en wat de boot voelt komt uit dezelfde formule. Op snelheid kom je er van los: "Over de grote golf".
 - Het wijkt voor niemand. Lig je voor de boeg, dan krijg je de hoorn (`sound/make_hoorn.py`) en word je opzij geduwd. Alleen bij vrij varen, nooit in een race of het verhaal.
 - Medaille "Meesurfen met de piepers", een nieuwsbericht dat je er achter zet, en een merk op de kaart. Proef `schip.gd`.
+
+## Ronde 105: het filmpje
+
+- **Je mooiste sprong als filmpje.** Na een trickrun staat naast de uitslag een knop. Het filmpje duurt een seconde of negen: eerst zoals een vriend met een telefoon op de boot het ziet, dan langzaam van opzij, dan de naam van het spel. Delen gaat via het deelscherm van de telefoon.
+- Het opnemen doet de browser zelf (`spelFilm` in `shell.html`, aangestuurd door `film.gd`): beeld van het canvas, en het geluid wordt alleen tijdens het filmen afgetapt. Kan een browser het niet, dan is de knop er niet.
+- `herhaal.gd` bewaart nu ook de aanloop. Een tik stopt het filmen en gooit de opname weg.
+- Nagekeken in Chrome: een mp4 van 9 seconden met beeld en geluid. **Niet nagekeken op een iPhone.**
+- Fout onderweg: het script dat nieuw werk opzij zet brak af, en daardoor stond dit filmpje kort ongetest online. Vastleggen kan nu alleen als het spel gelijk is aan de geteste kopie.
+
+## Ronde 106: ook een filmpje van de boot
+
+- Bij vrij varen en in een race onthoudt het spel je mooiste sprong met de boot. De knop staat onder pauze en naast de uitslag. Het eerste stuk is gefilmd door iemand op de kant, die inzoomt en meedraait.
+- `herhaal.gd` zoekt zelf een plek op de kant met vrij zicht: geen huis, boom, riet of brug ertussen.
+- Proef `filmpje.gd`, in alle vier de dorpen: drie sprongen per dorp, in beeld blijven, camera vrij, en daarna ligt de boot waar hij lag.
+
+## Ronde 107: weekend 9, Met vakantie
+
+- **Negende weekend van Het vlot** (`zomer.gd`), zodat de touwslinger, het vrachtschip en de tent ook in het verhaal terugkomen. *Met vakantie* (soort `slinger`: 90 punten in één zwaai), *Acht haringen* (Lange moest haringen halen voor de tent en kwam terug met vis), *Drie zakken piepers* (soort `schip`: drie keer van de golven van het vrachtschip springen, elke sprong een zak; tussen twee zakken heeft de schipper zes tellen nodig) en *De overkant* (soort `tent`: aanleggen, zes haringen slaan, en een nacht met Wouter erbij). Zakt de tent onder de 72% recht, dan valt hij midden in de nacht om.
+- **Een tweede vlotje** naast het eerste (`bouwsel`): vaten en planken, een lijn met haringen, drie zakken piepers en de tent van Geert, met Rinus in de beste stoel. De camera's van het vlot, het hoofdscherm en de albumfoto gaan daarvoor een stap achteruit.
+- In het verhaal vaart het schip altijd net voor je uit (`schip.lead`). 104 opdrachten, 312 sterren.
+

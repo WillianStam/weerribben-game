@@ -9,7 +9,7 @@ const Rival = preload("res://scripts/rival.gd")
 const Zomer = preload("res://scripts/zomer.gd")
 const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "sjaak": "Sjaak Fuik", "riet": "Riet", "loes": "Loes van de Gemeente", "barones": "Barones van Beulake", "schipper": "De bleke schipper", "harm": "Boer Harm", "berta": "Berta", "wim": "Weerman Wim", "gijs": "Gids Gijs", "oma": "Oma", "sproet": "Sproet", "lange": "Lange", "krullie": "Krullie", "slof": "Slof", "jij": "Jij"}
 const PARTS: Array = ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter", "De Grote Regatta", "De klok van Beulake", "De koe van Harm", "Code paars", "De geitenhoorn", "Het eten staat klaar", "Kom varen", "De klomp van Sjaak", "Eén laars", "De bonte was", "Links bij links"] + Zomer.WEEKENDS
-const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"], [118, "Hoornblazer van Giethoorn"], [133, "Kleinkind van Beulake"], [146, "Schipper van de zomer"], [158, "Schutpatroon van Zwartsluis"], [170, "Fluisteraar van het riet"], [182, "Drager van de vlag"], [194, "Verhuizer van de Wieden"], [225, "Vlotbouwer"], [258, "Kapitein van De Koffer"], [288, "Bewoner van nummer 13"]]
+const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"], [118, "Hoornblazer van Giethoorn"], [133, "Kleinkind van Beulake"], [146, "Schipper van de zomer"], [158, "Schutpatroon van Zwartsluis"], [170, "Fluisteraar van het riet"], [182, "Drager van de vlag"], [194, "Verhuizer van de Wieden"], [225, "Vlotbouwer"], [258, "Kapitein van De Koffer"], [288, "Bewoner van nummer 13"], [302, "Kampeerder zonder haringen"]]
 
 ## at: where on the lap you start. way: 1 along, -1 against. Everything with three numbers is for one, two and three stars.
 const VILLAGE := [
@@ -438,6 +438,10 @@ static func kinder(j: Dictionary, n: int) -> Dictionary:
 	if j.type == "golf":
 		out.need = j.need - n
 		out.goal = j.goal.replace(str(j.need), str(out.need))
+	if j.type == "slinger":
+		out.stars = j.stars.map(func(s): return s - 15 * n)
+		out.goal = j.goal.replace(str(j.stars[0]), str(out.stars[0]))
+	if j.type == "schip": out.need = maxi(j.need - n / 2, 1)
 	if j.type == "cargo": out.load = j.load + n
 	# Fewer police, and they start further from their worst.
 	if j.has("force"):
@@ -462,6 +466,8 @@ func comfort(why := "") -> String:
 		"arrest": return "Volgende keer vluchten ze minder hard"
 		"golf": return "Volgende keer hoef je minder lang te surfen"
 		"cargo": return "Volgende keer krijg je er een bitterbal bij"
+		"slinger": return "Volgende keer hoef je minder te halen"
+		"tent": return "Volgende keer mag hij wat schever staan"
 		"keil": return "Volgende keer gooit %s wat minder ver" % main.keil.friend()
 	return "Volgende keer krijg je meer tijd" if job.has("limit") else ""
 
@@ -469,6 +475,7 @@ func comfort(why := "") -> String:
 ## Puts everything ready; main.gd then shows the conversation and calls go().
 func prepare(i: int) -> void:
 	clear()
+	main.life.schip.lead(-1)
 	now = i
 	job = kinder(JOBS[i], mercy(i))
 	time = 0.0
@@ -476,6 +483,8 @@ func prepare(i: int) -> void:
 	_mine = 0.0
 	_bridge = []
 	_rung.clear()
+	if job.type == "schip": main.life.schip.lead(int(job.at) + 22)
+	if job.type == "tent": main.day._find_field()
 	if main.life.surfers:
 		main.life.surfers.met.clear()
 		main.life.surfers.board(job.type == "tjalk")
@@ -488,7 +497,7 @@ func prepare(i: int) -> void:
 	_far = 0.0
 	for s in job.get("spots", []): _spots.append(Vector2(s[0], s[1]) if s is Array else Map.route[s])
 	if job.has("props"):
-		for p in _spots: _props.append(_horn(p) if job.props is String and job.props == "hoorn" else _parasol(p) if job.props is String and job.props == "parasol" else _bottle(p) if job.props is String and job.props == "fles" else _vat(p) if job.props is String and job.props == "vat" else _wreck(p, _props.size()) if job.props is String and job.props == "wrak" else _krat(p) if job.props is String and job.props == "krat" else _shoe(p, job.props) if job.props is String and job.props in ["klomp", "laars"] else _camper(p) if job.props is String else _lantern(p))
+		for p in _spots: _props.append(_horn(p) if job.props is String and job.props == "hoorn" else _parasol(p) if job.props is String and job.props == "parasol" else _bottle(p) if job.props is String and job.props == "fles" else _vat(p) if job.props is String and job.props == "vat" else _wreck(p, _props.size()) if job.props is String and job.props == "wrak" else _krat(p) if job.props is String and job.props == "krat" else _shoe(p, job.props) if job.props is String and job.props in ["klomp", "laars"] else _haring(p) if job.props is String and job.props == "haring" else _camper(p) if job.props is String else _lantern(p))
 	if job.type == "deliver":
 		for k in job.spots.size(): _folk.append(_customer(job.spots[k], k))
 	if job.type == "race":
@@ -641,6 +650,31 @@ func _krat(p: Vector2) -> Node3D:
 	return n
 
 
+## A herring as long as your arm, on its side, and it is not amused.
+func _haring(p: Vector2) -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	n.position = Vector3(p.x, 0, p.y)
+	var tip := Node3D.new()
+	n.add_child(tip)
+	tip.rotation = Vector3(0.0, 0.0, 0.35)
+	tip.position.y = 0.30
+	var silver := World.material(Color(0.74, 0.80, 0.86), 0.25)
+	var back := World.material(Color(0.16, 0.30, 0.42), 0.35)
+	var ball := SphereMesh.new()
+	ball.radial_segments = 12
+	ball.rings = 6
+	World.add(tip, ball, silver, Vector3.ZERO).scale = Vector3(0.38, 0.62, 1.75)
+	World.add(tip, ball, back, Vector3(0, 0.13, 0.02)).scale = Vector3(0.30, 0.46, 1.62)
+	for s in [-1.0, 1.0]:
+		World.add(tip, World.box(0.05, 0.20, 0.52), back, Vector3(0, 0.17 * s, 1.0), Vector3(0.75 * s, 0, 0))
+		World.add(tip, ball, World.material(Color(0.97, 0.97, 0.94)), Vector3(0.15 * s, 0.07, -0.60)).scale = Vector3.ONE * 0.15
+		World.add(tip, ball, World.material(Color(0.05, 0.05, 0.06)), Vector3(0.20 * s, 0.07, -0.63)).scale = Vector3.ONE * 0.08
+	World.add(tip, World.box(0.04, 0.24, 0.34), back, Vector3(0, 0.36, 0.05), Vector3(-0.35, 0, 0))
+	World.melt(n)
+	return n
+
+
 ## A clog or a boot as big as a bucket, half sunk.
 func _shoe(p: Vector2, what: String) -> Node3D:
 	var n := Node3D.new()
@@ -772,6 +806,9 @@ func target():
 		if _bridge.is_empty(): _bridge = _find_bridge()
 		return null if _bridge.is_empty() else (_bridge[1] as Vector2) + (_bridge[2] as Vector2) * 7.0
 	if job.type == "keil": return Map.route[job.at] if main.boat.pos.distance_to(Map.route[job.at]) > 30.0 else null
+	if job.type == "slinger": return main.slinger.berth()[0] if main.boat.pos.distance_to(main.slinger._spot) > 19.0 else null
+	if job.type == "schip": return main.life.schip.crest(main.boat.pos)
+	if job.type == "tent": return null if main.day.tent.on else main.day._moor
 	if job.type == "surf": return main.life.surfers.next(main.boat.pos)
 	# Right beside it there is nothing left to point at.
 	if job.type == "tjalk": return main.life.surfers.barge.get("pos") if main.life.surfers.beside(main.boat.pos) > 9.0 else null
@@ -903,6 +940,22 @@ func step(dt: float) -> void:
 			if _mine > 0.5:
 				_mine = 0.0
 				main.keil.begin(way)
+		"slinger":
+			if main.slinger.on: return
+			_mine = _mine + dt if boat.pos.distance_to(main.slinger._spot) < 21.0 and absf(boat.speed) < 7.5 and not boat.airborne else 0.0
+			if _mine > 0.5:
+				_mine = 0.0
+				main.slinger.begin()
+		"tent":
+			if main.day.tent.on: return
+			_mine = _mine + dt if boat.pos.distance_to(main.day._moor) < 12.0 and absf(boat.speed) < 7.5 and not boat.airborne else 0.0
+			if _mine > 0.4:
+				_mine = 0.0
+				_pitch()
+		"schip":
+			if count >= job.need:
+				_win()
+				return
 		"tjalk":
 			_toll -= dt
 			var barge: Dictionary = main.life.surfers.barge
@@ -1030,6 +1083,11 @@ func note(what: String) -> void:
 		count += 1
 		main.hud.say("Surfer %d van %d" % [mini(count, job.need), job.need], "\"%s\"" % ["Slof? Die is verderop!", "Nee, ik ben Bart!", "Is het al mei?", "Slof? Paars pak! Doorvaren!", "JA! DAT BEN IK!"][clampi(count - 1, 0, 4)])
 	elif what == "bel" and job.type == "bel": _ring_at()
+	elif what == "schip" and job.type == "schip" and time - _dropped < BAG and count > 0: main.hud.say("Nog een rondje!", "Hij pakt net een nieuwe zak")
+	elif what == "schip" and job.type == "schip":
+		_dropped = time
+		count += 1
+		main.hud.say("Zak piepers %d van %d" % [mini(count, job.need), job.need], "\"%s\"" % ["Zwaaien ze nou? Gooi maar een zak!", "Daar zijn ze weer! Nog een!", "Eet smakelijk! En nu van mijn golf af!"][clampi(count - 1, 0, 2)])
 	elif what == "langs" and job.type == "pass":
 		count += 1
 		main.hud.say("Folder %d van %d" % [count, job.need])
@@ -1107,6 +1165,59 @@ func jumped(metres: float) -> void:
 	_win()
 
 
+## So long the skipper needs to fetch the next bag.
+const BAG := 6.0
+
+
+## Three times on the rope: the best one counts.
+func swung(points: int) -> void:
+	if not running or job.type != "slinger": return
+	_glad = points
+	if points >= job.stars[0]: _win()
+	else: _lose("Beste zwaai: %d van de %d punten" % [points, job.stars[0]])
+
+
+## Out of the boat with everything. The tent is the one of a day with your friends (tent.gd).
+func _pitch() -> void:
+	main.started = false
+	main.controls.clear()
+	main.hud.play_ui.visible = false
+	main.boat.speed = 0.0
+	var camp: Array = main.day._camp
+	main.boat.place(main.day._moor, Vector2(camp[1].orthogonal()))
+	main.world.arrive(main.boat.pos)
+	main.day.tent.begin(main, camp, [0, 1, 2], _pitched)
+
+
+func _pitched() -> void:
+	var tent = main.day.tent
+	_glad = tent.score()
+	if _glad < tent.RIGHT - 0.12 * mild():
+		tent.stop()
+		main.started = true
+		main.hud.play_ui.visible = true
+		_lose("De tent ligt plat")
+		return
+	main.menu_open = true
+	main.hud.menu_open(true)
+	main.world.mood("nacht")
+	var lines := [["lange", "Welke haring is van mij?"], ["krullie", "Die naar vis ruikt."], ["", "Boeee.", "boe"], ["wouter", "Goedenavond. Wildkamperen is hier verboden."], ["slof", "Kom erbij. Er is nog een plekje."], ["wouter", "...Is er koffie?"]]
+	if _glad < 0.72: lines += [["", "krak"], ["wouter", "Dat was de middelste haring."]]
+	tent.night(lines, _slept)
+
+
+## The sun is up, and everybody has a stiff neck.
+func _slept() -> void:
+	main.world.mood("dag")
+	main.day.tent.stop()
+	main.hud.menus.close()
+	main.hud.menu_open(false)
+	main.menu_open = false
+	main.started = true
+	main.hud.play_ui.visible = true
+	_win()
+
+
 ## Three stones each, and who had the most.
 func skipped(yours: int, theirs: int) -> void:
 	if not running or job.type != "keil": return
@@ -1171,8 +1282,8 @@ func _win() -> void:
 	if job.unit == "punten": v = main.score + (main.pursuit.points if job.type == "chase" else 0.0)
 	if job.unit == "ballen": v = left()
 	if job.unit == "stukken": v = main.sjouw.aboard()
-	if job.unit in ["plons", "stuiters"]: v = _glad
-	if job.unit == "sfeer": v = roundf(_glad * 100.0)
+	if job.unit in ["plons", "stuiters", "zwaai"]: v = _glad
+	if job.unit in ["sfeer", "recht"]: v = roundf(_glad * 100.0)
 	if job.unit == "voorsprong":
 		v = 99.0
 		for r in rivals: v = minf(v, (_mine - (r.at - job.at * 4.0)) / 24.0)
@@ -1196,7 +1307,7 @@ const COUNTED := {
 	"Zand erover": "Zandzakken", "Het terras waait weg": "Parasols", "Glamping": "Kampeerders", "Vreemd water": "Bruggen", "Stroopwafeldiplomatie": "Stroopwafels",
 	"Omdraaien, neef": "Volg de klok", "Flessenpost": "Flessen", "Eén klomp": "Klompen", "Op de pof": "Rekeningen", "Allemaal links": "Laarzen", "Zes daken": "Bossen riet",
 	"Gepiep in de nacht": "Sporen", "U bent uitgenodigd": "Uitnodigingen", "De rolkoffer": "Ringen", "Zes blauwe vaten": "Vaten", "Licht uit, neef uit": "Naar de sluis",
-	"Een dak van Riet": "Bossen riet", "Er luidt iets": "Gelui", "Wat drijft, komt aan": "Opgehaald", "De lege stoel": "Volg de klok"}
+	"Een dak van Riet": "Bossen riet", "Er luidt iets": "Gelui", "Wat drijft, komt aan": "Opgehaald", "De lege stoel": "Volg de klok", "Acht haringen": "Haringen"}
 
 
 func line() -> String:
@@ -1215,6 +1326,9 @@ func line() -> String:
 		"plons": return "Leg stil naast jullie vlot"
 		"brug": return "Leg stil voor de hoge brug"
 		"keil": return "Leg stil op het meer"
+		"slinger": return "Leg stil bij de boom met het touw"
+		"tent": return "Leg aan bij het veldje"
+		"schip": return "Zakken piepers %d / %d" % [mini(count, job.need), job.need]
 		"golf": return "Op de golf %d / %d s" % [mini(int(main.boat.surfed), job.need), job.need] if main.boat.loose else "Zoek de lichte plek op de golf"
 		"bel": return "Aangebeld %d / %d" % [count, job.need]
 		"surf": return "Surfers %d / %d" % [mini(count, job.need), job.need]
@@ -1252,6 +1366,8 @@ func text(v: float) -> String:
 		"ballen": return "%d bitterballen heel" % v
 		"stukken": return "%d van de 6 stukken over" % v
 		"sfeer": return "%d%% sfeer" % v
+		"zwaai": return "Een zwaai van %d punten" % v
+		"recht": return "De tent stond %d%% recht" % v
 	return "%.1f s voor" % v
 
 

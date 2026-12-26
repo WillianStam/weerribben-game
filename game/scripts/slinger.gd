@@ -262,6 +262,9 @@ func leave() -> void:
 	if main.turns.on:
 		if state == "klaar": main.still_over(best)
 		return
+	if main.game == "story":
+		if state == "klaar": main.story.swung(best)
+		return
 	if best > 0:
 		main.prizes.add("slingers")
 		main._on_event("Aan het touw: %d" % best, best * 5)
@@ -423,7 +426,7 @@ func _finish() -> void:
 	var view_: Vector2 = main.hud.play_ui.size
 	var w := minf(view_.x - 60.0, 560.0)
 	var y := view_.y * (0.60 if main.hud.tall else 0.70)
-	if main.turns.on:
+	if main.turns.on or main.game == "story":
 		var on_ := Look.button("Verder", Look.ORANGE, 28, leave)
 		on_.size = Vector2(w * 0.5, 80)
 		on_.position = Vector2((view_.x - w * 0.5) * 0.5, y)

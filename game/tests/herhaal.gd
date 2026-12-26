@@ -23,6 +23,7 @@ func _run() -> void:
 	var n := 0
 	var cost := 0
 	var made := []
+	main.film.pretend = true
 	main.boat.event.connect(func(k, _p): if main.boat.is_trick(k): made.append(k))
 	while main.started and n < 60 * 100:
 		var b = main.boat
@@ -58,6 +59,41 @@ func _run() -> void:
 		for i in 30: await process_frame
 		main.hud.album._process(1.0)
 		await _shot(name_ + "u")
+	# The same jump as a film to send round: from the boat, slowly from the side, the name of the game.
+	var press := func(text: String) -> bool:
+		for q in main.hud.menus.find_children("*", "Button", true, false):
+			if text in q.text and not q.is_queued_for_deletion():
+				q.pressed.emit()
+				return true
+		return false
+	check(press.call("ilmpje"), "een knop om er een filmpje van te maken")
+	check(a.on and a.film and main.hud.menus.page == "filmpje", "hij filmt")
+	var shots_ := {}
+	var seen := 0
+	t = 0.0
+	pics = 0
+	while a.on and t < 30.0:
+		main._physics_process(DT)
+		main._process(DT)
+		t += DT
+		shots_[a.shot] = shots_.get(a.shot, 0.0) + DT
+		if a.on and main.cam.is_position_in_frustum(Vector3(main.boat.pos.x, maxf(main.boat.y, 0.0) + 0.7, main.boat.pos.y)): seen += 1
+		if look and pics < 8 and (t > 0.4 + pics * 1.35 or a.shot == a.END and a._hold > 0.5):
+			await process_frame
+			await _shot(name_ + "f" + str(pics))
+			pics += 1
+	check(shots_.size() == 3 and t > 5.0 and t < 14.0, "drie stukken, samen %.1f s: %s" % [t, shots_])
+	check(seen > t * 60.0 * 0.97, "je blijft in beeld (%.0f%%)" % (seen / t / 0.6))
+	for i in 4: await process_frame
+	check(main.hud.menus.page == "uitslag" and main.boat.pos == real, "klaar, en je staat weer waar je was")
+	if look:
+		main.hud.album._process(1.0)
+		await _shot(name_ + "fz")
+	check(press.call("Nog eens") and a.on, "nog eens")
+	main.hud.menus.find_children("*", "Button", true, false).filter(func(q): return q.size.x > 600 and not q.is_queued_for_deletion())[-1].pressed.emit()
+	check(not a.on, "een tik stopt hem")
+	check(press.call("ilmpje"), "en dan staat de uitslag er weer")
+	a.done(main.boat)
 	main.play(true)
 	check(not a.on and not a.ready(), "een nieuwe run begint leeg")
 	for i in 400: main._physics_process(DT)

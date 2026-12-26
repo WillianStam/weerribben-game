@@ -1,9 +1,9 @@
 extends RefCounted
-## The story of the raft: one summer, six weekends, twenty-four jobs, and eight more for who does not want to go home. Every job adds a piece to your own raft (vlot.gd).
+## The story of the raft: one summer, six weekends, twenty-four jobs, and twelve more for who does not want to go home. Every job adds a piece to your own raft (vlot.gd).
 ## The first three jobs of a weekend may be done in any order; the fourth is the evening on the raft.
 ## How a job is played stands in story.gd. raft: what they say about the new piece.
 
-const WEEKENDS := ["Drie vaten en een plank", "Het theeblad", "Hout van een ander", "Een dak erop", "De piano", "De laatste avond", "Nazomer", "Nummer 13"]
+const WEEKENDS := ["Drie vaten en een plank", "Het theeblad", "Hout van een ander", "Een dak erop", "De piano", "De laatste avond", "Nazomer", "Nummer 13", "Met vakantie"]
 ## So many jobs until the raft is finished and the summer is over; what comes after that is an encore.
 const SUMMER := 24
 const JOBS := [
@@ -142,6 +142,23 @@ const JOBS := [
 		"before": [["wouter", "Goedenavond. Er is aangifte gedaan. Van een deur.", 0], ["sproet", "Wat voor deur?", 2], ["wouter", "Groen. Nummer 13. Met een bel."], ["jij", "Nooit gezien."], ["wouter", "Ik hoor een bel.", 2], ["lange", "Dat was ik. Met mijn mond. Ding dong.", 2], ["sproet", "GAS!", 1]],
 		"after": [["slof", "Hé. Dat is mijn deur.", 1], ["krullie", "JOUW deur?", 2], ["slof", "Ja. Daarom was ik zo laat. Je kunt niet weg zonder de deur dicht te doen.", 0], ["jij", "Slof. Wie heeft er aangifte gedaan?"], ["slof", "Ik. In mei.", 1], ["wouter", "Dan is de zaak gesloten.", 0], ["lange", "De deur ook?", 1]],
 		"raft": [["slof", "Zet hem hier maar neer. Dan ben ik altijd thuis."], ["lange", "Een voordeur. Zonder huis."], ["oma", "Doe dicht! Het tocht!"]]},
+
+	{"part": 24, "week": 8, "name": "Met vakantie", "goal": "Haal 90 punten met één zwaai aan het touw", "type": "slinger", "mode": "boat", "kind": "boat", "at": 100, "stars": [90, 140, 180], "unit": "zwaai",
+		"before": [["krullie", "We moeten er eens uit. Met vakantie.", 0], ["lange", "Zijn we dat niet al sinds mei?", 2], ["krullie", "Weg van hier. Ver weg."], ["jij", "Hoe ver is ver?"], ["slof", "De overkant.", 0], ["sproet", "Eerst een zwaai aan het touw. Vakantie begint met nat haar.", 1]],
+		"after": [["sproet", "Ik hing er nog aan toen jij al nat was.", 1], ["lange", "Er ligt iets onder die boom. Vier vaten en een paar planken.", 0], ["krullie", "Dat komt me bekend voor.", 1], ["geert", "Dat is van mij! Uit 1974! Dáár had ik het laten liggen.", 2]],
+		"raft": [["geert", "Een tweede vlotje. Voor de logees."], ["lange", "Maar wij ZIJN de logees."]]},
+	{"part": 24, "week": 8, "place": "giethoorn", "name": "Acht haringen", "goal": "Vis de acht haringen van Lange uit het water", "type": "trip", "mode": "boat", "kind": "boat", "at": 40, "spots": [66, 88, 110, 132, 154, 176, 198, 220], "props": "haring", "limit": 85.0, "stars": [85, 50, 42], "unit": "tijd",
+		"before": [["krullie", "Geert heeft nog een tent. Alleen de haringen zijn weg. Dus ik stuurde Lange.", 0], ["lange", "Ik had er acht. Ze zijn overboord. Bij de visboer in Giethoorn, in die ene bocht.", 2], ["jij", "Haringen die drijven?"], ["lange", "Deze wel.", 0]],
+		"after": [["gijs", "Links ziet u een neef die vis vangt met een motorboot. Dat staat ook niet in het boekje.", 1], ["krullie", "Lange. Wat is dit?", 0], ["lange", "Acht haringen. Vers.", 1], ["krullie", "HARINGEN, Lange. Voor in de GROND.", 2], ["lange", "Wil je ze begraven?", 2]],
+		"raft": [["oma", "Laten drogen. Dan sla je ze over een week zo de grond in."], ["slof", "En daarna eten we ze op."]]},
+	{"part": 24, "week": 8, "place": "zwartsluis", "name": "Drie zakken piepers", "goal": "Spring drie keer van de golven van het vrachtschip", "type": "schip", "need": 3, "mode": "boat", "kind": "boat", "at": 60, "limit": 120.0, "stars": [120, 60, 38], "unit": "tijd",
+		"before": [["oma", "Wie gaat kamperen, neemt piepers mee.", 0], ["jij", "Waar halen we die vandaan, oma?"], ["geert", "Bij Zwartsluis vaart er negenhonderd ton voorbij.", 1], ["sproet", "Stopt die voor ons?"], ["geert", "In 1974 ook al niet.", 0], ["krullie", "Dan springen we van zijn golven. Als hij ons ziet, gooit hij wel wat.", 1]],
+		"after": [["sjaak", "Dat schip is van mijn zwager. Hij zegt: eindelijk iemand die gedag komt zeggen.", 1], ["jij", "Drie zakken. Dat is vijfenzeventig kilo."], ["lange", "Ik wilde alleen een beetje puree.", 2]],
+		"raft": [["oma", "Schillen. Allemaal. Nu."], ["sproet", "Ik dacht dat we vakantie hadden."]]},
+	{"part": 24, "week": 8, "eve": true, "name": "De overkant", "goal": "Leg aan bij het veldje en zet de tent op", "type": "tent", "mode": "boat", "kind": "boat", "at": 726, "mood": "avond", "stars": [0, 72, 88], "unit": "recht",
+		"before": [["krullie", "Tent. Piepers. Haringen."], ["lange", "Gedroogde.", 1], ["jij", "En waar gaan we nou naartoe?"], ["slof", "Daar.", 0], ["jij", "Daar? Ik kan het vlot nog bijna zien."], ["slof", "Niet als je je ogen dichtdoet.", 1]],
+		"after": [["wouter", "Ik heb hier niet geslapen. Dit is niet gebeurd.", 0], ["sproet", "U lag op mijn arm.", 1], ["krullie", "En? Voelde het als vakantie?"], ["jij", "Ik had heimwee.", 2], ["lange", "Naar huis?", 2], ["jij", "Naar het vlot.", 1]],
+		"raft": [["krullie", "Dan zetten we hem gewoon hier op."], ["rinus", "Camping Reuring! Twaalf euro de nacht!"], ["oma", "Jij betaalt ook, jongen."]]},
 ]
 ## What each job teaches; told when it starts.
 const LEARN := {
@@ -171,6 +188,9 @@ const LEARN := {
 	"Vijf koffers": "Blijf naast de tjalk varen, dan gooien ze er een voor een op",
 	"Is deze van u?": "Veeg omhoog op het water, dan gaat de bel. Wel vlak langs een huis varen",
 	"Het touw is op": "Houd je duim halverwege en zoek de lichte plek op de golf. Blijf erop, dan gaat het touw los",
+	"Met vakantie": "Leg stil bij de boom met het touw. Vasthouden is zwaaien, loslaten als je omhoog gaat is vliegen",
+	"Drie zakken piepers": "Hard achter het schip langs, recht op de golven af. Vlak achter de boeg zijn ze het hoogst",
+	"De overkant": "Sla als de ring om de haring past. Waait het, houd dan met twee vingers vast",
 	"Het slaat los": "De wind duwt van opzij. Stuur flauw, en gebruik niet je volle gas",
 }
 ## What you can do in free roam from then on.

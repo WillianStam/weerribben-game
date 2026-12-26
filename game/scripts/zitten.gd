@@ -34,6 +34,10 @@ const TALKS := [
 	[26, [["slof", "Hoe laat is het?"], ["jij", "Half negen."], ["slof", "Welke dag?"], ["jij", "..."], ["slof", "Laat maar. Ik ben op tijd."]]],
 	[26, [["lange", "Slof, je vlieger trekt."], ["slof", "Waar gaan we heen?"], ["lange", "Naar links."], ["slof", "Dan is de wind goed."]]],
 	[27, [["krullie", "Mijn baas belde. Wanneer ik terugkom."], ["sproet", "Je hebt geen baas meer."], ["krullie", "Dat vond hij ook zo gek."]]],
+	[33, [["krullie", "Lange. Er ontbreekt een haring."], ["lange", "Die had ik nodig."], ["krullie", "Voor de tent?"], ["lange", "Voor op brood."]]],
+	[34, [["oma", "Drie zakken geschild."], ["jij", "Hoeveel zijn dat er, oma?"], ["oma", "Genoeg tot 2031."]]],
+	[35, [["rinus", "Ik mis een receptie."], ["sproet", "Je zit in een stoel, naast een tent, op vier vaten."], ["rinus", "Precies. Waar meld je je dan?"]]],
+	[35, [["wouter", "Die tent staat zonder vergunning."], ["slof", "Hij staat niet. Hij drijft."], ["wouter", "..."], ["wouter", "Daar moet ik over nadenken."]]],
 	# About what you put beside it yourself.
 	[7, [["sproet", "Hoe heet hij?"], ["lange", "Flamingo."], ["sproet", "Dat is wat hij is."], ["lange", "Dan heeft hij geluk gehad."]], "flamingo"],
 	[7, [["lange", "Hij kijkt naar me."], ["sproet", "Zijn ogen zijn opgeplakt."], ["lange", "Daarom juist."]], "flamingo"],

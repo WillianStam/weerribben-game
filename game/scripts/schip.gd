@@ -75,6 +75,7 @@ var _hit := 0.0            # the wave under the boat a moment ago
 var _flown := false
 var _near := false
 var _hail := 0.0
+var _from := START        # where it is when the clock starts
 
 
 func setup(new_main: Node) -> void:
@@ -118,7 +119,7 @@ func sail(clock: float) -> void:
 	var round_ := _long / PACE
 	for e in _ends: round_ += (e[1] - e[0]) * (1.0 / SLOW - 1.0 / PACE)
 	var s := 0.0
-	var left := fposmod(START * round_ + clock, round_)
+	var left := fposmod(_from * round_ + clock, round_)
 	for e in _ends:
 		var go: float = (e[0] - s) / PACE
 		if left < go: break
@@ -143,7 +144,23 @@ func sail(clock: float) -> void:
 		power = minf(power, smoothstep(12.0, 55.0, off))
 
 
-func here() -> bool: return on and main.game == "vrij" and main.mode == "boat"
+func here() -> bool: return on and main.mode == "boat" and (main.game == "vrij" or main.game == "story" and main.story.now >= 0 and main.story.job.type == "schip")
+
+
+## In the story it starts just ahead of you, on its way out: at this point of the lap. -1: as always.
+func lead(i: int) -> void:
+	_from = START
+	if on and i >= 0:
+		var round_ := _long / PACE
+		for e in _ends: round_ += (e[1] - e[0]) * (1.0 / SLOW - 1.0 / PACE)
+		var d := (Map.route[i + 3] - Map.route[i - 3]).normalized()
+		_from = _path.get_closest_offset(Map.route[i] + Vector2(-d.y, d.x) * LANE) / PACE / round_
+
+
+## The nearest place where its waves are worth it: behind the stern, or over the arm on the side with the room.
+func crest(me: Vector2) -> Vector2:
+	var f: Vector2 = _axes()[0]
+	return pos - f * (HALF + 9.0) if (me - pos).dot(f) < -HALF else pos - f * (HALF + 24.0)
 
 
 ## The ways across: forward and to the right, on the map.
@@ -218,6 +235,7 @@ func step(dt: float, clock: float, playing: bool) -> void:
 		_flown = true
 		main.prizes.add("boeggolf")
 		main._on_event("Over de grote golf", 150)
+		if main.game == "story": main.story.note("schip")
 	if not b.airborne: _flown = false
 	_hit = under
 	var gap := side(b.pos)

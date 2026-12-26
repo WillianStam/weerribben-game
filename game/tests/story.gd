@@ -112,7 +112,7 @@ func job(i: int) -> Dictionary:
 						_aim(f.r.pos + (way * 9.0 - way.orthogonal() * signf((f.r.pos - boat.pos).dot(way.orthogonal()) + 0.01) * 9.0 if far < 16.0 else Vector2.ZERO))
 				if Map.water_distance(boat.pos + Boat.dir(boat.vel_yaw) * 22.0) > -8.0: _aim(Map.circuit[Map.circuit.size() / 2])
 				boat.brake = boat.speed > 14.0
-			if j.type in ["plons", "vis", "dier", "brug", "keil"]: _quietly(j, k)
+			if j.type in ["plons", "vis", "dier", "brug", "keil", "slinger", "tent"]: _quietly(j, k)
 			if j.type == "surf":
 				# Past them, not through them.
 				var s = main.story.target()
@@ -121,6 +121,7 @@ func job(i: int) -> Dictionary:
 					if boat.pos.distance_to(s) > 5.0: _aim(s + side)
 					var d: Vector2 = s - boat.pos
 					boat.brake = boat.speed > 14.0 and absf(angle_difference(boat.vel_yaw, atan2(-d.x, -d.y))) > 0.75
+			if j.type == "schip": _behind_ship()
 			if j.type == "tjalk":
 				var b: Dictionary = main.life.surfers.barge
 				var way := Boat.dir(b.yaw)
@@ -139,6 +140,8 @@ func job(i: int) -> Dictionary:
 		for q in [main.banaan, main.sjouw, main.nat]: if q.on: q.step(DT, boat)
 		if main.bom.on: main.bom.step(DT)
 		if main.keil.on: main.keil.step(DT)
+		if main.slinger.on: main.slinger.step(DT)
+		if main.day.tent.on: main.day.tent.step(DT)
 		if main.vissen.on(): main.vissen.step(DT, main)
 		if j.type == "dier": main.life.nature.step(DT, boat, main.life.birds.groups)
 		main.story.step(DT)
@@ -246,7 +249,24 @@ func _quietly(j: Dictionary, k: int) -> void:
 			"zonk": if keil.mine and keil.t > 1.0: keil.press()
 			"klaar": if keil.t > 0.5: keil.leave()
 		return
+	var rope = main.slinger
+	if rope.on:
+		match rope.state:
+			"sta", "nat": rope.press()
+			"zwaai": if rope.angle > 0.6 and rope.speed > 0.3 and rope.t > 0.4: rope.release()
+			"klaar": rope.leave()
+		return
+	var tent = main.day.tent
+	if tent.on:
+		# A hand that is a tenth of a second off now and then.
+		if tent.state == "klap" and tent.gap <= 0.0 and tent.t > tent.due() + (0.11 if tent.peg % 3 == 1 else 0.02):
+			tent.press()
+			tent.release()
+		elif tent.state == "wind": tent.hands = 2
+		elif tent.state in ["af", "nacht"]: tent.next() if tent.state == "nacht" else tent.press()
+		return
 	var at = main.story.target()
+	if j.type in ["keil", "slinger"] and at == null: boat.brake = true
 	if j.type == "keil" and at == null: boat.brake = true
 	if at != null and (j.type not in ["dier", "brug"] or boat.pos.distance_to(at) < (60.0 if j.type == "dier" else 26.0)):
 		_aim(at)
@@ -262,6 +282,21 @@ func _quietly(j: Dictionary, k: int) -> void:
 			main.vissen.tap(boat)
 		elif main.vissen.state == "beet" and main.vissen._t > 0.4: main.vissen.tap(boat)
 		elif main.vissen.state == "zie" and main.vissen._t > 1.5: main.vissen.tap(boat)
+
+
+## Behind the ship and in over the rollers of its stern; then round, back to where you can take another run at it.
+var _run_up := false
+func _behind_ship() -> void:
+	var s = main.life.schip
+	var b = main.boat
+	var f: Vector2 = s._axes()[0]
+	var side: Vector2 = s._axes()[1]
+	var back: float = (s.pos - b.pos).dot(f) - s.HALF
+	if back > 48.0: _run_up = false
+	elif back < 7.0: _run_up = true
+	var to: Vector2 = s.pos - f * (s.HALF + 62.0) - side * 13.0 if _run_up else s.pos - f * (s.HALF + 4.0) - side
+	_aim(to)
+	b.brake = absf(angle_difference(b.vel_yaw, atan2(-(to - b.pos).x, -(to - b.pos).y))) > 0.75
 
 
 func _seek(poles: Array) -> void:
