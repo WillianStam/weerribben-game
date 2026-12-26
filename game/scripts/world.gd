@@ -82,6 +82,7 @@ global uniform float wet;
 // Every ride has its own sky: where in the noise we look, and how much cloud there is.
 uniform vec3 own = vec3(0.0, 0.0, 0.0);
 uniform float heaps = 1.0;      // how clearly you see them
+uniform float bow = 0.0; uniform vec3 bow_at = vec3(0.0, -0.16, 1.0);
 // Not the clock of the engine: a sky that uses it is worked out for all reflections again in every picture, also by day.
 global uniform float twinkle;
 void sky() {
@@ -113,6 +114,15 @@ void sky() {
 	}
 	float s = max(dot(EYEDIR, LIGHT0_DIRECTION), 0.0);
 	c += glow * (smoothstep(0.9993, 0.9997, s) * 5.0 + pow(s, 900.0) * 2.0 + pow(s, 14.0) * 0.28) * (1.0 - wet);
+	if (bow > 0.0) {
+		float a = degrees(acos(clamp(dot(EYEDIR, bow_at), -1.0, 1.0)));
+		float u = (a - 33.0) / 3.9;
+		if (u > 0.0 && u < 1.0) {
+			vec3 band = vec3(smoothstep(0.38, 0.58, u) + 0.45 * (1.0 - smoothstep(0.0, 0.22, u)), smoothstep(0.16, 0.38, u) * (1.0 - smoothstep(0.56, 0.80, u)), 1.0 - smoothstep(0.26, 0.46, u));
+			c = mix(c, c * 0.52 + band * 0.62, bow * 0.62 * smoothstep(0.0, 0.18, u) * smoothstep(1.0, 0.88, u));
+		}
+		else if (u <= 0.0) c += 0.035 * bow;
+	}
 	COLOR = c * (1.0 + 0.55 * flash) + vec3(0.03, 0.04, 0.08) * flash;
 }
 "
@@ -678,6 +688,7 @@ func update(boat, trail: Array[Vector4], gate: int) -> void:
 			v = Vector4(trail[j].x, trail[j].y, minf(trail[j].w * 3.0, 1.0) * clampf(1.0 - (boat.time - trail[j].z) / 1.6, 0.0, 1.0), 0)
 		track.append(v)
 	plants.update(boat.time, track)
+	if _cow_mat: _cow_mat.set_shader_parameter("me", boat.pos)
 	for m in _leaf_mats:
 		m.set_shader_parameter("t", boat.time)
 	people.slider = boat.pos if boat.get("canal") and boat.on_land and boat.y < 1.8 else Vector2.INF
@@ -1048,6 +1059,22 @@ func new_sky(rng_seed: int) -> void:
 	_sky_mat.set_shader_parameter("own", Vector3(rng.randf(), rng.randf(), rng.randf_range(-0.035, 0.055)))
 
 
+## A rainbow, always with the sun behind you. The sun stands too high for a real one: nobody minds.
+func bow_way() -> Vector2: return -Vector2(_sun.basis.z.x, _sun.basis.z.z).normalized()
+
+
+func rainbow(k: float) -> void:
+	var to := bow_way()
+	_sky_mat.set_shader_parameter("bow", k)
+	_sky_mat.set_shader_parameter("bow_at", Vector3(to.x, -0.16, to.y).normalized())
+
+
+## How hard it rains, 0 to 1.
+func rain(k: float) -> void:
+	RenderingServer.global_shader_parameter_set("wet", k)
+	storm.thin(k)
+
+
 ## Somewhere on the way from one time of the day to the next. k: 0 the first, 1 the second.
 func between(a: String, b: String, k: float) -> void:
 	if now != (a if k < 0.5 else b): mood(a if k < 0.5 else b)
@@ -1304,6 +1331,20 @@ func _village() -> void:
 var yard := {}
 
 
+## Where the cows stand. They step aside for a boat in their meadow, with a little hop: the shader moves them.
+var cows := PackedVector2Array()
+var _cow_mat: ShaderMaterial
+const ASIDE := "
+	vec2 off = MODEL_MATRIX[3].xz - me;
+	float l = max(length(off), 0.05);
+	if (l < 16.0) {
+		float go = (mix(sqrt(l * l + 13.0), l, smoothstep(5.0, 16.0, l)) - l);
+		vec3 to = vec3(off.x / l * go, 0.16 * abs(sin(l * 2.3)) * (1.0 - smoothstep(5.0, 9.0, l)), off.y / l * go);
+		VERTEX += inverse(mat3(MODEL_MATRIX)) * to;
+	}
+	place ="
+
+
 ## Gardens, hedges, cows and stacks of reed: small models, only drawn close by.
 func _gardens(green: Dictionary, loose: Dictionary, m: Material) -> void:
 	var far := {"hedge": 190.0, "low": 70.0, "picket": 40.0, "apple": 130.0, "cow0": 170.0, "cow1": 170.0, "bale": 200.0, "stack": 200.0, "terrace": 120.0, "flagpole": 200.0, "trampoline": 120.0}
@@ -1312,9 +1353,19 @@ func _gardens(green: Dictionary, loose: Dictionary, m: Material) -> void:
 			var p := Vector2(g[0], g[1])
 			var y := 0.37 if Map._sample(p, 3) < 30.0 else Map.ground(p)
 			return Transform3D(Basis(Vector3.UP, g[2]).scaled(Vector3.ONE * g[3]), Vector3(p.x, y - 0.02, p.y)))
-		_scatter([loose[kind]], m, list, 56.0, 0.0, far.get(kind, 50.0), kind in ["hedge", "terrace", "apple"])
+		if kind.begins_with("cow"):
+			if _cow_mat == null: _cow_mat = _shader(VILLAGE.replace("void vertex()", "uniform vec2 me = vec2(99999.0);\nvoid vertex()").replace("\tplace =", ASIDE))
+			for x in list: cows.append(Vector2(x.origin.x, x.origin.z))
+		_scatter([loose[kind]], _cow_mat if kind.begins_with("cow") else m, list, 56.0, 0.0, far.get(kind, 50.0), kind in ["hedge", "terrace", "apple"])
 		if kind == "picket":
 			_scatter([loose.picket_far], m, list, 56.0, 40.0, 130.0)
+
+
+## How many cows have to step aside here.
+func cows_near(p: Vector2, far := 5.0) -> int:
+	var n := 0
+	for c in cows: if c.distance_squared_to(p) < far * far: n += 1
+	return n
 
 
 ## Leaves out everything in a node that is further away than this.
@@ -1404,38 +1455,79 @@ func _willow(r: Dictionary) -> Node3D:
 		for m in _willows[r.side].get_children(): n.add_child(m.duplicate())
 		return n
 	var bark := material(Color(0.34, 0.27, 0.19))
-	var worn := material(Color(0.46, 0.36, 0.25))
-	var leaf := [material(Color(0.24, 0.36, 0.11)), material(Color(0.32, 0.43, 0.15)), material(Color(0.19, 0.30, 0.09))]
+	var worn := material(Color.WHITE)
+	worn.vertex_color_use_as_albedo = true
+	bark.albedo_color = Color(0.80, 0.76, 0.70)
+	for m in [bark, worn]: m.albedo_texture = load("res://models/stam_bark.jpg")
+	bark.uv1_scale = Vector3(3.0, 1.0, 1.0)
+	var shoots := []
 	# Local x to the bank: in the data the side counts along (-d.y, d.x), and that is +x here.
 	var land: float = r.side
 	var half: float = Map.CROOKED.l * 0.5
-	var many := 12
-	for k in many:
-		var a := -half + 2.0 * half * k / many
-		var b := -half + 2.0 * half * (k + 1) / many
-		var ya: float = Map.CROOKED.h * (1.0 - pow(absf(a) / half, 1.2))
-		var yb: float = Map.CROOKED.h * (1.0 - pow(absf(b) / half, 1.2))
-		var tilt := atan2(ya - yb, b - a)
-		var long := Vector2(b - a, yb - ya).length() * 1.12
-		var thick := 0.62 + 0.10 * sin(k * 2.7)
-		add(n, cyl(thick, long), bark, Vector3(0.08 * sin(k * 1.9), (ya + yb) * 0.5 - thick + 0.02, (a + b) * 0.5), Vector3(PI * 0.5 + tilt, 0, 0))
-		add(n, box(0.72, 0.05, long * 1.04), worn, Vector3(0.05 * sin(k * 1.9), (ya + yb) * 0.5 - 0.01, (a + b) * 0.5), Vector3(tilt, 0, 0))
+	add(n, _back(half), worn, Vector3.ZERO)
 	for k in 5: add(n, cyl(0.16, 2.0, 0.04), bark, Vector3(land * (0.5 + 0.3 * k), 0.15, half - 0.3 + 0.15 * sin(k * 3.0)), Vector3(0.5 * sin(k * 2.1), 0, land * (1.1 + 0.12 * k)))
 	for k in 7:
 		var z := -half * 0.8 + k * half * 0.25
 		var high := 1.9 + 0.8 * sin(k * 2.3)
 		var y0: float = Map.CROOKED.h * (1.0 - pow(absf(z) / half, 1.2)) - 0.5
 		add(n, cyl(0.09, high, 0.04), bark, Vector3(land * 0.75, y0 + high * 0.5, z), Vector3(0, 0, -land * 0.22))
-		for m in 3:
-			var ball := SphereMesh.new()
-			ball.radius = 0.40 - 0.07 * m + 0.05 * sin(k * 5.0 + m * 2.0)
-			ball.height = ball.radius * 3.4
-			ball.radial_segments = 8
-			ball.rings = 5
-			add(n, ball, leaf[(k + m) % 3], Vector3(land * (1.05 + 0.25 * m), y0 + high * (0.75 + 0.22 * m), z + 0.25 * sin(k * 4.0 + m)))
+		shoots.append([Vector3(land * (0.75 - 0.11 * high), y0, z), Vector3(land * 0.22, 0.98, 0), high])
 	melt(n)
+	add(n, _tufts(shoots), leaf(), Vector3.ZERO)
 	_willows[land] = n
 	return n
+
+
+## The trunk itself, in one piece: round below, worn flat and pale on top where the boats go.
+func _back(half: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings := 22
+	var seg := 12
+	for i in rings + 1:
+		var z := lerpf(-half - 0.5, half + 0.5, float(i) / rings)
+		var y: float = Map.CROOKED.h * (1.0 - pow(absf(z) / half, 1.2))
+		var thick := 0.66 + 0.07 * sin(i * 1.3) - 0.16 * smoothstep(0.6, 1.0, absf(z) / half)
+		for k in seg + 1:
+			var a := TAU * k / seg
+			var up := cos(a)
+			var x := sin(a) * thick * (1.0 + 0.05 * sin(k * 2.6 + i * 0.7))
+			# The top lies exactly where the boat slides.
+			var v := Vector3(x + 0.10 * sin(i * 0.9), y + 0.02 - thick * 0.75 * (1.0 - minf(up, 0.72) / 0.72), z)
+			var top := smoothstep(0.55, 0.85, up)
+			st.set_color(Color(0.80, 0.75, 0.68).lerp(Color(1.0, 0.92, 0.80), top))
+			st.set_uv(Vector2(3.0 * k / seg, z * 0.45))
+			st.add_vertex(v)
+	for i in rings:
+		for k in seg:
+			var q := i * (seg + 1) + k
+			for w in [q, q + 1, q + seg + 1, q + 1, q + seg + 2, q + seg + 1]: st.add_index(w)
+	st.generate_normals()
+	return st.commit()
+
+
+## Leaves on young shoots, the same painted ones as on the willows. shoots: [foot, direction, length].
+func _tufts(shoots: Array) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for q in shoots:
+		for i in 40:
+			var u := lerpf(0.30, 1.10, i / 39.0)
+			var turn := i * 2.4
+			var side := Vector3(cos(turn), 0, sin(turn))
+			var at: Vector3 = q[0] + q[1] * q[2] * u + side * rng.randf_range(0.02, 0.16)
+			var to := (side * rng.randf_range(0.7, 1.1) + Vector3(0, rng.randf_range(0.0, 0.9), 0)).normalized() * rng.randf_range(0.55, 0.85)
+			var wide := to.cross(Vector3.UP).normalized() * rng.randf_range(0.17, 0.24)
+			var col := 0.5 * float(rng.randi() % 2)
+			var norm := (side + Vector3(0, 0.9, 0)).normalized()
+			var c := [[at - wide, Vector2(col + 0.004, 1)], [at + wide, Vector2(col + 0.496, 1)], [at + wide + to, Vector2(col + 0.496, 0)], [at - wide + to, Vector2(col + 0.004, 0)]]
+			for k in [0, 1, 2, 0, 2, 3]:
+				st.set_normal(norm)
+				st.set_uv(c[k][1])
+				st.add_vertex(c[k][0])
+	return st.commit()
 
 
 ## An arrow board by a short cut.

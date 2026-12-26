@@ -238,6 +238,8 @@ var _helm_view := false
 ## How far the camera stands back for a friend on the rope, 0 to 1.
 var towing := 0.0
 var under := 0.0
+var _moo := 0.0
+var _eye := 3.0            # how high the camera hung in the last picture
 var crate := Crate.new()
 var landing := Landing.new()
 var _drops: Array = []         # splashes for whoever skims over the water
@@ -441,6 +443,7 @@ func _ready() -> void:
 	slalom.setup()
 	add_child(double)
 	double.setup(world, slalom.gaps)
+	shower.main = self
 	double.called.connect(func(first):
 		sound.one("whoosh", 0.6, 0.6)
 		cheer = 1.0
@@ -1005,6 +1008,7 @@ var beside = preload("res://scripts/naast.gd").new()
 var slalom = preload("res://scripts/slalom.gd").new()
 var double = preload("res://scripts/dubbel.gd").new()
 var gardens = preload("res://scripts/tuinen.gd").new()
+var shower = preload("res://scripts/buitje.gd").new()
 ## Four friends on a banana behind your own boat: a game of its own.
 const Banaan = preload("res://scripts/banaan.gd")
 var banaan := Banaan.new()
@@ -1665,6 +1669,7 @@ func _off() -> void:
 
 func to_start() -> void:
 	world.new_sky(randi())
+	shower.begin()
 	if not vlot.on: vlot.show_up(story.summer())
 	day.stop()
 	beside.stop()
@@ -2193,6 +2198,11 @@ func _watch(dt: float) -> void:
 	if not boat.on_land and not boat.airborne and boat.bank < -1.8: _wet = boat.pos
 	if boat.on_land: _dry += dt
 	elif not boat.airborne: _dry = 0.0
+	_moo = maxf(0.0, _moo - dt)
+	if boat.on_land and mode == "boat" and _moo <= 0.0 and not boat.airborne and fmod(boat.time, 0.25) < dt and world.cows_near(boat.pos) > 0:
+		_moo = 9.0
+		sound.one("boe", randf_range(0.9, 1.15), 0.8)
+		if game == "vrij" and boat.speed > 3.0: _on_event("Koeien aan de kant", 60)
 	# Going nowhere for four seconds: help out.
 	damage = maxf(0.0, damage - dt / 45.0)
 	_still += dt
@@ -2375,6 +2385,7 @@ func _physics_process(dt: float) -> void:
 	toss.step(dt, pursuit.units)
 	vissen.step(dt, self)
 	_throttle(dt)
+	shower.step(dt)
 	if game != "race" and mode == "boat" and not duty.aboard and not pursuit.on: life.nature.step(dt, boat, life.birds.groups)
 	boat.step(dt)
 	if mode == "board":
@@ -2814,6 +2825,9 @@ func _show(dt: float) -> void:
 		# Never under the rollers of a storm.
 		if Map.swell > 1.0: want.y = maxf(want.y, Map.wave(Vector2(want.x, want.z), boat.time) + 1.1)
 		cam.position = cam.position.lerp(want, 1.0 - exp(-8.0 * dt))
+		# Round the corner after a bridge the boat is out, but the camera still hangs under it.
+		if look_ == 0 and boat.y < 1.4 and not boat.on_land: cam.position.y = minf(cam.position.y, maxf(_eye - 11.0 * dt, maxf(1.2, minf(Map.below(Vector2(cam.position.x, cam.position.z)), Map.below(Vector2(cam.position.x, cam.position.z) + fwd * 2.5)))))
+		_eye = cam.position.y
 		var gaze := fwd if board else Boat.dir(lerp_angle(boat.vel_yaw, boat.yaw, 0.35))
 		var ahead := 6.0 if board else lerpf(6.0, 9.0, rush) - (6.5 if portrait else 14.0 if banaan.on else 10.0) * towing
 		var goal := Vector3(boat.pos.x + gaze.x * ahead, boat.y * 0.7 + 1.15, boat.pos.y + gaze.y * ahead)

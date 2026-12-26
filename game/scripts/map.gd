@@ -361,6 +361,18 @@ static func roof(p: Vector2, way: Vector2) -> float:
 	return most
 
 
+## For the camera itself: how high it may hang here without sticking into a bridge you sail under. Goes up gently beside it.
+static func below(p: Vector2) -> float:
+	var most := INF
+	for b in near(p, "bridge"):
+		if b[5] < FIT_UNDER or b[5] > 4.0 or not raised.is_empty() and raised.has(Vector2i(int(b[0]), int(b[1]))): continue
+		var rel := p - Vector2(b[0], b[1])
+		var u := Vector2(sin(b[2]), cos(b[2]))
+		var off := Vector2(maxf(0.0, absf(rel.dot(u)) - b[3] * 0.5), maxf(0.0, absf(rel.cross(u)) - b[4] * 0.5 - 0.5)).length()
+		most = minf(most, b[5] - 0.75 + 0.55 * off)
+	return most
+
+
 ## The same for the low bridges that this boat just fits under: 1 is flat on your back.
 static func lying(p: Vector2, way: Vector2, high: float) -> float:
 	var most := 0.0

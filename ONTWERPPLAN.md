@@ -746,3 +746,10 @@ Met de blik van iemand die het spel voor het eerst op een telefoon opent.
 - **Klimop en lisdodden.** De blaadjes onder de stammen waren vierkantjes en de lisdodden oranje blokjes. Nu hangt er klimop met puntige blaadjes, en zijn de sigaren bruin en rond.
 - **Verre bomen.** De kruinen verder dan 80 m stonden binnenstebuiten en hadden per vlakje een andere tint: daardoor leken het keien. Nu staan ze goed om, met plukken blad en een rafelige rand (`world.gd` `FAR`, `_crown`), zonder extra driehoeken. Verder dan 300 m zonder rafelrand.
 
+## Ronde 83
+
+- **De echte oever rond de Beulaker.** Daar stond een grove lijn met gaten; je keek op de horizon tegen kaal water aan. Nu ligt de hele omtrek er, uit de waterkaart, net als bij de Belterwijde (`shore.gd` `BANKS`).
+- **Een buitje, en een regenboog.** Vaar je vrij rond op een zonnige dag, dan trekt er na een paar minuten een kort buitje over: 40 seconden regen, geen onweer. Daarna staat er ruim een minuut een regenboog, altijd tegenover de zon. Erop af varen levert 300 punten op (`buitje.gd`, `world.gd` `rainbow`, `rain`; `tests/buitje.gd`).
+- **De camera schiet niet meer door bruggen.** Op rustig tempo, met een bocht vlak na de brug, kwam de camera omhoog terwijl hij zelf nog onder het dek hing. Dat gebeurde bij 13 bruggen in vier plaatsen. Hij kijkt nu ook naar wat er boven hemzelf zit (`map.gd` `below`; `tests/camera.gd` vaart alle rondes).
+- **Koeien gaan aan de kant.** Je voer dwars door ze heen. Nu stappen ze opzij met een hupje en geloei, en in vrij varen krijg je er 60 punten voor (`world.gd` `ASIDE`, `cows_near`).
+- **De scheve wilgen.** De springstammen langs de sloot hadden kale groene ballen en losse ringen. Nu is het één stam met bast en een afgesleten rug, en jonge scheuten met dezelfde geschilderde blaadjes als de andere wilgen (`world.gd` `_back`, `_tufts`).

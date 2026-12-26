@@ -9,6 +9,7 @@ uniform float t = 0.0;
 uniform vec3 me;
 uniform vec3 speed;
 uniform float flash = 0.0;
+uniform float much = 1.0;
 varying float shine;
 void vertex() {
 	vec4 h = INSTANCE_CUSTOM;
@@ -25,7 +26,7 @@ void vertex() {
 }
 void fragment() {
 	ALBEDO = vec3(0.74, 0.80, 0.84) * (1.0 + flash);
-	ALPHA = (1.0 - abs(UV.x * 2.0 - 1.0)) * smoothstep(0.0, 0.3, UV.y) * smoothstep(1.0, 0.7, UV.y) * shine * 0.42;
+	ALPHA = (1.0 - abs(UV.x * 2.0 - 1.0)) * smoothstep(0.0, 0.3, UV.y) * smoothstep(1.0, 0.7, UV.y) * shine * 0.42 * much;
 }
 "
 const BOLT := "
@@ -88,6 +89,15 @@ func show_up(yes: bool) -> void:
 	flash = 0.0
 	Map.swell = 1.9 if yes else 1.0
 	if yes and _rain == null: _build()
+	thin(1.0)
+
+
+func thin(k: float) -> void:
+	if _rain: _rain.set_shader_parameter("much", k)
+
+
+## No lightning this time.
+func hush() -> void: _next = 9.0
 
 
 ## Before a day with a shower: rain and lightning are drawn a few times now, or the first drops cost you a hitch at full speed.
