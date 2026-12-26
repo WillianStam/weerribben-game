@@ -437,6 +437,12 @@ func _ready() -> void:
 		prizes.add("ijs")
 		_on_event("IJsbreker!", 80))
 	slalom.setup()
+	add_child(double)
+	double.setup(world, slalom.gaps)
+	double.called.connect(func(first):
+		sound.one("whoosh", 0.6, 0.6)
+		cheer = 1.0
+		hud.say("Dubbele golf!", "Spring als je bovenop bent" if first else "Bovenop springen"))
 	slalom.passed.connect(func(row): sound.one("point", 0.9 + 0.15 * row, 0.8))
 	slalom.hit.connect(func(): sound.one("thud", 1.8, 0.4))
 	slalom.missed.connect(func(): sound.one("beep", 0.6, 0.3))
@@ -994,6 +1000,7 @@ var ready_ := preload("res://scripts/klaar.gd").new()
 ## The friend on the rope next to yours.
 var beside = preload("res://scripts/naast.gd").new()
 var slalom = preload("res://scripts/slalom.gd").new()
+var double = preload("res://scripts/dubbel.gd").new()
 var gardens = preload("res://scripts/tuinen.gd").new()
 ## Four friends on a banana behind your own boat: a game of its own.
 const Banaan = preload("res://scripts/banaan.gd")
@@ -1657,6 +1664,8 @@ func to_start() -> void:
 	day.stop()
 	beside.stop()
 	slalom.show_up(mode == "board" and Map.home())
+	double.show_up(mode == "board" and Map.home())
+	if mode == "board": boat.rollers = double.rollers
 	gardens.only = story.job.get("yard", []) if game == "story" else []
 	gardens.show_up(mode == "board" and not Map.home(), world.yard)
 	_wear_wash(false)
@@ -2353,6 +2362,7 @@ func _physics_process(dt: float) -> void:
 	boat.step(dt)
 	if mode == "board":
 		slalom.step(boat)
+		double.step(boat)
 		gardens.step(boat)
 		if boat.rail > 0.0 and not _on_rail: sound.one("krat", 1.6, 0.6)
 		_on_rail = boat.rail > 0.0
@@ -2586,6 +2596,7 @@ func _show(dt: float) -> void:
 	if absf(boat.speed) < 5.0 and hud.album.waiting(): hud.album.settle()
 	beside.update(dt)
 	slalom.update(dt, boat.time)
+	double.update(boat.time, world)
 	gardens.update(dt)
 	_flap(dt)
 	world.ijs.update(dt, boat.time, boat)
@@ -2845,13 +2856,13 @@ func _show(dt: float) -> void:
 		clock = Hud.clock(maxf(run_time() - race_time, 0.0) if board else race_time)
 	hud.praise.quiet = lesson.on
 	hud.update(dt, {
-		"way": Map.way if racing or countdown > 0.0 else course.line if course.on else PackedVector2Array(), "boat": boat, "speed": boat.tow_speed if board else boat.speed, "score": score + int(pursuit.points) + (duty.points if duty.on else 0), "pending": pending, "combo": combo, "clock": clock,
+		"way": slalom.way(boat) if board and game == "run" else Map.way if racing or countdown > 0.0 else course.line if course.on else PackedVector2Array(), "boat": boat, "speed": boat.tow_speed if board else boat.speed, "score": score + int(pursuit.points) + (duty.points if duty.on else 0), "pending": pending, "combo": combo, "clock": clock,
 		"cones": pursuit.cones() if pursuit.on else life.cones(), "still": vissen.title, "anchor": ("Je ligt stil en ze zoeken je. Tik om te varen" if pursuit.on else vissen.line if vissen.on() else "Je ligt stil. Tik om te varen, of pak je hengel" if vissen.may(self) else "Je ligt stil. Tik om te varen") if mode == "boat" and boat.anchored else "",
 		"record": turns.line() if turns.on else foe.name + (" %d" % foe.score if foe.has("score") else " " + Hud.clock(foe.time)) if foe and game in ["race", "run"] else "Record " + _best_text() if racing and best > 0.0 else "", "strain": sjouw.strain if sjouw.on else 0.0, "show_next": (racing or arrow.visible or beam.visible) and not board, "goal": story.line() if game == "story" else order.line() if order.state in ["haal", "breng"] else _hanging().line() if _hanging() else "Aangehouden %d" % duty.count if duty.on else "Bezorgd %d" % pursuit.dropped if not pursuit.drop.is_empty() else "Afgeschud %d van %d" % [pursuit.shakes, Pursuit.NEED] if game == "jacht" and pursuit.on else " · ".join([day.line()] if day.on and life.guests._wish < 0 else [life.guests.line(), life.mate.line()].filter(func(q): return q != "")), "heat": [pursuit.stars, pursuit.grip, pursuit.wouter.swing, pursuit.wouter.left / 9.0] if pursuit.on and pursuit.wouter.aboard() else [pursuit.stars, pursuit.grip] if pursuit.on else [-1, duty.grip] if duty.on else [], "pin": pin if started and not menu_open else {}, "danger": smoothstep(0.30, 1.0, pursuit.grip) if pursuit.on and calm_eyes() else 0.0, "chase": [pursuit.rising(), pursuit.shakes, Pursuit.NEED], "hiding": pursuit.hiding(), "zone": [pursuit.known, 16.0 + minf(pursuit.unseen, 9.0) * 5.0] if pursuit.on and pursuit.hiding()[0] == 1 else [], "item": "vuurpijl" if _rockets() else "hengel" if vissen.on() or vissen.may(self) else pursuit.item if pursuit.on else "", "touches": controls.touches.values(),
 		"blur": 0.0 if board or step_ >= 2 or menu_open else clampf(smoothstep(0.35, 1.0, fast) * 0.7 + 0.35 * punch + 0.25 * graze + 0.3 * roof * fast, 0.0, 1.0) * minf(options.schudden, 1.0) * (1.0 - 0.85 * towing),
 		"rush": clampf(smoothstep(0.40, 1.0, fast) * 0.75 + 0.3 * punch + (0.45 if boat.boost > 0.0 else 0.0), 0.0, 1.0) if started else 0.0,
 		"split": split if racing else NAN, "ghost": Vector2(ghost.position.x, ghost.position.z) if ghost.visible else null,
-		"dots": life.dots() + banaan.dots() + sjouw.dots(), "alarm": life.alarm(), "count": str(ceili(countdown)) if countdown > 0.0 else "", "target": _spot() if _spot() != null else Map.marks()[next_gate].p,
+		"dots": (slalom.dots(boat) + double.dots(boat.pos) if board and game == "run" else []) + life.dots() + banaan.dots() + sjouw.dots(), "alarm": life.alarm(), "count": str(ceili(countdown)) if countdown > 0.0 else "", "target": _spot() if _spot() != null else Map.marks()[next_gate].p,
 		"progress": 0.0 if not racing else float(posmod(next_gate - 1 - TRACKS[track].from, Map.marks().size())) / _legs(),
 	})
 	lesson.update(dt)
@@ -2970,7 +2981,7 @@ var _flat_yaw := 0.0
 ## How far to the side whoever hangs behind the boat is, for the camera.
 var swung := Vector2.ZERO
 func _place_tow() -> void:
-	tow_node.position = Vector3(boat.tow_pos.x, Map.wave(boat.tow_pos, boat.time), boat.tow_pos.y)
+	tow_node.position = Vector3(boat.tow_pos.x, Map.wave(boat.tow_pos, boat.time) + 0.6 * boat.roller(boat.tow_pos), boat.tow_pos.y)
 	tow_node.rotation = Vector3(0.03 + 0.04 * boat.tow_speed / 24.0, boat.tow_yaw, 0)
 	var from: Vector3 = tow_node.transform * (boat.type.tow as Vector3)
 	var hands: Vector3 = crew.global_transform * crew.tie()

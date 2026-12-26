@@ -739,7 +739,7 @@ func update(dt: float) -> void:
 	capsize.update(dt, boat.time)
 	birds.update(boat, boat.time, dt)
 	landmarks.update(boat.pos, boat.speed, boat.time, dt)
-	shore.update(main.world._env.fog_light_color)
+	shore.update(main.world._env.fog_light_color, main.world.now)
 	nature.winter(main.world.now in ["winter", "kerstnacht"])
 	nature.update(boat.time, dt, boat.pos)
 	real.update(dt, boat.pos, 1.4 if main.world.now == "storm" else 0.0)

@@ -725,3 +725,10 @@ Met de blik van iemand die het spel voor het eerst op een telefoon opent.
 
 - **De verte van het water.** Bij de horizon spiegelde het water de lichtste strook van de lucht en liep het bijna wit weg. Golven die naar je toe hellen spiegelen hogere lucht, en minder: nu is er weer een horizon, en overdag blijft het meer zeegroen.
 - **De waterstart.** Tijdens het aftellen lig je op je buik op het kneeboard, of zit je met je plank voor je in het water; je steekt je hand op als je klaar bent. Dan trekt het touw strak en kom je in opspattend water overeind (`main.gd` `_rise`, `crew.gd` `WAITS`). Je maat naast je doet hetzelfde. Na een val pak je zo ook de lijn weer op.
+
+## Ronde 80
+
+- **Kaartje achter de boot.** Op het meer was het kaartje een lege blauwe cirkel. Nu staat je ronde erop, met rode stippen voor de schansen en oranje voor de slalomboeien.
+- **De Belterwijde is weer een meer.** Vanaf het water zag je rondom alleen horizon, als op zee. De echte oever (uit de waterkaart, ook het stuk buiten ons kaartvenster) staat er nu als lage bomenrij omheen (`shore.gd`). Dichtbij zakt hij weg, daar staan de echte bomen. Kleur gaat mee met winter, nacht, storm en mist.
+- **De hekgolf is van water.** Hij was grijsbruin en glad, en leek op een weg waar je achteraan reed. Nu heeft hij de kleur van het water eromheen, schijnt het licht door de top, spiegelt er lucht in en breekt er schuim af.
+- **De dubbele golf.** Op vijf plekken in de ronde, in de gaten tussen de slalomrijen, kruist de boot zijn eigen golf en zwelt er een brede roller op (`dubbel.gd`, `rider.gd` `roller`). Je maat roept het. Spring je bovenop, dan kom je 5 tot 6,5 meter hoog: hoger dan waar ook, met tijd voor twee trucs. Te vroeg of niets doen kost niets. Nieuw doel: pak er twee in één ritje.

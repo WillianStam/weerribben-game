@@ -495,10 +495,16 @@ void fragment() {
 	// The crest itself: water that stands up, white on top when it is a big one.
 	a = a * min(power * 2.6, 1.0) * pow(1.0 - UV.x, 1.3) * 0.85;
 	a = max(a, smoothstep(0.30, 0.70, high) * smoothstep(0.72, 0.97, face) * smoothstep(0.34, 0.70, n) * 0.85);
-	float body = smoothstep(0.03, 0.26, high) * 0.66;
+	a = max(a, smoothstep(0.10, 0.26, high) * smoothstep(0.86, 0.99, face) * smoothstep(0.40, 0.58, n) * 0.75);
+	float body = smoothstep(0.03, 0.30, high) * 0.72;
 	// Outside it mirrors the low sky, inside you look into the water.
 	float out_ = smoothstep(0.76, 0.90, side);
-	vec3 deep = mix(vec3(0.060, 0.105, 0.100), mix(low, middle, 0.6) * 0.62, 0.16 + 0.42 * out_ + 0.25 * (n - 0.5));
+	// The colour of the water around it, or the wave looks like a road. Near the top the light shines through.
+	float open = clamp(-metres(tile(w.xz).r) / 16.0, 0.0, 1.0);
+	float light = clamp(0.10 + 1.25 * dot(middle, vec3(0.33)), 0.0, 1.0);
+	vec3 deep = mix(vec3(0.045, 0.120, 0.095), vec3(0.035, 0.185, 0.195), open) * (0.62 + 0.76 * n);
+	deep += mix(vec3(0.05, 0.10, 0.05), vec3(0.05, 0.24, 0.21), open) * smoothstep(0.35, 1.0, face) * smoothstep(0.10, 0.45, high);
+	deep = mix(deep * light, mix(low, middle, 0.6) * 0.72, 0.05 + 0.30 * out_ + 0.32 * smoothstep(0.46, 0.70, small));
 	// Peat: churned up it is as brown as tea.
 	vec3 froth = mix(vec3(0.93, 0.92, 0.86), vec3(0.70, 0.56, 0.38), core * (0.06 + 0.34 * smoothstep(0.35, 0.80, big)));
 	froth *= clamp(0.30 + 1.3 * dot(middle, vec3(0.33)), 0.0, 1.0);

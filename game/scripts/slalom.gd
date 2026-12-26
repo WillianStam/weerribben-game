@@ -16,6 +16,8 @@ signal missed
 
 var on := false
 var buoys: Array = []
+## The gaps without buoys: place and direction. There the double waves come.
+var gaps: Array = []
 ## Sets done since the start.
 var sets := 0
 var row := 0
@@ -35,8 +37,11 @@ func setup() -> void:
 	at.sort()
 	for k in range(1, at.size() - 1):
 		var pair := (k - 1) % EVERY
-		if pair == 2: continue
 		var mid: float = (at[k] + at[k + 1]) * 0.5 + 4.0
+		if pair == 2:
+			var g := int(mid / 4.0) % n
+			gaps.append({"p": Map.circuit[g], "d": (Map.circuit[(g + 2) % n] - Map.circuit[posmod(g - 2, n)]).normalized()})
+			continue
 		for j in 2:
 			var m := mid + (j - 0.5) * APART
 			var i := int(m / 4.0) % n
@@ -127,3 +132,24 @@ func next(p: Vector2):
 		if b.done or p.distance_squared_to(b.p) > 2500.0 or (p - b.p).dot(b.d) > 0.0: continue
 		return b
 	return null
+
+
+## For the little map: the piece of the lap you are on. The whole lap would be a scribble.
+func way(boat) -> PackedVector2Array:
+	var all: PackedVector2Array = boat.line()
+	var n := all.size()
+	var out := PackedVector2Array()
+	if n < 50: return out
+	var at := int(boat.tow_at / 4.0)
+	for k in range(-14, 38, 2): out.append(all[posmod(at + k, n)])
+	return out
+
+
+## The ramps and the buoys near you, for the little map.
+func dots(boat) -> Array:
+	var out := []
+	for r in Map.ramps:
+		if boat.pos.distance_squared_to(r.p) < 24000.0: out.append([r.p, Color(0.93, 0.30, 0.22), 4.5])
+	for b in buoys:
+		if not b.done and boat.pos.distance_squared_to(b.p) < 24000.0: out.append([b.p, Color(1.0, 0.62, 0.15), 2.5])
+	return out

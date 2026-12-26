@@ -123,7 +123,7 @@ func _surface() -> float:
 	var b = main.boat
 	var x := absf(sin(angle)) * ROPE
 	var crest: float = 0.9 + ROPE / maxf(b.tow_speed, 6.0) * 1.9
-	return maxf(Map.wave(_pos, b.time) * 0.6 + b.type.wake * exp(-pow((x - crest) / 0.6, 2.0)) * clampf(b.tow_speed / 14.0, 0.0, 1.0), Map.ramp(_pos))
+	return maxf(Map.wave(_pos, b.time) * 0.6 + b.type.wake * exp(-pow((x - crest) / 0.6, 2.0)) * clampf(b.tow_speed / 14.0, 0.0, 1.0) + b.roller(_pos), Map.ramp(_pos))
 
 
 func step(dt: float) -> void:

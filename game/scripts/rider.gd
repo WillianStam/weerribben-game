@@ -78,6 +78,9 @@ var _rail_of := ""
 var _off_rail := 0.0
 static var _trees := {}
 static var _trees_of := ""
+## Double waves on the lake: [place, direction, how far it has risen]. See dubbel.gd.
+var rollers: Array = []
+const ROLLER := 1.1        # metres
 var _since_ground := 0.0
 var _since_slope := 9.0
 var _last_surface := 0.0
@@ -140,10 +143,21 @@ func crest() -> float:
 	return 0.9 + ROPE / maxf(tow_speed, 6.0) * 1.9
 
 
+## How high the double wave stands at p.
+func roller(p: Vector2) -> float:
+	for r in rollers:
+		if r[2] <= 0.02: continue
+		var to: Vector2 = p - r[0]
+		var along := to.dot(r[1])
+		if absf(along) > 8.0: continue
+		return ROLLER * r[2] * exp(-pow(along / 3.0, 2.0)) * (1.0 - smoothstep(0.62, 1.0, absf(to.cross(r[1])) / 11.0))
+	return 0.0
+
+
 func surface(p: Vector2) -> float:
 	var x := absf(sin(angle)) * ROPE
 	var h: float = type.wake * exp(-pow((x - crest()) / 0.6, 2.0)) * clampf(tow_speed / 14.0, 0.0, 1.0)
-	var s := Map.wave(p, time) * 0.6 + h
+	var s := Map.wave(p, time) * 0.6 + maxf(h, roller(p))
 	if canal:
 		var d := Map.water_distance(p)
 		# No wake on the grass, and up over the boards of the bank.
@@ -154,14 +168,21 @@ func surface(p: Vector2) -> float:
 func jump() -> bool:
 	if _since_ground > 0.12:
 		return false
-	launched = _since_slope < 0.25 or deck > 0.0
+	var high := roller(pos) / ROLLER
+	launched = _since_slope < 0.25 or deck > 0.0 or high > 0.25
 	timing = 0.0
 	if launched:
 		# Best right on the crest, and the harder you come across it the more it gives.
 		timing = 1.0 - smoothstep(0.25, 1.5, absf(absf(sin(angle)) * ROPE - crest()))
 		if Map.ramp(pos) > 0.0 or deck > 0.0: timing = 1.0
+		if high > 0.25: timing = smoothstep(0.25, 0.72, high)
 		vy = minf(maxf(vy, 0.0), FLAT) + board.pop * (0.80 + 0.45 * timing) + 1.5 * clampf(absf(swing) * ROPE / 10.0, 0.0, 1.0)
-		if timing > 0.75:
+		if high > 0.25:
+			vy += 3.4 * timing
+			if timing > 0.75:
+				flow = minf(1.0, flow + 0.15)
+				event.emit("Dubbele golf!", 250)
+		elif timing > 0.75:
 			flow = minf(1.0, flow + 0.05)
 			event.emit("Perfecte afzet", 60)
 	else: vy = maxf(vy, 0.0) + board.hop
