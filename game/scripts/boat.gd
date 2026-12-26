@@ -449,6 +449,13 @@ func _houses() -> void:
 				if immune <= 0.0 and dir(vel_yaw).dot(out) <= -0.6:
 					_hit = pos
 					_hit_t = time
+			# Right into a road block: it gives way, and so does most of your speed.
+			if h.size() > 6 and h[6] >= 990 and dir(vel_yaw).dot(out) <= -0.6:
+				if immune <= 0.0:
+					speed *= 0.42
+					flow = 0.0
+					immune = 0.7
+				continue
 			# Brushing past a moored boat or a jetty only costs some speed.
 			if h[5] is float and dir(vel_yaw).dot(out) > -0.6:
 				speed *= 0.97

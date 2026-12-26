@@ -39,6 +39,7 @@ func _run() -> void:
 				if not b.airborne and b.immune <= 0.0 and k % 40 == 0:
 					b.jump()
 					b.vy = 7.5
+					b.launched = true      # as if from a wave: the test is about copying, not about finding one
 				elif b.airborne and b.trick == "" and b.moves.is_empty() and b._air_left() > 0.6: main._trick(n.key)
 			if look and k % 6 == 0:
 				main._process(DT * 6.0)

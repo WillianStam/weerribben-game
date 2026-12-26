@@ -6,7 +6,7 @@ const Boat = preload("res://scripts/boat.gd")
 const Look = preload("res://scripts/look.gd")
 const Map = preload("res://scripts/map.gd")
 const Rider = preload("res://scripts/rider.gd")
-const WHAT := ["pos", "y", "vy", "yaw", "vel_yaw", "trick", "trick_t", "tow_pos", "tow_yaw", "tow_speed", "edge", "angle", "steer", "slip", "airborne", "speed", "skim", "skim_t", "time", "immune"]
+const WHAT := ["pos", "y", "vy", "yaw", "vel_yaw", "trick", "trick_t", "tow_pos", "tow_yaw", "tow_speed", "edge", "angle", "steer", "slip", "airborne", "speed", "skim", "skim_t", "small", "small_t", "time", "immune"]
 const ANGLES := ["yaw", "vel_yaw", "tow_yaw"]
 const KEEP := 260            # pictures, a bit over four seconds
 const BEFORE := 34           # what you see before the jump and after it
@@ -147,7 +147,7 @@ func step(dt: float, boat) -> void:
 		var key: String = WHAT[n]
 		var v = a[n]
 		if key in ANGLES: v = lerp_angle(a[n], b[n], k)
-		elif v is float and (not key in ["trick_t", "skim_t"] or b[n] > a[n]): v = lerpf(a[n], b[n], k)
+		elif v is float and (not key in ["trick_t", "skim_t", "small_t"] or b[n] > a[n]): v = lerpf(a[n], b[n], k)
 		elif v is Vector2: v = a[n].lerp(b[n], k)
 		boat.set(key, v)
 

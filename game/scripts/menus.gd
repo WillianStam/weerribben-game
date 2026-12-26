@@ -422,7 +422,7 @@ func ready_page(what: String, d: Dictionary) -> void:
 	line.custom_minimum_size = Vector2(wide, 3)
 	v.add_child(line)
 	v.add_child(Look.wrap(Look.label(d.goal, 20, Look.INK, false), wide))
-	if d.record != "" or d.has("goals"):
+	if d.record != "" or d.has("goals") or d.has("paste"):
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 16)
 		v.add_child(row)
@@ -436,7 +436,13 @@ func ready_page(what: String, d: Dictionary) -> void:
 			had.size_flags_vertical = SIZE_SHRINK_CENTER
 			row.add_child(had)
 		else: row.add_child(Look.label(d.record, 26, Look.WOOD))
-		if d.has("medals"): row.add_child(Look.stars(d.medals, 12))
+		if d.has("medals") and d.record != "": row.add_child(Look.stars(d.medals, 12))
+		if d.has("paste"):
+			var got := Look.button("Link plakken", Look.WOOD, 20)
+			got.custom_minimum_size = Vector2(0, 50)
+			got.size_flags_horizontal = SIZE_EXPAND | SIZE_SHRINK_END
+			_press(got, d.paste)
+			row.add_child(got)
 	var room := Control.new()
 	room.size_flags_vertical = SIZE_EXPAND_FILL
 	v.add_child(room)

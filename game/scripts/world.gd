@@ -135,7 +135,8 @@ void fragment() {
 	if (wet > 0.0) { vec2 s = slope(w.xz, d) * (1.0 - smoothstep(70.0, 125.0, distance(w.xz, CAMERA_POSITION_WORLD.xz))); n = normalize(n - vec3(s.x, 0.0, s.y) * 1.3); }
 	vec3 view = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 r = reflect(-view, n);
-	float h = max(r.y, 0.0);
+	// Far off you only see the sides of the waves that lean towards you: they mirror the sky higher up, and less of it.
+	float h = max(r.y, 0.0) + 0.16 * far;
 	vec3 sky = mix(low, middle, smoothstep(0.0, 0.30, h));
 	sky = mix(sky, high, smoothstep(0.25, 0.9, h));
 	// The banks mirror in the still water of the ditches: darker and greener towards the side.
@@ -144,7 +145,7 @@ void fragment() {
 	// The sun breaks into sparks on the ripples.
 	float spark = pow(max(dot(r, sun), 0.0), mix(520.0, 220.0, dusk)) * smoothstep(0.35, 0.65, texture(noise, w.xz * 0.9 + t * 0.05).r);
 	sky += glow * spark * 9.0;
-	float fres = 0.04 + 0.80 * pow(1.0 - max(dot(view, n), 0.0), 4.0);
+	float fres = (0.04 + 0.80 * pow(1.0 - max(dot(view, n), 0.0), 4.0)) * (1.0 - 0.42 * far);
 	float foam_n = texture(noise, w.xz * 0.35 + vec2(t * 0.03, 0.0)).r;
 	// Peat water, with more colour than the real thing: bottle green in the ditches, teal on the lake.
 	vec3 deep = mix(vec3(0.020, 0.105, 0.078), vec3(0.006, 0.140, 0.150), open);
@@ -161,10 +162,10 @@ void fragment() {
 	sky = max(mix(vec3(dot(sky, vec3(0.3, 0.55, 0.15))), sky, 1.45), 0.0) * vec3(0.90, 1.0, 1.0);
 	// Under an orange sky the water would turn to mud: keep the teal of the drawings in it.
 	sky = mix(sky, vec3(0.04, 0.44, 0.48), 0.85 * dusk * smoothstep(0.04, 0.45, h));
-	EMISSION = vec3(0.0, 0.20, 0.215) * dusk * (0.75 + 0.5 * foam_n) * (1.0 - 0.7 * far) + sky * fres * (1.0 - foam) * 0.85 * (1.0 + 0.6 * flash);
+	EMISSION = vec3(0.0, 0.20, 0.215) * dusk * (0.75 + 0.5 * foam_n) * (1.0 - 0.7 * far) + deep * vec3(1.0, 0.55, 1.0) * open * far * 0.8 * (1.0 - dusk) * clamp(low.r, 0.0, 1.0) + sky * fres * (1.0 - foam) * 0.85 * (1.0 + 0.6 * flash);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ROUGHNESS = 0.16 + 0.25 * far;
-	SPECULAR = 0.30 * (1.0 - 0.92 * dusk);
+	SPECULAR = 0.30 * (1.0 - 0.92 * dusk) * (1.0 - 0.75 * far);
 }
 "
 

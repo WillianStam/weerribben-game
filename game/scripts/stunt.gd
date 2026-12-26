@@ -44,7 +44,14 @@ func needed() -> float: return 0.8
 func _air_left() -> float: return 9.0
 
 
+## Swiped when there was no time left for a turn: a little move instead of a fall. Asking for a second turn is still a gamble.
+const SMALL := {"left": "Zwieper", "right": "Zwieper", "up": "Bokje", "down": "Knikje", "up_left": "Wiebel", "up_right": "Wiebel", "down_left": "Wiebel", "down_right": "Wiebel"}
+var small := ""
+var small_t := 0.0
+
+
 func no_tricks() -> void:
+	small = ""
 	trick = ""
 	next = ""
 	turns = 1
@@ -56,7 +63,11 @@ func no_tricks() -> void:
 func do_trick(which: String) -> bool:
 	if not airborne or not launched or not trick_book().has(which): return false
 	if trick == "":
-		_start(which)
+		if small != "": return false
+		if _too_late(which):
+			small = which
+			small_t = 0.0
+		else: _start(which)
 		return true
 	if which == trick:
 		if turns >= 3 or next != "": return false
@@ -74,6 +85,10 @@ func _start(which: String) -> void:
 	turns = 1
 	trick_t = 0.0
 	_fit()
+
+
+func _too_late(which: String) -> bool:
+	return _air_left() - 0.02 < trick_time() * trick_book()[which][3] * 0.68 * needed()
 
 
 ## Seconds that the turns still take at the normal pace.
@@ -101,6 +116,7 @@ func room() -> bool:
 
 func _turn_on(dt: float) -> void:
 	_done_for += dt
+	if small != "": small_t = minf(1.0, small_t + dt / 0.32)
 	if trick == "": return
 	var long: float = trick_time() * trick_book()[trick][3] * (1.0 if trick_t < 1.0 else NEXT_TURN) * _hurry
 	trick_t += dt / long
@@ -128,6 +144,10 @@ func _finish_trick(part: float) -> void:
 ## On the water again. least: how much of a turn has to be there. True: you stay upright.
 func _touch_down(least: float) -> bool:
 	var clean := trick == "" and _done_for < JUST
+	if small != "":
+		event.emit(SMALL[small], 40)
+		small = ""
+		if moves.is_empty(): verdict = "laat"
 	if trick != "":
 		if trick_t < turns - 1.0 + least:
 			short = trick_t / turns
@@ -142,7 +162,7 @@ func _touch_down(least: float) -> bool:
 		sum += m[1]
 		names[m[0]] = true
 	if names.size() > 1: event.emit("Combo: " + " + ".join(names.keys()), int(sum * 0.5 * (names.size() - 1) / 10.0) * 10)
-	if not moves.is_empty() and verdict != "net": verdict = "strak" if clean else "goed"
+	if not moves.is_empty() and verdict not in ["net", "laat"]: verdict = "strak" if clean else "goed"
 	if clean and not moves.is_empty(): event.emit("Strak geland", maxi(50, int(sum * 0.25 / 10.0) * 10))
 	moves = []
 	return true

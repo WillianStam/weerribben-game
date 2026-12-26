@@ -131,6 +131,16 @@ func _init() -> void:
 			if r.b.airborne and r.b.launched and air < 0.1 and r.b.trick == "": r.b.do_trick(which)
 		check(r.events.size() >= 1 and r.b.is_trick(r.events[0]) and r.crashes.is_empty(), "schans: %s, %.2f s in de lucht %s" % [which, air, r.crashes])
 
+	# Swiped just above the water: a small move, and you stay upright.
+	for which in ["left", "up", "down_right"]:
+		var q: Dictionary = Map.ramps.filter(func(q): return q.has("park"))[3]
+		r = fresh(q.p - q.d * 10.0, q.d)
+		var done := false
+		for i in 110:
+			r.b.step(DT)
+			if r.b.airborne and r.b.launched and not done and r.b.vy < 0.0 and r.b._air_left() < 0.22: done = r.b.do_trick(which)
+		check(done and r.crashes.is_empty() and r.events.has(r.b.SMALL[which]) and not r.events.any(func(e): return r.b.is_trick(e)), "te laat geveegd (%s): %s, en je blijft varen" % [which, r.events])
+
 	var l: Array = Map.logs[0]
 	var d := Boat.dir(l[2])
 	r = fresh(Vector2(l[0], l[1]) - d * 12.0, d)

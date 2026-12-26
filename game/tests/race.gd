@@ -75,6 +75,18 @@ func _run() -> void:
 	main.to_start()
 	check(d.time > c.time and absf(main.ghost.total - c.time) < 0.01, "langzamere race vervangt hem niet")
 
+	# Afterwards you hear what cost you the most, and only that.
+	var lost = main.lost
+	lost.begin()
+	for i in 600: lost.step(DT, {"flow": 0.9, "on_land": false, "airborne": false, "in_reeds": false})
+	check(lost.tip() == "", "goed gevaren: geen preek")
+	lost.hit("Bonk!")
+	for i in 3: lost.hit("Boomstam!")
+	check(lost.tip().contains("3 boomstammen") and lost.tip().contains("Spring"), lost.tip())
+	for i in 900: lost.step(DT, {"flow": 0.2, "on_land": true, "airborne": false, "in_reeds": false})
+	check(lost.tip().contains("gras"), lost.tip())
+	check(main.Tijd.next(50.0, 1, 46.0) == "Nog 4,0 s tot twee sterren" and main.Tijd.next(30.0, 3, 0.0) == "", "wat er nog bij moet")
+
 	var s: Node = main.sound
 	check(s.LOOPS.all(func(n): return s.players[n].stream.loop_mode == 1 and s.players[n].stream.loop_end > 20000), "lussen lopen rond")
 	s.switch(true)

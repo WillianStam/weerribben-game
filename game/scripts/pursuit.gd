@@ -974,7 +974,7 @@ func _units(dt: float, boat) -> void:
 	# Slow and close is what gets you caught.
 	var slow := 1.0 - smoothstep(9.0, 19.0, boat.speed)
 	if near > 0.0 and boat.immune <= 0.7: grip += dt * minf(near, 1.6) * (0.025 + 0.22 * slow) * (1.0 + 0.9 * open) * lerpf(0.2, 1.0, smoothstep(3.0, 14.0, time))   # time to get going
-	else: grip -= dt * 0.22
+	elif near <= 0.0: grip -= dt * 0.22      # a blow is no hiding place: they wait next to you
 	grip = clampf(grip, 0.0, 1.0)
 	# Far behind and out of the way: bring them round again somewhere ahead.
 	for u in units.duplicate():
@@ -1024,6 +1024,29 @@ func _units(dt: float, boat) -> void:
 			for u in units: u.block = false
 			_no_gate()
 			_next_block = 24.0
+
+
+## Straight through a road block instead of through the gap: the two boats spin aside, and the others are right behind you.
+func rammed(id: int, hard: bool) -> void:
+	if id < 990 or not hard or not on or _gate.is_empty() or _gate.has("passed"): return
+	var boat = main.boat
+	var ahead := Boat.dir(boat.vel_yaw)
+	for u in units:
+		if not u.block: continue
+		u.block = false
+		var off: float = (u.pos - boat.pos).cross(ahead)
+		var away: Vector2 = Vector2(-ahead.y, ahead.x) * (-1.0 if off > 0.0 else 1.0) + ahead * 0.5
+		u.hit(1.0)
+		u._low = atan2(-away.x, -away.y)
+		u.speed = 13.0
+		_splash(u.pos)
+	_gate.passed = true
+	blocks_passed += 1
+	grip = minf(0.95, grip + 0.22)
+	main.shake = maxf(main.shake, 0.6)
+	main.sound.one("thud", 0.75, 1.0)
+	main.hud.say("Dwars erdoor!", "Dat kost lak")
+	main._on_event("Blokkade geramd!", 150)
 
 
 ## Seconds out of sight before they give up.

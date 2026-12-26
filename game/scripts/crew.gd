@@ -324,6 +324,13 @@ func helm_pose(dt: float, s: Dictionary, at_once := false) -> void:
 
 
 ## The rider. handle: where the rope wants the handle, in the coordinates of the board.
+## How you lie or sit in the water before the boat pulls: flat on the kneeboard, or behind the board with your knees up.
+const WAITS := {
+	"kneeboard": {"hip": Vector3(0, 0.27, 0.50), "turn": Vector3(-1.32, 0, 0), "bend": Vector3(0.30, 0, 0), "look": Vector3(0.95, 0, 0), "fl": Vector3(-0.16, 0.10, 1.25), "fr": Vector3(0.16, 0.10, 1.25), "knee": Vector3(0, -0.4, -1), "hl": Vector3(-0.13, 0.30, -0.52), "hr": Vector3(0.13, 0.30, -0.52)},
+	"plank": {"hip": Vector3(0, 0.46, 0.20), "turn": Vector3(-0.45, 0, 0), "bend": Vector3(-0.45, 0, 0), "look": Vector3(-0.35, 0, 0), "fl": Vector3(-0.12, 0.145, 0.10), "fr": Vector3(0.12, 0.145, -0.14), "knee": Vector3(0, 0.6, -1), "hl": Vector3(-0.12, 0.72, -0.42), "hr": Vector3(0.12, 0.72, -0.42)},
+	"wakeboard": {"hip": Vector3(-0.10, 0.46, 0.05), "turn": Vector3(-0.45, -0.5, 0), "bend": Vector3(-0.45, 0.2, 0), "look": Vector3(-0.35, 0.3, 0), "hl": Vector3(-0.06, 0.74, -0.45), "hr": Vector3(0.10, 0.74, -0.45)}}
+
+
 func ride_pose(dt: float, s: Dictionary, handle: Vector3, at_once := false) -> void:
 	t += dt
 	var k := 1.0 if at_once else 1.0 - exp(-12.0 * dt)
@@ -403,6 +410,12 @@ func ride_pose(dt: float, s: Dictionary, handle: Vector3, at_once := false) -> v
 	if fall:
 		p.hl = Vector3(-0.55, 1.35 + 0.2 * sin(t * 17.0), 0.1)
 		p.hr = Vector3(0.55, 1.35 - 0.2 * sin(t * 17.0), 0.1)
+	# Still in the water, waiting for the rope: 1. Up and riding: 0.
+	var down: float = s.get("down", 0.0)
+	if down > 0.001 and WAITS.has(board):
+		var q: Dictionary = WAITS[board]
+		for key in q: p[key] = lerp(p[key] if p.has(key) else q[key], q[key], down)
+		if s.get("ready", false): p.hr = lerp(p.hr, (Vector3(0.40, 0.80, 0.05) if board == "kneeboard" else Vector3(0.40, 1.12, -0.62)), down)
 	if at_once:
 		who.snap(p)
 	else:
@@ -415,6 +428,7 @@ func ride_pose(dt: float, s: Dictionary, handle: Vector3, at_once := false) -> v
 		var mid := (a + b) * 0.5
 		if trick == "left": mid = a
 		elif trick == "right": mid = b
+		elif down > 0.5 and s.get("ready", false): mid = a
 		var way := (b - a) if a.distance_to(b) > 0.05 and a.distance_to(b) < 0.32 else Vector3.RIGHT
 		bar.position = mid
 		bar.basis = Basis(Quaternion(Vector3.UP, way.normalized()))

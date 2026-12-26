@@ -6,7 +6,7 @@ const Look = preload("res://scripts/look.gd")
 const GREEN := Color(0.42, 0.88, 0.45)
 const AMBER := Color(1.0, 0.72, 0.20)
 const RED := Color(1.0, 0.30, 0.20)
-const WORDS := {"strak": ["Strak geland!", GREEN], "goed": ["Goed geland", GREEN], "net": ["Net aan!", AMBER], "mis": ["Niet rond", RED]}
+const WORDS := {"strak": ["Strak geland!", GREEN], "goed": ["Goed geland", GREEN], "net": ["Net aan!", AMBER], "laat": ["Eerder vegen", AMBER], "mis": ["Niet rond", RED]}
 const TIMES := ["", "", "2x", "3x"]
 
 var main: Node
@@ -31,7 +31,7 @@ func update(dt: float) -> void:
 		_said = boat.verdict
 		_short = boat.short
 		_since = 0.0
-		if _said != "mis": known += 1
+		if _said not in ["mis", "laat"]: known += 1
 		boat.verdict = ""
 	var want: bool = main.started and boat.airborne and boat.launched and (boat.trick != "" or boat.tricks_in_air > 0 or known < 4 and boat.room())
 	_show = move_toward(_show, 1.0 if want else 0.0, dt * (9.0 if want else 12.0))

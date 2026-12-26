@@ -40,13 +40,41 @@ func fetch(key: String, kind: String) -> void:
 	for c in get_children():
 		remove_child(c)
 		c.queue_free()
-	if total > 0.0:
-		var m: Node3D = load("res://models/%s.glb" % kind).instantiate()
-		m.position.y = 0.1
-		add_child(m)
-		for g in m.find_children("*", "MeshInstance3D", true, false):
-			g.material_override = _paint
-			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if total > 0.0: _body(kind)
+
+
+func _body(kind: String) -> void:
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	var m: Node3D = load("res://models/%s.glb" % kind).instantiate()
+	m.position.y = 0.1
+	add_child(m)
+	for g in m.find_children("*", "MeshInstance3D", true, false):
+		g.material_override = _paint
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Somebody else's race instead of your own. gates: the marks from the start to the finish.
+func take(run: Dictionary, gates: Array) -> void:
+	total = run.time
+	frames = run.frames
+	splits = PackedFloat32Array()
+	var i := 0
+	for g in gates.slice(1, -1):
+		while i < frames.size() - 4 and Vector2(frames[i], frames[i + 2]).distance_to(g.p) > g.half + 5.0: i += 4
+		splits.append(i / 4 * STEP)
+	_body(run.kind)
+	var l := Label3D.new()
+	l.text = run.name
+	l.font = preload("res://scripts/look.gd").big()
+	l.font_size = 64
+	l.pixel_size = 0.011
+	l.outline_size = 16
+	l.modulate = Color(0.80, 0.95, 1.0, 0.9)
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.position.y = 2.7
+	add_child(l)
 
 
 func begin() -> void:

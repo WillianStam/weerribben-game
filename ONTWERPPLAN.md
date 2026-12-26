@@ -702,3 +702,26 @@ Met de blik van iemand die het spel voor het eerst op een telefoon opent.
 - **De gele pijl leunt altijd naar je toe.** Wees hij opzij, dan was hij plat van de zijkant gezien een naald; nu lees je links, rechts en achter je in een oogopslag.
 - **De lichtzuil** bij een bestemming vervaagt als je er vlakbij bent, in plaats van het halve scherm wit te maken.
 - Staand loopt de tekst van de radio niet meer door de regel met je doel.
+
+## Ronde 77: minder zwemmen
+
+- **Gemeten achter de boot, met trage duimen en vegen op goed geluk:** zes tot tien keer eraf per minuut, bijna altijd omdat de veeg te laat kwam. De draai begon terwijl er geen tijd meer voor was.
+- **Te laat geveegd is nu een klein kunstje** (Zwieper, Bokje, Knikje of Wiebel, 40 punten) met "Eerder vegen" erbij, en je blijft staan. Een tweede veeg voor een dubbele blijft een gok, en schuttingen, bomen en ramen blijven hard. Dezelfde speler gaat er op open water nu nul of een keer per minuut af.
+- Geldt ook voor de boot op de schansen.
+- **Tijdrit.** Gemeten op alle negen banen met drie boten: een goede stuurman haalt 96 tot 99% van de volle vaart, een gewone duim ongeveer 62%, en twee sterren vroegen 76%. Nu 70% en 85%.
+- **Na de race zie je wat je tijd kostte** (`tijd.gd`): hoeveel seconden je nog mist tot de volgende ster, en een tip over het ergste: boomstammen, botsingen, gras, riet of te weinig flow. Goed gevaren is geen preek.
+- **Achtervolging.** Elf niveaus gemeten met trage duimen. Wie vol op een wegversperring voer, bleef er tien keer op rij tegenaan botsen; nu ram je je erdoorheen: twee boten tollen opzij, je bent je vaart kwijt en de rest zit dichter achter je. Door het gat blijft slimmer.
+- **Botsen is geen schuilplek meer.** Tijdens de korte bescherming na een klap zakte de greep van de politie, dus wie bleef botsen werd nooit gepakt. Nu wachten ze naast je. Een gewone speler wint nog steeds de meeste niveaus en wordt soms gepakt.
+
+## Ronde 78: daag een vriend uit
+
+- **Na elke tijdrit: "Daag vriend uit".** Je deelt een link; daarin zit je hele rit (`uitdaging.gd`): baan, boot, tijd, de naam van je boot en eens per seconde je plek, samen ongeveer 170 tekens voor 50 seconden varen. Geen server, geen account, geen persoonsgegevens. Het deel achter het hekje gaat niet eens naar de webserver.
+- **Wie de link opent** krijgt een kaartje, dezelfde boot (ook als die nog niet verdiend is) en de rit als geest met de naam erboven. De dagrace van een andere dag ligt er dan weer, maar telt niet voor vandaag. Na afloop: "Stuur terug".
+- **Speel je vanaf je beginscherm,** dan opent de telefoon links in de gewone browser. Bij de tijdraces kun je daarom ook een link plakken.
+- Wat van buiten komt wordt eerst gecontroleerd: vaste lengtes, bekende banen en boten, een controlegetal en alleen gewone letters in de naam. `tests/uitdaging.gd` knoeit er 400 keer mee.
+- **Ook achter de boot:** na een trickrun stuur je je punten door. Je vriend krijgt hetzelfde plankje op hetzelfde water en ziet rechtsboven wat er te verslaan valt. Die link is maar 27 tekens lang.
+
+## Ronde 79: helder water, en opstaan uit het water
+
+- **De verte van het water.** Bij de horizon spiegelde het water de lichtste strook van de lucht en liep het bijna wit weg. Golven die naar je toe hellen spiegelen hogere lucht, en minder: nu is er weer een horizon, en overdag blijft het meer zeegroen.
+- **De waterstart.** Tijdens het aftellen lig je op je buik op het kneeboard, of zit je met je plank voor je in het water; je steekt je hand op als je klaar bent. Dan trekt het touw strak en kom je in opspattend water overeind (`main.gd` `_rise`, `crew.gd` `WAITS`). Je maat naast je doet hetzelfde. Na een val pak je zo ook de lijn weer op.
