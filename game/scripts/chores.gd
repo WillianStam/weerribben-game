@@ -69,5 +69,6 @@ static func rows(on: Control, list: Array, big: Font, body: Font, _k: float, one
 	y = 0.0
 	for i in which:
 		var c: Array = list[i]
-		on.draw_string(big, Vector2(w - 90, y + 35), "%d/%d" % [c[1], c[2]] if c[2] < 1000 else "%d%%" % (100 * c[1] / c[2]), HORIZONTAL_ALIGNMENT_RIGHT, 74, 21, Look.ORANGE)
+		var far := "%d/%d" % [c[1], c[2]] if c[2] < 1000 else "%d%%" % (100 * c[1] / c[2])
+		on.draw_string(big, Vector2(w - 90, y + 35), far, HORIZONTAL_ALIGNMENT_RIGHT, 74, 21 if far.length() < 7 else 17, Look.ORANGE)
 		y += ROW

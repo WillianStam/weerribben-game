@@ -614,3 +614,4 @@ Met de blik van iemand die het spel voor het eerst op een telefoon opent.
 - Prijzenkast: wat je bijna hebt hangt vooraan, dan wat je hebt, dan de rest (`prizes.order`).
 - Ook de foto van de banaan: van dichtbij, schuin van voren, als er twee door de lucht vliegen (`banaan._picture`).
 - Leeg fotoalbum: een knop naar Vrij varen. Vanaf Nieuws kom je in het verhaal meteen bij deel 16.
+- Slepen telt op het scherm in meters (300/600) en in de prijzenkast in kilometers.

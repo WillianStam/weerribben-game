@@ -1364,7 +1364,7 @@ func prizes(p) -> void:
 			c.draw_string(Look.body(), Vector2(92, 58), q[3], HORIZONTAL_ALIGNMENT_LEFT, c.size.x - 106, 17, Color(ink, 0.9))
 			if not yes:
 				_progress(c, Rect2(92, 68, c.size.x - 112, 8), p.counts.get(q[0], 0.0) / q[1], Look.ORANGE)
-				c.draw_string(Look.big(), Vector2(c.size.x - 130, 32), "%d / %d" % [int(p.counts.get(q[0], 0.0)), q[1]], HORIZONTAL_ALIGNMENT_RIGHT, 112, 19, Color(ink, 0.8)))
+				c.draw_string(Look.big(), Vector2(c.size.x - 130, 32), ("%d / %d" % [int(p.counts.get(q[0], 0.0)), q[1]] if q[0] != "sleep" else "%.1f / %d km" % [p.counts.get(q[0], 0.0) / 10.0, q[1] / 10]), HORIZONTAL_ALIGNMENT_RIGHT, 112, 19, Color(ink, 0.8)))
 		grid.add_child(c)
 
 

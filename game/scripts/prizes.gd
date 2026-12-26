@@ -219,6 +219,10 @@ func chore_size(i: int) -> int:
 	return roundi(CHORES[chores[i][0]][1] * minf(1.0 + 0.5 * (chores_done / CHORES.size()), 3.0))
 
 
+## Pulling a friend counts per hundred metres; whoever reads it wants to see metres.
+func chore_unit(i: int) -> int: return 100 if CHORES[chores[i][0]][0] == "sleep" else 1
+
+
 func chore_text(i: int) -> String:
 	var c: Array = CHORES[chores[i][0]]
 	var n := chore_size(i)

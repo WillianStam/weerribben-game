@@ -82,6 +82,11 @@ func _run() -> void:
 	root.add_child(q)
 	q.day = p.day
 	q.setup()
+	var k: int = q.CHORES.find_custom(func(c): return c[0] == "sleep")
+	var kept: Array = q.chores[0]
+	q.chores[0] = [k, 2.0]
+	check(q.chore_unit(0) == 100 and str(q.chore_size(0) * 100) in q.chore_text(0), "slepen telt in meters: %s" % q.chore_text(0))
+	q.chores[0] = kept
 	var row: Array = q.order()
 	var groups: Array = row.map(func(i): return 1 if q.has(i) else 0 if q.counts.get(q.MEDALS[i][0], 0.0) / q.MEDALS[i][1] >= 0.5 else 2)
 	var sorted_: Array = groups.duplicate()

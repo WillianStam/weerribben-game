@@ -1726,7 +1726,9 @@ func _paused() -> void:
 
 ## The three small jobs: [text, done so far, how many].
 func chores_now() -> Array:
-	return range(3).map(func(i): return [prizes.chore_text(i), int(prizes.chores[i][1]), prizes.chore_size(i)])
+	return range(3).map(func(i):
+		var each: int = prizes.chore_unit(i)
+		return [prizes.chore_text(i), int(prizes.chores[i][1]) * each, prizes.chore_size(i) * each])
 
 
 func _resume() -> void:
