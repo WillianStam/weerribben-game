@@ -4,6 +4,8 @@ extends RefCounted
 
 const Boat = preload("res://scripts/boat.gd")
 const Look = preload("res://scripts/look.gd")
+const Map = preload("res://scripts/map.gd")
+const Rider = preload("res://scripts/rider.gd")
 const WHAT := ["pos", "y", "vy", "yaw", "vel_yaw", "trick", "trick_t", "tow_pos", "tow_yaw", "tow_speed", "edge", "angle", "steer", "slip", "airborne", "speed", "skim", "skim_t", "time", "immune"]
 const ANGLES := ["yaw", "vel_yaw", "tow_yaw"]
 const KEEP := 260            # pictures, a bit over four seconds
@@ -92,10 +94,34 @@ func ready() -> bool: return _clip.size() > 40
 
 func begin(boat, after: Callable) -> void:
 	on = true
+	_snapped = false
 	_at = 0.0
 	_after = after
 	_keep = WHAT.map(func(k): return boat.get(k))
 	_side = 1.0 if _clip[mini(_air[1], _clip.size() - 1)][WHAT.find("angle")] > 0.0 else -1.0
+	# In a village there is a house or a tree on that side sometimes: then from the other one.
+	if not Map.home() and _in_the_way(_side) > _in_the_way(-_side): _side = -_side
+
+
+## How many pictures of the clip something stands between the camera and you.
+func _in_the_way(side: float) -> int:
+	var n := 0
+	for i in range(0, _clip.size(), 6):
+		var a: float = _clip[i][WHAT.find("tow_yaw")] + PI + side * lerpf(1.35, 0.65, float(i) / _clip.size())
+		var me: Vector2 = _clip[i][0]
+		for far: float in [2.2, 3.6, 5.0]:
+			var p := me + Vector2(sin(a), cos(a)) * far
+			var hit := Map.near(p, "house").any(func(h):
+				var rel := p - Vector2(h[0], h[1])
+				var u := Vector2(sin(h[2]), cos(h[2]))
+				return absf(rel.dot(u)) < h[4] * 0.5 + 0.8 and absf(rel.cross(u)) < h[3] * 0.5 + 0.8)
+			for x in [-1.5, 1.5]:
+				for z in [-1.5, 1.5]:
+					for t in Rider.trees_at(p + Vector2(x, z)): hit = hit or t.distance_to(p) < 1.6
+			if hit or Map.reeds(p) or not Map.bridge_at(p).is_empty():
+				n += 1
+				break
+	return n
 
 
 ## A tap, or it is over.
@@ -126,6 +152,15 @@ func step(dt: float, boat) -> void:
 		boat.set(key, v)
 
 
+## Once, about halfway through the air.
+var _snapped := false
+func halfway() -> bool:
+	if _snapped or _at < lerpf(_air[0], _air[1], 0.45): return false
+	_snapped = true
+	return true
+
+
+var eye_on := Vector3.ZERO
 ## Beside you, a little ahead, and slowly walking round.
 func view(cam: Camera3D, boat, tall: bool) -> void:
 	var here := Vector3(boat.pos.x, maxf(boat.y, 0.0) * 0.75 + 0.8, boat.pos.y)
@@ -136,4 +171,5 @@ func view(cam: Camera3D, boat, tall: bool) -> void:
 	cam.v_offset = 0.0
 	cam.position = here + Vector3(sin(a), 0, cos(a)) * far + Vector3(0, 0.35, 0)
 	cam.position.y = maxf(cam.position.y, 0.9)
+	eye_on = here
 	cam.look_at(here)

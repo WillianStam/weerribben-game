@@ -20,6 +20,8 @@ var _turn := 0
 var _saved := 0
 var _player := AudioStreamPlayer.new()
 var _fade := 0.0
+## 0 to 1: turned down, for a moment of silence.
+var soft := 0.0
 ## The web version fetches a song when you want it, so the game itself starts sooner. File -> stream, newest last.
 var _have := {}
 var _asked := ""
@@ -152,7 +154,7 @@ func update(dt: float, may: bool) -> void:
 	elif _http: _sound(stations[now].name)   # on its way while the presenter is talking
 	time += dt
 	_fade = minf(1.0, _fade + dt * 6.0)
-	_player.volume_db = linear_to_db(maxf(VOLUME * volume * _fade, 0.001))
+	_player.volume_db = linear_to_db(maxf(VOLUME * volume * _fade * (1.0 - 0.92 * soft), 0.001))
 
 
 ## What comes next.

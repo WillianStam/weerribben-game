@@ -696,6 +696,8 @@ func step(dt: float) -> void:
 				count += 1
 				main.sound.one("gate", 1.0 + 0.08 * count, 0.8)
 				if count >= _spots.size():
+					# At the end of the trail: there they are.
+					if job.name == "Gepiep in de nacht": main.life.stil.calm = 1.0
 					_win()
 					return
 				if job.has("lights"): main.world.lights(float(count) / _spots.size())

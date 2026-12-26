@@ -14,6 +14,10 @@ const LIST := {
 		["Eerst een duim, dan de ander erbij", "Vasthouden: de boot remt tot hij stilligt", "stil"], ["Je ligt stil. Laat maar los", "Even rust. Tik dan een keer om weer te varen", "weg"]]},
 	"truc": {"name": "Een truc in de lucht", "at": 445, "again": 110.0, "tip": "Druppel in het groen: goed geland. Rood: niet rond op tijd", "steps": [
 		["Vaar over de schans", "Veeg in de lucht: een veeg is een draai", "veeg"]]},
+	"plank": {"name": "Achter de boot", "at": 432, "mode": "board", "tip": "Land netjes en je maat trekt harder. Dan ga je nog hoger", "steps": [
+		["Duim links, laag op het scherm", "Vasthouden: je snijdt over de golf naar buiten", "uit"],
+		["Nu terug, dwars op de golf af", "Precies op de golf beide duimen: hoog!", "golf"],
+		["Weer zo'n sprong, en dan vegen", "Een veeg in de lucht is een draai", "draai"]]},
 	"fles": {"name": "Flesje gooien", "at": 432, "slow": 17.0, "tip": "Over een brug of tegen een politieboot levert het meer op", "steps": [
 		["Spring, en tik een keer in de lucht", "Niet vegen, alleen tikken. Daar gaat het flesje", "tik"]]},
 	"ogen": {"name": "De ogen van Wouter", "at": 8, "slow": 11.5, "again": 125.0, "tip": "Twee keer betrapt is een achtervolging. In het riet ziet hij je niet", "steps": [
@@ -75,10 +79,15 @@ func begin(new_id: String, then: Callable) -> void:
 	main.duty.stop()
 	main.duty.aboard = false
 	main.story.clear()
-	main.mode = "boat"
-	main.kind = "boat"
+	main.turns.stop()
+	main.goals.stop()
+	main.again.clear()
+	var behind: bool = LIST[id].get("mode", "boat") == "board"
+	main.mode = "board" if behind else "boat"
+	if not behind: main.kind = "boat"
 	main._set_player()
-	main.game = "vrij"
+	main.game = "run" if behind else "vrij"
+	main.hud.chores.hide_now()
 	main.racing = false
 	main.countdown = 0.0
 	main.world.mood("dag")
@@ -118,6 +127,12 @@ func _finish() -> void:
 
 func _place() -> void:
 	var l: Dictionary = LIST[id]
+	if l.has("mode"):
+		main.boat.place(Vector2.ZERO, Vector2.ZERO, 11.0)
+		main.trail.clear()
+		main.controls.clear()
+		_t = 0.0
+		return
 	main.route_at = l.at
 	var from: Vector2 = Map.route[l.at]
 	var way: Vector2 = Map.route[l.at + 3] - from
@@ -164,6 +179,17 @@ func _next() -> void:
 ## A trick has been landed.
 func note() -> void:
 	_tricks += 1
+
+
+## Metres outside the wave, behind the boat. Below zero: between the two waves.
+func _out() -> float:
+	return absf(sin(main.boat.angle)) * main.Rider.ROPE - main.boat.crest() if main.mode == "board" else 0.0
+
+
+## Coming in to the wave, and close: this is the moment.
+func _now() -> bool:
+	var b = main.boat
+	return main.mode == "board" and not b.airborne and b.immune <= 0.0 and absf(_out()) < 1.6 and absf(b.swing) > 0.12
 
 
 ## What you have to sail over or through, and which way it lies.
@@ -221,6 +247,9 @@ func step(dt: float) -> void:
 			ok = _tricks > 0
 		"tik": ok = main.toss.gone
 		"gezien": ok = boat.airborne and boat.y > 0.4 and main.life.seen()
+		"uit": ok = _out() > 1.2 and not boat.airborne
+		"golf": ok = boat.airborne and boat.launched and boat.timing > 0.35 and boat.y > 0.5
+		"draai": ok = _tricks > 0
 		"rustig":
 			_hold = _hold + dt if boat.speed < 6.0 else 0.0
 			ok = _hold > 0.6
@@ -236,8 +265,9 @@ func step(dt: float) -> void:
 ## The air lasts longer while you are looking for the right move.
 func update(_dt: float) -> void:
 	if not on: return
-	var slow: bool = main.started and main.boat.airborne and _what() in ["veeg", "tik"] and main.boat.trick == ""
-	Engine.time_scale = 0.4 if slow else 1.0
+	var slow: bool = main.started and main.boat.airborne and _what() in ["veeg", "tik", "draai"] and main.boat.trick == ""
+	# On the crest there is time to find both your thumbs.
+	Engine.time_scale = 0.4 if slow else 0.45 if main.started and _what() in ["golf", "draai"] and _now() else 1.0
 	main.hud.heat.visible = false
 	main.hud.siren.visible = false
 	# The card does the talking.
@@ -269,6 +299,9 @@ func _draw() -> void:
 	if _what() == "veeg" and air: words = ["Veeg!", "Een keer, naar welke kant je wilt"] if main.boat.trick == "" and main.boat.tricks_in_air == 0 else ["Kijk naar de druppel", "In het groen: je landt goed"]
 	if _what() == "tik" and air: words = ["Tik!", "Een keer, waar je maar wilt"]
 	if _what() == "tik" and not air: words[1] = "Beide duimen tegelijk om te springen, dan nog een tik"
+	if _what() in ["golf", "draai"] and not air and _now(): words = ["Nu! Beide duimen", "Precies op de golf"]
+	if _what() == "golf" and air: words = ["Hop, dat was er een", "Nu precies op de golf"]
+	if _what() == "draai" and air: words = ["Veeg!", "Een keer, naar welke kant je wilt"] if main.boat.trick == "" and main.boat.tricks_in_air == 0 else ["Kijk naar de druppel", "In het groen: je landt goed"]
 	_line(Look.big(), words[0], r.position.y + 48, r, 33, Look.WOOD if not good else Color(0.12, 0.46, 0.38))
 	_line(Look.body(), words[1], r.position.y + 82, r, 22, Look.INK)
 	for i in n:
@@ -314,13 +347,24 @@ func _thumbs(air: bool) -> void:
 			else:
 				_thumb(left, down)
 				_thumb(right, down)
+		"uit": _thumb(left, true)
+		"golf", "draai":
+			if air and _what() == "draai": _swipe(right, beat)
+			elif _now():
+				_thumb(left, down)
+				_thumb(right, down)
+			# Whichever side you are on: back to the other.
+			elif not air: _thumb(right if main.boat.angle < 0.0 else left, true)
 		"veeg":
-			if air:
-				var k := smoothstep(0.1, 0.7, beat)
-				var from := right + Vector2(-60, 0)
-				var to := right + Vector2(60, -170)
-				card.draw_line(from, from.lerp(to, k), Color(Look.ORANGE, 0.75), 16.0, true)
-				_thumb(from.lerp(to, k), true)
+			if air: _swipe(right, beat)
+
+
+func _swipe(right: Vector2, beat: float) -> void:
+	var k := smoothstep(0.1, 0.7, beat)
+	var from := right + Vector2(-60, 0)
+	var to := right + Vector2(60, -170)
+	card.draw_line(from, from.lerp(to, k), Color(Look.ORANGE, 0.75), 16.0, true)
+	_thumb(from.lerp(to, k), true)
 
 
 func _thumb(at: Vector2, down: bool) -> void:

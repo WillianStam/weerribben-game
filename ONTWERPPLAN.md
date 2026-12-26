@@ -521,3 +521,29 @@ Met de blik van iemand die het spel voor het eerst op een telefoon opent.
 - **Deel 14 van het verhaal**, "Eén laars", in Kalenberg: vier opdrachten en een film (`scene.gd`, `13`). Rietsnijder Riet zegt één woord per keer, en aan het eind veertien. Wie steelt er elk jaar haar linker laarzen? Open na deel 1 (`past`). Nieuwe rang bij 170 sterren.
 - Haar figuren zijn getekend met ChatGPT in de stijl van de anderen en uitgeknipt met `figures/cut.py`. Test: `story.gd` (56 t/m 59), `scene.gd -- kalenberg`.
 - **Dagrace ook in Kalenberg** (`daily.gd`): vier plekken om de beurt. Vinden de smalle sloten geen baan die lang genoeg is, dan wordt het een stuk van de grote ronde, vanaf een willekeurig punt en in een willekeurige richting.
+
+## Ronde 51: stil gebied
+- **`stil.gd`**: in een sloot bij Kalenberg, waar opdracht 59 eindigt, ligt het nest van de otter: zes linker laarzen op een vlotje, met in elke laars een pup. Tussen twee borden "Stil gebied, maximaal zes". Laat je de motor vier seconden zakken, dan zwijgen motor en radio, ruist het riet, kruipt de camera erheen en komen de pups kijken. Racen: "Ssst!". Geen bord, geen confetti: het blijft stil.
+- Model `otternest` in `make_models.py`. Prijs "Stil genoten". Test: `tests/stil.gd`.
+
+## Ronde 52: lichter scherm
+- **`pen.gd`** verzamelt de vormen van een icoon en tekent ze als één. Knoppen, iconen, sterren, klusjes en de stippen op de minikaart: van 76 naar 41 tekenopdrachten, met hetzelfde beeld. Nieuwe iconen gewoon met dezelfde `draw_`-woorden toevoegen in `Look._icon`.
+
+## Ronde 53: achter de boot door het dorp
+- Het oudste open punt van het plan (ronde 3). Bij Achter de boot kies je nu **Open water** of **Door Kalenberg**: anderhalve minuut over de gracht, tussen de huizen door (`rider.gd`, `canal`). Je glijdt over de oever en het gras ("Door de tuin, 23 m"), springt over bootjes en steigers, en valt over bomen, huizen en lage bruggen. Ophaalbruggen gaan vanzelf open, het gewone verkeer blijft weg (`life.alone`).
+- **`tuinen.gd`** legt onderweg waslijnen, trampolines, badjes en terrasjes neer, binnen bereik van het touw. Door de was neem je een laken mee; de trampoline gooit je hoog genoeg voor een dubbele truc. Wandelaars springen opzij (`people.gd`, `slider`).
+- Eigen record per plank. Prijs "Tuinman". Test: `dorptocht.gd` (ook `-- beeld`).
+
+## Ronde 54: doelen achter de boot, en glijden over steigers
+- **`doelen.gd`**: negen doelen voor het open water en negen voor Kalenberg, van makkelijk naar moeilijk, steeds drie open. Ze staan bij de start in beeld (`chores.gd`, `other`), blijven staan als je ze haalt, en komen terug op de uitslag en het startblad. Prijzen "Op stoom" (6) en "Uitgeleerd" (18). Niet bij Om de beurt.
+- **Glijden**: wie hoog genoeg komt, glijdt over een steiger of een aangemeerd bootje in plaats van ertegenaan (`rider.gd`, `_find_deck`). Een paar op een rij telt als een. Vanaf de rand spring je hoog weg.
+- Val je, dan houd je de punten van je combo en ben je alleen de vermenigvuldiging kwijt. Eerst was alles weg: een wilde rit met 38 goede sprongen eindigde op 0.
+
+## Ronde 55: achter de boot door Giethoorn
+- Derde keus bij Achter de boot. De gracht is smal en er liggen acht bruggen in de weg: eronderdoor, of met een goede sprong eroverheen ("Over de brug", 400). Wie net hoog genoeg komt, tikt de planken aan en is erover.
+- Eigen doelen (negen), eigen record. Zelfde tuinspullen. Test: `dorptocht.gd -- giethoorn`.
+- De herhaling kiest in een dorp de kant zonder huis of boom ervoor. Je mooiste sprong ooit gaat vanzelf als foto het album in (`last/jump`).
+
+## Ronde 56: les achter de boot
+- De kern van het spel had als enige geen oefening. Lesje "Achter de boot" (`lesson.gd`, "plank"): naar buiten over de golf, terug en precies op de golf springen, en dan een veeg. Op de golf gaat de tijd langzamer, zodat je beide duimen kunt vinden. Komt vanzelf bij de eerste trickrun, en staat tussen de andere lesjes.
+- Elk ritje achter de boot op een ander uur: dag, avondzon, vroege ochtend (`LIGHT` in `main.gd`).

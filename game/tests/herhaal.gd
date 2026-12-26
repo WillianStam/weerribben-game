@@ -14,6 +14,7 @@ func _run() -> void:
 	await process_frame
 	main.set_process(false)
 	main.set_physics_process(false)
+	main.Book.open().set_value("last", "jump", 0.0)
 	main.mode = "board"
 	main.plank = "kneeboard"
 	main._set_player()
@@ -33,6 +34,7 @@ func _run() -> void:
 		if n % 4 == 0: main._process(DT * 4)
 	var a = main.again
 	check(made.size() > 3 and a.ready(), "%d trucs, de beste: %s (%.0f), %d beelden" % [made.size(), a.name_, a.worth, a._clip.size()])
+	check(main.goals.Book.open().get_value("doelen", "belt", []).size() >= 1, "doelen op het open water: %s" % [main.goals.got])
 	check(a.on and main.hud.menus.page == "herhaal", "eerst de herhaling")
 	var real: Vector2 = a._keep[0]
 	var top := 0.0
@@ -50,7 +52,12 @@ func _run() -> void:
 			await _shot(name_ + str(pics))
 			pics += 1
 	check(top > 0.6 and spun > 0.6 and t > 1.5 and t < 9.0, "%.1f s, %.1f m hoog, %.1f rond" % [t, top, spun])
+	check(main._told.any(func(r): return "album" in r), "op de foto")
 	check(main.hud.menus.page == "uitslag" and main.boat.pos == real, "dan de uitslag, en je staat weer waar je was")
+	if look:
+		for i in 30: await process_frame
+		main.hud.album._process(1.0)
+		await _shot(name_ + "u")
 	main.play(true)
 	check(not a.on and not a.ready(), "een nieuwe run begint leeg")
 	for i in 400: main._physics_process(DT)

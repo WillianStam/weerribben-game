@@ -642,6 +642,7 @@ func update(boat, trail: Array[Vector4], gate: int) -> void:
 	plants.update(boat.time, track)
 	for m in _leaf_mats:
 		m.set_shader_parameter("t", boat.time)
+	people.slider = boat.pos if boat.get("canal") and boat.on_land and boat.y < 1.8 else Vector2.INF
 	people.update(boat.pos, boat.time, get_process_delta_time(), boat.speed)
 	bridges.update(boat.time)
 	_draw_wake(boat, trail)
@@ -1194,6 +1195,7 @@ func _village() -> void:
 		var boats: Array = j.moored.filter(func(b): return int(b[3]) == k).map(func(b): return Transform3D(Basis(Vector3.UP, b[2]), Vector3(b[0], 0, b[1])))
 		_scatter([loose["moored%d" % k]], m, boats, 84.0, 0.0, 260.0, true)
 	_gardens(j.green, loose, m)
+	yard = {"paint": m, "laundry": loose.get("laundry"), "trampoline": loose.get("trampoline"), "terrace": loose.get("terrace")}
 	add_child(Camping.make(j.get("chalets", []), j.get("parks", [])))
 	winter = Winter.new()
 	add_child(winter)
@@ -1212,6 +1214,10 @@ func _village() -> void:
 	# Only needed while building.
 	for k in ["bank", "edges", "nodes", "meshes", "blocks", "trees", "green", "chalets", "parks"]:
 		j.erase(k)
+
+
+## The meshes of what stands in gardens, for whoever wants to put some down.
+var yard := {}
 
 
 ## Gardens, hedges, cows and stacks of reed: small models, only drawn close by.

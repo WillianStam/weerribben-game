@@ -18,11 +18,13 @@ func _words() -> String:
 func _run() -> void:
 	var look := "beeld" in OS.get_cmdline_user_args()
 	if "staand" in OS.get_cmdline_user_args(): root.size = Vector2i(390, 844)
+	if "dorp" in OS.get_cmdline_user_args(): preload("res://scripts/map.gd").go("kalenberg")
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
 	main.set_process(false)
 	main.set_physics_process(false)
+	if "dorp" in OS.get_cmdline_user_args(): main.tow_where = "kalenberg"
 	main._page("plank")
 	var record: float = main.best
 	main.players = 3

@@ -63,13 +63,38 @@ var timing := 0.0
 var skim := ""
 var skim_t := 0.0
 var _skims: Array = []
+## Behind the boat through a village: banks to slide over, and things that are in the way.
+var canal := false
+## Metres over the grass since you left the water.
+var garden := 0.0
+const START := {"kalenberg": 3336.0, "giethoorn": 200.0}
+const GARDEN := 5.0       # metres before anybody notices
+var _over := -9.0
+var _bridge := -9.0
+## On top of a jetty or a moored boat: how high that is, and metres over it. 0: on nothing.
+var deck := 0.0
+var rail := 0.0
+var _rail_of := ""
+var _off_rail := 0.0
+static var _trees := {}
+static var _trees_of := ""
 var _since_ground := 0.0
 var _since_slope := 9.0
 var _last_surface := 0.0
 
 
+## The way the boat takes: the loop on the open lake, or in a village the lap.
+static func line() -> PackedVector2Array: return Map.circuit if Map.home() else Map.route
+
+
 func place(_p := Vector2.ZERO, _heading := Vector2.ZERO, start_speed := 0.0) -> void:
-	tow_at = from
+	canal = not Map.home()
+	if canal: _look_for_trees()
+	garden = 0.0
+	deck = 0.0
+	rail = 0.0
+	on_land = false
+	tow_at = from if not canal else float(START.get(Map.place, 0.0))
 	tow_speed = start_speed
 	angle = 0.0
 	swing = 0.0
@@ -94,20 +119,20 @@ func place(_p := Vector2.ZERO, _heading := Vector2.ZERO, start_speed := 0.0) -> 
 
 
 func _path_yaw() -> float:
-	var n := Map.circuit.size()
+	var n := line().size()
 	var i := int(tow_at / 4.0) % n
 	var f := fmod(tow_at, 4.0) / 4.0
-	var a := (Map.circuit[(i + 1) % n] - Map.circuit[(i - 1 + n) % n]).normalized()
-	var b := (Map.circuit[(i + 2) % n] - Map.circuit[i]).normalized()
+	var a := (line()[(i + 1) % n] - line()[(i - 1 + n) % n]).normalized()
+	var b := (line()[(i + 2) % n] - line()[i]).normalized()
 	var d := a.lerp(b, f)
 	return atan2(-d.x, -d.y)
 
 
 func _tow(dt: float) -> void:
-	var n := Map.circuit.size()
+	var n := line().size()
 	tow_at = fposmod(tow_at + tow_speed * dt, n * 4.0)
 	var i := int(tow_at / 4.0) % n
-	tow_pos = Map.circuit[i].lerp(Map.circuit[(i + 1) % n], fmod(tow_at, 4.0) / 4.0)
+	tow_pos = line()[i].lerp(line()[(i + 1) % n], fmod(tow_at, 4.0) / 4.0)
 
 
 ## Where the crest of the wake runs, sideways from the middle, at the end of the rope.
@@ -119,18 +144,22 @@ func surface(p: Vector2) -> float:
 	var x := absf(sin(angle)) * ROPE
 	var h: float = type.wake * exp(-pow((x - crest()) / 0.6, 2.0)) * clampf(tow_speed / 14.0, 0.0, 1.0)
 	var s := Map.wave(p, time) * 0.6 + h
+	if canal:
+		var d := Map.water_distance(p)
+		# No wake on the grass, and up over the boards of the bank.
+		s = maxf(lerpf(s, Map.ground(p) + 0.14, smoothstep(-0.7, 0.3, d)), deck)
 	return s if immune > 0.0 else maxf(s, Map.ramp(p))
 
 
 func jump() -> bool:
 	if _since_ground > 0.12:
 		return false
-	launched = _since_slope < 0.25
+	launched = _since_slope < 0.25 or deck > 0.0
 	timing = 0.0
 	if launched:
 		# Best right on the crest, and the harder you come across it the more it gives.
 		timing = 1.0 - smoothstep(0.25, 1.5, absf(absf(sin(angle)) * ROPE - crest()))
-		if Map.ramp(pos) > 0.0: timing = 1.0
+		if Map.ramp(pos) > 0.0 or deck > 0.0: timing = 1.0
 		vy = minf(maxf(vy, 0.0), FLAT) + board.pop * (0.80 + 0.45 * timing) + 1.5 * clampf(absf(swing) * ROPE / 10.0, 0.0, 1.0)
 		if timing > 0.75:
 			flow = minf(1.0, flow + 0.05)
@@ -180,6 +209,16 @@ func trick_time() -> float: return board.time
 func needed() -> float: return board.land
 
 
+## Thrown up by something that gives.
+func bounce(up: float) -> void:
+	vy = up
+	y += 0.2
+	airborne = true
+	launched = true
+	air_time = 0.0
+	_since_ground = 1.0
+
+
 func crash(reason: String) -> void:
 	if immune > 0.0:
 		return
@@ -219,6 +258,8 @@ func step(dt: float) -> void:
 	else:
 		swing *= 1.0 - 0.15 * dt
 	angle = clampf(angle + swing * dt - turned * 0.6, -1.15, 1.15)
+	# In a canal your mate hauls you off the bank at once.
+	if canal and immune > 0.4: angle = lerpf(angle, 0.0, 1.0 - exp(-3.5 * dt))
 	slip = -edge * 0.55
 
 	var before := pos
@@ -229,6 +270,7 @@ func step(dt: float) -> void:
 	if speed > 2.0 and not airborne:
 		yaw = lerp_angle(yaw, atan2(-v.x, -v.y), 1.0 - exp(-12.0 * dt))
 
+	if canal: _find_deck(dt)
 	var s := surface(pos)
 	if s - y > 0.6 and s - _last_surface > 0.45:
 		crash("Boem!")
@@ -254,8 +296,84 @@ func step(dt: float) -> void:
 	if airborne:
 		air_time += dt
 	_last_surface = s
+	if canal: _ashore(dt)
 	_turn_on(dt)
 	_skim(dt)
+
+
+## Trees along the way, in squares of eight metres.
+static func trees_at(p: Vector2) -> PackedVector2Array:
+	_look_for_trees()
+	return _trees.get(Vector2i(floori(p.x / 8.0), floori(p.y / 8.0)), PackedVector2Array())
+
+
+static func _look_for_trees() -> void:
+	if _trees_of == Map.place: return
+	_trees_of = Map.place
+	_trees = {}
+	for t in Map.trees:
+		var key := Vector2i(floori(t[0] / 8.0), floori(t[1] / 8.0))
+		if not _trees.has(key): _trees[key] = PackedVector2Array()
+		_trees[key].append(Vector2(t[0], t[1]))
+
+
+const LIP := 0.42        # so much too low and you still come up on it
+## Whoever comes high enough slides over jetties and moored boats. Several in a row count as one.
+func _find_deck(dt: float) -> void:
+	deck = 0.0
+	if immune <= 0.0 and y > 0.2:
+		for h in Map.near(pos, "block"):
+			if not h[5] is float or h[5] > 2.3 or y < h[5] - LIP: continue
+			var rel := pos - Vector2(h[0], h[1])
+			var u := Vector2(sin(h[2]), cos(h[2]))
+			if absf(rel.dot(u)) > h[4] * 0.5 + 0.35 or absf(rel.cross(u)) > h[3] * 0.5 + 0.35: continue
+			deck = h[5] + 0.04
+			_rail_of = "bootje" if h[3] > 1.75 and h[3] < 1.95 else "steiger"
+	if deck > 0.0 and y <= deck + 0.12:
+		rail += speed * dt
+		_off_rail = 0.0
+	elif rail > 0.0:
+		_off_rail += dt
+		if _off_rail < 0.35 and immune <= 0.0: return
+		if immune <= 0.0 and rail > 1.0: event.emit("Glijden over een " + _rail_of, 200 + 10 * int(rail))
+		rail = 0.0
+
+
+func _ashore(dt: float) -> void:
+	on_land = Map.water_distance(pos) > 0.0
+	in_reeds = not airborne and Map.reeds(pos)
+	if in_reeds: flow = maxf(0.0, flow - 0.12 * dt)
+	if on_land and not airborne:
+		garden += speed * dt
+		flow = maxf(0.0, flow - 0.08 * dt)
+	elif garden > 0.0 and not on_land:
+		if garden > GARDEN and immune <= 0.0: event.emit("Door de tuin, %d m" % int(garden), clampi(int(garden) * 10, 50, 400))
+		garden = 0.0
+	if immune > 0.0: return
+	if on_land and y < 3.0:
+		var c := Vector2i(floori(pos.x / 8.0), floori(pos.y / 8.0))
+		for i in range(-1, 2):
+			for j in range(-1, 2):
+				for t in _trees.get(c + Vector2i(i, j), PackedVector2Array()):
+					if t.distance_squared_to(pos) < 0.7: return crash("Boem, een boom!")
+	if airborne and y > 0.6:
+		var b := Map.bridge_at(pos)
+		if not b.is_empty() and y >= b[5] - 0.4:
+			# High enough: you just touch the planks and are across.
+			if time - _bridge > 1.5: event.emit("Over de brug", 400)
+			_bridge = time
+			vy = maxf(vy, 1.5)
+		elif not b.is_empty() and y + 1.5 > b[5]: return crash("Hoofd stoten!")
+	for h in Map.near(pos, "house") + Map.near(pos, "block"):
+		var rel := pos - Vector2(h[0], h[1])
+		var u := Vector2(sin(h[2]), cos(h[2]))
+		var high: float = h[5] if h[5] is float else 4.5
+		var room := 0.35 if high > 2.3 else 0.12
+		if absf(rel.dot(u)) > h[4] * 0.5 + room or absf(rel.cross(u)) > h[3] * 0.5 + room: continue
+		if y < high - (0.25 if high > 2.3 else LIP + 0.05): return crash("Bonk!")
+		if airborne and high < 2.3 and rail <= 0.0 and time - _over > 1.5:
+			_over = time
+			event.emit("Over een bootje" if h[3] > 1.75 and h[3] < 2.0 else "Over de steiger", 150)
 
 
 func _land() -> void:

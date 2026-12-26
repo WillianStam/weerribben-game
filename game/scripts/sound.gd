@@ -112,6 +112,12 @@ func update(dt: float, boat, kind: String, board: bool, driving: bool, waiting: 
 			want["slide"] = 0.85 * smoothstep(0.12, 0.7, absf(boat.slip)) * minf(run * 1.3, 1.0)
 			if boat.in_reeds:
 				want["reeds"] = 0.9 * minf(run * 1.5, 1.0)
+	# In the quiet spot the motor drops away and the reed gets louder.
+	var still: float = extra.get("stil", 0.0)
+	if still > 0.0 and driving and not away:
+		want["motor_" + kind] *= 1.0 - 0.85 * still
+		want["marsh"] = lerpf(want.marsh, 0.95, still)
+		want["reeds"] = maxf(want.get("reeds", 0.0), 0.22 * still)
 	if extra.get("regen", 0.0) > 0.0 and not away:
 		want["regen"] = extra.regen
 		want["marsh"] = 0.0

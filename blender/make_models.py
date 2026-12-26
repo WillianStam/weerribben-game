@@ -674,8 +674,8 @@ def kaplaars():
     """One rubber boot, adrift on its back: a green shaft with a pale rim, and the toe in the air."""
     green = mat("groen", (0.13, 0.30, 0.16)); sole = mat("zool", (0.62, 0.20, 0.08)); rim = mat("rand", (0.93, 0.88, 0.72)); dark = mat("donker", (0.04, 0.05, 0.05))
     t = 0.42; at = lambda y, z: (0, y * math.cos(t) - z * math.sin(t), 0.16 + y * math.sin(t) + z * math.cos(t))
-    tube([at(-0.95, 0.02), at(-0.60, 0.0), at(-0.10, -0.02), at(0.16, 0.0)], [0.300, 0.280, 0.250, 0.255], green, 16)
-    tube([at(-0.99, 0.02), at(-0.86, 0.015)], [0.325, 0.320], rim, 16); tube([at(-1.000, 0.02), at(-0.985, 0.02)], [0.265, 0.265], dark, 16)
+    tube([at(-0.95, 0.02), at(-0.60, 0.0), at(-0.10, -0.02), at(0.16, 0.0)], [0.300, 0.280, 0.250, 0.255], green, 16, round_ends=False)
+    tube([at(-0.99, 0.02), at(-0.86, 0.015)], [0.325, 0.320], rim, 16, round_ends=False); tube([at(-1.000, 0.02), at(-0.985, 0.02)], [0.265, 0.265], dark, 16, round_ends=False)
     tube([at(0.20, -0.16), at(0.18, 0.12), at(0.16, 0.42), at(0.15, 0.62), at(0.15, 0.74)], [0.235, 0.262, 0.236, 0.205, 0.090], green, 16)
     tube([at(0.40, -0.20), at(0.40, 0.10), at(0.37, 0.42), at(0.34, 0.66), at(0.31, 0.78)], [0.120, 0.150, 0.150, 0.130, 0.060], sole, 14)
 
@@ -1350,6 +1350,23 @@ def otter():
         ball((s * 0.055, 0.815, 0.19), 0.018, dark, 7, 5); ball((s * 0.095, 0.68, 0.205), (0.025, 0.015, 0.025), fur, 7, 5); tube([(s * 0.10, 0.30, 0.0), (s * 0.20, 0.38, -0.05)], [0.04, 0.03], fur, 6)
         for k in range(3): tube([(s * 0.05, 0.86, 0.12 - 0.012 * k), (s * 0.17, 0.90 - 0.02 * k, 0.13 - 0.03 * k)], [0.004, 0.002], whisk, 3)
 
+def otternest():
+    """Six left boots upright on a raft of reed, and in every boot an otter pup that can come up (pup_0 to pup_5)."""
+    green = mat("groen", (0.20, 0.42, 0.22)); sole = mat("zool", (0.62, 0.20, 0.08)); rim = mat("rand", (0.93, 0.88, 0.72)); dark = mat("donker", (0.04, 0.05, 0.05)); straw = mat("stro", (0.80, 0.64, 0.30)); straw2 = mat("stro2", (0.66, 0.50, 0.22))
+    fur = mat("fur", (0.46, 0.31, 0.19)); pale = mat("pale", (0.86, 0.76, 0.60)); shine = mat("shine", (1, 1, 1))
+    for k in range(26):
+        x = -1.5 + k * 0.12; L = math.sqrt(max(0.1, 1.62 ** 2 - x * x)); tube([(x, -L * random.uniform(0.85, 1.05), 0.05 + 0.05 * (k % 2)), (x + random.uniform(-0.08, 0.08), L * random.uniform(0.85, 1.05), 0.05 + 0.05 * (k % 2))], [0.085, 0.06], straw if k % 3 else straw2, 4, round_ends=False)
+    for y in (-0.7, 0.7): tube([(-1.5, y, 0.17), (0, y, 0.19), (1.5, y, 0.17)], [0.04] * 3, straw2, 5)
+    for k in range(6):
+        a = k * math.pi / 3 + 0.26; c, n = math.cos(a), math.sin(a); X, Y = c * 0.86, n * 0.86; H = 0.98 + 0.08 * (k % 3)
+        at = lambda out, side, z: (X + c * out - n * side, Y + n * out + c * side, z)
+        tube([at(0, 0, 0.22), at(0, 0, 0.55), at(0, 0, H)], [0.200, 0.205, 0.250], green, 11, round_ends=False); loop(at(0, 0, H), 0.25, 0.035, rim, 12, "xy", seg=4); ball(at(0, 0, H - 0.005), (0.24, 0.24, 0.012), dark, 11, 3)
+        tube([at(-0.06, 0, 0.30), at(0.18, 0.02, 0.30), at(0.42, 0.05, 0.27)], [0.170, 0.185, 0.150], green, 8); tube([at(-0.08, 0, 0.17), at(0.18, 0.02, 0.17), at(0.44, 0.05, 0.17)], [0.150, 0.165, 0.150], sole, 7, flat=(1, 0.45))
+        def pup():
+            z = H - 0.12; tube([at(0, 0, z - 0.42), at(0, 0, z - 0.05)], [0.13, 0.155], fur, 10); ball(at(0.02, 0, z + 0.14), (0.185, 0.185, 0.165), fur, 11, 7); ball(at(0.14, 0, z + 0.09), (0.095, 0.095, 0.07), pale, 10, 7); ball(at(0.225, 0, z + 0.125), 0.034, dark, 7, 5); ball(at(0.09, 0, z - 0.10), (0.10, 0.10, 0.13), pale, 9, 6)
+            for s in (-1, 1): ball(at(0.145, s * 0.085, z + 0.19), 0.036, dark, 8, 6); ball(at(0.172, s * 0.078, z + 0.205), 0.012, shine, 5, 4); ball(at(-0.02, s * 0.155, z + 0.26), 0.048, fur, 7, 5); ball(at(0.155, s * 0.13, z - 0.02), (0.05, 0.05, 0.035), fur, 7, 5)
+        group("pup_%d" % k, (X, Y, H), pup)
+
 def ringslang():
     """Grass snake with its yellow collar, drawing an S over the water."""
     green = mat("green", (0.30, 0.36, 0.25)); dark = mat("dark", (0.07, 0.07, 0.07)); yellow = mat("yellow", (0.95, 0.82, 0.25))
@@ -1595,7 +1612,7 @@ def onderdelen():
                 if o["group"] == n:
                     for v in o.data.vertices: v.co += Vector((-3.6 + 1.8 * (i % 5), 3.0 - 2.2 * (i // 5), 0))
 
-FLEET = {"ton": ton, "speed": speed, "rubber": rubber, "zwaan": zwaan, "ski": ski, "eiland": eiland, "onderdelen": onderdelen, "werk_gras": werk_gras, "werk_hok": werk_hok, "werk_winkel": werk_winkel, "post": post, "hoepel": hoepel, "kaplaars": kaplaars, "ijsvogel": ijsvogel, "otter": otter, "ringslang": ringslang, "roerdomp": roerdomp, "ree": ree, "zeearend": zeearend, "vuurvlinder": vuurvlinder, "ooievaar": ooievaar, "weidemolen": weidemolen, "speeltuin": speeltuin, "werk_schuur": werk_schuur, "werk_zaak": werk_zaak, "koepont": koepont, "berta": berta, "kerktoren": kerktoren, "zeilboot": zeilboot, "boei_rood": lambda: boei((0.78, 0.10, 0.08)), "boei_groen": lambda: boei((0.08, 0.42, 0.18)), "sneeuwpop": sneeuwpop, "kerstboom": kerstboom, "spuiterij": spuiterij, "eend": eend, "snackbar": snackbar, "klomp": klomp, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
+FLEET = {"ton": ton, "speed": speed, "rubber": rubber, "zwaan": zwaan, "ski": ski, "eiland": eiland, "onderdelen": onderdelen, "werk_gras": werk_gras, "werk_hok": werk_hok, "werk_winkel": werk_winkel, "post": post, "hoepel": hoepel, "kaplaars": kaplaars, "ijsvogel": ijsvogel, "otter": otter, "ringslang": ringslang, "otternest": otternest, "roerdomp": roerdomp, "ree": ree, "zeearend": zeearend, "vuurvlinder": vuurvlinder, "ooievaar": ooievaar, "weidemolen": weidemolen, "speeltuin": speeltuin, "werk_schuur": werk_schuur, "werk_zaak": werk_zaak, "koepont": koepont, "berta": berta, "kerktoren": kerktoren, "zeilboot": zeilboot, "boei_rood": lambda: boei((0.78, 0.10, 0.08)), "boei_groen": lambda: boei((0.08, 0.42, 0.18)), "sneeuwpop": sneeuwpop, "kerstboom": kerstboom, "spuiterij": spuiterij, "eend": eend, "snackbar": snackbar, "klomp": klomp, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
 
 # ---------------------------------------------------------------- pollard willow
 def tree(kind):

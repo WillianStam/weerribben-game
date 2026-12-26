@@ -215,9 +215,11 @@ func build() -> void:
 	gas_button.draw.connect(func():
 		# Three arrows, as many lit as you sail fast.
 		var c := gas_button.size * 0.5
+		var pen := Look.Pen.new()
 		for i in 3:
 			var p := c + Vector2(-20 + i * 14, -11)
-			gas_button.draw_polyline(PackedVector2Array([p + Vector2(0, -12), p + Vector2(11, 0), p + Vector2(0, 12)]), Color(CREAM, 0.22) if i > _gear else CREAM if _gear == 2 else Color(0.55, 0.92, 0.70), 5.0, true)
+			pen.draw_polyline(PackedVector2Array([p + Vector2(0, -12), p + Vector2(11, 0), p + Vector2(0, 12)]), Color(CREAM, 0.22) if i > _gear else CREAM if _gear == 2 else Color(0.55, 0.92, 0.70), 5.0, true)
+		pen.flush(gas_button)
 		gas_button.draw_string(_font, Vector2(0, gas_button.size.y - 13), ["Stapvoets", "Rustig", "Vol gas"][_gear], HORIZONTAL_ALIGNMENT_CENTER, gas_button.size.x, 17, CREAM))
 	play_ui.add_child(gas_button)
 	pause_button = _round()
@@ -585,14 +587,14 @@ func _draw_marks() -> void:
 	if line.size() > 1: mini_mark.draw_polyline(line, Color(1.0, 0.86, 0.30, 0.9), 3.0, true)
 	if _show_next:
 		var d := (_next - _boat).rotated(_yaw) * mini_mark.size.x / 330.0
-		mini_mark.draw_circle(c + d.limit_length(c.x * 0.86), 8.0, INK)
-		mini_mark.draw_circle(c + d.limit_length(c.x * 0.86), 6.0, ORANGE)
+		_dot(c + d.limit_length(c.x * 0.86), 8.0, INK)
+		_dot(c + d.limit_length(c.x * 0.86), 6.0, ORANGE)
 		mini_mark.draw_arc(c, c.x * 0.965, -PI / 2, -PI / 2 + TAU * _progress, 48, ORANGE, 6.0, true)
 	if not _zone.is_empty():
 		var z: Vector2 = ((_zone[0] as Vector2) - _boat).rotated(_yaw) * mini_mark.size.x / 330.0
 		var wide: float = minf(_zone[1] * mini_mark.size.x / 330.0, c.x * 0.92 - z.length())
 		if wide > 4.0:
-			mini_mark.draw_circle(c + z, wide, Color(0.30, 0.55, 1.0, 0.28))
+			_dot(c + z, wide, Color(0.30, 0.55, 1.0, 0.28))
 			mini_mark.draw_arc(c + z, wide, 0, TAU, 32, Color(0.30, 0.55, 1.0, 0.8), 2.0, true)
 	for k in _cones:
 		var at: Vector2 = c + ((k[0] as Vector2) - _boat).rotated(_yaw) * mini_mark.size.x / 330.0
@@ -608,11 +610,16 @@ func _draw_marks() -> void:
 	for d in _dots:
 		var q: Vector2 = ((d[0] as Vector2) - _boat).rotated(_yaw) * mini_mark.size.x / 330.0
 		if q.length() < c.x * 0.93 or d[2] > 5.0:
-			mini_mark.draw_circle(c + q.limit_length(c.x * 0.86), d[2] + 2.0, INK)
-			mini_mark.draw_circle(c + q.limit_length(c.x * 0.86), d[2], d[1])
+			_dot(c + q.limit_length(c.x * 0.86), d[2] + 2.0, INK)
+			_dot(c + q.limit_length(c.x * 0.86), d[2], d[1])
 	if _ghost != null:
 		var g: Vector2 = (_ghost - _boat).rotated(_yaw) * mini_mark.size.x / 330.0
-		mini_mark.draw_circle(c + g.limit_length(c.x * 0.86), 7.0, INK)
-		mini_mark.draw_circle(c + g.limit_length(c.x * 0.86), 5.0, Color(0.72, 0.93, 1.0))
+		_dot(c + g.limit_length(c.x * 0.86), 7.0, INK)
+		_dot(c + g.limit_length(c.x * 0.86), 5.0, Color(0.72, 0.93, 1.0))
 	mini_mark.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -13), c + Vector2(9, 9), c + Vector2(0, 4), c + Vector2(-9, 9)]), INK)
 	mini_mark.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -9), c + Vector2(6, 6), c + Vector2(0, 2), c + Vector2(-6, 6)]), Color.WHITE)
+
+
+## A dot on the little map. Stamped from one picture, all dots together are a single draw call.
+func _dot(at: Vector2, r: float, colour: Color) -> void:
+	mini_mark.draw_texture_rect(Look.disc(), Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), false, colour)

@@ -4,6 +4,8 @@ extends Control
 const Look = preload("res://scripts/look.gd")
 const ROW := 44.0
 var prizes: Node
+## Something else to show than the jobs of free roam: gives rows of [text, done so far, how many].
+var other: Callable
 var _left := 0.0
 var _one := -1
 
@@ -40,6 +42,10 @@ func _process(dt: float) -> void:
 
 
 func _draw() -> void:
+	if other.is_valid():
+		var list: Array = other.call()
+		if not list.is_empty(): rows(self, list, Look.big(), Look.body(), 1.0, _one if _one < list.size() else -1)
+		return
 	if prizes == null: return
 	rows(self, range(3).map(func(i): return [prizes.chore_text(i), int(prizes.chores[i][1]), prizes.chore_size(i)]), Look.big(), Look.body(), 1.0, _one)
 
@@ -50,11 +56,18 @@ static func rows(on: Control, list: Array, big: Font, body: Font, _k: float, one
 	var w := on.size.x
 	var y := 0.0
 	on.draw_style_box(Look.plate(Color(Look.INK, 0.66), 18, 0), Rect2(0, 0, w, which.size() * ROW + 12))
+	# First all the dots, then all the words, then all the numbers: like with like is drawn in one go.
+	var pen := Look.Pen.new()
+	for k in which.size(): pen.draw_circle(Vector2(26, k * ROW + 28), 9.0, Look.ORANGE)
+	pen.flush(on)
 	for i in which:
 		var c: Array = list[i]
-		on.draw_circle(Vector2(26, y + 28), 9.0, Look.ORANGE)
 		var size := 19
-		while size > 14 and body.get_string_size(c[0], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > w - 118: size -= 1
-		on.draw_string(body, Vector2(46, y + 34), c[0], HORIZONTAL_ALIGNMENT_LEFT, w - 114, size, Look.CREAM)
-		on.draw_string(big, Vector2(w - 70, y + 35), "%d/%d" % [c[1], c[2]], HORIZONTAL_ALIGNMENT_RIGHT, 54, 21, Look.ORANGE)
+		while size > 14 and body.get_string_size(c[0], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > w - 126: size -= 1
+		on.draw_string(body, Vector2(46, y + 34), c[0], HORIZONTAL_ALIGNMENT_LEFT, w - 122, size, Look.CREAM)
+		y += ROW
+	y = 0.0
+	for i in which:
+		var c: Array = list[i]
+		on.draw_string(big, Vector2(w - 90, y + 35), "%d/%d" % [c[1], c[2]] if c[2] < 1000 else "%d%%" % (100 * c[1] / c[2]), HORIZONTAL_ALIGNMENT_RIGHT, 74, 21, Look.ORANGE)
 		y += ROW

@@ -62,8 +62,8 @@ func _pass_on() -> void:
 func go() -> void:
 	main.play(true)
 	Mate.dress(main.crew.who, who[now])
-	# The one beside you is somebody who does not play.
-	main.beside.begin(range(Mate.FRIENDS.size()).filter(func(q): return q not in who)[0])
+	# The one beside you is somebody who does not play. In a village there is no room for two.
+	if main.tow_where == "belt": main.beside.begin(range(Mate.FRIENDS.size()).filter(func(q): return q not in who)[0])
 
 
 func came(points: int) -> void:

@@ -81,7 +81,8 @@ func step(dt: float, boat, folk: Array) -> void:
 				_open(o, true)
 		if gap < 105.0 and gap > 45.0 and o.rest <= 0.0 and o.goal < 0.5 and (o.p - boat.pos).normalized().dot(Boat.dir(boat.vel_yaw)) > 0.75:
 			o.rest = 45.0
-			if _rng.randf() < 0.4: _open(o, false)
+			# Somebody on a rope cannot wait: then it always opens.
+			if _rng.randf() < 0.4 or boat.get("canal"): _open(o, false)
 		if o.goal > 0.5:
 			o.left -= dt
 			var crossing := folk.any(func(f): return Vector2(f.at.x, f.at.z).distance_to(o.p) < 8.5)

@@ -49,6 +49,14 @@ func _run() -> void:
 			match what:
 				"links": _thumbs([0] if here > 0.5 else [])
 				"rechts": _thumbs([1])
+				"uit": _thumbs([0] if here > 0.6 else [])
+				"golf", "draai":
+					# Somebody who is a little late with the second thumb.
+					if air:
+						_thumbs([])
+						if what == "draai" and main.boat.trick == "" and main.boat.tricks_in_air == 0 and main.boat.air_time > 0.1: main._trick("left")
+					elif main.lesson._now() and absf(main.lesson._out()) < 0.7: _thumbs([0, 1])
+					else: _thumbs([1] if main.boat.angle < 0.0 else [0])
 				"spring", "tik", "gezien":
 					var may: bool = what != "gezien" or main.life.seen()
 					if what == "tik" and air: main._toss()
@@ -73,7 +81,7 @@ func _run() -> void:
 				last = main.lesson.step_
 				said = n
 			if main.lesson.on and n == said + (24 if what != "gezien" else 60): await _shot("%s_%d" % [id, last])
-			if what in ["veeg", "tik"] and air and main.boat.air_time > 0.15 and said > 0:
+			if what in ["veeg", "tik", "draai"] and air and main.boat.air_time > 0.15 and said > 0:
 				said = -99999
 				await _shot("%s_lucht" % id)
 			if main.lesson._done > 1.95 and main.lesson._done < 2.0: await _shot("%s_klaar" % id)
@@ -82,5 +90,16 @@ func _run() -> void:
 		if not ok: bad += 1
 		print("%s %s: %.1f s, %d keer opnieuw, stap %d" % ["OK   " if ok else "FOUT ", id, n * DT, main.lesson._tries, main.lesson.step_])
 		main.controls.clear()
+	# Whoever goes behind the boat for the first time gets the lesson, and then the run itself.
+	main.lesson.known = {}
+	main.best = 0.0
+	main._page("plank")
+	main._begin("run")
+	var first: bool = main.lesson.on and main.lesson.id == "plank"
+	main.lesson._finish()
+	var then: bool = main.mode == "board" and main.game == "run" and main.countdown > 2.0 and not main.lesson.on and main.goals.on
+	main._begin("run")
+	if not (first and then and not main.lesson.on): bad += 1
+	print("%s eerste keer achter de boot: les %s, dan de rit %s" % ["OK   " if first and then else "FOUT ", first, then])
 	print("KLAAR lesjes, fouten: ", bad)
 	quit()

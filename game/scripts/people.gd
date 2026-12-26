@@ -179,6 +179,9 @@ func arrive(around: Vector2) -> void:
 
 ## Somebody on the bank shouts at you: where.
 signal cross(at: Vector3, guest: bool)
+## Somebody comes sliding over the bank on a board: everybody aside.
+signal leapt
+var slider := Vector2.INF
 var _quiet := 0.0
 
 
@@ -268,8 +271,23 @@ func _show(f: Dictionary, around: Vector2, speed: float, dt: float, slope: float
 			_quiet = 2.2
 			cross.emit(f.at + Vector3(0, 2.1 * f.size, 0), f.guest)
 	if f.angry > 0.0 and not f.bike: f.yaw = lerp_angle(f.yaw, atan2(f.at.x - around.x, f.at.z - around.y), minf(1.0, dt * 9.0))
+	# Aside, with a jump, away from whoever comes sliding.
+	var from := Vector2(f.at.x, f.at.z)
+	if slider != Vector2.INF and f.get("leap", 0.0) <= 0.0 and slider.distance_squared_to(from) < 30.0:
+		f.leap = 2.4
+		var way := (from - slider).normalized()
+		var bank := Map.to_bank(from)
+		f.off = (way if bank == Vector2.ZERO else (way + bank.normalized() * 0.3).normalized()) * 1.9
+		f.angry = 0.0 if f.bike else 3.0
+		leapt.emit()
+	var move := Vector3.ZERO
+	if f.get("leap", 0.0) > 0.0:
+		f.leap -= dt
+		var u := clampf((2.4 - f.leap) * 3.6, 0.0, 1.0)
+		var back := smoothstep(0.0, 0.8, f.leap)
+		move = Vector3(f.off.x * u * back, 0.75 * sin(u * PI), f.off.y * u * back)
 	var tilt := Basis(Vector3.RIGHT, slope)
-	f.form = Transform3D((Basis(Vector3.UP, f.yaw) * tilt).scaled(Vector3.ONE * f.size), f.at + Vector3(0, 0.05, 0))
+	f.form = Transform3D((Basis(Vector3.UP, f.yaw) * tilt).scaled(Vector3.ONE * f.size), f.at + move + Vector3(0, 0.05, 0))
 	f.look = Color(f.coat.r, f.coat.g, f.coat.b, f.phase + (100.0 if f.angry > 0.0 and not f.bike else 50.0 if near else 0.0))
 	_draw(f, _in_sight(f.at))
 

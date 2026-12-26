@@ -1,5 +1,6 @@
 extends RefCounted
 ## Colours, letters, buttons and little drawings of all screens.
+const Pen = preload("res://scripts/pen.gd")
 
 const INK := Color(0.10, 0.15, 0.15)
 const CREAM := Color(1.0, 0.96, 0.87)
@@ -11,6 +12,7 @@ const GOLD := Color(1.0, 0.76, 0.22)
 
 static var _big: Font
 static var _text: Font
+static var _disc: GradientTexture2D
 
 
 static func big() -> Font:
@@ -25,6 +27,21 @@ static func body() -> Font:
 		f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 800}
 		_text = f
 	return _text
+
+
+## A round white stamp with a soft edge.
+static func disc() -> Texture2D:
+	if not _disc:
+		_disc = GradientTexture2D.new()
+		_disc.width = 64
+		_disc.height = 64
+		_disc.fill = GradientTexture2D.FILL_RADIAL
+		_disc.fill_from = Vector2(0.5, 0.5)
+		_disc.fill_to = Vector2(1.0, 0.5)
+		_disc.gradient = Gradient.new()
+		_disc.gradient.offsets = PackedFloat32Array([0.92, 1.0])
+		_disc.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
+	return _disc
 
 
 static func plate(c: Color, radius := 20, pad := 16, edge := 0, edge_colour := Color.BLACK) -> StyleBoxFlat:
@@ -94,8 +111,10 @@ static func star(on: Control, c: Vector2, r: float, full: bool, rim := INK) -> v
 		var d := Vector2(cos(a), sin(a)) * (1.0 if i % 2 == 0 else 0.48)
 		p.append(c + d * r)
 		q.append(c + d * (r + maxf(2.5, r * 0.20)))
-	on.draw_colored_polygon(q, rim)
-	on.draw_colored_polygon(p, GOLD if full else Color(0.55, 0.52, 0.45))
+	var pen := Pen.new()
+	pen.draw_colored_polygon(q, rim)
+	pen.draw_colored_polygon(p, GOLD if full else Color(0.55, 0.52, 0.45))
+	pen.flush(on)
 
 
 ## A row of three stars.
@@ -109,6 +128,12 @@ static func stars(n: int, r: float, of := 3) -> Control:
 
 
 static func icon(on: Control, name: String, c: Vector2, k: float, ink: Color) -> void:
+	var pen := Pen.new()
+	_icon(pen, name, c, k, ink)
+	pen.flush(on)
+
+
+static func _icon(on: Pen, name: String, c: Vector2, k: float, ink: Color) -> void:
 	var w := 4.0 * k
 	match name:
 		"boot":
@@ -202,6 +227,11 @@ static func icon(on: Control, name: String, c: Vector2, k: float, ink: Color) ->
 			on.draw_colored_polygon(PackedVector2Array([Vector2(-11, -19), Vector2(5, -19), Vector2(5, 2), Vector2(16, 6), Vector2(18, 14), Vector2(-11, 14)].map(func(q): return c + q * k)), boot)
 			on.draw_rect(Rect2(c + Vector2(-12, 15) * k, Vector2(31, 4) * k), Color(0.55, 0.16, 0.08, ink.a))
 			on.draw_line(c + Vector2(-11, -13) * k, c + Vector2(5, -13) * k, Color(0.98, 0.95, 0.88, ink.a), 3.0 * k)
+		"trampoline":
+			on.draw_polyline(PackedVector2Array([c + Vector2(-20, 4) * k, c + Vector2(0, 9) * k, c + Vector2(20, 4) * k]), ink, 5.0 * k)
+			for x in [-16, 16]: on.draw_line(c + Vector2(x, 5) * k, c + Vector2(x * 1.1, 18) * k, ink, 3.5 * k)
+			on.draw_circle(c + Vector2(0, -13) * k, 5.0 * k, ink)
+			on.draw_polyline(PackedVector2Array([c + Vector2(-9, -9) * k, c + Vector2(0, -4) * k, c + Vector2(9, -9) * k]), ink, 4.0 * k)
 		"hoepel":
 			on.draw_arc(c, 13.0 * k, 0.0, TAU, 28, Color(0.98, 0.95, 0.88, ink.a), 9.0 * k)
 			for i in 4: on.draw_arc(c, 13.0 * k, i * PI * 0.5 + 0.45, i * PI * 0.5 + 1.12, 8, Color(0.88, 0.16, 0.09, ink.a), 9.0 * k)

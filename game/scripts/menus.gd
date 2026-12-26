@@ -214,7 +214,7 @@ func home(s: Dictionary) -> void:
 		card.draw.connect(func():
 			Look.icon(card, "sluis", Vector2(42, 36), 1.0, Look.CREAM)
 			card.draw_string(Look.big(), Vector2(82, 36), "Nieuw!", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Look.GOLD)
-			card.draw_string(Look.body(), Vector2(82, 62), "Kalenberg, een nieuw dorp", HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 90, 20, Look.CREAM))
+			card.draw_string(Look.body(), Vector2(82, 62), "Achter de boot door de tuin", HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 90, 20, Look.CREAM))
 		_press(card, go.emit.bind("nieuw"))
 		_put(card, Rect2(m.x, m.y + (186 if s.get("on", "") == "" else 276), 380, 78))
 	var r := _side(596.0 if tall else 612.0)
@@ -232,7 +232,7 @@ func home(s: Dictionary) -> void:
 	_card(Rect2(0, y, half, high), "jacht", "Achtervolging", s.chase, Color(0.16, 0.28, 0.58), go.emit.bind("jacht"))
 	_card(Rect2(half + gap, y, half, high), "race", "Tijdrace", "Tien banen", Look.TEAL, go.emit.bind("race"))
 	y += high + gap
-	_card(Rect2(0, y, half, high), "plank", "Achter de boot", "Alleen of om de beurt", Color(0.62, 0.26, 0.20), go.emit.bind("plank"))
+	_card(Rect2(0, y, half, high), "plank", "Achter de boot", "Of dwars door het dorp", Color(0.62, 0.26, 0.20), go.emit.bind("plank"))
 	_card(Rect2(half + gap, y, half, high), "vrij", "Vrij varen", "Of een hele dag samen", Color(0.28, 0.42, 0.20), go.emit.bind("vrij"))
 	y += high + gap
 	gap = 8.0
@@ -336,13 +336,14 @@ func ready_page(what: String, d: Dictionary) -> void:
 	_open(what, 0.0)
 	_back("home")
 	_title(d.title)
-	var r := _side((640.0 if d.has("levels") or d.has("moods") else 560.0) if tall else 0.0)
+	var r := _side((720.0 if d.has("boards") else 640.0 if d.has("levels") or d.has("moods") else 560.0) if tall else 0.0)
 	var v := _paper(r)
 	var wide := r.size.x - 48
 	if d.has("levels"): _choice(v, d.levels, d.level, func(k): choose_level.emit(k), not tall and d.has("boards"))
+	if d.has("places") and d.has("boards"): _choice(v, d.places, d.place, func(k): choose_place.emit(k), not tall)
 	if d.has("boards"): _choice(v, d.boards, d.board, func(k): choose_board.emit(k))
 	if not d.boats.is_empty(): _choice(v, d.boats, d.kind, func(k): choose.emit(d.mode, k))
-	if d.has("places"): _choice(v, d.places, d.place, func(k): choose_place.emit(k))
+	if d.has("places") and not d.has("boards"): _choice(v, d.places, d.place, func(k): choose_place.emit(k))
 	if d.has("moods"): _choice(v, d.moods, d.mood, func(k): choose_mood.emit(k))
 	if not d.has("levels") or d.boats.is_empty(): v.add_child(Look.wrap(Look.label(d.info, 20, Look.INK, false), wide))
 	if not d.bars.is_empty(): _bars(v, d.bars, wide)
