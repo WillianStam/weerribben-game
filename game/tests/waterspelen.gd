@@ -1,5 +1,5 @@
 extends "res://tests/beurt.gd"
-## The six games on one phone: the stones and the big splash are really played, of the others only that they start.
+## The seven games on one phone: the stones and the big splash are really played, of the others only that they start.
 ## "beeld": pictures (add "staand" for upright).
 var look := false
 var shots := 0
@@ -47,6 +47,21 @@ func _jumps() -> void:
 		if n in [20, 110]: await _pic()
 	check(not b.on, "drie bommetjes na %d s" % (n / 60))
 
+func _ropes() -> void:
+	var b = main.slinger
+	var n := 0
+	while b.on and n < 60 * 90:
+		n += 1
+		if b.state == "sta" and b.t > 0.4: b.press()
+		elif b.state == "zwaai" and b.angle > 0.65 and b.speed > 0.0: b.release()
+		elif b.state == "nat" and b.t > 1.8: b.press()
+		elif b.state == "klaar" and b.t > 0.5:
+			await _pic()
+			b.leave()
+			break
+		_ticks(1)
+	check(not b.on, "drie keer aan het touw na %d s" % (n / 60))
+
 func _run() -> void:
 	look = "beeld" in OS.get_cmdline_user_args()
 	if "staand" in OS.get_cmdline_user_args(): root.size = Vector2i(390, 844)
@@ -66,8 +81,8 @@ func _run() -> void:
 	var had := [main.prizes.counts.get("keil", 0.0), main.prizes.counts.get("bom", 0.0)]
 	main._begin("kamp")
 	var t = main.turns
-	check(t.parts.size() == 6 and t.parts[-1] == "race", "zes onderdelen, de race als laatste")
-	for part in 6:
+	check(t.parts.size() == 7 and t.parts[-1] == "race", "zeven onderdelen, de race als laatste")
+	for part in 7:
 		for i in 2:
 			await process_frame
 			check(t.at == part and t.now == i and _words().contains(t.name_(i) + " is aan de beurt"), "%s: %s" % [t.PARTS[t.parts[part]][0], t.name_(i)])
@@ -78,6 +93,9 @@ func _run() -> void:
 			elif t.parts[part] == "bom":
 				check(main.bom.on, "op de plank")
 				await _jumps()
+			elif t.parts[part] == "touw":
+				check(main.slinger.on, "bij het touw")
+				await _ropes()
 			else:
 				check(main.started and not main.keil.on and not main.bom.on, "het begint gewoon")
 				_ticks(30)
@@ -86,20 +104,20 @@ func _run() -> void:
 			check(t.had[i] != null and not main.started, "%s heeft %s" % [t.name_(i), t._show(i)])
 		await process_frame
 		if t.parts[part] in ["keil", "bom", "race"]: await _pic()
-		if part < 5:
+		if part < 6:
 			var all: Array = main.hud.menus.find_children("*", "Button", true, false).filter(func(b): return b.text.begins_with("Verder:") and not b.is_queued_for_deletion())
 			all[-1].pressed.emit()
 	check(_words().contains("wint!") or _words().contains("Gelijkspel"), "er is een winnaar: %s" % [t.sum])
-	check(main.prizes.counts.get("zeskamp", 0.0) == 1.0, "een beker voor alle zes")
+	check(main.prizes.counts.get("zeskamp", 0.0) == 1.0, "een beker voor alle zeven")
 	check(had == [main.prizes.counts.get("keil", 0.0), main.prizes.counts.get("bom", 0.0)], "je eigen records blijven van jou")
 	main._main_menu()
-	check(not t.on and not main.keil.on and not main.bom.on, "en dan is het klaar")
+	check(not t.on and not main.keil.on and not main.bom.on and not main.slinger.on, "en dan is het klaar")
 	var seen := {}
 	for i in 40:
 		var d: Array = t.draw()
 		for p in d: seen[p] = 1
 		if d.size() != 3 or "race" in d and d[-1] != "race": check(false, "raar lot: %s" % [d])
-	check(seen.size() == 6, "alles kan uit de hoed komen")
+	check(seen.size() == 7, "alles kan uit de hoed komen")
 	main.plan = "lot"
 	main._begin("kamp")
 	check(t.on and t.parts.size() == 3, "het lot kiest: %s" % [t.parts])

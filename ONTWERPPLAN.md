@@ -887,3 +887,10 @@ Gevonden door alle tussenscènes na te kijken: van dichtbij waren het oranje pop
 - **Vier stukken op het vlot** (`bouwsel`): een deurmat, een brievenbus, de plank van Geert en een voordeur zonder huis, precies voor het zwemtrapje.
 - Zo leert het verhaal je nu ook de deur en het wakesurfen. 100 opdrachten, 300 sterren.
 
+## Ronde 102: de touwslinger
+
+- **In elk dorp een boom met een touw** (`slinger.gd`, model `slingerboom()` in `make_models.py`): lig er stil naast en er komt een knop. Vasthouden is zwaaien, loslaten is vliegen, en in de lucht is vasthouden weer oprollen, net als bij het bommetje. Rond de 45 graden loslaten brengt je het verst, zo'n vijftien meter. Wie nooit loslaat valt er na drie keer heen en weer vanzelf af.
+- Tien punten per meter, 25 per salto, 30 voor wie in de band landt. Plat landen kost punten, op de kant landen levert er geen op. Drie keer, de beste telt.
+- De plekken zijn gezocht met een script: droge oever, diep water ervoor, geen huis, brug of schans in de buurt. De camera zoekt zelf de kant met het meeste water.
+- **De waterspelen zijn nu een zevenkamp**, en het touw zit ook in de hoed. Twee nieuwe medailles, een plaatje op de kaart en een nieuwtje op het beginscherm.
+- Proef `slinger.gd`: elk moment van loslaten, met en zonder oprollen, in alle vijf de dorpen.

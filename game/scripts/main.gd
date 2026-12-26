@@ -484,6 +484,8 @@ func _ready() -> void:
 	add_child(bom)
 	keil.setup(self)
 	add_child(keil)
+	add_child(slinger)
+	slinger.setup(self)
 	band.setup(self)
 	add_child(band)
 	add_child(doll)
@@ -1082,6 +1084,8 @@ var outing := "dag"
 var bom = preload("res://scripts/bommetje.gd").new()
 var baan = Baan.new()
 var keil = preload("res://scripts/keilen.gd").new()
+## The rope in the tree.
+var slinger = preload("res://scripts/slinger.gd").new()
 var band = preload("res://scripts/gitaar.gd").new()
 var _before := []
 func _tricks() -> void:
@@ -1369,7 +1373,7 @@ func _set_pin(at: Vector2) -> bool:
 func _chart(back: Callable) -> void:
 	hud.menus.course = course if game == "vrij" and mode == "boat" and resting else null
 	hud.menus.pinned = _set_pin
-	hud.menus.chart(prizes, boat.pos, boat.yaw, life.landmarks.marks + [[Life.Snack.at, "friet"]] + ([[Life.Party.MID, "vlag"]] if Map.place in ["belt", "beulaker"] else []) + ([[Life.Sluis.at(16.0, 0.0), "sluis", "Sluis"]] if Map.place == "zwartsluis" else []) + ([[Life.Feest.MID, "krat"]] if Map.place == "belt" else []) + ([[Life.Beulake.AT, "toren"]] if life.beulake.shown else []) + life.passage.exits.map(func(e): return [e.at, "boot", Map.PLACES[e.to].name]), back)
+	hud.menus.chart(prizes, boat.pos, boat.yaw, life.landmarks.marks + ([[slinger.SPOTS[Map.place][0], "touw"]] if slinger.SPOTS.has(Map.place) else []) + [[Life.Snack.at, "friet"]] + ([[Life.Party.MID, "vlag"]] if Map.place in ["belt", "beulaker"] else []) + ([[Life.Sluis.at(16.0, 0.0), "sluis", "Sluis"]] if Map.place == "zwartsluis" else []) + ([[Life.Feest.MID, "krat"]] if Map.place == "belt" else []) + ([[Life.Beulake.AT, "toren"]] if life.beulake.shown else []) + life.passage.exits.map(func(e): return [e.at, "boot", Map.PLACES[e.to].name]), back)
 
 
 ## The button beside a piece of news.
@@ -1424,6 +1428,17 @@ func _news(what: String) -> void:
 		mode = "boat"
 		day.asked = what if what != "leuning" else "brug"
 		_begin("dag")
+		return
+	if what == "touw":
+		waters = "belt"
+		begin_at = "belt"
+		var there := Map.place == "belt"
+		play(false)
+		if there:
+			boat.place(slinger.berth()[0], slinger.berth()[1], 0.0)
+			boat.anchored = true
+			gear = 0
+			world.arrive(boat.pos)
 		return
 	if what == "keil":
 		# Lying still where there is a lot of water.
@@ -1514,7 +1529,7 @@ func _begin(what: String) -> void:
 		_:
 			# The first time out: how to sail, and what the police thinks of it.
 			var todo := ["varen", "ogen"].filter(func(k): return not lesson.known.has(k) and (k != "varen" or story.done.is_empty()))
-			var off: Callable = play_day if what == "dag" else play_turns.bind(maxi(players, 2), {"drie": Beurt.ALL, "lot": [], "zes": Beurt.SIX}[plan]) if what == "kamp" else play_turns.bind(players, ["banaan"]) if what == "banaan" and players > 1 else play_banana if what == "banaan" else play_turns.bind(players, ["nat"]) if what == "nat" and players > 1 else play_fight if what == "nat" else play_moving.bind(_move_to()) if what == "sjouw" else play.bind(false)
+			var off: Callable = play_day if what == "dag" else play_turns.bind(maxi(players, 2), {"drie": Beurt.ALL, "lot": [], "zes": Beurt.SEVEN}[plan]) if what == "kamp" else play_turns.bind(players, ["banaan"]) if what == "banaan" and players > 1 else play_banana if what == "banaan" else play_turns.bind(players, ["nat"]) if what == "nat" and players > 1 else play_fight if what == "nat" else play_moving.bind(_move_to()) if what == "sjouw" else play.bind(false)
 			if mode != "boat" or waters != "belt" or Map.place != "belt" or todo.is_empty(): off.call()
 			elif todo.size() == 1: lesson.begin(todo[0], off)
 			else: lesson.begin(todo[0], func(): lesson.begin(todo[1], off))
@@ -1723,6 +1738,12 @@ func play_still(part: String) -> void:
 		world.arrive(boat.pos)
 		bom.begin(Life.Feest.MID)
 		return
+	if part == "touw":
+		var there: Array = slinger.berth()
+		boat.place(there[0], there[1], 0.0)
+		world.arrive(boat.pos)
+		slinger.begin()
+		return
 	_lie_still()
 	keil.begin(keil.room(boat.pos, boat.dir(boat.vel_yaw)))
 
@@ -1902,6 +1923,7 @@ func play_chase() -> void:
 func _off() -> void:
 	bom.leave()
 	keil.leave()
+	slinger.leave()
 	band.stop()
 	resting = false
 	shot = {}
@@ -2126,6 +2148,7 @@ func _pause() -> void:
 		return
 	bom.leave()
 	keil.leave()
+	slinger.leave()
 	if not started:
 		return
 	_paused()
@@ -2614,6 +2637,7 @@ func _physics_process(dt: float) -> void:
 		life.step(dt, false)
 		bom.step(dt)
 		keil.step(dt)
+		slinger.step(dt)
 		band.step(dt)
 		day.idle(dt)
 		return
@@ -2912,6 +2936,8 @@ func _show(dt: float) -> void:
 	baan.update()
 	keil.offer(dt)
 	keil.update(dt)
+	slinger.offer(dt)
+	slinger.update(dt)
 	if course.on and not started: course.work(boat.pos, 7.0)
 	if menu_open:
 		# In the menu nobody sails between you and the camera.
@@ -2957,6 +2983,9 @@ func _show(dt: float) -> void:
 		arrow.visible = false
 	elif keil.on:
 		keil.view(cam, portrait, dt)
+		arrow.visible = false
+	elif slinger.on:
+		slinger.view(cam, portrait, dt)
 		arrow.visible = false
 	elif fire.on and not started:
 		fire.view(cam, portrait)

@@ -16,17 +16,18 @@ const PARTS := {
 	"nat": ["Het watergevecht", "Een minuut lang zo veel mogelijk boten drijfnat gooien."],
 	"keil": ["Keilen", "Drie platte stenen. De steen die het vaakst stuitert, telt."],
 	"bom": ["Bommetje", "Drie sprongen van het grote vlot. De hoogste plons telt."],
+	"touw": ["De touwslinger", "Drie keer zwaaien aan het touw. De beste zwaai telt."],
 	"race": ["De Wijde", "Een race over het grote water. De snelste tijd telt."],
 }
 const ALL := ["plank", "banaan", "race"]
 ## All there is, wet and dry in turn, and the race for the end.
-const SIX := ["keil", "plank", "bom", "banaan", "nat", "race"]
+const SEVEN := ["keil", "plank", "bom", "banaan", "touw", "nat", "race"]
 ## How long an evening it is going to be.
-const PLANS := [["drie", "De driekamp"], ["lot", "Het lot kiest er drie"], ["zes", "De zeskamp"]]
+const PLANS := [["drie", "De driekamp"], ["lot", "Het lot kiest er drie"], ["zes", "De zevenkamp"]]
 const ABOUT := {
 	"drie": "Eerst trucs achter de boot, dan de anderen van de banaan gooien, en tot slot een race over De Wijde.",
-	"lot": "Trucs, banaan, race, keilen, bommetjes of een watergevecht: drie van de zes, en elke keer andere.",
-	"zes": "Keilen, trucs, bommetjes, de banaan, een watergevecht en een race. Reken op een hele avond.",
+	"lot": "Trucs, banaan, race, keilen, bommetjes, het touw of een watergevecht: drie van de zeven, en elke keer andere.",
+	"zes": "Keilen, trucs, bommetjes, de banaan, het touw, een watergevecht en een race. Reken op een hele avond.",
 }
 
 var main: Node
@@ -46,7 +47,7 @@ var _was := {}
 
 ## Three out of the hat: a race is always last.
 static func draw() -> Array:
-	var hat := SIX.duplicate()
+	var hat := SEVEN.duplicate()
 	hat.shuffle()
 	hat = hat.slice(0, 3)
 	hat.sort_custom(func(a, b): return a != "race" and b == "race")
@@ -107,6 +108,7 @@ func total() -> Array:
 
 func _show(i: int) -> String:
 	if parts[at] == "bom": return ("%.1f meter" % (had[i] / 10.0)).replace(".", ",")
+	if parts[at] == "touw": return "%d punten" % had[i]
 	if parts[at] == "keil": return "%d keer" % had[i]
 	if parts[at] != "race": return str(had[i])
 	return "niet gehaald" if had[i] <= -LONG * 100.0 else main.Hud.clock(-had[i] / 100.0)
@@ -138,7 +140,7 @@ func go() -> void:
 		main.play_fight()
 		Mate.dress(main.crew.who, who[now], true)
 		return
-	if part in ["keil", "bom"]:
+	if part in ["keil", "bom", "touw"]:
 		main.play_still(part)
 		return
 	var need := "board" if part == "plank" else "boat"
@@ -188,6 +190,6 @@ func _on() -> void:
 func _end(best: Array, draw: bool, rows: Array) -> void:
 	rows.append(LAST[randi() % LAST.size()] % name_(best[-1]))
 	if parts.size() > 1: main.prizes.add("driekamp")
-	if parts.size() == SIX.size(): main.prizes.add("zeskamp")
+	if parts.size() == SEVEN.size(): main.prizes.add("zeskamp")
 	main.prizes.save()
 	main.hud.menus.result({"title": "Gelijkspel!" if draw else "%s wint!" % name_(best[0]), "rows": rows, "buttons": [["Revanche", true, _round], ["Klaar", false, main._main_menu]]})
