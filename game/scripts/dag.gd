@@ -8,6 +8,7 @@ const Map = preload("res://scripts/map.gd")
 const Feest = preload("res://scripts/feest.gd")
 const Snack = preload("res://scripts/snack.gd")
 const Mate = preload("res://scripts/mate.gd")
+const Verder = preload("res://scripts/verder.gd")
 ## name, what to do, how late it is by then (0: early morning, 1: the sun is nearly down)
 const PARTS := [
 	["Ochtend", "Haal je vrienden op", 0.10],
@@ -98,7 +99,13 @@ func setup(new_main: Node) -> void:
 	other.over_line.connect(_in)
 
 
-func begin() -> void:
+## What has to be remembered to go on later.
+func kept() -> Dictionary:
+	return {"sort": sort, "part": 2 if riding else part, "hour": hour, "towed": towed, "wishes": wishes, "bumps": bumps, "splash": splash, "ridden": ridden, "tricks": tricks, "spotted": spotted, "group": group, "swimmer": swimmer, "other": other.who, "had": _had, "animal": _animal.get("kind", "")}
+
+
+## kept: a day you were in the middle of.
+func begin(kept := {}) -> void:
 	on = true
 	over = false
 	part = -1
@@ -111,19 +118,19 @@ func begin() -> void:
 	tricks = 0
 	riding = false
 	_shown = -1.0
-	sort = next_sort()
+	sort = kept.get("sort", next_sort())
 	rain = 0.0
 	dry = false
 	spotted = false
 	_animal = {}
 	var five := range(Mate.FRIENDS.size())
 	five.shuffle()
-	group = five.slice(0, 3)
-	swimmer = five[3]
-	if sort == "twee": other.begin(main, five[4])
+	group = kept.get("group", five.slice(0, 3))
+	swimmer = kept.get("swimmer", five[3])
+	if sort == "twee": other.begin(main, kept.get("other", five[4]))
 	var album = main.hud.album
 	album.settle()
-	_had = album.photos.map(func(q): return q.file)
+	_had = kept.get("had", album.photos.map(func(q): return q.file))
 	var guests = main.life.guests
 	var ahead: Vector2 = Map.route[(main.route_at + 38) % Map.route.size()]
 	_home = _nearest(guests._quays, func(q): return q.distance_to(ahead))
@@ -138,6 +145,10 @@ func begin() -> void:
 	_swim = _nearest(main.life.mate._spots, func(q): return q.distance_to(_home) + q.distance_to(Snack.at) + (900.0 if q.distance_to(_home) < 130.0 or q.distance_to(Snack.at) < 160.0 else 0.0) + (0.0 if Map.water_distance(q) < -4.0 else 400.0))
 	main.life._calm = 9999.0
 	main.hud.chores.hide_now()
+	if not kept.is_empty():
+		for k in ["hour", "towed", "wishes", "bumps", "splash", "ridden", "tricks", "spotted"]: set(k, kept[k])
+		part = kept.part - 1
+		if kept.animal != "" and kept.part == 4: _animal = {"kind": kept.animal}
 	_light()
 	_next()
 
@@ -538,6 +549,7 @@ func mark() -> float:
 func done() -> void:
 	if over: return
 	over = true
+	Verder.forget()
 	_mark = mark()
 	_best = main.prizes.counts.get("dagcijfer", 0.0) / 10.0
 	main.prizes.counts["dag_" + sort] = maxf(main.prizes.counts.get("dag_" + sort, 0.0), _mark)

@@ -28,6 +28,7 @@ const PAINTS := [{"name": "Zoals Ome Geert hem kreeg", "show": Color(0.13, 0.36,
 const Craft = preload("res://scripts/craft.gd")
 const Dress = preload("res://scripts/dress.gd")
 const Book = preload("res://scripts/boek.gd")
+const Verder = preload("res://scripts/verder.gd")
 ## Races: from which gate to which one. The same gate twice is the whole lap.
 var TRACKS := {
 	"dag": Daily.card(Prizes.today()),
@@ -220,6 +221,7 @@ var gear := 2
 const GEARS := [["Stapvoets", "Zo stappen je vrienden zo in"], ["Rustig aan", ""], ["Vol gas", ""]]
 var _town := false
 var _town_t := 0.0
+var _noted := 0.0
 ## Where everything was one tick ago: [thing, its place, its heading].
 var _then: Array = []
 var crowd := 0.0
@@ -971,6 +973,9 @@ func _page(page: String) -> void:
 	world.mood(mood if page == "vrij" else Pursuit.LEVELS[pursuit.level].mood if page == "jacht" else "dag" if page in ["race", "schuur", "plank"] else "avond")
 	prizes.save()
 	prizes.new_day()
+	if page == "verder":
+		go_on()
+		return
 	if page == "schuur":
 		workshop.face(world._sun.basis.z)
 		var what: String = {"plank": plank, "ik": "ik"}.get(tab, wish if wish != "" else kind)
@@ -984,7 +989,7 @@ func _page(page: String) -> void:
 	match page:
 		"home":
 			var i: int = story.next_job()
-			m.home({"job": i, "job_name": Story.JOBS[i].name, "part": Story.PARTS[Story.JOBS[i].part], "stars": story.total(), "rank": story.rank(), "chores": chores_now(), "chase": "%d van de %d sterren" % [_chase_stars(), Pursuit.LEVELS.size() * 3] if _chase_stars() > 0 else "Kun jij ze afschudden?"})
+			m.home({"on": Verder.line(self), "job": i, "job_name": Story.JOBS[i].name, "part": Story.PARTS[Story.JOBS[i].part], "stars": story.total(), "rank": story.rank(), "chores": chores_now(), "chase": "%d van de %d sterren" % [_chase_stars(), Pursuit.LEVELS.size() * 3] if _chase_stars() > 0 else "Kun jij ze afschudden?"})
 		"race":
 			m.ready_page("race", {"title": "Tijdrace", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "levels": TRACKS.keys().map(func(k): return [k, TRACKS[k].name]), "level": lap, "medals": _race_stars(best), "goal": TRACKS[lap].say + (((" Al %d dagen op rij." % _streak() if _streak() > 1 else "") if lap == "dag" else " Je snelste race vaart als geest met je mee.") + ("\n\nTwee sterren onder %s, drie onder %s." % [Hud.clock(_race_goal(2)), Hud.clock(_race_goal(3))])), "record": "Record " + _best_text() if best > 0.0 else "", "start": "Start", "begin": "race"})
 		"vrij":
@@ -1246,16 +1251,20 @@ func play(race: bool) -> void:
 
 
 ## From the first light to the last, always at home in Belt-Schutsloot.
-func play_day() -> void:
+func play_day(kept := {}) -> void:
 	mode = "boat"
 	waters = "belt"
-	if _sail_to("belt", "play_day", []): return
+	if _sail_to("belt", "play_day", [kept]): return
 	# Not through the snow first: it is summer.
 	var was := mood
 	mood = "ochtend"
 	play(false)
 	mood = was
-	day.begin()
+	day.begin(kept)
+
+
+## Back to where you were when the phone (or you) stopped the game.
+func go_on() -> void: Verder.go(self)
 
 
 func _main_menu() -> void:
@@ -1292,7 +1301,9 @@ func _again() -> void:
 	match game:
 		"story": play_job(story.now, false)
 		"jacht": play_chase()
-		_: play_day() if day.on else play(game != "vrij")
+		_:
+			if day.on: play_day()
+			else: play(game != "vrij")
 
 
 func _best_text() -> String:
@@ -1308,6 +1319,9 @@ func _pause() -> void:
 
 
 func _paused() -> void:
+	started = true
+	Verder.note(self)
+	Book.keep()
 	resting = true
 	radio.save()
 	prizes.save()
@@ -1748,6 +1762,10 @@ func _physics_process(dt: float) -> void:
 	lesson.step(dt)
 	if not started: return
 	world.bridges.step(dt, boat, world.people.folk)
+	_noted -= dt
+	if _noted <= 0.0:
+		_noted = 4.0
+		Verder.note(self)
 	life.step(dt, true)
 	toss.step(dt, pursuit.units)
 	_throttle(dt)

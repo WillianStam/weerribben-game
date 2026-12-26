@@ -440,3 +440,11 @@ De kern van het idee, en hij zat er nog niet in: je hing altijd zelf aan het tou
 
 - De gasknop heeft drie standen: Vol gas, Rustig en Stapvoets (14 km/u, voor elke boot gelijk). "Rustig" was nog 33 tot 55 km/u, terwijl vrienden pas onder de 18 instappen; je moest dus altijd remmen. Op stapvoets stappen ze in en uit terwijl je langskruipt, en draai je minder scherp.
 - In een dorp ga je nog steeds vanzelf naar Rustig, maar wie zelf stapvoets kiest, houdt dat. Test: `standen.gd`.
+
+## Ronde 35: gemak
+
+Met de blik van iemand die het spel voor het eerst op een telefoon opent.
+
+- **Werkt zonder internet.** Na een keer spelen start het spel ook zonder verbinding: op het water is er vaak geen bereik. De andere dorpen worden op de achtergrond alvast opgehaald, radiozenders blijven bewaard zodra je ze hebt gehoord. Zie `game/sw.js`. Met internet krijg je bij het starten altijd de nieuwste versie.
+- **Verder waar je was.** Een telefoon gooit het spel weg als je even iets anders doet. Op het beginscherm staat nu een knop die je terugzet op dezelfde plek, met je vrienden en je punten, ook midden in een dag op het water. Zie `verder.gd`.
+- **Staand scherm opgeruimd.** Klusjes, radiotekst en uitleg schuiven niet meer over elkaar; titels zijn leesbaar tegen een lichte lucht.

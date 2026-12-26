@@ -139,8 +139,10 @@ func _back(to: String) -> void:
 
 func _title(text: String, sub := "") -> void:
 	var m := margins()
-	_put(Look.label(text, 50, Look.CREAM, true, 14), Rect2(m.x + 96, m.y + (4 if sub == "" else -4), 500, 60))
-	if sub != "": _put(Look.label(sub, 22, Look.CREAM, false, 9), Rect2(m.x + 98, m.y + 50, 520, 30))
+	var name_ := Look.label(text, 50, Look.CREAM, true, 18)
+	name_.add_theme_color_override("font_outline_color", Look.INK)
+	_put(name_, Rect2(m.x + 96, m.y + (4 if sub == "" else -4), 500, 60))
+	if sub != "": _put(Look.label(sub, 22, Look.CREAM, false, 13), Rect2(m.x + 98, m.y + 50, 520, 30))
 
 
 # --- On the way to another village -------------------------------------------
@@ -196,6 +198,14 @@ func home(s: Dictionary) -> void:
 		todo.mouse_filter = MOUSE_FILTER_IGNORE
 		todo.draw.connect(func(): Chores.rows(todo, s.chores, Look.big(), Look.body(), 1.0, -1))
 		_put(todo, Rect2(m.x, view.y - 176, 460, 150))
+	if s.get("on", "") != "":
+		# The phone threw the game away, or you went to look at something: back to where you were.
+		var back := Look.button("", Look.ORANGE)
+		back.draw.connect(func():
+			back.draw_string(Look.big(), Vector2(22, 36), "Verder waar je was", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Look.CREAM)
+			back.draw_string(Look.body(), Vector2(22, 62), s.on, HORIZONTAL_ALIGNMENT_LEFT, back.size.x - 44, 20, Look.CREAM))
+		_press(back, go.emit.bind("verder"))
+		_put(back, Rect2(m.x, m.y + 186, 340, 78))
 	var r := _side(596.0 if tall else 612.0)
 	panel = Control.new()
 	panel.mouse_filter = MOUSE_FILTER_IGNORE
@@ -209,7 +219,7 @@ func home(s: Dictionary) -> void:
 	y += high + gap
 	high = 148.0 if not tall else 140.0
 	_card(Rect2(0, y, half, high), "jacht", "Achtervolging", s.chase, Color(0.16, 0.28, 0.58), go.emit.bind("jacht"))
-	_card(Rect2(half + gap, y, half, high), "race", "Tijdrace", "Zes banen", Look.TEAL, go.emit.bind("race"))
+	_card(Rect2(half + gap, y, half, high), "race", "Tijdrace", "Acht banen", Look.TEAL, go.emit.bind("race"))
 	y += high + gap
 	_card(Rect2(0, y, half, high), "plank", "Achter de boot", "Doe je vriend na", Color(0.62, 0.26, 0.20), go.emit.bind("plank"))
 	_card(Rect2(half + gap, y, half, high), "vrij", "Vrij varen", "Of een hele dag samen", Color(0.28, 0.42, 0.20), go.emit.bind("vrij"))

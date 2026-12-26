@@ -335,8 +335,10 @@ func layout(s: Vector2, is_tall: bool) -> void:
 	radio_button.position = pause_button.position + Vector2(168, 0)
 	look_button.size = pause_button.size
 	look_button.position = pause_button.position + Vector2(252, 0)
-	_place(radio_name, mx + 2, pause_button.position.y + 80, 420)
-	_place(radio_words, mx + 2, pause_button.position.y + 106, 330)
+	_place(radio_name, mx + 2, pause_button.position.y + 80, s.x - 2 * mx - 388 if tall else 420.0)
+	radio_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	radio_name.clip_text = true
+	_place(radio_words, mx + 2, pause_button.position.y + 106, s.x - 2 * mx - 388 if tall else 330.0)
 	_place(labels.split, s.x - mx - d - 316, my + 80, 300)
 	heat.size = Vector2(320, 74)
 	heat.position = Vector2(s.x * 0.5 - 160, my + (196.0 if tall else -4.0))
@@ -347,8 +349,8 @@ func layout(s: Vector2, is_tall: bool) -> void:
 	gas_button.position = dial.position + Vector2(-116, 0)
 	album.size = Vector2(240 if is_tall else 300, 220 if is_tall else 260)
 	album.position = Vector2(mx, s.y * 0.335 if is_tall else s.y - 330.0)
-	chores.size = Vector2(390, 150)
-	chores.position = Vector2(s.x - mx - 390, my + d + 12)
+	chores.size = Vector2(376 if tall else 390, 150)
+	chores.position = Vector2(s.x - mx - chores.size.x, my + d + 12)
 	menus.tall = tall
 	menus.view = s
 
@@ -373,7 +375,7 @@ func _draw_thumbs() -> void:
 				for i in 2:
 					thumbs.draw_string_outline(_font, Vector2(box.position.x, box.get_center().y + i * 30 - 4), words[i], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 25, 8, Color(INK, 0.7 * a))
 					thumbs.draw_string(_font, Vector2(box.position.x, box.get_center().y + i * 30 - 4), words[i], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 25, Color(CREAM, a))
-		var y := s.y * (0.238 if tall else 0.13)
+		var y := s.y * (0.355 if tall else 0.13)
 		var line := "Beide duimen tegelijk: springen"
 		thumbs.draw_string_outline(_font, Vector2(0, y), line, HORIZONTAL_ALIGNMENT_CENTER, s.x, 28, 9, Color(INK, 0.75 * a))
 		thumbs.draw_string(_font, Vector2(0, y), line, HORIZONTAL_ALIGNMENT_CENTER, s.x, 28, Color(1.0, 0.76, 0.32, a))

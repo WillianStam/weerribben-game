@@ -66,14 +66,13 @@ $GODOT_HEAD_INCLUDE
 const PRINTS = {/*PRINTS*/};
 (() => {
 	const real = window.fetch.bind(window), base = new URL('.', location.href).href;
-	const drop = async (box, path, keep) => { for (const k of await box.keys()) { const u = new URL(k.url); if (u.pathname === path && u.search !== keep) await box.delete(k); } };
 	window.fetch = async (what, how) => {
 		const url = new URL(typeof what === 'string' ? what : what.url, location.href), print = url.href.startsWith(base) && PRINTS[url.href.slice(base.length).split('?')[0]];
 		if (!print || !window.caches || how && how.method && how.method !== 'GET') return real(what, how);
 		url.search = '?p=' + print;
 		let box; try { box = await caches.open('weerribben'); const old = await box.match(url.href); if (old) return old; } catch (e) { box = null; }
 		const got = await real(url.href, { credentials: 'same-origin' });
-		if (box && got.ok) { const copy = got.clone(); box.put(url.href, copy).then(() => drop(box, url.pathname, url.search)).catch(() => {}); }
+		if (box && got.ok) { const copy = got.clone(); box.put(url.href, copy).catch(() => {}); }
 		return got;
 	};
 })();
@@ -116,7 +115,18 @@ const engine = new Engine($GODOT_CONFIG);
 	const zet = k => { vol.style.transform = 'translateX(' + (k * 100 - 100) + '%)'; hoever.textContent = Math.round(k * 100) + '%'; };
 	const mis = err => { console.error(err); clearInterval(wissel); zin.textContent = 'Er ging iets mis: ' + (err && err.message || err) + '. Herlaad de pagina.'; };
 	// The game itself says when the first picture is there.
-	window.spelKlaar = () => { clearInterval(wissel); zet(1); $('start').classList.add('weg'); setTimeout(() => $('start') && $('start').remove(), 700); };
+	window.spelKlaar = () => { clearInterval(wissel); zet(1); $('start').classList.add('weg'); setTimeout(() => $('start') && $('start').remove(), 700); setTimeout(bewaar, 9000); };
+	// This version works: from now on it starts without internet too. See sw.js.
+	const bewaar = async () => {
+		const sw = navigator.serviceWorker; if (!sw || !window.caches) return;
+		try {
+			if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+			await sw.register('sw.js'); const reg = await sw.ready;
+			reg.active.postMessage({ klaar: true, prints: PRINTS, js: document.querySelector('script[src^="index.js"]').getAttribute('src'), zuinig: !!(navigator.connection && navigator.connection.saveData),
+				rest: ['index.audio.worklet.js', 'index.audio.position.worklet.js'].concat([...document.querySelectorAll('link[href^="start/"], #start img[src^="start/"]')].map(e => e.getAttribute('href') || e.getAttribute('src')), STUKKEN) });
+		} catch (e) {}
+	};
+	const STUKKEN = ['lucht.jpg', 'boot.webp', 'naam.webp', 'riet.webp'].map(n => 'start/' + n);
 	const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
 	if (missing.length) { mis('deze browser mist ' + missing.join(', ')); return; }
 	engine.startGame({ onProgress: (now, all) => { if (all > 0) { zet(.92 * Math.min(1, now / all)); if (now >= all) { vol.classList.add('bezig'); hoever.textContent = 'Het moeras opbouwen'; } } } }).catch(mis);

@@ -63,17 +63,16 @@ body { color: #fff4dc; background: #4a1a6b; overflow: hidden; touch-action: none
 </div>
 <script>
 // Every big file is kept on the phone under the fingerprint of its content: only what has changed is fetched again.
-const PRINTS = {"index.wasm": "ff9a6dd12862", "index.pck": "eb2f70366b92", "giethoorn/cover.bin": "01d6cbf41dcd", "giethoorn/ground.jpg": "b112103a108b", "giethoorn/map.json": "745722ef6ed5", "giethoorn/minimap.png": "22e1e0f242d9", "giethoorn/nav.bin": "4529df141827", "giethoorn/tiles.bin": "2f92f0b0dd90", "giethoorn/village.bin": "042c166b0367", "giethoorn/village.json": "fa75ccbb0ea2", "beulaker/cover.bin": "e2f87e72dc98", "beulaker/ground.jpg": "8233ce37adfc", "beulaker/map.json": "9f7155abdaab", "beulaker/minimap.png": "e6547de1b3a3", "beulaker/nav.bin": "eb4d43643249", "beulaker/tiles.bin": "bd82ba08bbc1", "beulaker/village.bin": "157e5b12f319", "beulaker/village.json": "d396a1a2320a"};
+const PRINTS = {"index.wasm": "ff9a6dd12862", "index.pck": "4ca818b2f639", "giethoorn/cover.bin": "01d6cbf41dcd", "giethoorn/ground.jpg": "b112103a108b", "giethoorn/map.json": "745722ef6ed5", "giethoorn/minimap.png": "22e1e0f242d9", "giethoorn/nav.bin": "4529df141827", "giethoorn/tiles.bin": "2f92f0b0dd90", "giethoorn/village.bin": "042c166b0367", "giethoorn/village.json": "fa75ccbb0ea2", "beulaker/cover.bin": "e2f87e72dc98", "beulaker/ground.jpg": "8233ce37adfc", "beulaker/map.json": "9f7155abdaab", "beulaker/minimap.png": "e6547de1b3a3", "beulaker/nav.bin": "eb4d43643249", "beulaker/tiles.bin": "bd82ba08bbc1", "beulaker/village.bin": "157e5b12f319", "beulaker/village.json": "d396a1a2320a"};
 (() => {
 	const real = window.fetch.bind(window), base = new URL('.', location.href).href;
-	const drop = async (box, path, keep) => { for (const k of await box.keys()) { const u = new URL(k.url); if (u.pathname === path && u.search !== keep) await box.delete(k); } };
 	window.fetch = async (what, how) => {
 		const url = new URL(typeof what === 'string' ? what : what.url, location.href), print = url.href.startsWith(base) && PRINTS[url.href.slice(base.length).split('?')[0]];
 		if (!print || !window.caches || how && how.method && how.method !== 'GET') return real(what, how);
 		url.search = '?p=' + print;
 		let box; try { box = await caches.open('weerribben'); const old = await box.match(url.href); if (old) return old; } catch (e) { box = null; }
 		const got = await real(url.href, { credentials: 'same-origin' });
-		if (box && got.ok) { const copy = got.clone(); box.put(url.href, copy).then(() => drop(box, url.pathname, url.search)).catch(() => {}); }
+		if (box && got.ok) { const copy = got.clone(); box.put(url.href, copy).catch(() => {}); }
 		return got;
 	};
 })();
@@ -108,7 +107,7 @@ const PRINTS = {"index.wasm": "ff9a6dd12862", "index.pck": "eb2f70366b92", "giet
 })();
 </script>
 <script>
-const engine = new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":17307152,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});
+const engine = new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":17311756,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});
 (() => {
 	const $ = id => document.getElementById(id), zin = $('zin'), vol = $('vol'), hoever = $('hoever');
 	const ZINNEN = ['Bootje te water laten', 'Riet kammen', 'Truus zet koffie', 'Bitterballen in het vet', 'Wouter schildert zijn bordje bij', 'Boomstammen terugleggen', 'Siem telt zijn fuiken', 'Berta krijgt een zwemvest', 'Loes zoekt formulier 12b', 'Motor zegt nog niks', 'Bruggen op de juiste hoogte zetten', 'Paling glad houden'];
@@ -116,7 +115,18 @@ const engine = new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize"
 	const zet = k => { vol.style.transform = 'translateX(' + (k * 100 - 100) + '%)'; hoever.textContent = Math.round(k * 100) + '%'; };
 	const mis = err => { console.error(err); clearInterval(wissel); zin.textContent = 'Er ging iets mis: ' + (err && err.message || err) + '. Herlaad de pagina.'; };
 	// The game itself says when the first picture is there.
-	window.spelKlaar = () => { clearInterval(wissel); zet(1); $('start').classList.add('weg'); setTimeout(() => $('start') && $('start').remove(), 700); };
+	window.spelKlaar = () => { clearInterval(wissel); zet(1); $('start').classList.add('weg'); setTimeout(() => $('start') && $('start').remove(), 700); setTimeout(bewaar, 9000); };
+	// This version works: from now on it starts without internet too. See sw.js.
+	const bewaar = async () => {
+		const sw = navigator.serviceWorker; if (!sw || !window.caches) return;
+		try {
+			if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+			await sw.register('sw.js'); const reg = await sw.ready;
+			reg.active.postMessage({ klaar: true, prints: PRINTS, js: document.querySelector('script[src^="index.js"]').getAttribute('src'), zuinig: !!(navigator.connection && navigator.connection.saveData),
+				rest: ['index.audio.worklet.js', 'index.audio.position.worklet.js'].concat([...document.querySelectorAll('link[href^="start/"], #start img[src^="start/"]')].map(e => e.getAttribute('href') || e.getAttribute('src')), STUKKEN) });
+		} catch (e) {}
+	};
+	const STUKKEN = ['lucht.jpg', 'boot.webp', 'naam.webp', 'riet.webp'].map(n => 'start/' + n);
 	const missing = Engine.getMissingFeatures({ threads: false });
 	if (missing.length) { mis('deze browser mist ' + missing.join(', ')); return; }
 	engine.startGame({ onProgress: (now, all) => { if (all > 0) { zet(.92 * Math.min(1, now / all)); if (now >= all) { vol.classList.add('bezig'); hoever.textContent = 'Het moeras opbouwen'; } } } }).catch(mis);
