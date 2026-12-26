@@ -61,5 +61,6 @@ func _run() -> void:
 	main._begin("vrij")
 	check(Map.errand.size() == 2 and Map.errand[0] == "play" and Map.luggage.waters == "giethoorn", "de reis begint")
 	Map.errand = []
+	check(Nieuws.LIST.all(func(n): return n[2].length() <= 115 and n[3].length() <= 9), "elk bericht past staand op zijn kaart")
 	print("KLAAR nieuws, fouten: %d" % bad)
 	quit()

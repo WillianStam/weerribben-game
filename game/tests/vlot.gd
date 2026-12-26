@@ -111,7 +111,7 @@ func _run() -> void:
 			_see(0.05)
 	check(not main.vlot.sitting and main.started and not main.menu_open and main.mood == "dag", "drie keer gezeten: avond, nacht, en weer dag")
 	# Your own flag, and something beside it.
-	check(main.vlot.news(8) == "Voor op je vlot: de vlag kikker en een flamingo. Ga er even zitten" and main.vlot.news(5) == "", "de uitslag zegt wat erbij kwam")
+	check(main.vlot.news(8) == "Voor op je vlot: vlag kikker en een flamingo. Ga er even zitten" and main.vlot.news(5) == "", "de uitslag zegt wat erbij kwam")
 	main.vlot.sit()
 	_see(0.05)
 	var talk: String = str(main.vlot._here)
@@ -142,5 +142,20 @@ func _run() -> void:
 	main._main_menu()
 	main._page("heledag")
 	check(main.hud.menus.page == "vrij" and main.outing == "dag", "de hele dag staat klaar")
+	# Somebody new: one tap on the big card and the story begins; later the same card shows the list.
+	var had: Dictionary = main.story.done
+	main.story.done = {}
+	main._main_menu()
+	main.hud.menus.go.emit("verhaal")
+	check(main.game == "story" and main.story.now == main.story.next_job(), "een nieuwe speler zit meteen in het verhaal")
+	main.story.done = had
+	main._main_menu()
+	main.hud.menus.go.emit("verhaal")
+	check(main.hud.menus.page == "verhaal", "en wie bezig is krijgt de lijst")
+	main.hud.praise.clear()
+	main.hud.praise.quiet = true
+	main.hud.praise.praise("Hoi", "")
+	check(not main.hud.praise.busy(), "in de les geen bordjes achter de leskaart")
+	main.hud.praise.quiet = false
 	print("KLAAR vlot, fouten: ", bad)
 	quit()

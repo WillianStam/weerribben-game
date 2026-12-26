@@ -535,7 +535,7 @@ const MOODS := {
 	"kerstnacht": {"shine": 0.45, "low": Color(0.20, 0.24, 0.40), "middle": Color(0.07, 0.12, 0.27), "high": Color(0.02, 0.04, 0.13), "cloud": Color(0.22, 0.27, 0.40), "glow": Color(0.70, 0.80, 1.0), "bank": Color(0.07, 0.09, 0.14), "stars": 1.0, "lit": 2.4,
 		"sun": Vector3(-42, 150, 0), "light": Color(0.58, 0.70, 1.0), "power": 0.55, "ambient": Color(0.36, 0.46, 0.76), "fill": 0.50, "fog": Color(0.13, 0.18, 0.31), "thick": 0.0046, "lamp": 5.0},
 	"winter": {"shine": 0.10, "low": Color(0.98, 0.80, 0.70), "middle": Color(0.72, 0.78, 0.90), "high": Color(0.36, 0.52, 0.76), "cloud": Color(0.98, 0.94, 0.95), "glow": Color(1.0, 0.76, 0.52), "bank": Color(0.40, 0.43, 0.47), "stars": 0.0, "lit": 1.1,
-		"sun": Vector3(-21, -36, 0), "light": Color(1.0, 0.84, 0.70), "power": 0.80, "ambient": Color(0.68, 0.76, 0.94), "fill": 0.66, "fog": Color(0.86, 0.84, 0.90), "thick": 0.0050, "lamp": 0.0},
+		"sun": Vector3(-21, -36, 0), "light": Color(1.0, 0.84, 0.70), "power": 0.98, "ambient": Color(0.62, 0.72, 0.96), "fill": 0.58, "fog": Color(0.80, 0.80, 0.90), "thick": 0.0034, "lamp": 0.0},
 }
 ## Snow on the land? Then this much.
 const SNOW := {"winter": 1.0, "kerstnacht": 1.0}

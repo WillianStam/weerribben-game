@@ -8,6 +8,8 @@ const CREAM := Color(1.0, 0.96, 0.87)
 const PAPER := [Color(1.0, 0.55, 0.13), Color(0.36, 0.78, 0.72), Color(1.0, 0.82, 0.30), Color(0.95, 0.35, 0.40), Color(0.55, 0.75, 1.0)]
 const LONG := 1.9
 var tall := false
+## During a lesson the card is what counts.
+var quiet := false
 var danger := 0.0
 var caught := false
 ## {at: Vector2 on the screen, seen, way, far, text} or empty.
@@ -26,6 +28,7 @@ func _ready() -> void:
 
 
 func praise(title: String, sub: String, c := Color(1.0, 0.55, 0.13), confetti := 46) -> void:
+	if quiet: return
 	_title = title
 	_sub = sub
 	_c = c

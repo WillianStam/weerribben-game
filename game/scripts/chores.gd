@@ -6,6 +6,9 @@ const ROW := 44.0
 var prizes: Node
 ## Something else to show than the jobs of free roam: gives rows of [text, done so far, how many].
 var other: Callable
+## Behind the boat: the jobs that only the skipper can do stay away.
+var board := false
+const SKIPPER := ["bocht", "sleep", "vriend", "gast", "vis", "hap"]
 var _left := 0.0
 var _one := -1
 
@@ -13,6 +16,11 @@ var _one := -1
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	visible = false
+
+
+## Which of the three you can do now.
+func mine() -> Array:
+	return range(3).filter(func(i): return not board or not prizes.CHORES[prizes.chores[i][0]][0] in SKIPPER)
 
 
 ## All three, for so many seconds.
@@ -47,7 +55,9 @@ func _draw() -> void:
 		if not list.is_empty(): rows(self, list, Look.big(), Look.body(), 1.0, _one if _one < list.size() else -1)
 		return
 	if prizes == null: return
-	rows(self, range(3).map(func(i): return [prizes.chore_text(i), int(prizes.chores[i][1]) * prizes.chore_unit(i), prizes.chore_size(i) * prizes.chore_unit(i)]), Look.big(), Look.body(), 1.0, _one)
+	var now := mine()
+	if now.is_empty() or _one >= 0 and not _one in now: return
+	rows(self, now.map(func(i): return [prizes.chore_text(i), int(prizes.chores[i][1]) * prizes.chore_unit(i), prizes.chore_size(i) * prizes.chore_unit(i)]), Look.big(), Look.body(), 1.0, now.find(_one) if _one >= 0 else -1)
 
 
 static func _far(c: Array) -> String: return "%d/%d" % [c[1], c[2]] if c[2] < 1000 else "%d%%" % (100 * c[1] / c[2])

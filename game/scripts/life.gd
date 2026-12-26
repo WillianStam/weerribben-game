@@ -120,8 +120,9 @@ func setup(world: Node3D) -> void:
 		main.boat.flow = 1.0
 		main.boat.boost = maxf(main.boat.boost, 2.5)
 		main.prizes.add("hap")
-		main._on_event("Bitterballen mee!", 300)
-		if main.game != "story": main.hud.say("Bitterballen mee!", ["\"Pas op, heet!\"", "\"Mosterd zit erbij!\"", "\"Betalen doe je op de terugweg!\"", "\"Vijf is zes, want eentje viel\""].pick_random()))
+		var bag: String = main.order.bag()
+		main._on_event("%s mee!" % bag, 300)
+		if main.game != "story": main.hud.say("%s mee!" % bag, ["\"Pas op, heet!\"", "\"Mosterd zit erbij!\"", "\"Betalen doe je op de terugweg!\"", "\"Vijf is zes, want eentje viel\""].pick_random()))
 	stil = Stil.new()
 	add_child(stil)
 	stil.setup()
@@ -433,7 +434,8 @@ func step(dt: float, playing: bool) -> void:
 				b.push = (b.push + aside).limit_length(5.0)
 				b.pos += aside
 				b.rock = 1.0
-				if b.last > 1.5:
+				if b.last > 1.5 and not b.has("over"):
+					b.hit = boat.time
 					main.score = maxi(0, main.score - RUDE)
 					main.hud.say("%s aangevaren: -%d" % [k.name.capitalize(), RUDE], "Ze zijn licht, maar niet blij")
 					main.sound.one("splash", 1.4, 0.7)
@@ -501,7 +503,8 @@ func _swamp(b: Dictionary, k: Dictionary, boat) -> void:
 	if h < Capsize.OVER.get(b.kind, 9.0) or not capsize.tip(b, boat.pos): return
 	b.last = 0.0
 	b.mood = 6.0
-	main._on_event("Kano om!" if b.kind == "kano" else "Van de plank af!", 200)
+	# Whoever sailed into it first gets nothing for that.
+	if boat.time - float(b.get("hit", -99.0)) > 6.0: main._on_event("Kano om!" if b.kind == "kano" else "Van de plank af!", 200)
 	main.sound.one("splash", 1.2, 0.8)
 	shout.call_out(Capsize.WORDS[_shout % Capsize.WORDS.size()], Vector3(b.pos.x, 2.2, b.pos.y))
 	_shout += 1
@@ -577,6 +580,9 @@ func _guard(boat) -> void:
 	_watched = true
 	if boat.speed <= LIMIT:
 		main._on_event("Netjes langs de politie", 150)
+		# This one teaches you something, so it may stand in the middle.
+		main.hud._gain = 0.0
+		main.hud.say("Netjes langs de politie", "+150")
 		return
 	_flash_t = 0.16
 	if job == "sneak":

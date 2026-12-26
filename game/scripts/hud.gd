@@ -168,10 +168,11 @@ func build() -> void:
 	thumbs.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	thumbs.draw.connect(_draw_thumbs)
 	play_ui.add_child(thumbs)
-	for d in [["score", 40, 0], ["combo", 28, 0], ["time", 40, 2], ["best", 22, 2], ["split", 26, 2], ["message", 46, 1], ["sub", 26, 1], ["count", 130, 1]]:
+	for d in [["score", 40, 0], ["combo", 28, 0], ["time", 40, 2], ["best", 22, 2], ["split", 26, 2], ["message", 46, 1], ["sub", 26, 1], ["gain", 28, 1], ["count", 130, 1]]:
 		labels[d[0]] = _label(d[1], d[2])
 		play_ui.add_child(labels[d[0]])
 	labels.combo.add_theme_color_override("font_color", Color(1.0, 0.76, 0.32))
+	labels.gain.add_theme_color_override("font_color", Color(1.0, 0.82, 0.45))
 	dial = Control.new()
 	dial.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dial.draw.connect(_draw_dial)
@@ -300,6 +301,13 @@ func say(text: String, sub := "") -> void:
 	_message = 1.7 + 0.02 * maxf(0.0, sub.length() - 14.0)
 
 
+## A few points for something small: a line just above the speedometer. The middle of the screen is for what matters.
+var _gain := 0.0
+func gain(text: String, points: int) -> void:
+	labels.gain.text = "%s  +%d" % [text, points]
+	_gain = 1.4
+
+
 func layout(s: Vector2, is_tall: bool) -> void:
 	tall = is_tall
 	praise.tall = is_tall
@@ -324,6 +332,7 @@ func layout(s: Vector2, is_tall: bool) -> void:
 	_place(labels.best, s.x - mx - d - 316, my + 50, 300)
 	_place(labels.message, 0, s.y * (0.27 if tall else 0.20), s.x)
 	_place(labels.sub, 0, s.y * (0.27 if tall else 0.20) + 58, s.x)
+	_place(labels.gain, 0, s.y - 170, s.x)
 	_place(labels.count, 0, s.y * (0.385 if tall else 0.36), s.x)
 	siren.size = Vector2(340, 58)
 	siren.position = Vector2(s.x * 0.5 - 170, my + (262.0 if tall else 0.0))
@@ -443,6 +452,11 @@ func update(dt: float, s: Dictionary) -> void:
 	rush.material.set_shader_parameter("ratio", rush.size.x / maxf(rush.size.y, 1.0))
 	labels.message.visible = _message > 0.0 and not praise.busy()
 	labels.sub.visible = labels.message.visible
+	_gain = maxf(0.0, _gain - dt)
+	labels.gain.visible = _gain > 0.0
+	if _gain > 0.0:
+		labels.gain.modulate.a = minf(1.0, _gain * 3.0)
+		labels.gain.position.y = (use_button.position.y if tall and use_button.visible else dial.position.y) - 50.0 - 10.0 * exp(-12.0 * (1.4 - _gain))
 	labels.score.text = str(s.score)
 	labels.combo.text = "%d x %d" % [s.pending, s.combo] if s.combo > 0 else ""
 	labels.time.text = s.clock
@@ -469,10 +483,10 @@ func update(dt: float, s: Dictionary) -> void:
 	_zone = s.zone
 	_chase = s.chase
 	heat.visible = not _heat.is_empty()
-	# Upright the stars of a chase stand where the little jobs are: those can wait.
-	if tall and heat.visible and chores.visible: chores.hide_now()
 	heat.queue_redraw()
 	goal.text = s.goal
+	# Upright the stars of a chase and the line of what you are doing stand where the little jobs are: those can wait.
+	if tall and chores.visible and (heat.visible or goal.text != ""): chores.hide_now()
 	# White, orange, red: what lies on the barge has a hard time.
 	var tight: float = s.get("strain", 0.0)
 	var tint := Color.WHITE.lerp(Color(1.0, 0.66, 0.22), smoothstep(0.55, 0.85, tight)).lerp(Color(1.0, 0.34, 0.24), smoothstep(0.9, 1.1, tight))

@@ -656,3 +656,19 @@ Met de blik van iemand die het spel voor het eerst op een telefoon opent.
 - **Kiezen:** bij Tijdrace, Achtervolging en Vrij varen zie je weer de boot die je kiest, met het vlot erachter.
 - **Tip en bordje** ("Beide duimen", "Ochtend") staan niet meer over elkaar.
 - **Glijbaan** (`bommetje.gd` `slide`, `chute`, `slope`): staat hij ernaast, dan kies je bij "Bommetje doen!" tussen plank en glijbaan. `tests/glijbaan.gd`.
+
+## Ronde 72: Welkom, en trek op het vlot
+
+- **Nieuwe speler:** een tik op "Het vlot" begint meteen met het verhaal in plaats van een lijst vol slotjes. Tijdens de les geen bordjes achter de leskaart (`praise.quiet`).
+- **Uitslag** korter: alles voor de schuur op een regel, alles voor Vrij varen op een regel (`_and`).
+- **Bestelling** (`bestelling.gd`): sta je op van de bank op je vlot, dan heeft er iemand trek (de eerste keer altijd, daarna om en om). Haal het bij De Natte Hap en breng het terug voor het koud is of smelt. Medaille "Bezorgdienst". `tests/bestelling.gd`.
+- **Rust in beeld** (`hud.gain`): kleine punten ("Kano om! +200", "IJsbreker! +80", combo) staan nu klein boven de snelheidsmeter in plaats van midden in beeld. Gemeten in vijf minuten vrij varen: van een tekst per twee seconden, die belangrijke berichten wegveegde, naar een per vier tot negen. `tests/rust.gd`.
+
+## Ronde 73: Wat je ziet
+
+- **De banaan blijft in beeld**, staand en liggend: de camera schuift mee met wie er achter de boot zwiept (`swung`), staat iets hoger en verder weg, en de snelheidswaas gaat eraf zodra er iemand aan het touw hangt.
+- **Wie vlak naast je roept** vult niet meer het hele scherm (`shout.fit`): nooit breder dan de helft.
+- **Kano's:** wie er eentje aanvaart krijgt er geen punten bij als die daarna omslaat, en een kano die al omligt kost niets meer.
+- **Klusjes achter de boot:** alleen wat daar kan (`chores.mine`).
+- De puntenregel staat boven de ronde knop. `tests/rust.gd`.
+- **Winter** met minder nevel en meer zon: het dorp verdwijnt niet meer in het wit.

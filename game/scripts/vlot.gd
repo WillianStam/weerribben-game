@@ -56,6 +56,7 @@ var _loose := false
 var _wash: Array = []
 var _light: OmniLight3D
 var _flame: MeshInstance3D
+var _steam: CPUParticles3D
 ## How loud the fire in the basket sounds from here.
 var warm := 0.0
 var flag := ""
@@ -249,6 +250,29 @@ func _process(dt: float) -> void:
 			_flame.scale = Vector3(1.0 + 0.10 * sin(clock * 13.0), h, 1.0)
 			_flame.position = Vector3(box.get_center().x, box.end.y - 0.06 + 0.27 * h, box.get_center().z)
 			_flame.rotation = Vector3(0.10 * sin(clock * 7.0), clock, 0.10 * sin(clock * 9.0))
+	# Steam over the hot tub.
+	var hot_: bool = beside == "hottub" and not on and shown.has("naam") and far < NEAR
+	if hot_ and not _steam:
+		_steam = main.splash.duplicate()
+		_steam.amount = 9
+		_steam.lifetime = 2.6
+		_steam.explosiveness = 0.0
+		_steam.one_shot = false
+		_steam.local_coords = false
+		_steam.emission_box_extents = Vector3(0.5, 0.05, 0.5)
+		_steam.direction = Vector3(0.15, 1, 0)
+		_steam.spread = 12.0
+		_steam.gravity = Vector3(0.12, 0.10, 0)
+		_steam.initial_velocity_min = 0.25
+		_steam.initial_velocity_max = 0.5
+		_steam.scale_amount_min = 0.7
+		_steam.scale_amount_max = 1.5
+		_steam.color = Color(1, 1, 1, 0.22)
+		_whole.add_child(_steam)
+		_steam.position = Vector3(SPOT.x, 1.25, 4.55)
+	if _steam:
+		_steam.emitting = hot_
+		_steam.visible = hot_
 	if far > NEAR: return
 	for i in _folk.size(): _act(_folk[i], i, clock, dt, eye - _whole.position)
 
@@ -396,7 +420,7 @@ func furnish() -> void:
 
 ## What the n-th job of the summer gave you to choose from, or "".
 static func news(n: int) -> String:
-	var new: Array = (FLAGS + BESIDE).filter(func(d): return d[2] == n and d[0] != "").map(func(d): return ("de vlag " if d in FLAGS else "") + d[1].to_lower())
+	var new: Array = (FLAGS + BESIDE).filter(func(d): return d[2] == n and d[0] != "").map(func(d): return ("vlag " if d in FLAGS else "") + d[1].to_lower())
 	return "Voor op je vlot: %s. Ga er even zitten" % " en ".join(new) if new else ""
 
 
@@ -427,6 +451,7 @@ func rise() -> void:
 	main.started = true
 	main.controls.clear()
 	main.hud.say({"avond": "Het is avond geworden", "nacht": "Het is al laat", "dag": "Een nieuwe dag"}.get(main.mood, "Daar gaan we weer"), "")
+	main.order.ask()
 
 
 # --- A new piece ---------------------------------------------------------------

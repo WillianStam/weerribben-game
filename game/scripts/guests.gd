@@ -420,7 +420,12 @@ func land() -> void:
 	if main.course.on and main.course.goal.distance_to(to) < 30.0: main.course.stop()
 	main.prizes.add("gast", n)
 	var glad := fun
-	main._on_event("Afgezet: %d %s" % [n, "vriend" if n == 1 else "vrienden"], points)
+	var off := "Afgezet: %d %s" % [n, "vriend" if n == 1 else "vrienden"]
+	main._on_event(off, points)
+	# Few points: no board, but what they say still belongs in the middle.
+	if not main.hud.praise.busy():
+		main.hud._gain = 0.0
+		main.hud.say(off, "+%d" % points)
 	main.hud.labels.sub.text = BYE[_rng.randi() % BYE.size()]
 	main.sound.one("bank", 1.0, 0.8)
 	_left = to
