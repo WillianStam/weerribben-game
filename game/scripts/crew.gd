@@ -328,7 +328,8 @@ func helm_pose(dt: float, s: Dictionary, at_once := false) -> void:
 const WAITS := {
 	"kneeboard": {"hip": Vector3(0, 0.27, 0.50), "turn": Vector3(-1.32, 0, 0), "bend": Vector3(0.30, 0, 0), "look": Vector3(0.95, 0, 0), "fl": Vector3(-0.16, 0.10, 1.25), "fr": Vector3(0.16, 0.10, 1.25), "knee": Vector3(0, -0.4, -1), "hl": Vector3(-0.13, 0.30, -0.52), "hr": Vector3(0.13, 0.30, -0.52)},
 	"plank": {"hip": Vector3(0, 0.46, 0.20), "turn": Vector3(-0.45, 0, 0), "bend": Vector3(-0.45, 0, 0), "look": Vector3(-0.35, 0, 0), "fl": Vector3(-0.12, 0.145, 0.10), "fr": Vector3(0.12, 0.145, -0.14), "knee": Vector3(0, 0.6, -1), "hl": Vector3(-0.12, 0.72, -0.42), "hr": Vector3(0.12, 0.72, -0.42)},
-	"wakeboard": {"hip": Vector3(-0.10, 0.46, 0.05), "turn": Vector3(-0.45, -0.5, 0), "bend": Vector3(-0.45, 0.2, 0), "look": Vector3(-0.35, 0.3, 0), "hl": Vector3(-0.06, 0.74, -0.45), "hr": Vector3(0.10, 0.74, -0.45)}}
+	"wakeboard": {"hip": Vector3(-0.10, 0.46, 0.05), "turn": Vector3(-0.45, -0.5, 0), "bend": Vector3(-0.45, 0.2, 0), "look": Vector3(-0.35, 0.3, 0), "hl": Vector3(-0.06, 0.74, -0.45), "hr": Vector3(0.10, 0.74, -0.45)},
+	"deur": {"hip": Vector3(-0.10, 0.46, 0.10), "turn": Vector3(-0.45, -0.5, 0), "bend": Vector3(-0.45, 0.2, 0), "look": Vector3(-0.35, 0.3, 0), "hl": Vector3(-0.06, 0.74, -0.45), "hr": Vector3(0.10, 0.74, -0.45)}}
 
 
 func ride_pose(dt: float, s: Dictionary, handle: Vector3, at_once := false) -> void:
@@ -376,6 +377,23 @@ func ride_pose(dt: float, s: Dictionary, handle: Vector3, at_once := false) -> v
 			if trick == "left": p.hr = Vector3(0.24, 0.10, 0.05)
 			elif trick == "right": p.hl = Vector3(-0.20, 0.10, 0.02)
 			elif trick != "": p.hr = Vector3(0.20, 0.12, 0.42)
+		"deur":
+			# Wide apart and low, one foot on the doormat.
+			var low := 0.24 + 0.08 * hard + 0.14 * tuck - 0.07 * air
+			p.hip = Vector3(-0.10 - 0.06 * hard, 0.98 - low + dip * 0.9 + jig, 0.15 + 0.05 * hard)
+			p.turn = Vector3(0.08 - 0.45 * tuck, -1.20, 0.14)
+			p.bend = Vector3(-0.20 - 0.35 * tuck + dip, 0.45, 0.10)
+			p.look = Vector3(0.05, 0.80, 0)
+			p.fl = Vector3(0.0, 0.13, -0.18)
+			p.fr = Vector3(0.0, 0.15, 0.48)
+			p.tl = -0.35
+			p.tr = -1.0
+			p.knee = Vector3(0, 0.2, -1)
+			p.hl = Vector3(0.02, 0.86, -0.34) + pull * 0.20
+			p.hr = Vector3(0.14, 0.86, -0.34) + pull * 0.20
+			if trick == "left": p.hr = Vector3(0.36, 0.95, 0.40)
+			elif trick == "right": p.hl = Vector3(-0.20, 0.10, 0.02)
+			elif trick != "": p.hr = Vector3(0.30, 0.10, 0.42)
 		"band":
 			p.hip = Vector3(0.10 * edge, 0.53 + dip * 0.25 + jig * 1.6 + 0.12 * air, 0.40)
 			p.turn = Vector3(-1.22 + 0.25 * air, 0.0, 0.0)

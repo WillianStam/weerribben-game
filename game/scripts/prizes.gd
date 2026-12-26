@@ -83,6 +83,7 @@ const MEDALS := [
 	["dag_stil", 1, "Spiegeltje, spiegeltje", "Beleef een windstille dag met je vrienden"],
 	["dag_kou", 1, "Nieuwjaarsduik", "Beleef een ijskoude dag met je vrienden"],
 	["driekamp", 1, "De patat is geregeld", "Speel een hele driekamp met je vrienden"],
+	["zeskamp", 1, "Olympisch nat", "Speel alle zes de waterspelen op één avond"],
 	["beurt", 1, "De telefoon rond", "Speel om de beurt achter de boot met een vriend"],
 	["plat", 25, "Tolletje", "Doe 25 trucs plat op het water achter de boot"],
 	["ijs", 25, "IJsbreker", "Vaar in de winter 25 keer door het ijs"],

@@ -48,7 +48,7 @@ func _run() -> void:
 		check("Dubbele golf!" in good[2] and good[0] > 3.4 and good[0] < 9.0, "%s: bovenop gesprongen %.1f m" % [b, good[0]])
 		check(not "Dubbele golf!" in early[2] and early[0] < good[0] - 0.6, "%s: te vroeg %.1f m" % [b, early[0]])
 	check(main.run_high > 3.0 and main.Book.open().get_value("last", "hoog", 0.0) >= main.run_high - 0.06, "hoogste sprong gemeten: %.1f m" % main.run_high)
-	check(main.double.rollers.size() >= 3 and said[0] == 12, "%d golven, elke keer geroepen (%d)" % [main.double.rollers.size(), said[0]])
+	check(main.double.rollers.size() >= 3 and said[0] == main.Rider.BOARDS.size() * 3, "%d golven, elke keer geroepen (%d)" % [main.double.rollers.size(), said[0]])
 	for r in main.double.rollers:
 		check(main.slalom.buoys.all(func(q): return q.p.distance_to(r[0]) > 25.0) and Map.ramps.all(func(q): return q.p.distance_to(r[0]) > 25.0), "vrij van boeien en schansen")
 	main._main_menu()

@@ -18,7 +18,7 @@ func _run() -> void:
 	check(s.buoys.size() >= 20 and s.buoys.size() % 4 == 0, "%d boeien" % s.buoys.size())
 	check(s.buoys.all(func(b): return Map.water_distance(b.p + b.o * 1.5) < -0.5), "ruimte om erbuiten langs te gaan")
 	var shots := 0
-	for board in ["kneeboard", "plank", "wakeboard", "band"]:
+	for board in ["kneeboard", "plank", "wakeboard", "band", "deur"]:
 		for clever in ([true, false] if board == "plank" else [true]):
 			main.mode = "board"
 			main.plank = board

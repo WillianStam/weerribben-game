@@ -45,7 +45,8 @@ func _run() -> void:
 		var b = main.boat
 		var said := []
 		b.event.connect(func(n, p): said.append([n, p]))
-		for w in Rider.SKIMS:
+		var all: Dictionary = Rider.flat(Rider.BOARDS[board])
+		for w in all:
 			var turned := 0.0
 			if not b.do_trick(w):
 				for i in 200:
@@ -57,7 +58,11 @@ func _run() -> void:
 				main._process(DT)
 			if w != "up" and turned < 3.0: check(false, "%s draait maar %.1f" % [w, turned])
 		var names := said.map(func(q): return q[0])
-		check(Rider.SKIMS.values().filter(func(q): return q[0] in names).size() >= 3, "%s: %s" % [board, ", ".join(names)])
+		check(all.values().filter(func(q): return q[0] in names).size() >= 3, "%s: %s" % [board, ", ".join(names)])
+	main.plank = "plank"
+	main._set_player()
+	main.play(true)
+	for i in 300: main._physics_process(DT)
 	var r = main.boat
 	for i in 200:
 		main._physics_process(DT)

@@ -13,7 +13,7 @@ func _run() -> void:
 	main.set_process(false)
 	main.set_physics_process(false)
 	var shots := 0
-	for board in ["kneeboard", "plank", "wakeboard", "band"]:
+	for board in ["kneeboard", "plank", "wakeboard", "band", "deur"]:
 		main.mode = "board"
 		main.plank = board
 		main._set_player()

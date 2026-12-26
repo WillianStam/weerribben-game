@@ -72,7 +72,7 @@ func _rider() -> void:
 		h.step(DT)
 		least = minf(least, h.angle)
 	check(least > 0.0 and h.angle < out, "plank: loslaten schiet niet naar de andere kant (na 5 s %.2f rad)" % h.angle)
-	for pair in [["boat", "plank"], ["punter", "plank"], ["console", "plank"], ["boat", "kneeboard"], ["boat", "wakeboard"], ["console", "wakeboard"], ["boat", "band"], ["punter", "band"]]:
+	for pair in [["boat", "plank"], ["punter", "plank"], ["console", "plank"], ["boat", "kneeboard"], ["boat", "wakeboard"], ["console", "wakeboard"], ["boat", "band"], ["punter", "band"], ["boat", "deur"]]:
 		var kind: String = pair[0]
 		for style in ["stil", "zwaaien", "tricks"]:
 			var b := Rider.new()

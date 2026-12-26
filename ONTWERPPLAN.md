@@ -854,3 +854,15 @@ Gevonden door alle tussenscènes na te kijken: van dichtbij waren het oranje pop
 - Wie bij het keilen in de boot zit waar jij staat, duikt even weg. De lichtzuil van de route blijft uit beeld.
 - Op een dag met je vrienden begint er geen puntgolf meer: die heeft een klok, de dag niet.
 
+## Ronde 96: de waterspelen
+
+- **De waterspelen** (`beurt.gd`, `main.play_still`): de driekamp op één telefoon krijgt drie onderdelen erbij: keilen, bommetjes van het grote vlot en het watergevecht. Kies zelf: de driekamp van altijd, drie uit de hoed, of alle zes. De race is altijd het slot.
+- Bij keilen en bommetjes speel je als een van de vrienden; de volgende kijkt over je schouder mee. Je eigen records blijven van jou.
+- De wegwijzer hangt lager als de radio daar iets zingt. Een lange regel op een spelkaart loopt door op de volgende regel.
+- Proef: `tests/waterspelen.gd`.
+
+## Ronde 97: de voordeur
+
+- **Vijfde plank achter de boot: de voordeur** (`rider.gd`, `deur`; model `deur()` in `make_models.py`). Huisnummer 13, brievenbus, deurknop, raampje en een deurmat voor de grip. Hij springt niet hoog, maar plat op het water tellen de draaien dubbel (`DOOR`): draaideur, achterdeur, en aanbellen met een echte bel (`sound/make_bel.py`).
+- Eigen houding, wijd en laag, met een voet op de mat. Acht luchttrucs van tochtdeur tot met de deur in huis. Ook in de schuur, bij de trucs en in uitdagingen.
+

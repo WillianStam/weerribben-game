@@ -155,6 +155,11 @@ func begin(to: Vector2) -> void:
 	var me: Array = Dress.parts(false)
 	_you.wear("jij", me[1], me[2], me[0], me[3])
 	pal = main.story.job.pal if main.game == "story" else main.day.group[0] if main.day.on else randi() % Mate.FRIENDS.size()
+	if main.turns.on:
+		# With the phone going round everybody throws their own three, and the next one watches.
+		var them: Array = main.turns.who
+		Mate.dress(_you, them[main.turns.now], true)
+		pal = them[(main.turns.now + 1) % them.size()]
 	Mate.dress(_friend, pal, true)
 	_eye = Vector3.ZERO
 	mine = true
@@ -205,6 +210,9 @@ func leave() -> void:
 	main.crew.visible = true
 	for w in main.life.guests._who: w.visible = true
 	_near = -6.0
+	if main.turns.on:
+		if state == "klaar": main.still_over(best[0])
+		return
 	if best[0] > 0:
 		main._on_event("Keilen: %d keer" % best[0], best[0] * 50)
 		main.prizes.add("keilen")
@@ -333,7 +341,7 @@ func _sink() -> void:
 	_rock.visible = false
 	var i := 0 if mine else 1
 	best[i] = maxi(best[i], hops)
-	if mine: main.prizes.most("keil", hops)
+	if mine and not main.turns.on: main.prizes.most("keil", hops)
 	main.sound.one("splash", 1.9, 0.5)
 	_say = SAYS["veel" if hops >= 12 else "goed" if hops >= 7 else "slecht"].pick_random() if mine else ["Kijk en leer.", "Zo doe je dat."].pick_random() if hops >= 9 else "Die gleed uit mijn hand." if hops < 6 else "Jij weer."
 
@@ -347,10 +355,10 @@ func _ring(at: Vector2, size: float) -> void:
 
 
 func _on() -> void:
-	if not mine and turn >= TURNS:
+	if (not mine or main.turns.on) and turn >= TURNS:
 		_finish()
 		return
-	mine = not mine
+	if not main.turns.on: mine = not mine
 	_next()
 
 
@@ -358,12 +366,12 @@ func _finish() -> void:
 	state = "klaar"
 	t = 0.0
 	_eye = Vector3.ZERO
-	if best[0] > best[1]: main.prizes.add("keil_winst")
+	if best[0] > best[1] and not main.turns.on: main.prizes.add("keil_winst")
 	var view_: Vector2 = main.hud.play_ui.size
 	var w := minf(view_.x - 60.0, 560.0)
 	var y := view_.y * (0.60 if main.hud.tall else 0.70)
 	# In the story it counts at once, and a day goes on as well.
-	if main.game == "story" or main.day.on:
+	if main.game == "story" or main.day.on or main.turns.on:
 		var on_ := Look.button("Verder", Look.ORANGE, 28, leave)
 		on_.size = Vector2(w * 0.5, 80)
 		on_.position = Vector2((view_.x - w * 0.5) * 0.5, y)
@@ -510,12 +518,16 @@ func _paint() -> void:
 		c.draw_string_outline(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, view_.x, size, 12, Color(Look.INK, 0.85))
 		c.draw_string(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, view_.x, size, colour)
 	var name_: String = Mate.FRIENDS[pal].name
+	if state == "klaar" and main.turns.on:
+		put.call(main.turns.name_(main.turns.now), top + 30, 46, Look.CREAM, f)
+		put.call("%d keer" % best[0], top + 100, 64, Look.GOLD, f)
+		return
 	if state == "klaar":
 		put.call("Gewonnen!" if best[0] > best[1] else "Gelijk!" if best[0] == best[1] else name_ + " wint", top + 30, 46, Look.CREAM, f)
 		put.call("%d - %d" % best, top + 100, 64, Look.GOLD, f)
 		put.call("Je record!" if best[0] > _record else "Record: %d keer" % int(maxf(_record, best[0])), top + 136, 24, Look.CREAM, small)
 		return
-	put.call("Steen %d van %d    Jij %d   %s %d" % [turn, TURNS, best[0], name_, best[1]], top + 26, 24, Look.CREAM, f)
+	put.call("%s   steen %d van %d   beste %d" % [main.turns.name_(main.turns.now), turn, TURNS, best[0]] if main.turns.on else "Steen %d van %d    Jij %d   %s %d" % [turn, TURNS, best[0], name_, best[1]], top + 26, 24, Look.CREAM, f)
 	match state:
 		"gooi":
 			put.call("Veeg over het water" if mine else name_ + " gooit", top + 82, 46, Look.CREAM, f)

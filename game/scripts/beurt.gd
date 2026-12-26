@@ -14,9 +14,20 @@ const PARTS := {
 	"plank": ["Trucs", "Een minuut achter de boot, zo veel mogelijk punten."],
 	"banaan": ["De banaan", "Een minuut lang de anderen van de banaan gooien."],
 	"nat": ["Het watergevecht", "Een minuut lang zo veel mogelijk boten drijfnat gooien."],
+	"keil": ["Keilen", "Drie platte stenen. De steen die het vaakst stuitert, telt."],
+	"bom": ["Bommetje", "Drie sprongen van het grote vlot. De hoogste plons telt."],
 	"race": ["De Wijde", "Een race over het grote water. De snelste tijd telt."],
 }
 const ALL := ["plank", "banaan", "race"]
+## All there is, wet and dry in turn, and the race for the end.
+const SIX := ["keil", "plank", "bom", "banaan", "nat", "race"]
+## How long an evening it is going to be.
+const PLANS := [["drie", "De driekamp"], ["lot", "Het lot kiest er drie"], ["zes", "De zeskamp"]]
+const ABOUT := {
+	"drie": "Eerst trucs achter de boot, dan de anderen van de banaan gooien, en tot slot een race over De Wijde.",
+	"lot": "Trucs, banaan, race, keilen, bommetjes of een watergevecht: drie van de zes, en elke keer andere.",
+	"zes": "Keilen, trucs, bommetjes, de banaan, een watergevecht en een race. Reken op een hele avond.",
+}
 
 var main: Node
 var on := false
@@ -28,12 +39,25 @@ var parts: Array = []
 var at := 0
 ## Over the parts together: whoever wins one gets as many points as there are players.
 var sum: Array = []
+## Three out of a hat, and other ones when you play again.
+var lot := false
 var _was := {}
 
 
+## Three out of the hat: a race is always last.
+static func draw() -> Array:
+	var hat := SIX.duplicate()
+	hat.shuffle()
+	hat = hat.slice(0, 3)
+	hat.sort_custom(func(a, b): return a != "race" and b == "race")
+	return hat
+
+
+## new_parts: empty for whatever comes out of the hat.
 func begin(new_main: Node, many: int, new_parts := ["plank"]) -> void:
 	main = new_main
-	parts = new_parts
+	lot = new_parts.is_empty()
+	parts = new_parts if not lot else draw()
 	var five := range(Mate.FRIENDS.size())
 	five.shuffle()
 	who = five.slice(0, many)
@@ -43,6 +67,7 @@ func begin(new_main: Node, many: int, new_parts := ["plank"]) -> void:
 
 
 func _round() -> void:
+	if lot and on and at > 0: parts = draw()
 	on = true
 	at = 0
 	sum = who.map(func(_q): return 0)
@@ -81,6 +106,8 @@ func total() -> Array:
 
 
 func _show(i: int) -> String:
+	if parts[at] == "bom": return ("%.1f meter" % (had[i] / 10.0)).replace(".", ",")
+	if parts[at] == "keil": return "%d keer" % had[i]
 	if parts[at] != "race": return str(had[i])
 	return "niet gehaald" if had[i] <= -LONG * 100.0 else main.Hud.clock(-had[i] / 100.0)
 
@@ -110,6 +137,9 @@ func go() -> void:
 	if part == "nat":
 		main.play_fight()
 		Mate.dress(main.crew.who, who[now], true)
+		return
+	if part in ["keil", "bom"]:
+		main.play_still(part)
 		return
 	var need := "board" if part == "plank" else "boat"
 	# Nobody can hang behind the air boat.
@@ -142,7 +172,7 @@ func came(points: int) -> void:
 		var all := total()
 		if at + 1 < parts.size():
 			rows = range(all.size()).map(func(i): return "%s   %s   samen %d" % [name_(all[i]), _show(all[i]), sum[all[i]]])
-			main.hud.menus.result({"title": "%s: %s wint" % [PARTS[parts[at]][0], name_(best[0])], "rows": rows, "buttons": [["Verder: " + PARTS[parts[at + 1]][0].to_lower(), true, _on], ["Stoppen", false, main._main_menu]]})
+			main.hud.menus.result({"title": "%s: %s" % [PARTS[parts[at]][0], "gelijk!" if had[best[0]] == had[best[1]] else name_(best[0]) + " wint"], "rows": rows, "buttons": [["Verder: " + PARTS[parts[at + 1]][0].to_lower(), true, _on], ["Stoppen", false, main._main_menu]]})
 			return
 		rows = range(all.size()).map(func(i): return "%d.  %s   %d punten" % [i + 1, name_(all[i]), sum[all[i]]])
 		_end(all, sum[all[0]] == sum[all[1]], rows)
@@ -158,5 +188,6 @@ func _on() -> void:
 func _end(best: Array, draw: bool, rows: Array) -> void:
 	rows.append(LAST[randi() % LAST.size()] % name_(best[-1]))
 	if parts.size() > 1: main.prizes.add("driekamp")
+	if parts.size() == SIX.size(): main.prizes.add("zeskamp")
 	main.prizes.save()
 	main.hud.menus.result({"title": "Gelijkspel!" if draw else "%s wint!" % name_(best[0]), "rows": rows, "buttons": [["Revanche", true, _round], ["Klaar", false, main._main_menu]]})

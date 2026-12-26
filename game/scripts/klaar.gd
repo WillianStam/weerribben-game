@@ -6,7 +6,7 @@ extends RefCounted
 const Person = preload("res://scripts/person.gd")
 const Mate = preload("res://scripts/mate.gd")
 const Guests = preload("res://scripts/guests.gd")
-const BOARDS := ["kneeboard", "plank", "band", "wakeboard"]
+const BOARDS := ["kneeboard", "plank", "band", "wakeboard", "deur"]
 const Shout = preload("res://scripts/shout.gd")
 const PAUSE := 0.12
 

@@ -19,7 +19,12 @@ const BOARDS := {
 		"tricks": {"left": ["Backside 360", Vector3(0, 1, 0), 300, 1.0], "right": ["Frontside 360", Vector3(0, -1, 0), 300, 1.0], "up": ["Tantrum", Vector3(1, 0, 0), 450, 1.0], "down": ["Frontflip", Vector3(-1, 0, 0), 450, 1.0], "up_left": ["Raley links", Vector3(0, 0, 1), 550, 1.1], "up_right": ["Raley rechts", Vector3(0, 0, -1), 550, 1.1], "down_left": ["Mobe links", Vector3(1, 1, 0), 750, 1.35], "down_right": ["Mobe rechts", Vector3(1, -1, 0), 750, 1.35]}},
 	"band": {"name": "Trekkerband", "info": "Je ligt op je buik en houdt je vast. Hij glijdt lang door en stuitert op elke golf.", "wide": 0.92, "carve": 0.62, "answer": 1.6, "hop": 2.6, "pop": 5.0, "land": 0.5, "time": 0.60,
 		"tricks": {"left": ["Rondje links", Vector3(0, 1, 0), 150, 1.0], "right": ["Rondje rechts", Vector3(0, -1, 0), 150, 1.0], "up": ["Superman", Vector3(0.0, 0, 0), 200, 1.0], "down": ["Losse handen", Vector3(0.0, 0, 0), 200, 1.0], "up_left": ["Pannenkoek links", Vector3(0, 0, 1), 350, 1.2], "up_right": ["Pannenkoek rechts", Vector3(0, 0, -1), 350, 1.2], "down_left": ["Koprol", Vector3(1, 0, 0), 400, 1.3], "down_right": ["Koprol achterover", Vector3(-1, 0, 0), 400, 1.3]}},
+	"deur": {"name": "De voordeur", "info": "Huisnummer 13, met brievenbus. Springt niet hoog, maar plat op het water tellen je draaien dubbel.", "wide": 0.96, "carve": 0.50, "answer": 2.8, "hop": 3.0, "pop": 4.2, "land": 0.62, "time": 0.60, "door": true,
+		"tricks": {"left": ["Tochtdeur links", Vector3(0, 1, 0), 200, 1.0], "right": ["Tochtdeur rechts", Vector3(0, -1, 0), 200, 1.0], "up": ["Open deur", Vector3(1, 0, 0), 300, 1.0], "down": ["Deur dicht", Vector3(-1, 0, 0), 300, 1.0], "up_left": ["Klapdeur links", Vector3(0, 0, 1), 400, 1.15], "up_right": ["Klapdeur rechts", Vector3(0, 0, -1), 400, 1.15], "down_left": ["Uit zijn hengsels", Vector3(1, 1, 0), 550, 1.35], "down_right": ["Met de deur in huis", Vector3(1, -1, 0), 550, 1.35]}},
 }
+
+## The front door of somebody's old house: heavy and wide, so it does not climb, but flat on the water nothing beats it.
+const DOOR := {"left": ["Draaideur links", 160, 0.95], "right": ["Draaideur rechts", 160, 0.95], "up": ["Aanbellen", 120, 1.1], "down": ["Achterdeur", 240, 1.9]}
 
 ## Flat on the water, between two jumps: small things that keep your combo going. [name, points, seconds]
 const SKIMS := {"left": ["Platte draai links", 80, 0.85], "right": ["Platte draai rechts", 80, 0.85], "up": ["Eén hand los", 60, 1.0], "down": ["Achterstevoren", 120, 1.9]}
@@ -27,6 +32,8 @@ const SKIMS := {"left": ["Platte draai links", 80, 0.85], "right": ["Platte draa
 var board: Dictionary = BOARDS.plank
 var tricks: Dictionary:
 	get: return board.tricks
+var skims: Dictionary:
+	get: return flat(board)
 
 var type: Dictionary = Boat.TYPES.boat
 var pos := Vector2.ZERO
@@ -193,10 +200,14 @@ func jump() -> bool:
 
 func do_trick(which: String) -> bool:
 	if airborne: return super(which)
-	if skim != "" or immune > 0.0 or _since_ground > 0.12 or not SKIMS.has(which): return false
+	if skim != "" or immune > 0.0 or _since_ground > 0.12 or not skims.has(which): return false
 	skim = which
 	skim_t = 0.0
 	return true
+
+
+## What a board can do flat on the water.
+static func flat(b: Dictionary) -> Dictionary: return DOOR if b.has("door") else SKIMS
 
 
 ## How far round you are on the water.
@@ -214,9 +225,9 @@ func _skim(dt: float) -> void:
 	if airborne or immune > 0.0:
 		skim = ""
 		return
-	skim_t += dt / SKIMS[skim][2]
+	skim_t += dt / skims[skim][2]
 	if skim_t < 1.0: return
-	var q: Array = SKIMS[skim]
+	var q: Array = skims[skim]
 	_skims.append(skim)
 	if _skims.size() > 5: _skims.pop_front()
 	skim = ""

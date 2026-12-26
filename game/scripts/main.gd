@@ -52,6 +52,8 @@ const Beurt = preload("res://scripts/beurt.gd")
 var turns := Beurt.new()
 var again = preload("res://scripts/herhaal.gd").new()
 var players := 1
+## Which of the games you play on one phone: see Beurt.PLANS.
+var plan := "drie"
 ## Behind the boat without a clock: as long as you like, for nothing but the fun of it.
 var loose := false
 const COMBO_TIME := 2.5
@@ -546,6 +548,10 @@ func _ready() -> void:
 			tow_where = k
 			_keep("last", "tow", k)
 			_page("plank")
+			return
+		if outing == "kamp":
+			plan = k
+			_page("vrij")
 			return
 		begin_at = k
 		_page("vrij"))
@@ -1211,7 +1217,7 @@ func _page(page: String) -> void:
 			world.mood(mood)
 			if outing == "kamp":
 				world.mood("dag")
-				m.ready_page("vrij", {"title": "De driekamp", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": [], "moods": range(2, 5).map(func(n): return [str(n), Beurt.WORDS[n]]), "mood": str(maxi(players, 2)), "goal": "Op één telefoon, om de beurt. Eerst trucs achter de boot, dan de anderen van de banaan gooien, en tot slot een race over De Wijde. Wie laatste wordt, haalt de patat.", "record": "", "start": "Beginnen", "begin": "kamp"})
+				m.ready_page("vrij", {"title": "De waterspelen", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": [], "kind": kind, "info": "", "bars": [], "moods": range(2, 5).map(func(n): return [str(n), Beurt.WORDS[n]]), "mood": str(maxi(players, 2)), "places": Beurt.PLANS, "place": plan, "goal": "Op één telefoon, om de beurt. " + Beurt.ABOUT[plan] + " Wie laatste wordt, haalt de patat.", "record": "", "start": "Beginnen", "begin": "kamp"})
 				return
 			if outing == "sjouw":
 				world.mood("dag")
@@ -1354,12 +1360,16 @@ func _chart(back: Callable) -> void:
 
 ## The button beside a piece of news.
 func _news(what: String) -> void:
-	players = maxi(players, 2) if what == "beurt" else players
-	if what == "beurt":
+	players = maxi(players, 2) if what in ["beurt", "spelen"] else players
+	if what == "spelen": plan = "zes"
+	if what in ["beurt", "spelen"]:
 		outing = "kamp"
 		_page("vrij")
 		return
-	if what in ["slalom", "dorp", "los"]:
+	if what == "deur":
+		plank = "deur"
+		_keep("last", "board", plank)
+	if what in ["slalom", "dorp", "los", "deur"]:
 		loose = what == "los"
 		mode = ""          # the page sets you on the board
 		tow_where = "kalenberg" if what == "dorp" else "belt"
@@ -1403,15 +1413,7 @@ func _news(what: String) -> void:
 		begin_at = "belt"
 		var there := Map.place == "belt"
 		play(false)
-		if there:
-			for i in range(60, Map.route.size() - 1):
-				var ahead: Vector2 = Map.route[i + 1] - Map.route[i]
-				if Map.water_distance(Map.route[i]) > -11.0 or keil.room(Map.route[i], ahead.normalized()) == Vector2.ZERO: continue
-				boat.place(Map.route[i], ahead, 0.0)
-				boat.anchored = true
-				gear = 0
-				world.arrive(boat.pos)
-				break
+		if there: _lie_still()
 		return
 	if what == "brug":
 		# The first high bridge from the start, lying still just before it.
@@ -1483,7 +1485,7 @@ func _begin(what: String) -> void:
 		_:
 			# The first time out: how to sail, and what the police thinks of it.
 			var todo := ["varen", "ogen"].filter(func(k): return not lesson.known.has(k) and (k != "varen" or story.done.is_empty()))
-			var off: Callable = play_day if what == "dag" else play_turns.bind(maxi(players, 2), Beurt.ALL) if what == "kamp" else play_turns.bind(players, ["banaan"]) if what == "banaan" and players > 1 else play_banana if what == "banaan" else play_turns.bind(players, ["nat"]) if what == "nat" and players > 1 else play_fight if what == "nat" else play_moving.bind(_move_to()) if what == "sjouw" else play.bind(false)
+			var off: Callable = play_day if what == "dag" else play_turns.bind(maxi(players, 2), {"drie": Beurt.ALL, "lot": [], "zes": Beurt.SIX}[plan]) if what == "kamp" else play_turns.bind(players, ["banaan"]) if what == "banaan" and players > 1 else play_banana if what == "banaan" else play_turns.bind(players, ["nat"]) if what == "nat" and players > 1 else play_fight if what == "nat" else play_moving.bind(_move_to()) if what == "sjouw" else play.bind(false)
 			if mode != "boat" or waters != "belt" or Map.place != "belt" or todo.is_empty(): off.call()
 			elif todo.size() == 1: lesson.begin(todo[0], off)
 			else: lesson.begin(todo[0], func(): lesson.begin(todo[1], off))
@@ -1651,6 +1653,55 @@ func play_banana() -> void:
 	else: banaan.begin(boat)
 	countdown = 3.0
 	sound.one("beep")
+
+
+## Lying still where there is a lot of water.
+func _lie_still() -> void:
+	for i in range(60, Map.route.size() - 1):
+		var ahead: Vector2 = Map.route[i + 1] - Map.route[i]
+		if Map.water_distance(Map.route[i]) > -11.0 or keil.room(Map.route[i], ahead.normalized()) == Vector2.ZERO: continue
+		boat.place(Map.route[i], ahead, 0.0)
+		boat.anchored = true
+		gear = 0
+		world.arrive(boat.pos)
+		return
+
+
+## Two of the games on one phone need no engine: skipping stones, and jumping off the big raft.
+func play_still(part: String) -> void:
+	lesson.stop()
+	if mode != "boat":
+		mode = "boat"
+		_set_player()
+	waters = "belt"
+	if _sail_to("belt", "play_still", [part]): return
+	pursuit.stop()
+	duty.stop()
+	if duty.aboard:
+		duty.aboard = false
+		_set_player()
+	game = "vrij"
+	story.clear()
+	world.mood("dag")
+	racing = false
+	to_start()
+	_off()
+	hud.chores.hide_now()
+	countdown = 0.0
+	if part == "bom":
+		boat.place(Life.Feest.MID + Vector2(0.0, 13.0), Vector2(1, 0), 0.0)
+		world.arrive(boat.pos)
+		bom.begin(Life.Feest.MID)
+		return
+	_lie_still()
+	keil.begin(keil.room(boat.pos, boat.dir(boat.vel_yaw)))
+
+
+## The stones are gone, or everybody has seen the splash.
+func still_over(value: int) -> void:
+	started = false
+	sound.one("finish")
+	turns.came(value)
 
 
 ## Time is up: how wild was it?
@@ -2218,7 +2269,7 @@ func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 
 
 ## Weather for sailing around, and the stars that bring it.
-const OUTINGS := [["dag", "Een hele dag"], ["vrij", "Vrij varen"], ["banaan", "De banaan"], ["nat", "Het watergevecht"], ["sjouw", "De verhuizing"], ["gitaar", "Gitaar bij het vuur"], ["kamp", "De driekamp"]]
+const OUTINGS := [["dag", "Een hele dag"], ["vrij", "Vrij varen"], ["banaan", "De banaan"], ["nat", "Het watergevecht"], ["sjouw", "De verhuizing"], ["gitaar", "Gitaar bij het vuur"], ["kamp", "De waterspelen"]]
 ## The same on cards: a line about each, the colour and the picture.
 const OUTING_CARDS := {
 	"dag": ["Met je vrienden, van de ochtend tot het vuur", Color(0.62, 0.40, 0.12), "dag"],
@@ -3125,6 +3176,7 @@ var _pin_low := 158.0
 var _pin_side := 1.0
 ## What you won during a job of the story: medals, animals, stations. Told when it is over.
 var held: Array = []
+var _pin_sung := 0.0
 func _pin(spot: Vector2) -> Dictionary:
 	var size: Vector2 = hud.play_ui.size
 	var at := Vector3(spot.x, 2.6, spot.y)
@@ -3152,6 +3204,13 @@ func _pin(spot: Vector2) -> Dictionary:
 		# Lower still while something is written there.
 		_pin_low = move_toward(_pin_low, (330.0 if hud.tall and hud.hint > 0.0 else 248.0) if hud._message > 0.0 else 158.0, 9.0)
 		q.y = maxf(q.y, line.position.y + _pin_low)
+	# What the radio sings stays readable: the pointer hangs lower there, straight above the same place.
+	var sung := 0.0
+	if seen and hud.radio_words.visible and hud.radio_words.modulate.a > 0.2 and hud.radio_words.text != "":
+		var words: Rect2 = hud.radio_words.get_global_rect()
+		if words.grow_individual(46, 34, 46, 96).has_point(q): sung = words.end.y + 100.0 - q.y
+	_pin_sung = move_toward(_pin_sung, maxf(sung, 0.0), 9.0)
+	q.y += _pin_sung
 	# The card with the little jobs lies on the right: the pointer goes below it.
 	if hud.chores.visible and Rect2(hud.chores.position, hud.chores.size).grow_individual(50, 40, 90, 0).has_point(q): q.y = hud.chores.position.y + hud.chores.size.y + 52.0
 	return {"at": q, "seen": seen, "way": way, "far": int(boat.pos.distance_to(spot))}
@@ -3204,7 +3263,7 @@ func _spot():
 ## Behind the boat you start in the water: 0 lying there, 1 up and riding. The rope pulls you out.
 var up := 1.0
 ## Per board how far the nose stands up while you wait, how deep you are in, and how far behind it.
-const WAIT := {"kneeboard": [0.10, 0.10, 0.0], "plank": [0.95, 0.40, 0.15], "wakeboard": [0.95, 0.40, 0.15], "band": [0.08, 0.05, 0.0]}
+const WAIT := {"kneeboard": [0.10, 0.10, 0.0], "plank": [0.95, 0.40, 0.15], "wakeboard": [0.95, 0.40, 0.15], "deur": [0.85, 0.40, 0.20], "band": [0.08, 0.05, 0.0]}
 func _rise(dt: float) -> void:
 	body.position.z = 0.0
 	if mode != "board": return
@@ -3378,7 +3437,8 @@ func _on_event(kind: String, points: int) -> void:
 		lesson.note()
 		prizes.add("truc")
 		beside.saw.call_deferred(kind)
-	if mode == "board" and Rider.SKIMS.values().any(func(q): return q[0] == kind):
+	if mode == "board" and boat.skims.values().any(func(q): return q[0] == kind):
+		if kind == "Aanbellen": sound.one("bel", 1.0, 0.9)
 		# Flat on the water you hold on to a combo, but it does not grow, and not for longer than two of them.
 		prizes.add("plat")
 		_flat_row += 1

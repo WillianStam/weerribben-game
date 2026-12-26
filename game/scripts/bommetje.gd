@@ -206,6 +206,7 @@ func begin(at := Feest.MID, off := []) -> void:
 	var ink: Dictionary = mine[1].duplicate()
 	if Dress.me.kleren[0] != "hawaii": ink[1] = ink[0]
 	who.wear("jij_nat", ink, mine[2], mine[0].filter(func(p): return p not in ["vest", "blok"]), mine[3])
+	if main.turns.on: Mate.dress(who, main.turns.who[main.turns.now], true)
 	if _faces.is_empty(): _faces = JURY.map(func(n): return load("res://ui/%s.jpg" % n))
 	if not _spray:
 		_spray = main.splash.duplicate()
@@ -265,6 +266,9 @@ func leave() -> void:
 	for p in pals: p.p.queue_free()
 	pals.clear()
 	_clear_water(false)
+	if main.turns.on:
+		if state == "klaar": main.still_over(roundi(best * 10.0))
+		return
 	if best > 0.0:
 		main._on_event(("Bommetje: %.1f m" if bridge.is_empty() else "Van de brug: %.1f m") % best, int(best * 10.0) * 10)
 		main.boat.flow = 1.0
@@ -488,7 +492,7 @@ func _down() -> void:
 	# What the three of them think of it. Your grandmother is not objective.
 	var fair := clampi(roundi(metres * 1.35), 1, 10)
 	marks = [clampi(fair - 1, 1, 10), clampi(fair + (1 if what in ["bom", "plat"] else 0), 1, 10), clampi(maxi(fair, 8), 1, 10)]
-	main.prizes.most(_book(), metres)
+	if not main.turns.on: main.prizes.most(_book(), metres)
 	var at := _frame * Vector3(_lane + _x, 0.1, _z)
 	_splash(_spray, at, metres)
 	main.ring.position = Vector3(at.x, 0.22, at.z)
@@ -524,6 +528,12 @@ func _finish() -> void:
 	var view: Vector2 = main.hud.play_ui.size
 	var w := minf(view.x - 60.0, 560.0)
 	var y := view.y * (0.60 if main.hud.tall else 0.70)
+	if main.turns.on:
+		var on_ := Look.button("Verder", Look.ORANGE, 28, leave)
+		on_.size = Vector2(w * 0.5, 80)
+		on_.position = Vector2((view.x - w * 0.5) * 0.5, y)
+		_end.add_child(on_)
+		return
 	for d in [["Nog eens", Look.ORANGE, func():
 		turn = 0
 		_record = maxf(_record, best)
@@ -658,7 +668,7 @@ func _paint() -> void:
 		if wide > view_.x - 40.0: size = int(size * (view_.x - 40.0) / wide)
 		c.draw_string_outline(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, view_.x, size, 12, Color(Look.INK, 0.85))
 		c.draw_string(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, view_.x, size, colour)
-	if state != "klaar": put.call("Sprong %d van %d" % [turn, TURNS], top + 26, 24, Look.CREAM, f)
+	if state != "klaar": put.call("%sprong %d van %d" % ["S" if not main.turns.on else main.turns.name_(main.turns.now) + "   s", turn, TURNS], top + 26, 24, Look.CREAM, f)
 	match state:
 		"sta":
 			put.call("Tik en tel af" if not bridge.is_empty() else "Tik om te glijden" if slide else "Tik om te rennen", top + 82, 46, Look.CREAM, f)
@@ -678,7 +688,7 @@ func _paint() -> void:
 			put.call(("Beste plons" if last else NAMES[what]), top + (26 if last else 70), 40, Look.CREAM, f)
 			put.call("%.1f meter" % (best if last else metres), top + (92 if last else 128), 60, Look.GOLD, f)
 			if last:
-				put.call("Je record!" if best > _record + 0.05 else "Record: %.1f meter" % maxf(_record, best), top + 126, 24, Look.CREAM, small)
+				if not main.turns.on: put.call("Je record!" if best > _record + 0.05 else "Record: %.1f meter" % maxf(_record, best), top + 126, 24, Look.CREAM, small)
 				return
 			# The jury, one after the other.
 			var wide := 92.0

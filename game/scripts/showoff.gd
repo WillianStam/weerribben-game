@@ -59,12 +59,15 @@ func kinds() -> Array: return KINDS.filter(func(k): return not k[0] in ["water",
 func book() -> Dictionary: return Boat.TRICKS if what == "boat" else Rider.BOARDS[what].tricks
 
 
+func _flat() -> Dictionary: return Rider.flat(Rider.BOARDS[what])
+
+
 ## Everything on the page: [name, second line, points, ways].
 func list() -> Array:
 	var b := book()
 	if kind == "basis": return BASICS["boat" if what == "boat" else "board"].map(func(q): return [q[0], q[1], 0, []])
 	if kind == "dorp": return YARD.map(func(q): return [q[0], "", q[2], []])
-	if kind == "water": return Rider.SKIMS.keys().map(func(w): return [Rider.SKIMS[w][0], "", Rider.SKIMS[w][1], [w]])
+	if kind == "water": return Rider.SKIMS.keys().map(func(w): return [_flat()[w][0], "", _flat()[w][1], [w]])
 	if kind == "combo":
 		return PAIRS.map(func(p):
 			var sum: int = b[p[0]][2] + b[p[1]][2]
@@ -147,7 +150,7 @@ func _plan() -> void:
 	var need := 0.12
 	if kind == "water":
 		_swipes = [[0.12, ways[0]]]
-		_long = Rider.SKIMS[ways[0]][2] + 0.3
+		_long = _flat()[ways[0]][2] + 0.3
 		return
 	if kind == "combo":
 		_swipes = [[0.12, ways[0]], [0.12 + one * 0.55, ways[1]]]

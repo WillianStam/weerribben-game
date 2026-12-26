@@ -14,9 +14,9 @@ const KINDS := ["boat", "fluister", "punter", "zwaan", "visser", "console", "slo
 const LONGEST := 420.0
 const RUN := 2             # the other kind: points behind the boat
 const PLACES := ["belt", "kalenberg", "giethoorn"]
-const BOARDS := ["plank", "kneeboard", "wakeboard", "band"]
+const BOARDS := ["plank", "kneeboard", "wakeboard", "band", "deur"]
 const MOST := 2000000
-const THINGS := {"plank": "het plankje", "kneeboard": "het kneeboard", "wakeboard": "het wakeboard", "band": "de trekkerband"}
+const THINGS := {"plank": "het plankje", "kneeboard": "het kneeboard", "wakeboard": "het wakeboard", "band": "de trekkerband", "deur": "de voordeur"}
 
 
 ## run: track, day, kind, time, name, frames (as the ghost keeps them: x, y, z, yaw, ten times a second).

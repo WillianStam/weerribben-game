@@ -98,7 +98,7 @@ func _run() -> void:
 		var p := _start(256, "console")
 		await _go(p, 14, func(_i): main.boat.speed = 8.0)
 		await _shot("fuiken")
-	for b in ["plank", "kneeboard", "wakeboard", "band"]:
+	for b in ["plank", "kneeboard", "wakeboard", "band", "deur"]:
 		if not want.call(b): continue
 		main.plank = b
 		main._choose("board", "boat")
