@@ -79,6 +79,9 @@ shader_type sky;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform vec3 low; uniform vec3 middle; uniform vec3 high; uniform vec3 cloud; uniform vec3 glow; uniform float stars = 0.0; uniform float flash = 0.0;
 global uniform float wet;
+// Every ride has its own sky: where in the noise we look, and how much cloud there is.
+uniform vec3 own = vec3(0.0, 0.0, 0.0);
+uniform float heaps = 1.0;      // how clearly you see them
 // Not the clock of the engine: a sky that uses it is worked out for all reflections again in every picture, also by day.
 global uniform float twinkle;
 void sky() {
@@ -93,10 +96,20 @@ void sky() {
 		c += vec3(0.9, 0.95, 1.0) * stars * step(0.80, rnd) * smoothstep(0.10, 0.02, length(q)) * (0.5 + 0.5 * sin(twinkle * 2.0 + rnd * 90.0)) * smoothstep(0.02, 0.2, h);
 	}
 	if (EYEDIR.y > 0.01) {
-		vec2 p = EYEDIR.xz / (EYEDIR.y + 0.18) * 0.16;
+		vec2 p = EYEDIR.xz / (EYEDIR.y + 0.18) * 0.16 + own.xy;
 		float n = texture(noise, p).r * 0.62 + texture(noise, p * 2.7 + 0.3).r * 0.38;
-		float m = smoothstep(0.50 - 0.28 * wet, 0.70 - 0.16 * wet, n) * smoothstep(0.02, 0.16, h);
+		float m = smoothstep(0.50 - 0.28 * wet + own.z, 0.70 - 0.16 * wet + own.z, n) * smoothstep(0.02, 0.16, h);
 		c = mix(c, mix(cloud * vec3(0.78, 0.715, 0.75), cloud, smoothstep(0.52, 0.72, n)), m * mix(0.85, 0.35, stars));
+	}
+	// Heaped clouds along the horizon, flat underneath: that is what a sky over this land looks like.
+	if (h > 0.012 && h < 0.30 && wet < 0.5 && heaps > 0.0) {
+		float a = atan(EYEDIR.x, EYEDIR.z) / 6.283185;
+		float where = textureLod(noise, vec2(a * 1.0 + own.x, own.y * 3.0), 0.0).r * 0.7 + textureLod(noise, vec2(a * 3.0 + own.y, own.x), 0.0).r * 0.3;
+		float puff = textureLod(noise, vec2(a * 7.0 + own.y, h * 1.5 + own.x), 0.0).r * 0.65 + textureLod(noise, vec2(a * 16.0, h * 4.0 + own.y), 0.0).r * 0.35;
+		float top = 0.26 * smoothstep(0.42 + own.z, 0.68 + own.z, where) * (0.25 + 1.30 * puff);
+		float in_ = smoothstep(0.0, 0.022, top - h) * smoothstep(0.018, 0.040, h + 0.030 * (puff - 0.5));
+		float lit = smoothstep(0.05, 0.75, h / max(top, 0.01) + 1.5 * (puff - 0.5));
+		c = mix(c, mix(mix(cloud * vec3(0.72, 0.70, 0.78), middle, 0.25), cloud * 1.04, lit), in_ * mix(0.92, 0.30, stars) * heaps);
 	}
 	float s = max(dot(EYEDIR, LIGHT0_DIRECTION), 0.0);
 	c += glow * (smoothstep(0.9993, 0.9997, s) * 5.0 + pow(s, 900.0) * 2.0 + pow(s, 14.0) * 0.28) * (1.0 - wet);
@@ -249,17 +262,25 @@ shader_type spatial;
 global uniform float snow;
 uniform vec3 paint : source_color;
 uniform vec3 paint_willow : source_color;
+uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
+uniform float leafy = 0.0;
 varying vec3 tone;
 varying vec3 own;
 varying float up;
+varying vec2 at;
 void vertex() {
 	up = NORMAL.y;
+	at = vec2(VERTEX.x + VERTEX.z * 0.8, VERTEX.y + VERTEX.z * 0.45 - VERTEX.x * 0.3) * 0.085 + INSTANCE_CUSTOM.xy * 0.37;
 	own = mix(paint, paint_willow, INSTANCE_CUSTOM.z);
 	if (distance(CAMERA_POSITION_WORLD, vec3(INSTANCE_CUSTOM.x, 6.0, INSTANCE_CUSTOM.y)) < TREES) VERTEX = vec3(0.0);
 	tone = COLOR.rgb * COLOR.rgb;
 }
 void fragment() {
-	ALBEDO = mix(mix(own, vec3(0.18, 0.21, 0.27), snow * 0.75) * tone, vec3(0.80, 0.84, 0.90), snow * smoothstep(0.25, 0.75, up));
+	// Tufts of leaves: light on top of each, dark between them, and an edge that is not a clean line.
+	float n = texture(noise, at).r * 0.55 + texture(noise, at * 2.9).r * 0.45;
+	//EDGE if (dot(normalize(NORMAL), VIEW) < (n - 0.36) * 1.5) discard;
+	vec3 tint = tone * mix(1.0, 0.45 + 1.15 * smoothstep(0.30, 0.68, n), leafy);
+	ALBEDO = mix(mix(own, vec3(0.18, 0.21, 0.27), snow * 0.75) * tint, vec3(0.80, 0.84, 0.90), snow * smoothstep(0.25, 0.75, up));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }
@@ -482,13 +503,14 @@ void vertex() {
 	UV = vec2(clamp(max(float(i) / 43.0, age / 3.6), 0.0, 1.0), s * 0.5 + 0.5);
 }
 void fragment() {
-	float side = abs(UV.y * 2.0 - 1.0);
 	float big = texture(noise, w.xz * 0.42).r;
+	// Ragged edges: foam does not run along a ruler.
+	float side = abs(UV.y * 2.0 - 1.0) + (big - 0.5) * 0.22;
 	float small = texture(noise, w.xz * 1.1 + big * 0.35).r;
 	float n = big * 0.6 + small * 0.4;
 	// Behind the motor it boils and is nearly closed; the older it gets, the more it is only threads.
 	float web = 1.0 - smoothstep(0.0, 0.26, abs(small - 0.5));
-	float closed = smoothstep(0.12, 0.92, n + 0.36 - UV.x * 1.25);
+	float closed = smoothstep(0.34, 0.66, n + 0.20 - UV.x * 0.9);
 	float edge = smoothstep(0.62, 0.90, side) * smoothstep(1.0, 0.93, side);
 	float core = smoothstep(0.42, 0.0, side) * (1.0 - UV.x);
 	float a = (edge * 0.75 + core * 0.95) * clamp(closed * (0.72 + 0.28 * small) + web * 0.24 * (1.0 - UV.x), 0.0, 1.0);
@@ -998,6 +1020,7 @@ func mood(name: String) -> void:
 		if k != "cloud": _water.set_shader_parameter(k, Vector3(c.r, c.g, c.b))
 		if k in ["low", "middle"]: _wake_mat.set_shader_parameter(k, Vector3(c.r, c.g, c.b))
 	_sky_mat.set_shader_parameter("stars", m.stars)
+	_sky_mat.set_shader_parameter("heaps", 0.12 if name == "mist" else 1.0)
 	_water.set_shader_parameter("bank", Vector3(m.bank.r, m.bank.g, m.bank.b))
 	_water.set_shader_parameter("dusk", 1.0 if name == "avond" else 0.0)
 	_water.set_shader_parameter("sun", _sun.basis.z.normalized())
@@ -1016,6 +1039,13 @@ func mood(name: String) -> void:
 	smoke.dark({"nacht": 1.0, "oudjaar": 1.0, "kerstnacht": 0.9, "avond": 0.35}.get(name, 0.0))
 	lamp.visible = m.lamp > 0.0
 	lamp.light_energy = m.lamp
+
+
+## Another sky for every ride: other clouds, and more or less of them.
+func new_sky(rng_seed: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = rng_seed
+	_sky_mat.set_shader_parameter("own", Vector3(rng.randf(), rng.randf(), rng.randf_range(-0.035, 0.055)))
 
 
 ## Somewhere on the way from one time of the day to the next. k: 0 the first, 1 the second.
@@ -1039,6 +1069,7 @@ func between(a: String, b: String, k: float) -> void:
 		if n != "cloud": _water.set_shader_parameter(n, v)
 		if n in ["low", "middle"]: _wake_mat.set_shader_parameter(n, v)
 	_sky_mat.set_shader_parameter("stars", lerpf(p.stars, q.stars, k))
+	_sky_mat.set_shader_parameter("heaps", lerpf(0.12 if a == "mist" else 1.0, 0.12 if b == "mist" else 1.0, k))
 	_water.set_shader_parameter("dusk", k if b == "avond" else 0.0)
 	_water.set_shader_parameter("sun", _sun.basis.z.normalized())
 	for h in _house_mats: h.set_shader_parameter("lit", lerpf(p.lit, q.lit, k))
@@ -1171,10 +1202,14 @@ func _trees() -> void:
 	var place := func(up_willow: float, up_alder: float, thick: Vector3) -> Array:
 		return willows.map(func(t): return t * Transform3D(Basis.from_scale(thick), Vector3(0, up_willow, 0))) + woods.map(func(t): return t * Transform3D(Basis(), Vector3(0, up_alder, 0)))
 	var shade := _shader(FAR.replace("TREES", "80.0"))
-	shade.set_shader_parameter("paint", Color(0.10, 0.17, 0.055))
-	shade.set_shader_parameter("paint_willow", Color(0.17, 0.24, 0.08))
+	shade.set_shader_parameter("paint", Color(0.135, 0.215, 0.066))
+	shade.set_shader_parameter("paint_willow", Color(0.20, 0.28, 0.095))
+	shade.set_shader_parameter("leafy", 1.0)
 	var up: Array = place.call(3.4, 3.8, Vector3(0.62, 0.52, 0.62))
-	_scatter([_crown(2.5, 2.5)], shade, up, 168.0, 0.0, 300.0, false, 56.0)
+	var ragged: ShaderMaterial = shade.duplicate()
+	ragged.shader = Shader.new()
+	ragged.shader.code = shade.shader.code.replace("//EDGE", "")
+	_scatter([_crown(2.5, 2.5)], ragged, up, 168.0, 0.0, 300.0, false, 56.0)
 	# And a dozen pixels do with fewer corners.
 	_scatter([_crown(2.5, 2.5, 3, 6)], shade, up, 168.0, 298.0, 650.0, false, 56.0)
 	var stem := cyl(0.20, 3.4, 0.14)
@@ -1198,13 +1233,11 @@ func _crown(wide: float, high: float, rows := 5, seg := 9) -> ArrayMesh:
 		return d * (1.0 + 0.55 * bump.get_noise_3dv(d * 1.7) + 0.16 * (1.0 if (i * 3 + k * 5) % 4 == 0 else -0.4)) * Vector3(wide, high, wide)
 	for i in rows:
 		for k in seg:
-			for t in [[[i, k], [i + 1, k + 1], [i + 1, k]], [[i, k], [i, k + 1], [i + 1, k + 1]]]:
-				if (i == 0 and t[1][0] == 0) or (i == rows - 1 and t[1][0] == rows and t[2][0] == rows): continue
-				var tone := 0.0
-				for c in t: tone += p.call(c[0], c[1]).y / high / 3.0
-				tone = 0.80 + 0.38 * tone + 0.14 * float((i * 7 + k * 3) % 5 - 2) / 2.0
+			for t in [[[i, k], [i + 1, k], [i + 1, k + 1]], [[i, k], [i + 1, k + 1], [i, k + 1]]]:
+				if (i == 0 and t[2][0] == 0) or (i == rows - 1 and t[1][0] == rows and t[2][0] == rows): continue
 				for c in t:
 					var v: Vector3 = p.call(c[0], c[1])
+					var tone := 0.84 + 0.36 * v.y / high
 					st.set_color(Color(tone, tone, tone * 0.92))
 					st.set_normal((v / Vector3(wide, high, wide) + Vector3(0, 0.35, 0)).normalized())
 					st.add_vertex(v)

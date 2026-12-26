@@ -89,6 +89,13 @@ func _cut() -> void:
 	_roll = _roll.slice(-20)
 
 
+## How high it went, as words.
+func high() -> String:
+	var top := 0.0
+	for q in _clip: top = maxf(top, q[1])
+	return ("  %.1f m hoog" % top).replace(".", ",") if top >= 1.0 else ""
+
+
 func ready() -> bool: return _clip.size() > 40
 
 

@@ -282,13 +282,17 @@ func _cattail() -> ArrayMesh:
 		var h := randf_range(1.35, 1.75)
 		_blade(st, foot, Vector3(0.05, 0, 0), h + 0.28, 0.025, a, Color(0.25, 0.30, 0.12, 0), Color(0.42, 0.42, 0.20, 0), 1)
 		for k in 4:
-			var u := Vector3(cos(k * 1.571), 0, sin(k * 1.571)) * 0.035
-			var v := Vector3(cos(k * 1.571 + 1.571), 0, sin(k * 1.571 + 1.571)) * 0.035
+			var u := Vector3(cos(k * 1.571), 0, sin(k * 1.571)) * 0.032
+			var v := Vector3(cos(k * 1.571 + 1.571), 0, sin(k * 1.571 + 1.571)) * 0.032
 			st.set_normal((u + v).normalized())
 			var b := foot + Vector3(0.03, h - 0.12, 0)
-			for q in [b + u, b + v, b + v + Vector3(0, 0.27, 0), b + u, b + v + Vector3(0, 0.27, 0), b + u + Vector3(0, 0.27, 0)]:
-				st.set_color(Color(0.27, 0.15, 0.08, 1))
-				st.add_vertex(q)
+			# Round at both ends, and dark: a cigar, not a block.
+			for ring in [[0.0, 0.35, 0.035, 1.0], [0.035, 1.0, 0.235, 1.0], [0.235, 1.0, 0.27, 0.35]]:
+				var lo := b + Vector3(0, ring[0], 0)
+				var hi := b + Vector3(0, ring[2], 0)
+				for q in [lo + u * ring[1], lo + v * ring[1], hi + v * ring[3], lo + u * ring[1], hi + v * ring[3], hi + u * ring[3]]:
+					st.set_color(Color(0.135, 0.062, 0.030, 1))
+					st.add_vertex(q)
 	return st.commit()
 
 

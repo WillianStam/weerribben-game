@@ -732,3 +732,17 @@ Met de blik van iemand die het spel voor het eerst op een telefoon opent.
 - **De Belterwijde is weer een meer.** Vanaf het water zag je rondom alleen horizon, als op zee. De echte oever (uit de waterkaart, ook het stuk buiten ons kaartvenster) staat er nu als lage bomenrij omheen (`shore.gd`). Dichtbij zakt hij weg, daar staan de echte bomen. Kleur gaat mee met winter, nacht, storm en mist.
 - **De hekgolf is van water.** Hij was grijsbruin en glad, en leek op een weg waar je achteraan reed. Nu heeft hij de kleur van het water eromheen, schijnt het licht door de top, spiegelt er lucht in en breekt er schuim af.
 - **De dubbele golf.** Op vijf plekken in de ronde, in de gaten tussen de slalomrijen, kruist de boot zijn eigen golf en zwelt er een brede roller op (`dubbel.gd`, `rider.gd` `roller`). Je maat roept het. Spring je bovenop, dan kom je 5 tot 6,5 meter hoog: hoger dan waar ook, met tijd voor twee trucs. Te vroeg of niets doen kost niets. Nieuw doel: pak er twee in één ritje.
+
+## Ronde 81
+
+- **Schuim langs geen liniaal.** De twee schuimstrepen achter je eigen boot waren strak en vlak. Nu zijn de randen rafelig en breekt het schuim open naarmate het ouder wordt.
+- **Zonder klok.** Achter de boot kun je nu ook hangen zolang je wilt. Geen tijd, geen record, geen doelen; punten en je maat naast je blijven. Na een kleine minuut zakt langzaam de zon. Op pauze staat "Klaar", dan zie je je beste sprong terug.
+- **Hoogste sprong.** Na elke trickrun zie je hoe hoog je kwam, en je record. Kom je onderweg hoger dan ooit, dan staat het meteen in beeld. Alleen een sprong die je landt telt.
+
+## Ronde 82
+
+- **Elke rit een andere lucht.** De wolken stonden altijd op dezelfde plek. Nu krijgt elke rit een eigen lucht, van bijna leeg tot vol, met stapelwolken aan de horizon: vlak van onderen, bol van boven, zoals het boven dit land hoort (`world.gd` `SKY`, `new_sky`). Bij mist vallen ze weg.
+- **De herhaling zegt hoe hoog.** Onder je mooiste sprong staat nu ook de hoogte.
+- **Klimop en lisdodden.** De blaadjes onder de stammen waren vierkantjes en de lisdodden oranje blokjes. Nu hangt er klimop met puntige blaadjes, en zijn de sigaren bruin en rond.
+- **Verre bomen.** De kruinen verder dan 80 m stonden binnenstebuiten en hadden per vlakje een andere tint: daardoor leken het keien. Nu staan ze goed om, met plukken blad en een rafelige rand (`world.gd` `FAR`, `_crown`), zonder extra driehoeken. Verder dan 300 m zonder rafelrand.
+

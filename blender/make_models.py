@@ -1920,14 +1920,17 @@ def _over(P, R, bark, moss, seed):
         q = up[a:b + 1]; tube([Vector(q[0]).lerp(Vector(q[1]), 0.25)] + q[1:-1] + [Vector(q[-1]).lerp(Vector(q[-2]), 0.3)], [R[a] * 0.45] + [r * 0.70 for r in R[a + 1:b]] + [R[b] * 0.40], moss, 8, jitter=0.25)
 
 def _ivy(P, spots, leaf):
-    """Strands with small leaves, under the trunk. spots: (place along P, length)."""
-    v, f = [], []
+    """Strands with small leaves, under the trunk. spots: (place along P, length). A leaf is a kite, folded along its middle."""
+    sets = ([], []), ([], [])
     for k, (u, L) in enumerate(spots):
-        i = min(int(u), len(P) - 2); c = Vector(P[i]).lerp(Vector(P[i + 1]), u - i); n = max(3, int(L / 0.09)); tube([c, c + Vector((0, 0.30 * math.cos(k * 2.1), -0.1 - L))], [0.012, 0.006], leaf, 4)
-        for m in range(n):
-            q = c + Vector((0.05 * math.sin(m * 1.7 + k), 0.30 * math.cos(k * 2.1) + 0.06 * math.sin(m * 2.3 + k), -0.15 - L * m / n)); a = m * 2.4 + k; s = 0.17 * (1 - 0.4 * m / n)
-            x = Vector((math.cos(a), math.sin(a), -0.3)) * s; w = Vector((-math.sin(a), math.cos(a), 0.25)) * s * 0.8; b = len(v); v += [q, q + x + w, q + x * 2.1, q + x - w]; f.append((b, b + 1, b + 2, b + 3))
-    obj("ivy", v, f, leaf, smooth=0)
+        for twin in (0, 1):
+            i = min(int(u), len(P) - 2); c = Vector(P[i]).lerp(Vector(P[i + 1]), u - i) + Vector((twin * 0.16 - 0.08, 0, 0)); long_ = L * (1.0 if twin == 0 else 0.62); n = max(4, int(long_ / 0.065)); sway = 0.30 * math.cos(k * 2.1 + twin * 1.4)
+            tube([c, c + Vector((0, sway, -0.1 - long_))], [0.010, 0.004], leaf, 3)
+            for m in range(n):
+                g = m / n; q = c + Vector((0, sway * g, -0.08 - long_ * g)); a = m * 2.4 + k + twin; s = 0.105 * (1.0 - 0.45 * g) * (0.85 + 0.3 * math.sin(m * 5.3 + k) ** 2)
+                x = Vector((math.cos(a), math.sin(a), -0.75)).normalized() * s; w = Vector((-math.sin(a), math.cos(a), 0)) * s * 0.62; up = Vector((0, 0, s * 0.22)); v, f = sets[(m + k) % 2]; b = len(v)
+                v += [q, q + x * 0.75 + w + up, q + x * 2.1, q + x * 0.75 - w + up]; f += [(b, b + 1, b + 2), (b, b + 2, b + 3)]
+    for (v, f), m in zip(sets, (leaf, mat("ivy2", (0.17, 0.31, 0.08), 0.8))): obj("ivy", v, f, m, smooth=0)
 
 def _roots(c, bark, soil, r=1.15):
     """The plate of roots and mud that came up with the tree. Faces -x."""
