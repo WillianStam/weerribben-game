@@ -58,6 +58,8 @@ const SHOUTS := ["Hé, kan het wat zachter?", "Nou moe!", "Kijk toch uit!", "Mij
 var main: Node
 var clock := 0.0
 var traffic: Node3D
+## The cargo ship at Zwartsluis.
+var schip := preload("res://scripts/schip.gd").new()
 var capsize := Capsize.new()
 var _wave_t := 0
 var birds: Node3D
@@ -83,6 +85,8 @@ var _quack := 0.0
 
 
 func setup(world: Node3D) -> void:
+	schip.setup(main)
+	add_child(schip)
 	traffic = Traffic.new()
 	add_child(traffic)
 	add_child(capsize)
@@ -431,6 +435,7 @@ func step(dt: float, playing: bool) -> void:
 		alone = not alone
 		traffic.visible = not alone
 	if not alone: traffic.step(dt, clock, boat.pos)
+	schip.step(dt, clock, playing)
 	regatta.step(dt, clock, boat.pos)
 	surfers.step(dt, clock, boat if playing and main.mode == "boat" else null)
 	party.step(dt, clock, boat.pos, playing and _free() and not main.pursuit.on and not main.day.on)      # a day has no clock
@@ -484,6 +489,7 @@ func step(dt: float, playing: bool) -> void:
 	around.append_array(snack.blocks(boat.pos))
 	around.append_array(stil.blocks(boat.pos))
 	around.append_array(sluis.blocks(boat.pos))
+	around.append_array(schip.blocks(boat.pos))
 	if playing: sluis.step(dt, boat, mate.pos if mate.state == "tow" else Vector2.INF)
 	if playing: snack.step(dt, boat)
 	if playing and main.game in ["vrij", "dag"]: stil.step(dt, boat)
@@ -497,6 +503,7 @@ func step(dt: float, playing: bool) -> void:
 	around.append_array(main.pursuit.around(boat.pos))
 	boat.around = around
 	boat.bumps = party.bumps()
+	boat.bumps.append_array(schip.bumps(boat.pos))
 	if not playing: return
 	_calm = maxf(0.0, _calm - dt)
 	if _crumbs.is_empty() or _crumbs[-1][0].distance_to(boat.pos) > Chase.CRUMB:
@@ -573,6 +580,7 @@ func touched(id: int, hard: bool) -> void:
 		main.sound.one("thud", 0.6, 0.8)
 		main.hud.say("Bonk!", "\"Die planken zijn ouder dan jij!\"")
 		surfers.barge.last = 0.0
+	if id == schip.ID: schip.touched()
 	if id < 0 or id >= traffic.boats.size(): return
 	var b: Dictionary = traffic.boats[id]
 	var away: Vector2 = b.pos - main.boat.pos
@@ -767,6 +775,7 @@ func update(dt: float) -> void:
 	var boat = main.boat
 	var me := Vector3(boat.pos.x, boat.y + 1.0, boat.pos.y)
 	if not alone: traffic.update(dt, boat.time, me)
+	schip.update(dt, boat.time, me)
 	capsize.update(dt, boat.time)
 	birds.update(boat, boat.time, dt)
 	landmarks.update(boat.pos, boat.speed, boat.time, dt)
@@ -817,6 +826,7 @@ func dots() -> Array:
 	var out := []
 	for b in ([] if alone else traffic.near(main.boat.pos, 160.0)): out.append([b.pos, Color(0.95, 0.93, 0.85), 3.0])
 	for b in regatta.near(main.boat.pos, 160.0): out.append([b.pos, Color(1.0, 1.0, 1.0), 4.0])
+	out.append_array(schip.dots(main.boat.pos))
 	for q in surfers.near(main.boat.pos, 160.0): out.append([q, Color(1.0, 0.72, 0.30), 3.5])
 	if not main.pursuit.on and (not main.racing or police.pos.distance_to(main.boat.pos) < 160.0):
 		var blink: bool = police.busy and fmod(clock, 0.4) < 0.2

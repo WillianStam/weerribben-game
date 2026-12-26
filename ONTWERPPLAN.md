@@ -903,3 +903,9 @@ Gevonden door alle tussenscènes na te kijken: van dichtbij waren het oranje pop
 - Proef `dag_tent.gd`, ook met `los`: slecht geslagen en niets vastgehouden.
 - **Een dag die je al had, kun je opnieuw kiezen** op de startkaart, met je cijfer erbij. Anders blijft het een verrassing.
 
+## Ronde 104: een vrachtschip in Zwartsluis
+
+- **`schip.gd`**: een binnenvaartschip van 46 meter vol aardappelen vaart rond over het brede water bij Zwartsluis. Waar het is volgt alleen uit de klok, net als het andere verkeer. In de bocht vaart het langzaam en zwaait het zijn kont naar de brede kant.
+- **Golven die iets doen.** Twee lange rollers vanaf de boeg en vier achter het hek. Wat je ziet en wat de boot voelt komt uit dezelfde formule. Op snelheid kom je er van los: "Over de grote golf".
+- Het wijkt voor niemand. Lig je voor de boeg, dan krijg je de hoorn (`sound/make_hoorn.py`) en word je opzij geduwd. Alleen bij vrij varen, nooit in een race of het verhaal.
+- Medaille "Meesurfen met de piepers", een nieuwsbericht dat je er achter zet, en een merk op de kaart. Proef `schip.gd`.
