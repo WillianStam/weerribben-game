@@ -371,6 +371,18 @@ func lead(at: Vector2, way: float) -> void:
 	units[0].appear(at, way, 8.0)
 
 
+## Room for your boat from 9 metres before p to 9 metres past it: water, and no jetty or moored boat in the way.
+static func way_through(p: Vector2, d: Vector2) -> bool:
+	for k in range(-9, 10, 2):
+		var q := p + d * k
+		if Map.water_distance(q) > -1.2: return false
+		for h in Map.near(q, "house") + Map.near(q, "block"):
+			var rel := q - Vector2(h[0], h[1])
+			var u := Vector2(sin(h[2]), cos(h[2]))
+			if absf(rel.dot(u)) < h[4] * 0.5 + 1.5 and absf(rel.dot(Vector2(u.y, -u.x))) < h[3] * 0.5 + 1.5: return false
+	return true
+
+
 ## Two boats across the water ahead, with a way through.
 func _barricade() -> void:
 	var i := Map.nearest_route(main.boat.pos)
@@ -387,6 +399,8 @@ func _barricade() -> void:
 		var side := Vector2(-dir.y, dir.x) * (1.0 if _rng.randf() < 0.5 else -1.0)
 		# From one bank inward, so that the gap is always on the other side.
 		var gap := 4.2
+		if not way_through(p - side * (half - gap * 0.5), dir): side = -side
+		if not way_through(p - side * (half - gap * 0.5), dir): continue
 		var room := half * 2.0 - gap
 		var out := half - 2.9
 		var boats := 1 if room < 7.0 else 2
@@ -401,7 +415,7 @@ func _barricade() -> void:
 		_gate = {"p": p, "d": dir * way, "open": p - side * (half - gap * 0.5), "age": 0.0}
 		# A pontoon in front of the outer boat: over it is allowed as well.
 		var jump := {"p": p + side * out - dir * way * 8.0, "d": dir * way}
-		if Map.water_distance(jump.p) < -1.6 and Map.water_distance(jump.p + jump.d * 14.0) < -1.2:
+		if way_through(jump.p, jump.d) and Map.water_distance(jump.p + jump.d * 14.0) < -1.2:
 			_gate.ramp = jump
 			_gate.node = _world.ramp(jump, 3)
 			Map.lay_ramp(jump)

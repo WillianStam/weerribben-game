@@ -35,8 +35,8 @@ const LOOKS := [
 const ASK := ["Hé! Mag ik mee?", "Heb je nog plek?", "Hierheen!", "Hallo, veerman!", "Wij hebben bitterballen!"]
 const IN := ["\"Schuif eens op!\"", "\"Waar is het bier?\"", "\"Is dit ding verzekerd?\"", "\"Ik zit vooraan!\""]
 const WHEE := ["WOEHOE!", "Nog een keer!", "Mijn haar!", "Mijn bier!", "Hahaha!", "Handjes omhoog!"]
-## What they want on the way, in the order of _does: a jump, a drift, full speed, standing still, reeds, a round turn.
-const WISH := ["Spring eens!", "Doe eens een drift!", "Vol gas!", "Stop even, een foto!", "Door het riet!", "Maak eens een rondje!"]
+## What they want on the way, in the order of _does: a jump, a drift, full speed, standing still, reeds, a round turn, a fish.
+const WISH := ["Spring eens!", "Doe eens een drift!", "Vol gas!", "Stop even, een foto!", "Door het riet!", "Maak eens een rondje!", "Gooi een lijntje uit!"]
 const GLAD := ["\"Dat bedoel ik!\"", "\"Nu mag ik nooit meer lopen!\"", "\"Die zet ik op internet!\"", "\"Mijn moeder mag dit niet weten!\""]
 const OW := ["\"Mijn bier!\"", "\"Kijk dan uit!\"", "\"Ik word zeeziek!\"", "\"Wie heeft jou leren varen?\""]
 const BYE := ["\"Topschipper!\"", "\"Zelfde tijd morgen?\"", "\"Ik loop terug, hoor.\"", "\"Vijf sterren!\""]
@@ -61,6 +61,8 @@ var _from: Array = []
 var _model: Node3D
 var _left := Vector2.INF
 var _beat := 0
+const FISHING := 6
+var _fish := 0
 var _wish := -1
 var _had: Array = []
 var _wish_t := 0.0
@@ -287,16 +289,18 @@ func _want(dt: float, boat, chased: bool) -> void:
 	if _wish < 0:
 		if _wish_t > 0.0 or chased or not all and to.distance_to(boat.pos) < 80.0: return
 		# The second thing they want is a photo, if there is none yet.
-		_wish = 3 if _asks == 1 and not _shot else _rng.randi() % WISH.size()
+		var many := WISH.size() if main.game == "vrij" else FISHING
+		_wish = 3 if _asks == 1 and not _shot else _rng.randi() % many
 		# Not the same thing twice in a row.
-		while _wish in _had: _wish = (_wish + 1) % WISH.size()
+		while _wish in _had: _wish = (_wish + 1) % many
 		_asks += 1
 		# No reeds in a village, and no standing still for who lies still already.
 		if _wish == 4 and not range(12).any(func(i): return Map.reeds(boat.pos + Vector2.from_angle(i * TAU / 6.0) * (12.0 if i < 6 else 30.0))): _wish = 0
 		if _wish == 3 and (boat.speed < 6.0 or main.life.mate.state == "tow"): _wish = 1
 		_had.append(_wish)
 		if _had.size() > 3: _had.pop_front()
-		_wish_t = 24.0
+		_wish_t = 24.0 if _wish != FISHING else 60.0
+		_fish = main.vissen.catches
 		_done = 0.0
 		_spin = 0.0
 		_was_yaw = boat.yaw
@@ -316,6 +320,7 @@ func _want(dt: float, boat, chased: bool) -> void:
 			_spin = _spin * (1.0 - 0.05 * dt) + angle_difference(_was_yaw, boat.yaw)
 			_was_yaw = boat.yaw
 			_done = absf(_spin) / 5.6
+		FISHING: _done = 1.0 if main.vissen.catches > _fish else 0.0
 	if _done < 1.0: return
 	if _wish == 3: _photo(boat)
 	_wish = -1
@@ -377,6 +382,15 @@ func cheer(points: int) -> void:
 	if points >= 150 and _said <= 0.0:
 		_said = 4.0
 		main.life.shout.call_out(WHEE[_rng.randi() % WHEE.size()], _under().global_position + Vector3(0, 2.2, 0))
+
+
+## Something came up on the line.
+func fished(what: String) -> void:
+	if state != "on": return
+	fun = minf(1.0, fun + 0.08)
+	_up = 1.3
+	_said = 4.0
+	main.life.shout.call_out(what, _under().global_position + Vector3(0, 2.2, 0))
 
 
 func bump() -> void:

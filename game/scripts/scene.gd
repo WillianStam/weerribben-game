@@ -21,6 +21,7 @@ const CAST := {
 	"agent": ["politie", "officer", {0: Color(0.52, 0.34, 0.24), 1: Color(0.08, 0.13, 0.26), 2: Color(0.07, 0.09, 0.15), 3: Color(0.06, 0.06, 0.07), 8: Color(0.90, 0.74, 0.20)}],
 	"loes": ["politieski", "woman", {0: Color(0.74, 0.54, 0.44), 1: Color(0.14, 0.20, 0.36), 2: Color(0.20, 0.22, 0.28), 4: Color(0.30, 0.30, 0.33)}],
 	"siem": ["visser", "fisher", {0: Color(0.68, 0.45, 0.33), 1: Color(0.42, 0.44, 0.40), 2: Color(0.22, 0.30, 0.20), 4: Color(0.62, 0.60, 0.57), 5: Color(0.80, 0.68, 0.42)}],
+	"sjaak": ["visser", "fisher", {0: Color(0.68, 0.45, 0.33), 1: Color(0.42, 0.44, 0.40), 2: Color(0.10, 0.20, 0.52), 4: Color(0.62, 0.60, 0.57), 5: Color(0.80, 0.68, 0.42)}],
 	"barones": ["zeilboot", "woman", {0: Color(0.90, 0.72, 0.62), 1: Color(0.42, 0.16, 0.42), 2: Color(0.88, 0.86, 0.80), 4: Color(0.88, 0.86, 0.82)}],
 	"schipper": ["punter", "man", {}],
 	"berta": ["berta", "koe", {}],
@@ -74,6 +75,10 @@ const FILMS := {
 		{"sec": 4.2, "cam": [[-14, 1.5, 6], [-4, 1.2, 4]], "see": [[30, 0, 0.8], [30, 0, 0.8]], "say": ["", "\"Kom varen. Neem een koffer mee.\" Drie kaarten. Dit keer zelf verstuurd."], "put": {"sproet": [20, 0.8, 1.0], "lange": [29, -1.2, 0.8], "krullie": [38, 1.0, 0.9]}},
 		{"sec": 3.4, "cam": [[25, 1.0, 1.9], [26, 0.8, 1.8]], "see": "sproet", "fov": 46, "say": ["siem", "ER LIGGEN ER DRIE DWARS IN DE VAART!"], "sound": ["boe", 1.3], "put": {"sproet": [17, -0.6, 1.2, "juich"]}},
 		{"sec": 3.8, "cam": [[14, 0.4, 1.8], [12.8, 0.3, 1.7]], "see": [[4, 0, 1.1], [4, 0, 1.1]], "fov": 50, "say": ["geert", "Neef. Volgens mij zijn die van jou."], "title": true, "put": {"sproet": [60, 0.6, 0.0], "lange": [70, -1, 0.0], "krullie": [80, 1, 0.0], "jij": [4, 1.7, 0.0], "geert": [5, -1.6, 0.0]}}]},
+	12: {"line": [Vector2(-271, 161), Vector2(0.13, 0.99)], "at": 899, "shut": true, "mood": "dag", "shots": [
+		{"sec": 4.2, "cam": [[-24, 1.0, 7], [-10, 0.8, 4.5]], "see": [[30, 0, 1.0], [30, 0, 1.0]], "say": ["", "Zwartsluis. Hier houdt de sloot op en begint de wereld. Als de sluis opengaat."], "put": {"jij": [6, -1.4, 1.0], "geert": [2, 1.5, 1.0]}},
+		{"sec": 3.8, "cam": [[21.5, -1.0, 1.3], [21, -0.8, 1.3]], "see": "sjaak", "fov": 44, "say": ["sjaak", "GESLOTEN! Klomp kwijt!"], "sound": ["boe", 1.2], "put": {"sjaak": [17, 0.6, 0.0, "zwaai"], "jij": [6, -1.6, 0.0], "geert": [5, 1.6, 0.0]}},
+		{"sec": 3.8, "cam": [[13, 0.4, 1.8], [12, 0.3, 1.7]], "see": [[5, 0, 1.1], [5, 0, 1.1]], "fov": 50, "say": ["jij", "Is dat Siem?"], "title": true, "put": {"sjaak": [60, 0, 0.0]}}]},
 	"vlot": {"line": [Vector2(1385, -325), Vector2(1, 0)], "at": 437, "mood": "avond", "shots": [
 		{"sec": 4.6, "cam": [[-46, 40, 9], [-26, 26, 5]], "see": [[0, 0, 1.5], [0, 0, 1.5]], "fov": 50, "say": ["", "Alle boten. Alle koffers. Iedereen die ooit op een kaart stond."],
 			"put": {"jij": [-26, 15, 5.0, "juich"], "geert": [-34, 19, 4.0], "truus": [14, 13, 0.0, "juich"], "oma": [-4, 10.5, 0.0, "juich"], "siem": [24, 7, 0.4], "rinus": [22, -8, 0.0, "juich"], "wouter": [-20, -9, 1.0, "zwaai"], "loes": [-18, 6, 0.4], "berta": [30, 14, 0.4], "gijs": [6, 17, 0.0], "barones": [-14, -26, 1.0]}},
@@ -126,6 +131,7 @@ func begin(which, then: Callable) -> void:
 	if film.has("tower"): main.life.beulake.show_up(true)
 	for n in [main.life.traffic, main.life.police, main.life.fisher]: n.visible = false
 	if _part is String or _part == 10: main.life.beulake.lamp(true)
+	if film.has("shut"): main.life.sluis.open = [0.0, 0.0]
 	if film.has("lamps"):
 		for i in 7:
 			for side in [-1.0, 1.0]:
@@ -148,6 +154,7 @@ func stop() -> void:
 	main.life.beulake.show_up(_was.tower)
 	main.life.beulake.lamp(main.life.beulake.lit())
 	if film.has("dark"): main.world.lights(1.0)
+	if film.has("shut"): main.life.sluis.reset()
 
 
 func skip() -> void:

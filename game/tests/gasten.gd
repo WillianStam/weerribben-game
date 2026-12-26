@@ -104,7 +104,7 @@ func _wishes() -> void:
 	g.appear(main.boat.pos + Vector2(3, 0), 3)
 	g.board()
 	await _still(50)
-	for w in 6:
+	for w in g.WISH.size():
 		g.fun = 0.2
 		g._wish = w
 		g._wish_t = 24.0
@@ -125,6 +125,7 @@ func _wishes() -> void:
 				3: main.boat.speed = 0.0
 				4: main.boat.in_reeds = true
 				5: main.boat.yaw += 0.035
+				6: main.vissen.catches = i
 			g._want(DT, main.boat, false)
 			if g._wish < 0: break
 		main.boat.airborne = false

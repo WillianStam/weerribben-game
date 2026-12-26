@@ -11,7 +11,7 @@ func _run() -> void:
 	var Sound = load("res://scripts/sound.gd")
 	var all: Array = []
 	for who in ["kant", "vlot", "boot", "visser"]: all.append_array(Shout.TEXT[who])
-	for list in [Mate.ASK, Mate.WHEE, Mate.OFF, Guests.ASK, Guests.WHEE, Guests.WISH]: all.append_array(list)
+	for list in [Mate.ASK, Mate.WHEE, Mate.OFF, Guests.ASK, Guests.WHEE, Guests.WISH, load("res://scripts/sluis.gd").WORDS, load("res://scripts/vissen.gd").WOW]: all.append_array(list)
 	var s = Sound.new()
 	root.add_child(s)
 	await process_frame

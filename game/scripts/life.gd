@@ -573,7 +573,7 @@ func _look() -> float:
 
 
 func _eyes() -> float:
-	return EYES * (0.6 if main.world.now in ["mist", "nacht", "kerstnacht", "storm"] else 1.0)
+	return EYES * (0.6 if main.world.now in ["mist", "nacht", "kerstnacht", "oudjaar", "storm"] else 1.0)
 
 
 ## Does the police see you now? In the reeds, behind a corner or behind his back you can do as you please.

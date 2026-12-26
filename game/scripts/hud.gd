@@ -280,7 +280,7 @@ func _label(size: int, align: int, outline := 9) -> Label:
 	l.add_theme_font_override("font", _font)
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", CREAM)
-	l.add_theme_color_override("font_outline_color", Color(INK, 0.75))
+	l.add_theme_color_override("font_outline_color", Color(INK, 0.92))
 	l.add_theme_constant_override("outline_size", outline)
 	l.horizontal_alignment = align as HorizontalAlignment
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -376,7 +376,7 @@ func _draw_thumbs() -> void:
 					thumbs.draw_string_outline(_font, Vector2(box.position.x, box.get_center().y + i * 30 - 4), words[i], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 25, 8, Color(INK, 0.7 * a))
 					thumbs.draw_string(_font, Vector2(box.position.x, box.get_center().y + i * 30 - 4), words[i], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 25, Color(CREAM, a))
 		var y := s.y * (0.355 if tall else 0.13)
-		var line := "Beide duimen tegelijk: springen"
+		var line := "Beide duimen tegelijk: springen" if not heat.visible else ""
 		thumbs.draw_string_outline(_font, Vector2(0, y), line, HORIZONTAL_ALIGNMENT_CENTER, s.x, 28, 9, Color(INK, 0.75 * a))
 		thumbs.draw_string(_font, Vector2(0, y), line, HORIZONTAL_ALIGNMENT_CENTER, s.x, 28, Color(1.0, 0.76, 0.32, a))
 	for f in _touches:

@@ -105,3 +105,11 @@ if __name__ == "__main__":
     save("vuur", 0.35 * noise(4.0, 90, 900, 1.0) * (1 + 0.3 * noise(4.0, 0.5, 4, 0)) + 0.9 * norm(around(cr, burst(0.05, 900, 6500, 0.0004, 130, 0.5))), 0.5)
     t = t_(5.5); roll = sum(a * np.exp(-((t - c) / w) ** 2) for c, w, a in ((.12, .22, 1.), (.75, .35, .75), (1.6, .5, .6), (2.7, .6, .35), (3.9, .7, .2)))
     save("donder", fade(np.tanh(2.0 * (noise(5.5, 40, 200, 1.4)[:len(t)] / 2.8 + noise(5.5, 180, 900, 1.0)[:len(t)] / 3.4) * roll) + 0.5 * burst(5.5, 300, 4000, 0.002, 9, 1.0)[:len(t)], 0.5), 0.95)
+    # New Year's Eve. A rocket opening far off: a dull blow, then crackling. A milk churn with carbide: a heavy thump that comes
+    # back from the houses. A rocket leaving: a whistle that climbs.
+    cr = np.zeros(int(1.7 * SR)); cr[(SR * (.16 + 1.2 * rng.random(130) ** 1.5)).astype(int)] = rng.uniform(.2, 1, 130); t = t_(1.7)
+    save("knal", fade(np.tanh(2.2 * burst(1.7, 50, 420, 0.002, 9, 1.4)[:len(t)]) + 0.32 * norm(around(cr, burst(0.03, 1800, 7000, 0.0004, 190, 0.3)))[:len(t)] * np.exp(-t * 1.6), 0.2), 0.85)
+    t = t_(1.9); x = np.sin(2 * np.pi * (40 * t + 70 * (1 - np.exp(-t * 22)) / 22)) * np.exp(-t * 7) + 0.8 * burst(1.9, 80, 1500, 0.0008, 16, 1.0)[:len(t)]; y = np.tanh(2.4 * x)
+    for d, g in ((.21, .30), (.34, .20), (.52, .13)): n = int(d * SR); y[n:] += g * np.convolve(x, np.ones(9) / 9, "same")[:-n]
+    save("carbid", fade(y, 0.3), 0.97)
+    t = t_(1.0); save("pijl", fade((0.5 * np.sin(2 * np.pi * np.cumsum(900 + 1500 * t ** 0.7 + 60 * np.sin(2 * np.pi * 23 * t)) / SR) * np.minimum(t / .15, 1) + 0.7 * burst(1.0, 900, 6000, 0.03, 2.5, 0.6)[:len(t)]) * np.exp(-t * 1.6), 0.25), 0.55)

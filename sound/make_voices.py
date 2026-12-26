@@ -53,7 +53,18 @@ BEST = {'halloveerman': 'bas', 'woehoe': 'truus', 'whoehoe': 'alex', 'jaaaa': 't
      'wijhebbenbitterballen': 'bas',
      'mijnhaar': 'geert',
      'mijnbier': 'bas',
-     'handjesomhoog': 'truus'}
+     'handjesomhoog': 'truus',
+     'gooieenlijntjeuit': 'geert',
+     'klompjegeldgraag': 'geert',
+     'tolindeklomp': 'geert',
+     'eerstbetalendanwater': 'geert',
+     'knopentellenniet': 'geert',
+     'rustigaanikbendebaashier': 'geert',
+     'wateenjoekel': 'truus',
+     'gooimaarterug': 'bas',
+     'hijkijktmeaan': 'alex',
+     'diegaatopdebarbecue': 'truus',
+     'ikhadhembijna': 'geert'}
 # Not words but noises: [what to say, notes: start, seconds, height]. Heights are for a man, a woman goes up by seven.
 NOISE = {"woehoe": ("woehoe", [(0, .20, 60), (.20, .70, 69)], 3), "whoehoe": ("woehoe", [(0, .26, 57), (.26, .85, 70)], 5), "h": ("hee", [(0, .75, 66)], 6),
     "jaaaa": ("ja", [(0, .95, 67)], 7), "hahaha": ("ha, ha, ha, ha", [(0, .13, 65), (.19, .13, 64), (.37, .13, 62), (.55, .16, 59)], 1)}
@@ -66,7 +77,7 @@ def lines():
     got = []
     t = read("shout.gd")
     for who in ("kant", "vlot", "boot", "visser"): got += strings(re.search(r'"%s": \[(.*?)\]' % who, t).group(1))
-    for f, names in (("mate.gd", ("ASK", "WHEE", "OFF")), ("guests.gd", ("ASK", "WHEE", "WISH"))):
+    for f, names in (("mate.gd", ("ASK", "WHEE", "OFF")), ("guests.gd", ("ASK", "WHEE", "WISH")), ("sluis.gd", ("WORDS",)), ("vissen.gd", ("WOW",))):
         for n in names: got += strings(re.search(r'const %s := \[(.*)\]' % n, read(f)).group(1))
     return list(dict((slug(q), q) for q in got).items())
 

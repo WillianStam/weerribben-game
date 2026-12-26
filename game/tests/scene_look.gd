@@ -10,7 +10,7 @@ func _init() -> void: _run.call_deferred()
 
 func _run() -> void:
 	var picks := Array(OS.get_cmdline_user_args()).map(func(a): return a if a in ["slot", "vlot"] else int(a))
-	Map.go("beulaker" if picks[0] is String and picks[0] == "slot" or picks[0] is int and picks[0] == 10 else "giethoorn" if picks[0] is int and picks[0] == 9 else "belt")
+	Map.go("beulaker" if picks[0] is String and picks[0] == "slot" or picks[0] is int and picks[0] == 10 else "giethoorn" if picks[0] is int and picks[0] == 9 else "zwartsluis" if picks[0] is int and picks[0] == 12 else "belt")
 	var main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	main.set_process(false)

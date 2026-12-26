@@ -461,3 +461,18 @@ Met de blik van iemand die het spel voor het eerst op een telefoon opent.
 
 - Lig je stil of vaar je stapvoets, dan staat er een hengel in beeld. Een tik gooit hem uit, de dobber wiebelt, en zodra hij ondergaat heb je anderhalve seconde om te tikken. Acht soorten vis, van voorn tot meerval, en soms een laars of een politiepet. 's Avonds en 's nachts bijt de paling, in de storm de snoek. Je grootste per soort wordt onthouden. Wegvaren ruimt de hengel op. Zie `vissen.gd`.
 - Nieuwe medailles "Geduld" en "Visboer", en een klusje.
+
+## Ronde 38: de klomp van Sjaak
+- **Deel 13 van het verhaal**, in Zwartsluis: vier opdrachten (`story.gd`) en een film (`scene.gd`, `12`). Sluiswachter Sjaak is de tweelingbroer van Siem: Siem hoort alles, Sjaak hoort niets. Zijn figuren zijn die van Siem met een blauwe overall. Nieuwe rang bij 158 sterren.
+- **Stemmen** voor de sluiswachter (altijd dezelfde stem) en voor vrienden die zien wat je vangt (`vissen.gd`, `WOW`). Nieuwe wens in vrij varen: "Gooi een lijntje uit!".
+- Een buurplaats wordt alleen nog aangekondigd als je ernaartoe vaart. De rand om letters is donkerder, voor sneeuw en felle lucht. `tests/story.gd` controleert dat klanten droog staan.
+
+## Ronde 39: nieuws, kiezen waar je begint, en een echte punter
+- **Wat is er nieuw?** (`nieuws.gd`, `menus.gd` `news`): een kaartje op het beginscherm voor wie al speelde, tot je het hebt bekeken; daarna via Opties. Bij een volgende lijst gaat `NO` een omhoog.
+- **Vrij varen** begint waar je wilt: Belt-Schutsloot, Giethoorn, de Beulakerwijde of Zwartsluis (`begin_at`). Deel 13 van het verhaal is open na deel 1 (`past`).
+- **Punter** (`make_models.py`): spanten, planken die de romp volgen, een vlonder, vijf gebonden rietschoven met pluimen en een punterboom met ijzeren vork.
+
+## Ronde 40: oudejaarsnacht, en blokkades met een echt gat
+- **Oudejaarsnacht** (`jaar.gd`): een achtste weertype voor vrij varen, open van 26 december tot en met 6 januari of met 40 sterren. Vuurwerk boven het water met een spiegeling (twee tekenopdrachten, alles in de shader), vijf melkbussen langs de route die knallen als je langskomt, met een voetbal als deksel die je kunt koppen. Na 45 seconden is het middernacht. In plaats van je hengel heb je een krat vuurpijlen. Drie medailles.
+- **Blokkades** (`pursuit.gd` `way_through`): het gat werd gekozen zonder te kijken naar steigers en aangemeerde bootjes, waardoor je soms nergens langs kon. Nu wordt het gat eerst nagelopen, anders komt de blokkade ergens anders. Test: `blokkade.gd`.
+- **Vastzitten** (`boat.gd`): wie binnen zes seconden twee keer frontaal op hetzelfde vaart, draait vanzelf naar open water.

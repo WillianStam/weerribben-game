@@ -170,6 +170,11 @@ func _air_left() -> float: return (vy + sqrt(maxf(0.0, vy * vy + 2.0 * GRAVITY *
 func trick_time() -> float: return TRICK_TIME
 
 
+## Where and when you last sailed head on into something.
+var _hit := Vector2.INF
+var _hit_t := -99.0
+
+
 func crash(reason: String) -> void:
 	if immune > 0.0:
 		return
@@ -430,6 +435,18 @@ func _houses() -> void:
 				var way := (side * (1.0 if bias >= 0.0 else -1.0) + out * 0.35).normalized()
 				vel_yaw = lerp_angle(vel_yaw, atan2(-way.x, -way.y), 0.14)
 				yaw = lerp_angle(yaw, vel_yaw, 0.14)
+				# The same thing again within a few seconds: free, with the bow to open water.
+				if immune <= 0.0 and dir(vel_yaw).dot(out) <= -0.6 and time - _hit_t < 6.0 and pos.distance_to(_hit) < 4.0:
+					vel_yaw = atan2(-way.x, -way.y)
+					yaw = vel_yaw
+					pos += out * 0.5
+					speed = maxf(speed, 7.0)
+					immune = 1.0
+					_hit_t = time
+					continue
+				if immune <= 0.0 and dir(vel_yaw).dot(out) <= -0.6:
+					_hit = pos
+					_hit_t = time
 			# Brushing past a moored boat or a jetty only costs some speed.
 			if h[5] is float and dir(vel_yaw).dot(out) > -0.6:
 				speed *= 0.97

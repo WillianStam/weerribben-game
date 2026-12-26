@@ -21,6 +21,8 @@ signal turn_stand(dx: float)
 signal choose_mood(mood: String)
 signal choose_level(level: String)
 signal trick_with(what: String)    # who shows the tricks: the boat or a plank
+signal news_go(what: String)
+signal choose_place(k: String)
 signal begin(what: String)         # race, vrij, jacht, run
 signal play_job(index: int)
 signal lesson(id: String)
@@ -206,6 +208,14 @@ func home(s: Dictionary) -> void:
 			back.draw_string(Look.body(), Vector2(22, 62), s.on, HORIZONTAL_ALIGNMENT_LEFT, back.size.x - 44, 20, Look.CREAM))
 		_press(back, go.emit.bind("verder"))
 		_put(back, Rect2(m.x, m.y + 186, 340, 78))
+	if s.get("fresh", false):
+		var card := Look.button("", Look.TEAL)
+		card.draw.connect(func():
+			Look.icon(card, "sluis", Vector2(42, 36), 1.0, Look.CREAM)
+			card.draw_string(Look.big(), Vector2(82, 36), "Nieuw!", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Look.GOLD)
+			card.draw_string(Look.body(), Vector2(82, 62), "Zwartsluis, hengelen en meer", HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 90, 20, Look.CREAM))
+		_press(card, go.emit.bind("nieuw"))
+		_put(card, Rect2(m.x, m.y + (186 if s.get("on", "") == "" else 276), 380, 78))
 	var r := _side(596.0 if tall else 612.0)
 	panel = Control.new()
 	panel.mouse_filter = MOUSE_FILTER_IGNORE
@@ -331,9 +341,10 @@ func ready_page(what: String, d: Dictionary) -> void:
 	if d.has("levels"): _choice(v, d.levels, d.level, func(k): choose_level.emit(k))
 	if d.has("boards"): _choice(v, d.boards, d.board, func(k): choose_board.emit(k))
 	if not d.boats.is_empty(): _choice(v, d.boats, d.kind, func(k): choose.emit(d.mode, k))
+	if d.has("places"): _choice(v, d.places, d.place, func(k): choose_place.emit(k))
 	if d.has("moods"): _choice(v, d.moods, d.mood, func(k): choose_mood.emit(k))
 	if not d.has("levels") or d.boats.is_empty(): v.add_child(Look.wrap(Look.label(d.info, 20, Look.INK, false), wide))
-	_bars(v, d.bars, wide)
+	if not d.bars.is_empty(): _bars(v, d.bars, wide)
 	var line := ColorRect.new()
 	line.color = Color(Look.WOOD, 0.35)
 	line.custom_minimum_size = Vector2(wide, 3)
@@ -628,6 +639,43 @@ func _show_hand(c: Control, show) -> void:
 		while m > 14 and q[0].get_string_size(q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, m).x > room: m -= 1
 		c.draw_string_outline(q[0], Vector2(x, q[2]), q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, m, 11, Look.INK)
 		c.draw_string(q[0], Vector2(x, q[2]), q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, m, q[4])
+
+
+## What the last updates brought: a card each, some with a button that takes you there.
+func news(list: Array) -> void:
+	_open("nieuw", LIST)
+	_back("home")
+	_title("Wat is er nieuw?")
+	var m := margins()
+	var top := m.y + 104
+	var wide := view.x - 2 * m.x
+	var v := _scroll(Rect2(m.x, top, wide, view.y - top - (40 if tall else 14)))
+	var grid := GridContainer.new()
+	grid.columns = 1 if tall else 2
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	v.add_child(grid)
+	var w := (wide - 14 * (grid.columns - 1)) / grid.columns
+	for d in list:
+		var c := Control.new()
+		c.custom_minimum_size = Vector2(w, 164)
+		c.mouse_filter = MOUSE_FILTER_PASS
+		var side := 150.0 if d[3] != "" else 0.0
+		c.draw.connect(func():
+			c.draw_style_box(Look.plate(Look.PAPER, 18, 0), Rect2(Vector2.ZERO, c.size))
+			c.draw_circle(Vector2(52, 54), 34, Look.TEAL)
+			Look.icon(c, d[0], Vector2(52, 54), 1.0, Look.CREAM)
+			c.draw_string(Look.big(), Vector2(102, 42), d[1], HORIZONTAL_ALIGNMENT_LEFT, w - 116, 28, Look.WOOD))
+		var l := Look.wrap(Look.label(d[2], 20, Look.INK, false), w - 120 - side)
+		c.add_child(l)
+		l.position = Vector2(102, 54)
+		if side > 0.0:
+			var b := Look.button(d[3], Look.ORANGE, 24)
+			_press(b, news_go.emit.bind(d[4]))
+			c.add_child(b)
+			b.position = Vector2(w - 144, 84)
+			b.size = Vector2(130, 66)
+		grid.add_child(c)
 
 
 func lessons(list: Dictionary, known: Dictionary) -> void:
@@ -1387,6 +1435,10 @@ func options(values: Dictionary, from := "home") -> void:
 	_back(from)
 	_title("Opties")
 	var m := margins()
+	if from == "home":
+		var fresh := Look.button("Nieuw", Look.WOOD, 26)
+		_press(fresh, go.emit.bind("nieuw"))
+		_put(fresh, Rect2(view.x - m.x - 120, m.y, 120, 76))
 	var w := minf(view.x - 2 * m.x, 760.0)
 	var v := _paper(Rect2((view.x - w) * 0.5, m.y + 104, w, 100))
 	for d in [["geluid", "Geluid"], ["muziek", "Radio"], ["sturen", "Stuurkracht"], ["schudden", "Camera beweegt"]]:

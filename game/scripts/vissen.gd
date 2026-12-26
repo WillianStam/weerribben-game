@@ -17,6 +17,8 @@ const FISH := {
 	"meerval": ["Meerval", 1.2, 110, 215, 2500, Color(0.26, 0.24, 0.22), 0.20, ["Je hebt een grotere boot nodig.", "Hij neemt jou mee, niet andersom."]],
 	"laars": ["Laars", 3.5, 28, 31, 100, Color(0.10, 0.22, 0.14), 0.45, ["Links. Weer links.", "Maat 43. Iemand loopt mank."]],
 	"pet": ["Politiepet", 2.0, 24, 24, 400, Color(0.08, 0.11, 0.24), 0.45, ["Er staat WOUTER in.", "Niet aan de telefoon beginnen."]]}
+## What the friends on board call when something comes up.
+const WOW := ["Wat een joekel!", "Gooi maar terug!", "Hij kijkt me aan!", "Die gaat op de barbecue!", "Ik had hem bijna!"]
 const JUNK := ["laars", "pet"]
 const STRIKE := 1.4        # seconds you have for it
 const CAST := 0.7
@@ -30,6 +32,8 @@ signal said(text: String, sub: String)
 var state := ""
 var kind := ""
 var cm := 0
+## How many times something came up.
+var catches := 0
 var line := ""
 var title: String: get = _title
 var _t := 0.0
@@ -86,7 +90,7 @@ func setup() -> void:
 ## Can there be a rod out at all here?
 static func may(main) -> bool:
 	var b = main.boat
-	return main.started and main.mode == "boat" and main.game == "vrij" and not main.pursuit.on and not main.duty.on and not main.lesson.on and main.countdown <= 0.0 and not b.airborne and not b.on_land and b.hold < 0.0 and (b.anchored or b.crawl and b.speed < 6.0)
+	return main.started and main.mode == "boat" and main.game == "vrij" and not main.world.jaar.on and not main.pursuit.on and not main.duty.on and not main.lesson.on and main.countdown <= 0.0 and not b.airborne and not b.on_land and b.hold < 0.0 and (b.anchored or b.crawl and b.speed < 6.0)
 
 
 func _title() -> String: return {"beet": "BEET!", "zie": "Beet gehad", "": "Stil"}.get(state, "Hengelen")
@@ -198,7 +202,7 @@ func step(dt: float, main) -> void:
 				sounded.emit("plons")
 		"wacht":
 			if _t >= _wait:
-				_choose(main.mood in ["nacht", "avond", "kerstnacht"], main.mood == "storm")
+				_choose(main.mood in ["nacht", "avond", "kerstnacht", "oudjaar"], main.mood == "storm")
 				_go("beet")
 				line = "Tik nu op de hengel"
 				sounded.emit("beet")
@@ -209,6 +213,7 @@ func step(dt: float, main) -> void:
 		"op":
 			if _t >= LIFT:
 				_go("zie")
+				catches += 1
 				var name_ := "vis_" + kind
 				var best: bool = cm > main.prizes.counts.get(name_, 0.0)
 				line = "%s, %d cm%s" % [FISH[kind][0], cm, ". Je grootste!" if best and not kind in JUNK else ""]

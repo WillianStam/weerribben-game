@@ -271,8 +271,8 @@ static func icon(on: Control, name: String, c: Vector2, k: float, ink: Color) ->
 			on.draw_line(c + Vector2(7, -3) * k, c + Vector2(-7, 11) * k, Color(0, 0, 0, 0.4), 3.0 * k)
 		"vuurpijl":
 			on.draw_line(c + Vector2(-13, 15) * k, c + Vector2(8, -8) * k, ink, 9.0 * k, true)
-			on.draw_colored_polygon(PackedVector2Array([c + Vector2(17, -18) * k, c + Vector2(15, 0) * k, c + Vector2(-1, -15) * k]), ORANGE)
-			for i in 3: on.draw_line(c + Vector2(-14 - 2 * i, 8 + 4 * i) * k, c + Vector2(-20 + 3 * i, 13 + 4 * i) * k, ORANGE, 3.0 * k, true)
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(17, -18) * k, c + Vector2(15, 0) * k, c + Vector2(-1, -15) * k]), Color(0.86, 0.14, 0.08))
+			for i in 3: on.draw_line(c + Vector2(-14 - 2 * i, 8 + 4 * i) * k, c + Vector2(-20 + 3 * i, 13 + 4 * i) * k, Color(1.0, 0.95, 0.80), 3.5 * k, true)
 		"kippen":
 			on.draw_circle(c + Vector2(-2, 5) * k, 12.0 * k, ink)
 			on.draw_circle(c + Vector2(10, -9) * k, 7.0 * k, ink)

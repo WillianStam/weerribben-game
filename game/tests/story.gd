@@ -24,6 +24,10 @@ func job(i: int) -> Dictionary:
 	main.countdown = 0.0
 	main.story.go()
 	var j: Dictionary = main.story.job
+	for f in main.story._folk:
+		if Map.water_distance(f.p) < 0.5:
+			bad += 1
+			print("FOUT klant staat in het water: ", j.name, " ", f.p.round())
 	var boat = main.boat
 	end = []
 	var p := Pilot.new()

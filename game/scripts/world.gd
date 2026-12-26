@@ -517,6 +517,8 @@ const MOODS := {
 		"sun": Vector3(-13, -72, 0), "light": Color(1.0, 0.62, 0.34), "power": 1.15, "ambient": Color(0.66, 0.58, 0.72), "fill": 0.66, "fog": Color(0.92, 0.60, 0.44), "thick": 0.0042, "lamp": 0.0},
 	"nacht": {"low": Color(0.13, 0.20, 0.32), "middle": Color(0.05, 0.10, 0.21), "high": Color(0.015, 0.035, 0.10), "cloud": Color(0.17, 0.22, 0.32), "glow": Color(0.62, 0.74, 0.95), "bank": Color(0.010, 0.018, 0.020), "stars": 1.0, "lit": 2.2,
 		"sun": Vector3(-38, 150, 0), "light": Color(0.52, 0.66, 0.95), "power": 0.62, "ambient": Color(0.34, 0.46, 0.72), "fill": 0.62, "fog": Color(0.10, 0.15, 0.25), "thick": 0.0050, "lamp": 7.0},
+	"oudjaar": {"low": Color(0.13, 0.20, 0.32), "middle": Color(0.05, 0.10, 0.21), "high": Color(0.015, 0.035, 0.10), "cloud": Color(0.17, 0.22, 0.32), "glow": Color(0.62, 0.74, 0.95), "bank": Color(0.010, 0.018, 0.020), "stars": 1.0, "lit": 2.5,
+		"sun": Vector3(-38, 150, 0), "light": Color(0.52, 0.66, 0.95), "power": 0.62, "ambient": Color(0.34, 0.46, 0.72), "fill": 0.62, "fog": Color(0.10, 0.15, 0.25), "thick": 0.0050, "lamp": 7.0},
 	"mist": {"low": Color(0.90, 0.88, 0.82), "middle": Color(0.80, 0.83, 0.84), "high": Color(0.55, 0.66, 0.76), "cloud": Color(0.98, 0.96, 0.92), "glow": Color(1.0, 0.86, 0.62), "bank": Color(0.20, 0.23, 0.18), "stars": 0.0, "lit": 0.25,
 		"sun": Vector3(-16, -50, 0), "light": Color(1.0, 0.90, 0.74), "power": 0.95, "ambient": Color(0.80, 0.83, 0.86), "fill": 0.86, "fog": Color(0.86, 0.85, 0.80), "thick": 0.0125, "lamp": 0.0},
 	"storm": {"low": Color(0.50, 0.54, 0.54), "middle": Color(0.30, 0.35, 0.40), "high": Color(0.15, 0.19, 0.25), "cloud": Color(0.36, 0.40, 0.45), "glow": Color(0.30, 0.34, 0.36), "bank": Color(0.05, 0.07, 0.04), "stars": 0.0, "lit": 0.8,
@@ -534,6 +536,7 @@ var now := ""
 var _between := false
 var winter: Node3D
 var storm: Node3D
+var jaar: Node3D
 var smoke: MultiMeshInstance3D
 var _env: Environment
 var _sun: DirectionalLight3D
@@ -574,6 +577,8 @@ func build() -> void:
 	_trunks()
 	_gates()
 	_build_flecks()
+	jaar = preload("res://scripts/jaar.gd").new()
+	add_child(jaar)
 	storm = Storm.new()
 	add_child(storm)
 	lamp = SpotLight3D.new()
@@ -950,16 +955,17 @@ func mood(name: String) -> void:
 	_water.set_shader_parameter("dusk", 1.0 if name == "avond" else 0.0)
 	_water.set_shader_parameter("sun", _sun.basis.z.normalized())
 	for h in _house_mats: h.set_shader_parameter("lit", m.lit)
-	night.set_dark({"nacht": 1.0, "avond": 0.6, "mist": 0.25, "winter": 0.45, "kerstnacht": 1.0, "storm": 0.55}.get(name, 0.0), name == "nacht")
+	night.set_dark({"nacht": 1.0, "oudjaar": 1.0, "avond": 0.6, "mist": 0.25, "winter": 0.45, "kerstnacht": 1.0, "storm": 0.55}.get(name, 0.0), name == "nacht")
 	var white: float = SNOW.get(name, 0.0)
 	RenderingServer.global_shader_parameter_set("snow", white)
 	plants.winter(white)
 	winter.show_up(white > 0.0)
 	RenderingServer.global_shader_parameter_set("wet", 1.0 if name == "storm" else 0.0)
 	storm.show_up(name == "storm")
+	jaar.show_up(name == "oudjaar")
 	_flash(0.0)
 	winter.dark(name == "kerstnacht")
-	smoke.dark({"nacht": 1.0, "kerstnacht": 0.9, "avond": 0.35}.get(name, 0.0))
+	smoke.dark({"nacht": 1.0, "oudjaar": 1.0, "kerstnacht": 0.9, "avond": 0.35}.get(name, 0.0))
 	lamp.visible = m.lamp > 0.0
 	lamp.light_energy = m.lamp
 
@@ -1002,6 +1008,12 @@ func _flash(k: float) -> void:
 	_env.ambient_light_energy = MOODS[now].fill + 0.55 * k
 	_sky_mat.set_shader_parameter("flash", k)
 	_water.set_shader_parameter("flash", k)
+
+
+## Fireworks light up land and water. Not the sky: that would have to be mirrored anew every picture.
+func glow(k: float) -> void:
+	_env.ambient_light_energy = MOODS[now].fill + 0.5 * k
+	_water.set_shader_parameter("flash", k * 0.5)
 
 
 ## 0 everything, 1 thinner reed and shorter shadows, 2 for old phones.

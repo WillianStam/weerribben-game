@@ -57,6 +57,9 @@ const MEDALS := [
 	["dag", 1, "Een hele dag", "Vaar een hele dag met je vrienden, van ochtend tot avondzon"],
 	["dag", 4, "De hele zomer", "Beleef vier dagen: zon, een bui, mist en twee boten"],
 	["bom", 6, "Zwembad leeg", "Doe een bommetje van 6 meter hoog bij het grote vlot"],
+	["nieuwjaar", 1, "Gelukkig nieuwjaar", "Vier middernacht op het water op oudejaarsnacht"],
+	["carbid", 10, "Oren dicht", "Laat 10 melkbussen knallen op oudejaarsnacht"],
+	["kopbal", 1, "Kopbal", "Vang het deksel van een melkbus met je hoofd"],
 	["klus", 25, "Klusjesman", "Maak 25 klusjes af"],
 	["vrij_los", 3, "Publieke vijand", "Haal bij vrij varen 3 keer iets uit onder de neus van Wouter en ontsnap"],
 ]

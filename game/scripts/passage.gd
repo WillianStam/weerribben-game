@@ -25,6 +25,7 @@ signal through(to: String)
 var exits: Array = []
 var _trip: Node
 var _told := {}
+var _was := {}       # how far it was a moment ago: only when you are on your way there is it worth telling
 var _again := 0      # no second try before this moment (milliseconds)
 
 
@@ -82,7 +83,9 @@ func step(p: Vector2) -> void:
 				_trip = null
 				_again = Time.get_ticks_msec() + 15000)
 			_trip.fetch(e.to)
-		if far < TELL and not _told.has(e.to):
+		var closer: bool = far < _was.get(e.to, 0.0)
+		_was[e.to] = far
+		if far < TELL and closer and not _told.has(e.to):
 			_told[e.to] = true
 			near.emit(e.to)
 		elif far > TELL * 2.0: _told.erase(e.to)

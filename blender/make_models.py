@@ -233,15 +233,39 @@ def punter():
     tarw = mat("tarwood", tex=tex_wood("tarwood", (0.23, 0.17, 0.12)), rough=0.75); warm = mat("warmwood", tex=tex_wood("warmwood", (0.55, 0.37, 0.21)), rough=0.7)
     hull(shape, [tarw, tarw, mat("band", (0.16, 0.38, 0.24), 0.6), warm], 0.03); wood = MATS["wood"]
     outboard(-2.93, 0.56, 0.92, (0.75, 0.74, 0.70), (0.16, 0.24, 0.20), 0.50)
-    box((0, -2.15, 0.33), (1.05, 0.4, 0.05), wood, 0.012); box((0, 0.2, 0.33), (1.32, 0.28, 0.05), wood, 0.012); box((0, 2.35, 0.62), (0.75, 0.9, 0.04), warm, 0.01)
-    box((0, -2.55, 0.52), (0.80, 0.55, 0.04), warm, 0.01)     # stern deck, the skipper stands in front of it
-    for y in (-2.0, -1.0, 1.9): box((0, y, 0.035), (0.95, 0.05, 0.05), wood, 0.008)
+    def wide(y, z):
+        """How far the inside reaches at this place and height."""
+        best = 0.05
+        for q in range(41):
+            x, yy, zz = shape((y + 2.9) / 6.2, q / 40, 1)
+            if zz <= z: best = x
+        return best
+    def board(y0, y1, z, m, thick=0.045, n=6):
+        """A board that follows the sides, plank by plank."""
+        for i in range(n):
+            c0, c1 = y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n - 0.012; w0, w1 = wide(c0, z) + 0.01, wide(c1, z) + 0.01
+            obj("board", [(-w0, c0, z), (w0, c0, z), (w1, c1, z), (-w1, c1, z), (-w0, c0, z + thick), (w0, c0, z + thick), (w1, c1, z + thick), (-w1, c1, z + thick)], [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], m, 0.6)
+    board(-2.35, -1.95, 0.31, wood, n=3); board(0.06, 0.34, 0.31, wood, n=2); board(1.95, 2.95, 0.60, warm, n=7); board(-2.84, -2.30, 0.50, warm, n=4)
+    # Ribs: bent oak from one side to the other, with a knee at the top.
+    for y in (-1.75, -1.05, -0.35, 0.65, 1.25, 1.80):
+        line = []
+        for q in range(-9, 10): x, yy, zz = shape((y + 2.9) / 6.2, abs(q) / 9 * 0.97, 1); line.append((math.copysign(max(0, x - 0.022), q) if q else 0, y, zz + 0.022))
+        tube(line, [0.030] * len(line), wood, 5)
+    for k in range(5): box((-0.36 + k * 0.18, -1.25, 0.045), (0.16, 1.35, 0.025), warm, 0.004)      # floor boards
     for sx in (-1, 1): tube([(sx * 0.66, 0.95, 0.52), (sx * 0.66, 0.95, 0.66)], [0.02, 0.02], MATS["steel"], 6)
-    krat(0.0, -1.35, 0.035)
-    reed = mat("reed", (0.72, 0.60, 0.34), 0.95)
-    for i in range(3):
-        for j in range(2): x = -0.32 + i * 0.32 - 0.02 * j; z = 0.17 + j * 0.22; tube([(x, -0.75, z), (x, -0.2, z + 0.02), (x, 1.5, z + 0.03)], [0.10, 0.12, 0.15], reed, 9)
-    for y in (-0.4, 0.9): tube([(-0.5, y, 0.30), (-0.2, y, 0.55), (0.2, y, 0.55), (0.5, y, 0.30)], [0.012] * 4, mat("rope", (0.72, 0.60, 0.40), 0.95), 5)
+    krat(0.0, -1.35, 0.055)
+    # Sheaves of reed: tight at the butt, loose at the plumes, each tied twice.
+    pale = mat("reed", (0.76, 0.63, 0.36), 0.95); dim = mat("reeddim", (0.62, 0.49, 0.26), 0.95); plume = mat("plume", (0.42, 0.30, 0.20), 0.95); rope = mat("rope", (0.36, 0.27, 0.16), 0.95)
+    spots = [(0.0, 0.0)] + [(0.052, k * 1.047) for k in range(6)] + [(0.100, k * 0.698 + 0.2) for k in range(9)]
+    for i, (x, z, y) in enumerate([(-0.31, 0.20, -0.72), (0.0, 0.19, -0.80), (0.31, 0.20, -0.70), (-0.16, 0.42, -0.62), (0.17, 0.43, -0.74)]):
+        for q, (r, a) in enumerate(spots):
+            a += i; dx, dz = math.cos(a) * r, math.sin(a) * r; k = 1 - 0.09 * (q % 4)
+            tube([(x + dx * 1.12, y + 0.05 * (q % 3), z + dz * 1.12), (x + dx * 0.94, y + 0.42, z + dz * 0.94), (x * 0.93 + dx * 0.98, y + 1.55, z + 0.02 + dz * 0.98), (x * 0.84 + dx * 1.5, y + 2.05 * k + 0.1, z + 0.05 + dz * 1.4)], [0.034, 0.033, 0.030, 0.010], pale if q % 3 else dim, 5, round_ends=False)
+            if q % 2 == 0: tube([(x * 0.84 + dx * 1.45, y + 2.0 * k + 0.05, z + 0.05 + dz * 1.4), (x * 0.82 + dx * 1.8, y + 2.0 * k + 0.22, z + 0.08 + dz * 1.6), (x * 0.80 + dx * 2.4, y + 2.0 * k + 0.42, z + 0.09 + dz * 1.9)], [0.010, 0.030, 0.004], plume, 5, round_ends=False)
+        for at, r in ((0.42, 0.133), (1.55, 0.133)): tube([(x * (1 - at * 0.045), y + at - 0.02, z + at * 0.012), (x * (1 - at * 0.045), y + at + 0.02, z + at * 0.012)], [r, r], rope, 9, round_ends=False)
+    # The pole every punter is pushed along with, iron fork at the end.
+    tube([(-0.53, -1.55, 0.50), (-0.53, 0.4, 0.53), (-0.36, 1.90, 0.70)], [0.022, 0.024, 0.020], warm, 7)
+    for s in (-1, 1): tube([(-0.36, 1.89, 0.70), (-0.36 + s * 0.045, 1.99, 0.71), (-0.35 + s * 0.05, 2.11, 0.72)], [0.012, 0.012, 0.007], MATS["steel"], 5)
 
 def console():
     def shape(u, s, inner):
