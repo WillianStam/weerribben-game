@@ -378,7 +378,7 @@ func _draw_thumbs() -> void:
 					thumbs.draw_string_outline(_font, Vector2(box.position.x, box.get_center().y + i * 30 - 4), words[i], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 25, 8, Color(INK, 0.7 * a))
 					thumbs.draw_string(_font, Vector2(box.position.x, box.get_center().y + i * 30 - 4), words[i], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 25, Color(CREAM, a))
 		var y := s.y * (0.355 if tall else 0.13)
-		var line := "Beide duimen tegelijk: springen" if not heat.visible else ""
+		var line := "Beide duimen tegelijk: springen" if not heat.visible and not praise.busy() else ""
 		thumbs.draw_string_outline(_font, Vector2(0, y), line, HORIZONTAL_ALIGNMENT_CENTER, s.x, 28, 9, Color(INK, 0.75 * a))
 		thumbs.draw_string(_font, Vector2(0, y), line, HORIZONTAL_ALIGNMENT_CENTER, s.x, 28, Color(1.0, 0.76, 0.32, a))
 	for f in _touches:

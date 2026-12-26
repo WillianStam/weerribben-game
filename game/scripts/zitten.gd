@@ -1,6 +1,6 @@
 extends RefCounted
 ## What is said on your own raft when you sit down for a moment. need: from which job of the summer (counted from 0) this
-## can be, so nobody talks before they are there. In the evening is true: only when it is dark or nearly.
+## can be (and maybe what has to float beside the raft), so nobody talks before they are there. In the evening is true: only when it is dark or nearly.
 
 const TALKS := [
 	[1, [["sproet", "Wat doen we morgen?"], ["jij", "Dit."], ["sproet", "En overmorgen?"], ["jij", "Dan rusten we uit."]]],
@@ -29,4 +29,11 @@ const TALKS := [
 	[22, [["oma", "Eet je wel genoeg, jongen?"], ["jij", "Ja, oma."], ["oma", "Ik had het tegen Geert."]]],
 	[23, [["geert", "Weet je wat het mooiste is van een vlot?"], ["jij", "Nou?"], ["geert", "Je hoeft nergens heen. Je bent er al."]]],
 	[23, [["sproet", "Volgend jaar weer?"], ["lange", "Volgend jaar weer."], ["krullie", "Volgend jaar weer."], ["jij", "Ik ga eerst morgen eens doen."]]],
+	# About what you put beside it yourself.
+	[7, [["sproet", "Hoe heet hij?"], ["lange", "Flamingo."], ["sproet", "Dat is wat hij is."], ["lange", "Dan heeft hij geluk gehad."]], "flamingo"],
+	[7, [["lange", "Hij kijkt naar me."], ["sproet", "Zijn ogen zijn opgeplakt."], ["lange", "Daarom juist."]], "flamingo"],
+	[11, [["sproet", "Vanaf welke leeftijd mag je op die glijbaan?"], ["lange", "Tot welke, bedoel je."], ["sproet", "Ik ga gewoon."]], "glijbaan"],
+	[11, [["krullie", "Er staat een bordje bij: niet rennen."], ["sproet", "Ik ren niet. Ik val met een plan."]], "glijbaan"],
+	[19, [["krullie", "Hoe warm is dat bad?"], ["lange", "Lekker."], ["krullie", "In graden."], ["lange", "Heel lekker."]], "hottub"],
+	[19, [["wouter", "Dat is open vuur op een vaartuig."], ["sproet", "Het is een bad."], ["wouter", "Hoe warm?"], ["sproet", "Kom erin en meet het."]], "hottub"],
 ]

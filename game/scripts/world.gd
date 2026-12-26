@@ -142,7 +142,7 @@ void fragment() {
 	float shore = metres(tile(w.xz + r.xz / max(r.y, 0.12) * 2.6).r);
 	sky = mix(sky, bank, smoothstep(-0.8, 1.2, shore) * smoothstep(0.55, 0.05, h) * 0.75 * (1.0 - far * 0.6));
 	// The sun breaks into sparks on the ripples.
-	float spark = pow(max(dot(r, sun), 0.0), 220.0) * smoothstep(0.35, 0.65, texture(noise, w.xz * 0.9 + t * 0.05).r);
+	float spark = pow(max(dot(r, sun), 0.0), mix(520.0, 220.0, dusk)) * smoothstep(0.35, 0.65, texture(noise, w.xz * 0.9 + t * 0.05).r);
 	sky += glow * spark * 9.0;
 	float fres = 0.04 + 0.80 * pow(1.0 - max(dot(view, n), 0.0), 4.0);
 	float foam_n = texture(noise, w.xz * 0.35 + vec2(t * 0.03, 0.0)).r;
@@ -516,24 +516,25 @@ const Storm = preload("res://scripts/storm.gd")
 const Wash = preload("res://scripts/wash.gd")
 
 ## Times of the day. bank: what the shore looks like in the water.
+# "shine": a low white sun straight ahead turned the water and every deck into one white sheet, so there it shines back less.
 const MOODS := {
-	"ochtend": {"low": Color(1.0, 0.84, 0.70), "middle": Color(0.68, 0.80, 0.88), "high": Color(0.32, 0.54, 0.76), "cloud": Color(1.0, 0.93, 0.90), "glow": Color(0.62, 0.46, 0.30), "bank": Color(0.12, 0.16, 0.09), "stars": 0.0, "lit": 0.10,
+	"ochtend": {"shine": 0.10, "low": Color(1.0, 0.84, 0.70), "middle": Color(0.68, 0.80, 0.88), "high": Color(0.32, 0.54, 0.76), "cloud": Color(1.0, 0.93, 0.90), "glow": Color(0.62, 0.46, 0.30), "bank": Color(0.12, 0.16, 0.09), "stars": 0.0, "lit": 0.10,
 		"sun": Vector3(-22, 24, 0), "light": Color(1.0, 0.88, 0.74), "power": 0.92, "ambient": Color(0.74, 0.79, 0.88), "fill": 0.88, "fog": Color(0.93, 0.87, 0.82), "thick": 0.0062, "lamp": 0.0},
-	"dag": {"low": Color(0.97, 0.80, 0.60), "middle": Color(0.55, 0.72, 0.84), "high": Color(0.20, 0.42, 0.68), "cloud": Color(1.0, 0.95, 0.88), "glow": Color(1.0, 0.72, 0.40), "bank": Color(0.10, 0.14, 0.05), "stars": 0.0, "lit": 0.0,
+	"dag": {"shine": 0.35, "low": Color(0.97, 0.80, 0.60), "middle": Color(0.55, 0.72, 0.84), "high": Color(0.20, 0.42, 0.68), "cloud": Color(1.0, 0.95, 0.88), "glow": Color(1.0, 0.72, 0.40), "bank": Color(0.10, 0.14, 0.05), "stars": 0.0, "lit": 0.0,
 		"sun": Vector3(-36, -46, 0), "light": Color(1.0, 0.86, 0.66), "power": 0.98, "ambient": Color(0.70, 0.76, 0.84), "fill": 0.92, "fog": Color(0.88, 0.80, 0.70), "thick": 0.0032, "lamp": 0.0},
 	"avond": {"low": Color(1.0, 0.52, 0.24), "middle": Color(0.80, 0.52, 0.56), "high": Color(0.24, 0.26, 0.50), "cloud": Color(1.0, 0.66, 0.48), "glow": Color(1.0, 0.50, 0.20), "bank": Color(0.07, 0.06, 0.03), "stars": 0.12, "lit": 0.75,
 		"sun": Vector3(-13, -72, 0), "light": Color(1.0, 0.62, 0.34), "power": 1.15, "ambient": Color(0.66, 0.58, 0.72), "fill": 0.66, "fog": Color(0.92, 0.60, 0.44), "thick": 0.0042, "lamp": 0.0},
-	"nacht": {"low": Color(0.13, 0.20, 0.32), "middle": Color(0.05, 0.10, 0.21), "high": Color(0.015, 0.035, 0.10), "cloud": Color(0.17, 0.22, 0.32), "glow": Color(0.62, 0.74, 0.95), "bank": Color(0.010, 0.018, 0.020), "stars": 1.0, "lit": 2.2,
+	"nacht": {"shine": 0.45, "low": Color(0.13, 0.20, 0.32), "middle": Color(0.05, 0.10, 0.21), "high": Color(0.015, 0.035, 0.10), "cloud": Color(0.17, 0.22, 0.32), "glow": Color(0.62, 0.74, 0.95), "bank": Color(0.010, 0.018, 0.020), "stars": 1.0, "lit": 2.2,
 		"sun": Vector3(-38, 150, 0), "light": Color(0.52, 0.66, 0.95), "power": 0.62, "ambient": Color(0.34, 0.46, 0.72), "fill": 0.62, "fog": Color(0.10, 0.15, 0.25), "thick": 0.0050, "lamp": 7.0},
-	"oudjaar": {"low": Color(0.13, 0.20, 0.32), "middle": Color(0.05, 0.10, 0.21), "high": Color(0.015, 0.035, 0.10), "cloud": Color(0.17, 0.22, 0.32), "glow": Color(0.62, 0.74, 0.95), "bank": Color(0.010, 0.018, 0.020), "stars": 1.0, "lit": 2.5,
+	"oudjaar": {"shine": 0.45, "low": Color(0.13, 0.20, 0.32), "middle": Color(0.05, 0.10, 0.21), "high": Color(0.015, 0.035, 0.10), "cloud": Color(0.17, 0.22, 0.32), "glow": Color(0.62, 0.74, 0.95), "bank": Color(0.010, 0.018, 0.020), "stars": 1.0, "lit": 2.5,
 		"sun": Vector3(-38, 150, 0), "light": Color(0.52, 0.66, 0.95), "power": 0.62, "ambient": Color(0.34, 0.46, 0.72), "fill": 0.62, "fog": Color(0.10, 0.15, 0.25), "thick": 0.0050, "lamp": 7.0},
-	"mist": {"low": Color(0.90, 0.88, 0.82), "middle": Color(0.80, 0.83, 0.84), "high": Color(0.55, 0.66, 0.76), "cloud": Color(0.98, 0.96, 0.92), "glow": Color(1.0, 0.86, 0.62), "bank": Color(0.20, 0.23, 0.18), "stars": 0.0, "lit": 0.25,
+	"mist": {"shine": 0.10, "low": Color(0.90, 0.88, 0.82), "middle": Color(0.80, 0.83, 0.84), "high": Color(0.55, 0.66, 0.76), "cloud": Color(0.98, 0.96, 0.92), "glow": Color(1.0, 0.86, 0.62), "bank": Color(0.20, 0.23, 0.18), "stars": 0.0, "lit": 0.25,
 		"sun": Vector3(-16, -50, 0), "light": Color(1.0, 0.90, 0.74), "power": 0.95, "ambient": Color(0.80, 0.83, 0.86), "fill": 0.86, "fog": Color(0.86, 0.85, 0.80), "thick": 0.0125, "lamp": 0.0},
 	"storm": {"low": Color(0.50, 0.54, 0.54), "middle": Color(0.30, 0.35, 0.40), "high": Color(0.15, 0.19, 0.25), "cloud": Color(0.36, 0.40, 0.45), "glow": Color(0.30, 0.34, 0.36), "bank": Color(0.05, 0.07, 0.04), "stars": 0.0, "lit": 0.8,
 		"sun": Vector3(-52, -46, 0), "light": Color(0.76, 0.84, 0.92), "power": 0.45, "ambient": Color(0.62, 0.70, 0.78), "fill": 0.74, "fog": Color(0.46, 0.51, 0.53), "thick": 0.0070, "lamp": 0.0},
-	"kerstnacht": {"low": Color(0.20, 0.24, 0.40), "middle": Color(0.07, 0.12, 0.27), "high": Color(0.02, 0.04, 0.13), "cloud": Color(0.22, 0.27, 0.40), "glow": Color(0.70, 0.80, 1.0), "bank": Color(0.07, 0.09, 0.14), "stars": 1.0, "lit": 2.4,
+	"kerstnacht": {"shine": 0.45, "low": Color(0.20, 0.24, 0.40), "middle": Color(0.07, 0.12, 0.27), "high": Color(0.02, 0.04, 0.13), "cloud": Color(0.22, 0.27, 0.40), "glow": Color(0.70, 0.80, 1.0), "bank": Color(0.07, 0.09, 0.14), "stars": 1.0, "lit": 2.4,
 		"sun": Vector3(-42, 150, 0), "light": Color(0.58, 0.70, 1.0), "power": 0.55, "ambient": Color(0.36, 0.46, 0.76), "fill": 0.50, "fog": Color(0.13, 0.18, 0.31), "thick": 0.0046, "lamp": 5.0},
-	"winter": {"low": Color(0.98, 0.80, 0.70), "middle": Color(0.72, 0.78, 0.90), "high": Color(0.36, 0.52, 0.76), "cloud": Color(0.98, 0.94, 0.95), "glow": Color(1.0, 0.76, 0.52), "bank": Color(0.40, 0.43, 0.47), "stars": 0.0, "lit": 1.1,
+	"winter": {"shine": 0.10, "low": Color(0.98, 0.80, 0.70), "middle": Color(0.72, 0.78, 0.90), "high": Color(0.36, 0.52, 0.76), "cloud": Color(0.98, 0.94, 0.95), "glow": Color(1.0, 0.76, 0.52), "bank": Color(0.40, 0.43, 0.47), "stars": 0.0, "lit": 1.1,
 		"sun": Vector3(-21, -36, 0), "light": Color(1.0, 0.84, 0.70), "power": 0.80, "ambient": Color(0.68, 0.76, 0.94), "fill": 0.66, "fog": Color(0.86, 0.84, 0.90), "thick": 0.0050, "lamp": 0.0},
 }
 ## Snow on the land? Then this much.
@@ -953,6 +954,7 @@ func mood(name: String) -> void:
 	_sun.rotation_degrees = m.sun
 	_sun.light_color = m.light
 	_sun.light_energy = m.power
+	_sun.light_specular = m.get("shine", 1.0)
 	_env.ambient_light_color = m.ambient
 	_env.ambient_light_energy = m.fill
 	_env.fog_light_color = m.fog
@@ -992,6 +994,7 @@ func between(a: String, b: String, k: float) -> void:
 	_sun.rotation_degrees = p.sun.lerp(q.sun, k)
 	_sun.light_color = p.light.lerp(q.light, k)
 	_sun.light_energy = lerpf(p.power, q.power, k)
+	_sun.light_specular = lerpf(p.get("shine", 1.0), q.get("shine", 1.0), k)
 	_env.ambient_light_color = p.ambient.lerp(q.ambient, k)
 	_env.ambient_light_energy = lerpf(p.fill, q.fill, k)
 	_env.fog_light_color = p.fog.lerp(q.fog, k)

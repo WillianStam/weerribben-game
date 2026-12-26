@@ -648,3 +648,11 @@ Met de blik van iemand die het spel voor het eerst op een telefoon opent.
 - **Schuim** rustiger, ook ver achter de boot waar je op de plank staat.
 - **Staand scherm:** in een achtervolging gaan de klussen en de radiotekst weg voor de sterren.
 - **Na zonsondergang** hoor je kikkers en krekels in plaats van vogels (`sound/make_avond.py`, `kikkers`), en de vuurkorf op je vlot knettert als je dichtbij bent. `tests/avond.gd`.
+
+## Ronde 71: Je eigen vlot
+
+- **Inrichten** (`vlot.gd` `FLAGS`, `BESIDE`, `furnish`; `menus.gd` `raft`): ga op je vlot even zitten en kies een vlag (koffer, piraat, kikker, pul, oranje) en iets ernaast (flamingo, glijbaan, hottub). Elk weekend van het verhaal geeft iets nieuws; de uitslag zegt wat. Je ziet het ook in het hoofdmenu.
+- **Tegenlicht** (`MOODS` `shine`, `spark` in `world.gd`): overdag, in de ochtend, in mist, winter en nacht werd het water en elk dek wit als je tegen de zon in keek. Nu glinstert het, en hout blijft hout.
+- **Kiezen:** bij Tijdrace, Achtervolging en Vrij varen zie je weer de boot die je kiest, met het vlot erachter.
+- **Tip en bordje** ("Beide duimen", "Ochtend") staan niet meer over elkaar.
+- **Glijbaan** (`bommetje.gd` `slide`, `chute`, `slope`): staat hij ernaast, dan kies je bij "Bommetje doen!" tussen plank en glijbaan. `tests/glijbaan.gd`.

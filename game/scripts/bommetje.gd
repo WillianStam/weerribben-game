@@ -11,6 +11,9 @@ const Feest = preload("res://scripts/feest.gd")
 
 const LANE := 3.1          # metres east of the middle of the raft
 const START := -0.6
+## The slide beside your own raft: its lane, where you sit down at the top and where it ends.
+const CHUTE := -2.3
+const TOP := 2.75
 const EDGE := 5.55         # end of the board
 const BOARD := 0.66        # height of its top
 const RUN := 4.6
@@ -27,7 +30,7 @@ const SAYS := {
 	"duik": ["Een snoekduik! Verkeerde wedstrijd.", "Mooi. Maar niemand is nat."],
 	"laat": ["Hij was nog aan het nadenken.", "Dat was geen sprong, dat was vallen."],
 }
-const NAMES := {"bom": "Bommetje!", "half": "Half bommetje", "plat": "Platte!", "potlood": "Potlood", "duik": "Snoekduik", "laat": "Van de plank gevallen"}
+const NAMES := {"bom": "Bommetje!", "half": "Half bommetje", "plat": "Platte!", "potlood": "Potlood", "duik": "Snoekduik", "laat": "Vergeten te springen"}
 
 var main: Node
 ## The middle of the raft you jump from.
@@ -45,6 +48,10 @@ var best := 0.0
 var marks: Array = []
 var what := ""
 var who: Person
+## Down the slide instead of off the board.
+var slide := false
+var _lane := LANE
+var _pick: Button
 var _z := 0.0
 var _x := 0.0
 var _y := 0.0
@@ -165,12 +172,38 @@ func _next() -> void:
 	t = 0.0
 	turn += 1
 	held = false
-	_z = START
-	_x = 0.0
-	_y = Feest.DECK
+	if not chute(): slide = false
+	_place()
 	angle = 0.0
 	what = ""
 	marks = []
+
+
+## Is there a slide here?
+func chute() -> bool: return mid_ == main.vlot.MID and main.vlot.beside == "glijbaan" and main.vlot.shown.has("naam")
+
+
+static func slope(z: float) -> float:
+	var k := clampf((z - TOP) / 2.75, 0.0, 1.0)
+	return 1.72 - 1.62 * k + 0.16 * sin(TAU * k) + 0.22 * maxf(0.0, k - 0.72)
+
+
+func _place() -> void:
+	_lane = CHUTE if slide else LANE
+	_z = TOP if slide else START
+	_x = 0.0
+	_y = slope(_z) if slide else Feest.DECK
+	for c in _end.get_children(): c.queue_free()
+	if not chute(): return
+	var view_: Vector2 = main.hud.play_ui.size
+	_pick = Look.button("Van de plank" if slide else "Van de glijbaan", Look.TEAL, 26, func():
+		if state != "sta": return
+		slide = not slide
+		t = 0.0
+		_place())
+	_pick.size = Vector2(300, 76)
+	_pick.position = Vector2((view_.x - 300.0) * 0.5, view_.y - (260.0 if main.hud.tall else 130.0))
+	_end.add_child(_pick)
 
 
 func press() -> void:
@@ -178,6 +211,7 @@ func press() -> void:
 		"sta":
 			if t > 0.25:
 				state = "ren"
+				for c in _end.get_children(): c.queue_free()
 				t = 0.0
 				main.sound.one("click", 1.2, 0.5)
 		"ren": _jump()
@@ -206,9 +240,13 @@ func _unhandled_key_input(e: InputEvent) -> void:
 func _jump() -> void:
 	# The closer to the end, the more the board gives back.
 	_quality = 1.0 - clampf((EDGE - _z) / 2.4, 0.0, 1.0)
-	if _z < 2.6: _quality *= 0.5
+	if _z < 2.6 or slide and _z < TOP + 1.0: _quality *= 0.5
 	_vy = 5.2 + 4.1 * _quality
 	_vz = 3.0
+	if slide:
+		# Lower than the board, but you come down with speed.
+		_vy = 4.6 + 4.2 * _quality
+		_vz = 3.4
 	state = "lucht"
 	t = 0.0
 	_word = "Perfecte afzet!" if _quality > 0.88 else "Goede afzet" if _quality > 0.6 else "Vroeg gesprongen"
@@ -221,8 +259,12 @@ func step(dt: float) -> void:
 	t += dt
 	match state:
 		"ren":
-			_z += RUN * minf(1.0, 0.4 + t * 1.6) * dt
-			_y = lerpf(Feest.DECK, BOARD, smoothstep(2.6, 3.2, _z))
+			if slide:
+				_z += (0.8 + 3.4 * t) * dt
+				_y = slope(_z)
+			else:
+				_z += RUN * minf(1.0, 0.4 + t * 1.6) * dt
+				_y = lerpf(Feest.DECK, BOARD, smoothstep(2.6, 3.2, _z))
 			if _z > EDGE:
 				# Too late: over the end, arms going round.
 				_quality = 0.0
@@ -257,7 +299,7 @@ func _down() -> void:
 	var fair := clampi(roundi(metres * 1.35), 1, 10)
 	marks = [clampi(fair - 1, 1, 10), clampi(fair + (1 if what in ["bom", "plat"] else 0), 1, 10), clampi(maxi(fair, 8), 1, 10)]
 	main.prizes.most("bom", metres)
-	var at := Vector3(mid_.x + LANE + _x, 0.1, mid_.y + _z)
+	var at := Vector3(mid_.x + _lane + _x, 0.1, mid_.y + _z)
 	var up := sqrt(2.0 * G * maxf(metres, 0.6))
 	_spray.position = at
 	_spray.initial_velocity_min = up * 0.45
@@ -309,12 +351,17 @@ func update(dt: float) -> void:
 	_tap.queue_redraw()
 	var p := {}
 	var turn_ := Basis(Vector3.UP, PI)
-	var at := Vector3(mid_.x + LANE + _x, _y, mid_.y + _z)
+	var at := Vector3(mid_.x + _lane + _x, _y, mid_.y + _z)
 	who.visible = true
 	match state:
 		"sta":
 			var wave := sin(t * 3.0)
 			p = {"hip": Vector3(0, 0.90 + 0.02 * wave, 0), "hl": Vector3(-0.32, 0.95, -0.10), "hr": Vector3(0.32, 0.95, -0.10), "bend": Vector3(-0.12, 0, 0)}
+		"ren" when slide:
+			# On your seat, feet first, arms up.
+			var a := t * 9.0
+			p = {"hip": Vector3(0, 0.16, 0.10), "bend": Vector3(0.35, 0, 0), "fl": Vector3(-0.13, 0.06, -0.78), "fr": Vector3(0.13, 0.06, -0.78), "knee": Vector3(0, 0.9, -0.4), "hl": Vector3(-0.42, 1.12 + 0.06 * sin(a), 0.05), "hr": Vector3(0.42, 1.12 - 0.06 * sin(a), 0.05)}
+			turn_ = turn_ * Basis(Vector3.RIGHT, -atan2(slope(_z) - slope(_z + 0.2), 0.2))
 		"ren":
 			var a := t * 11.0
 			p = {"hip": Vector3(0, 0.90 + 0.05 * absf(sin(a)), 0), "bend": Vector3(-0.22, 0, 0), "fl": Vector3(-0.12, 0.10 + 0.28 * maxf(0.0, cos(a)), -0.42 * sin(a)), "fr": Vector3(0.12, 0.10 + 0.28 * maxf(0.0, -cos(a)), 0.42 * sin(a)),
@@ -343,7 +390,7 @@ func update(dt: float) -> void:
 
 func view(cam: Camera3D, portrait: bool, dt: float) -> void:
 	var mid := Vector3(mid_.x, 0, mid_.y)
-	var look := mid + Vector3(LANE, 1.7, clampf(_z, 1.0, 11.0) * 0.72 + 1.6)
+	var look := mid + Vector3(_lane, 1.7, clampf(_z, 1.0, 11.0) * 0.72 + 1.6)
 	if state in ["nat", "klaar"]: look.y = 1.5 + 0.2 * metres
 	elif state == "lucht": look.y = 1.7 + 0.80 * maxf(_y - 0.4, 0.0)
 	if _eye == Vector3.ZERO: _eye = look
@@ -352,6 +399,8 @@ func view(cam: Camera3D, portrait: bool, dt: float) -> void:
 	cam.v_offset = 0.0
 	cam.fov = 62.0 if portrait else 42.0
 	cam.position = mid + (Vector3(-6.0, 2.7, 14.5) if portrait else Vector3(-5.2, 2.3, 12.4))
+	# From the other side, and further back: the slide throws you out a bit further.
+	if slide: cam.position = mid + (Vector3(5.4, 3.0, 17.5) if portrait else Vector3(5.0, 2.6, 14.6))
 	if state in ["nat", "klaar"] and t < 0.35: cam.position += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.018 * metres
 	cam.look_at(_eye)
 
@@ -373,8 +422,8 @@ func _paint() -> void:
 	if state != "klaar": put.call("Sprong %d van %d" % [turn, TURNS], top + 26, 24, Look.CREAM, f)
 	match state:
 		"sta":
-			put.call("Tik om te rennen", top + 82, 46, Look.CREAM, f)
-			put.call(["Tik nog eens aan het eind van de plank", "Vasthouden is oprollen. Rol op en raak rechtop het water", "Een hele salto erbij geeft een meter extra"][turn - 1], top + 118, 23, Look.GOLD, small)
+			put.call("Tik om te glijden" if slide else "Tik om te rennen", top + 82, 46, Look.CREAM, f)
+			put.call(["Tik nog eens onder aan de glijbaan" if slide else "Tik nog eens aan het eind van de plank", "Vasthouden is oprollen. Rol op en raak rechtop het water", "Een hele salto erbij geeft een meter extra"][turn - 1], top + 118, 23, Look.GOLD, small)
 		"ren": put.call("Tik aan het eind!", top + 82, 46, Look.GOLD if _z > EDGE - 1.0 else Look.CREAM, f)
 		"lucht":
 			put.call(_word, top + 82, 40, Look.CREAM, f)

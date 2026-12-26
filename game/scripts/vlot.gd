@@ -24,6 +24,12 @@ const PIECES := [
 const STORM := 19
 ## The picture for the album at the end of every weekend.
 const PHOTO := {3: "Weekend 1. Het vlot heeft een vlag.", 7: "Weekend 2. De snoek zat op de bank.", 11: "Weekend 3. De motor doet het niet.", 15: "Weekend 4. Er wonen ook otters.", 19: "Weekend 5. Wat er nog van over was.", 23: "Weekend 6. Zes borden, twaalf mensen."}
+## What you may change yourself while you sit there: [key, name, number of jobs it takes, whose weekend that is].
+const FLAGS := [["", "De koffer", 4], ["piraat", "Piraat", 4], ["kikker", "Kikker", 8], ["bier", "Een pul", 12], ["oranje", "Oranje", 16]]
+const BESIDE := [["", "Niks ernaast", 0], ["flamingo", "Een flamingo", 8], ["glijbaan", "Een glijbaan", 12], ["hottub", "Een hottub", 20]]
+## Where that floats, seen from the middle of the raft, and who enjoys it: how, where, which way, which friend.
+const SPOT := Vector2(-2.3, 4.85)
+const GUEST := {"flamingo": [0, "drijf", Vector3(-2.3, 0.36, 4.72), PI, 2], "hottub": [0, "bad", Vector3(-2.55, 0.86, 4.45), 2.6, 2]}
 const LEFT := ["koffer", "kratten", "vaten", "bank"]
 ## Who sits where from which job on: how, where, which way, and which friend or whose clothes.
 const FOLK := [
@@ -52,6 +58,9 @@ var _light: OmniLight3D
 var _flame: MeshInstance3D
 ## How loud the fire in the basket sounds from here.
 var warm := 0.0
+var flag := ""
+var beside := ""
+var _dressed := ""
 var _after := Callable()
 var _turn := 0.0
 var _gap := 0.0     # seconds between two pieces that land
@@ -75,6 +84,8 @@ func setup(new_main: Node) -> void:
 	_ask = Look.button("Even zitten", Look.TEAL, 26, sit)
 	_ask.visible = false
 	main.hud.play_ui.add_child(_ask)
+	flag = Book.open().get_value("vlot", "vlag", "")
+	beside = Book.open().get_value("vlot", "ernaast", "")
 
 
 ## At home it lies where the canal comes out into the lake. Elsewhere there is only a place for the picture.
@@ -114,12 +125,18 @@ static func have(n: Dictionary) -> Array:
 ## Puts the raft together out of what there is: one shape, one draw.
 func build(list: Array) -> void:
 	_load()
-	if shown == list and _whole.mesh: return
+	var dressed := flag + "/" + ("" if on else beside)
+	if shown == list and _whole.mesh and _dressed == dressed: return
 	shown = list.duplicate()
+	_dressed = dressed
 	var all := SurfaceTool.new()
 	all.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var mat: Material
-	for what in list:
+	var whole := list.duplicate()
+	if flag != "" and "naam" in whole: whole[whole.find("naam")] = "naam_" + flag
+	# Not while a new piece arrives: it would lie between you and the raft.
+	if not on and beside != "" and "naam" in list: whole.append(beside)
+	for what in whole:
 		if not _all.has(what): continue
 		all.append_from(_all[what], 0, Transform3D.IDENTITY)
 		mat = _all[what].surface_get_material(0)
@@ -131,7 +148,9 @@ func people(n: Dictionary) -> void:
 	for f in _folk: f.queue_free()
 	_folk.clear()
 	var broken: bool = n.has(STORM) and not n.has(STORM + 1)
-	for f in FOLK:
+	var folk := FOLK.duplicate()
+	if not on and GUEST.has(beside) and n.has(3) and not broken: folk.append(GUEST[beside])
+	for f in folk:
 		if not n.has(f[0]) or broken and f[0] > 11: continue
 		if f[1] == "zit" and n.has(6): continue      # they moved to the sofa
 		var who := Person.new()
@@ -175,7 +194,9 @@ func look(cam: Camera3D, portrait: bool, turn: float) -> void:
 func blocks(at: Vector2) -> Array:
 	if not visible or at.distance_to(MID) > 60.0: return []
 	var wide := 7.6 if shown.has("vaten") else 4.3
-	return [[MID.x, MID.y, 0.0, wide, 6.3 if shown.has("vaten") else 3.3, 1.5, 960]]
+	var out := [[MID.x, MID.y, 0.0, wide, 6.3 if shown.has("vaten") else 3.3, 1.5, 960]]
+	if beside != "" and shown.has("naam"): out.append([MID.x + SPOT.x, MID.y + SPOT.y, 0.0, 2.6, 2.8, 1.5, 961])
+	return out
 
 
 func _process(dt: float) -> void:
@@ -251,6 +272,24 @@ func _act(who: Person, i: int, clock: float, dt: float, eye: Vector3) -> void:
 			p.fr = at + b * Vector3(0.14, 0.08 + hop * 0.6, 0)
 			p.hl = at + (b * Vector3(-0.32, 1.75 + 0.1 * sin(ph * 8.0), -0.12) if cheer else b * Vector3(-0.26, 0.98, -0.16))
 			p.hr = at + (high if cheer else b * Vector3(0.12, 1.42, -0.24) if fmod(ph, 9.0) < 1.6 else b * Vector3(0.24, 1.08, -0.30))
+		"drijf":
+			# On your back in the ring, a drink in the air.
+			p.hip = at + b * Vector3(0, 0.02, 0.10)
+			p.turn = Vector3(0.75, yaw, 0.05 * sin(ph * 0.9))
+			p.fl = at + b * Vector3(-0.17, 0.22 + 0.05 * sin(ph * 1.8), -1.0)
+			p.fr = at + b * Vector3(0.19, 0.22 + 0.05 * cos(ph * 1.6), -1.0)
+			p.knee = b * Vector3(0, 0.9, -0.3)
+			p.hl = at + b * Vector3(-0.62, 0.30, 0.42)
+			p.hr = at + (b * Vector3(0.42, 0.95 + 0.06 * sin(ph * 9.0), 0.20) if cheer or fmod(ph, 9.0) < 2.0 else b * Vector3(0.52, 0.42, 0.20))
+		"bad":
+			# Up to the chest in warm water, both arms on the edge.
+			p.hip = at
+			p.turn = Vector3(0.18, yaw, 0.03 * sin(ph * 0.7))
+			p.fl = at + b * Vector3(-0.14, -0.30, -0.42)
+			p.fr = at + b * Vector3(0.14, -0.30, -0.42)
+			p.knee = b * Vector3(0, 0.4, -0.7)
+			p.hl = at + b * Vector3(-0.60, 0.50, 0.10)
+			p.hr = at + (b * Vector3(0.40, 1.15 + 0.06 * sin(ph * 9.0), -0.10) if cheer or fmod(ph, 8.0) < 1.8 else b * Vector3(0.60, 0.50, 0.10))
 		"piano":
 			p.hip = at + Vector3(0, 0.05, 0)
 			p.turn = Vector3(-0.08 + 0.05 * sin(ph * 3.0), yaw, 0.04 * sin(ph * 1.5))
@@ -312,14 +351,16 @@ func sit() -> void:
 
 ## Something you have not heard yet; when you have heard it all, it starts again.
 func _talk() -> Array:
-	var may := range(Zitten.TALKS.size()).filter(func(i): return done.has(Zitten.TALKS[i][0]))
+	var may := range(Zitten.TALKS.size()).filter(func(i): return done.has(Zitten.TALKS[i][0]) and (Zitten.TALKS[i].size() < 3 or Zitten.TALKS[i][2] == beside))
 	var heard: Array = Book.open().get_value("story", "gezeten", [])
 	var fresh := may.filter(func(i): return not i in heard)
 	if fresh.is_empty():
 		heard = []
 		fresh = may
 	if fresh.is_empty(): return [["", "Je zit. Verder even niks."]]
-	var i: int = fresh.pick_random()
+	# What you just put there comes first.
+	var own := fresh.filter(func(i): return Zitten.TALKS[i].size() > 2)
+	var i: int = (own if own else fresh).pick_random()
 	Book.open().set_value("story", "gezeten", heard + [i])
 	return Zitten.TALKS[i][1]
 
@@ -330,11 +371,49 @@ func _say() -> void:
 		return
 	t = 0.0
 	main.hud.menus.film(_here.pop_front(), -1, [], func(): if t > 0.4: _say(), rise)
+	if done.has(3): main.hud.menus.beside_skip("Inrichten", furnish)
 
 
 func _rest(dt: float) -> void:
 	_turn += dt * 0.6
+	if main.hud.menus.page == "vlot": return
 	if t > 3.6: _say()
+
+
+## How many jobs of the summer are done: every weekend gives something new to choose from.
+func _open_(list: Array) -> Array: return list.map(func(d): return [d[0], d[1], done.size() < d[2]])
+
+
+## The panel to change the flag and what floats beside it. The talk waits.
+func furnish() -> void:
+	if not sitting: return
+	var next := ""
+	for d in FLAGS + BESIDE:
+		if done.size() < d[2] and (next == "" or d[2] < int(next.get_slice("|", 0))): next = "%d|%s" % [d[2], d[1]]
+	var more := "" if next == "" else "Na weekend %d komt erbij: %s." % [ceili(int(next.get_slice("|", 0)) / 4.0), next.get_slice("|", 1).to_lower()]
+	main.hud.menus.raft(_open_(FLAGS), flag, _open_(BESIDE), beside, more, func(k): _change("vlag", k), func(k): _change("ernaast", k), _done_furnishing)
+
+
+## What the n-th job of the summer gave you to choose from, or "".
+static func news(n: int) -> String:
+	var new: Array = (FLAGS + BESIDE).filter(func(d): return d[2] == n and d[0] != "").map(func(d): return ("de vlag " if d in FLAGS else "") + d[1].to_lower())
+	return "Voor op je vlot: %s. Ga er even zitten" % " en ".join(new) if new else ""
+
+
+func _change(what: String, k: String) -> void:
+	if what == "vlag": flag = k
+	else: beside = k
+	Book.open().set_value("vlot", what, k)
+	Book.keep()
+	show_up(done)
+	_glad = 2.0
+	main.sound.one("krat", 1.0, 0.7)
+	if what == "ernaast" and k != "": main._drip(Vector3(MID.x + SPOT.x, 0.2, MID.y + SPOT.y), 1.2)
+
+
+func _done_furnishing() -> void:
+	if _here.is_empty(): rise()
+	else: _say()
 
 
 ## And off again.
@@ -456,9 +535,16 @@ func view(cam: Camera3D, portrait: bool) -> void:
 	var mid := _whole.position + Vector3(0.6 if big else 0.0, 1.25 if big else 0.9, 0.0)
 	var a := -0.52 + 0.05 * _turn
 	var far := (18.0 if portrait else 11.2) * (1.0 if big else 0.72)
+	if sitting and main.hud.menus.page == "vlot":
+		a = -0.35 + 0.12 * sin(_turn * 0.5)
+		if not portrait: far *= 1.4
 	cam.h_offset = 0.0
 	cam.v_offset = 0.0
 	cam.fov = 56.0 if portrait else 44.0
 	cam.position = mid + Vector3(sin(a) * far, (2.7 if not portrait else 4.4) * (1.0 if big else 0.8), cos(a) * far)
 	if _landed and not _loose and _turn < 1.5: cam.position.y += 0.05 * sin(_turn * 60.0) * (1.5 - _turn) * 3.0
 	cam.look_at(mid)
+	# The panel takes the lower half, or the right one.
+	if sitting and main.hud.menus.page == "vlot":
+		if portrait: cam.v_offset = -3.0
+		else: cam.h_offset = 3.6

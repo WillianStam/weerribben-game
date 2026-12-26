@@ -957,6 +957,37 @@ func film(say: Array, part, end: Array, tap_: Callable, skip_: Callable) -> void
 	skip.size = Vector2(160, 54)
 
 
+## One more button in the film, beside the one that skips.
+func beside_skip(text: String, action: Callable) -> void:
+	var bar := view.y * (0.13 if tall else 0.12)
+	var b := Look.button(text, Look.TEAL, 22)
+	_press(b, action)
+	panel.add_child(b)
+	b.position = Vector2(margins().x, 12 if not tall else bar - 70)
+	b.size = Vector2(160, 54)
+
+
+## Your own raft: which flag, and what floats beside it.
+func raft(flags: Array, flag: String, things: Array, thing: String, more: String, on_flag: Callable, on_thing: Callable, ready_: Callable) -> void:
+	_open("vlot", 0.0)
+	_title("Je vlot", "")
+	var v := _paper(_side(430.0 if tall else 0.0))
+	var wide := _side(430.0 if tall else 0.0).size.x - 48
+	v.add_child(Look.label("Vlag", 22, Look.WOOD))
+	_choice(v, flags, flag, on_flag)
+	v.add_child(Look.label("Ernaast", 22, Look.WOOD))
+	_choice(v, things, thing, on_thing)
+	var say := Look.wrap(Look.label(more, 20, Look.INK, false), wide)
+	v.add_child(say)
+	var gap := Control.new()
+	gap.size_flags_vertical = SIZE_EXPAND_FILL
+	v.add_child(gap)
+	var go := Look.button("Klaar", Look.ORANGE, 32)
+	go.custom_minimum_size.y = 78
+	_press(go, ready_)
+	v.add_child(go)
+
+
 ## A conversation: two drawn people opposite each other, the one who talks in front.
 ## A line is [who, words, face (0 calm, 1 laughing, 2 angry or shocked), picture of the listener].
 ## after: called when the last line has been read or everything is skipped.

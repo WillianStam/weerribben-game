@@ -1878,6 +1878,8 @@ func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 		if first and i >= Story.FIRST and _owned("koffer"): gifts.push_front("De motor doet het! De Koffer ligt in de schuur")
 		var raft: String = vlot.PIECES[i - Story.FIRST][1] if i >= Story.FIRST else ""
 		if raft != "" and first: gifts.append("Op het vlot: %s" % (raft.left(1).to_lower() + raft.substr(1)))
+		var choice: String = vlot.news(story.summer().size()) if first and i >= Story.FIRST else ""
+		if choice != "": gifts.append(choice)
 		if first and Story.Zomer.OPENS.has(j.name): gifts.append("Nieuw in Vrij varen: %s" % Story.Zomer.OPENS[j.name].left(1).to_lower() + Story.Zomer.OPENS[j.name].substr(1))
 		if first and story.after(i) >= 0 and Story.tune(Story.JOBS[story.after(i)].part) > Story.tune(j.part): gifts.append("Ome Geert heeft je motor opgevoerd")
 		for q in MOODS:
@@ -2560,13 +2562,17 @@ func _show(dt: float) -> void:
 	elif menu_open:
 		# Walk around the boat while choosing; the menu covers the other half of the screen.
 		menu_turn += dt * 0.25
+		var round_ := menu_turn
 		if game == "vrij" and not board and vlot.home() and boat.pos.distance_to(vlot.MID) < 20.0:
-			vlot.look(cam, portrait, menu_turn)
-			arrow.visible = false
-			return
+			# Where you pick a boat you look at the boat, with the raft behind it.
+			if not hud.menus.page in ["race", "vrij", "jacht"]:
+				vlot.look(cam, portrait, menu_turn)
+				arrow.visible = false
+				return
+			round_ = PI + 0.8 * sin(menu_turn * 0.6)
 		var far := (6.4 if board else 8.2) * (1.35 if portrait else 1.0)
 		cam.fov = 50.0
-		cam.position = here + Vector3(sin(menu_turn) * far, 5.2 if portrait else 2.6, cos(menu_turn) * far)
+		cam.position = here + Vector3(sin(round_) * far, 5.2 if portrait else 2.6, cos(round_) * far)
 		var narrow: bool = board and not Map.home()
 		if game == "story" and narrow:
 			# You may hang in a garden: the boat is always on the water.

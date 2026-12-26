@@ -1623,6 +1623,12 @@ def eiland():
     for sx in (-1, 1): tube([(0.9 + sx * 0.25, -3.75, 0.95), (0.9 + sx * 0.25, -3.95, 0.85), (0.9 + sx * 0.25, -3.95, -0.6)], [0.025] * 3, steel, 6)
     for z in (0.2, -0.1): tube([(0.65, -3.95, z), (1.15, -3.95, z)], [0.022] * 2, steel, 5)
 
+def _vlag(m, paal):
+    """The pole at the corner of the raft with a cloth on it."""
+    paal(-3.55, 2.85, 3.0); v = [(-3.50 + 1.15 * i / 6, 2.85 + 0.07 * math.sin(i * 1.4), 2.92 - 0.02 * i - z) for z in (0, 0.72) for i in range(7)]; f = [(i, i + 1, i + 8, i + 7) for i in range(6)]
+    obj("tray", v, f + [q[::-1] for q in f], m, smooth=60)
+
+
 def bouwsel():
     """The raft you build yourselves in one summer. Every job adds a piece, and every piece is a group of its own."""
     def part(name): GROUP[0] = name; PIVOT[name] = Vector((0, 0, 0))
@@ -1648,8 +1654,37 @@ def bouwsel():
     box((3.1, -4.05, 0.625), (0.52, 3.15, 0.07), teal, 0.012); box((3.1, -5.42, 0.627), (0.535, 0.32, 0.076), w, 0.012)
     for y in (-2.62, -2.92): box((3.1, y, 0.52), (0.62, 0.12, 0.16), beam, 0)
     # The name of the raft: a board with a suitcase on it, and a flag.
-    part("naam"); paal(-3.55, 2.85, 3.0); v = [(-3.50 + 1.15 * i / 6, 2.85 + 0.07 * math.sin(i * 1.4), 2.92 - 0.02 * i - z) for z in (0, 0.72) for i in range(7)]; f = [(i, i + 1, i + 8, i + 7) for i in range(6)]
-    obj("tray", v, f + [q[::-1] for q in f], yel, smooth=60); [box((-2.98, 2.85 + s * 0.085, 2.50), (0.44, 0.012, 0.26), red, 0) for s in (-1, 1)]; [box((-2.98, 2.85 + s * 0.085, 2.66), (0.16, 0.014, 0.05), dark, 0) for s in (-1, 1)]
+    part("naam"); _vlag(yel, paal); [box((-2.98, 2.85 + s * 0.085, 2.50), (0.44, 0.012, 0.26), red, 0) for s in (-1, 1)]; [box((-2.98, 2.85 + s * 0.085, 2.66), (0.16, 0.014, 0.05), dark, 0) for s in (-1, 1)]
+    # Other flags for the same pole, once you live there.
+    part("naam_piraat"); _vlag(dark, paal)
+    for s in (-1, 1):
+        y = 2.85 + s * 0.088; box((-2.98, y, 2.60), (0.27, 0.014, 0.23), w, 0); box((-2.98, y, 2.45), (0.17, 0.014, 0.10), w, 0); [box((-2.98 + d * 0.065, y + s * 0.008, 2.60), (0.07, 0.012, 0.08), dark, 0) for d in (-1, 1)]
+        [box((-2.98, y - s * 0.004, 2.36), (0.52, 0.010, 0.055), w, 0, ("Y", a)) for a in (-0.35, 0.35)]
+    part("naam_oranje"); _vlag(mat("oranje", (0.98, 0.45, 0.06)), paal); [box((-2.98, 2.85 + s * 0.088, 2.50 + z), (0.40 - abs(z) * 0.6, 0.014, 0.10), w, 0) for s in (-1, 1) for z in (-0.18, -0.02, 0.14)]
+    part("naam_kikker"); green = mat("kikkergroen", (0.36, 0.66, 0.20)); _vlag(mat("lucht", (0.55, 0.80, 0.90)), paal)
+    for s in (-1, 1):
+        y = 2.85 + s * 0.088; box((-2.98, y, 2.48), (0.50, 0.014, 0.28), green, 0); box((-2.98, y + s * 0.008, 2.42), (0.34, 0.012, 0.035), dark, 0)
+        for d in (-1, 1): box((-2.98 + d * 0.16, y, 2.66), (0.15, 0.014, 0.13), green, 0); box((-2.98 + d * 0.16, y + s * 0.008, 2.67), (0.08, 0.012, 0.08), w, 0); box((-2.98 + d * 0.16, y + s * 0.012, 2.67), (0.035, 0.012, 0.045), dark, 0)
+    part("naam_bier"); _vlag(red, paal)
+    for s in (-1, 1): y = 2.85 + s * 0.088; box((-3.02, y, 2.47), (0.27, 0.014, 0.32), yel, 0); box((-3.02, y, 2.68), (0.33, 0.016, 0.11), w, 0); box((-2.83, y, 2.49), (0.13, 0.013, 0.20), w, 0); box((-2.845, y + s * 0.004, 2.49), (0.07, 0.013, 0.12), red, 0)
+    # What may float beside it: a flamingo to lie on, a slide, and a tub with hot water.
+    X, Y = -2.3, -4.85
+    part("flamingo"); pink = mat("flamingo", (0.97, 0.42, 0.58)); pink2 = mat("flamingo2", (0.99, 0.62, 0.72)); loop((X, Y, 0.20), 0.92, 0.33, pink, 25, "xy", seg=12)
+    tube([(X, Y - 0.86, 0.36), (X, Y - 1.10, 0.85), (X, Y - 0.92, 1.35), (X, Y - 0.98, 1.72), (X, Y - 1.22, 1.80)], [0.21, 0.17, 0.145, 0.15, 0.17], pink, 12); tube([(X, Y - 1.30, 1.79), (X, Y - 1.46, 1.68), (X, Y - 1.50, 1.54)], [0.105, 0.085, 0.03], w, 9); tube([(X, Y - 1.475, 1.62), (X, Y - 1.50, 1.52)], [0.070, 0.02], dark, 8)
+    for s in (-1, 1): ball((X + s * 0.145, Y - 1.18, 1.86), 0.035, dark, 7, 5); ball((X + s * 0.92, Y + 0.12, 0.50), (0.17, 0.52, 0.26), pink2, 10, 7)
+    ball((X, Y + 0.98, 0.58), (0.30, 0.22, 0.34), pink2, 10, 7); tube([(X, Y, 0.06), (X, Y, 0.10)], [0.80] * 2, pink2, 18, round_ends=False); tube([(X + 0.3, Y + 0.95, 0.3), (X + 0.2, -3.45, 0.30), (X + 0.1, -3.05, 0.45)], [0.018] * 3, rope, 5)
+    part("glijbaan"); X = -2.3; n = 9; q = [(-2.75 - 2.75 * t, 1.72 - 1.62 * t + 0.16 * math.sin(2 * math.pi * t) + 0.22 * max(0, t - 0.72) ) for t in np.linspace(0, 1, n)]
+    v = [(X + a, y, z + b) for y, z in q for a, b in ((-0.36, 0.20), (-0.30, 0.0), (0.30, 0.0), (0.36, 0.20))]; f = [(i * 4 + k, i * 4 + k + 1, i * 4 + k + 5, i * 4 + k + 4) for i in range(n - 1) for k in range(3)]
+    obj("tray", v, f + [k[::-1] for k in f], None, mats=[yel, blue], idx=[1 if k % 3 == 1 else 0 for k in range(len(f))] * 2, smooth=60)
+    for s in (-1, 1): tube([(X + s * 0.33, -1.95, 0.44), (X + s * 0.33, -2.72, 1.74), (X + s * 0.33, -2.60, 2.30), (X + s * 0.33, -2.30, 1.95)], [0.035] * 4, red, 7); tube([(X + s * 0.30, -2.80, 0.44), (X + s * 0.30, -2.80, 1.66)], [0.04] * 2, beam, 6)
+    for k in range(5): box((X, -2.05 - k * 0.135, 0.66 + k * 0.235), (0.64, 0.11, 0.04), new, 0.004)
+    part("hottub"); X, Y = -2.3, -4.55
+    for s in (-1, 1): vat(X, Y + s * 0.80, 2.1)
+    for k in range(7): box((X - 1.05 + k * 0.35, Y, 0.40), (0.33, 2.45, 0.05), old if k % 3 else old2, 0.005)
+    for k in range(20): a = k * 2 * math.pi / 20; box((X + 0.86 * math.cos(a), Y + 0.86 * math.sin(a), 0.84), (0.07, 0.268, 0.84), new if k % 2 else new2, 0.004, ("Z", a))
+    for z in (0.60, 1.10): loop((X, Y, z), 0.905, 0.022, steel, 25, "xy", seg=4)
+    obj("tray", [(X + 0.85 * math.cos(k * math.pi / 10), Y + 0.85 * math.sin(k * math.pi / 10), 1.12) for k in range(20)], [tuple(range(20))], mat("badwater", (0.42, 0.80, 0.82))); ball((X + 0.30, Y - 0.50, 1.17), (0.09, 0.12, 0.07), yel, 9, 6); ball((X + 0.30, Y - 0.56, 1.27), 0.058, yel, 8, 6); box((X + 0.30, Y - 0.63, 1.26), (0.05, 0.05, 0.02), red, 0)
+    tube([(X - 0.92, Y - 0.80, 0.42), (X - 0.92, Y - 0.80, 1.02)], [0.20] * 2, dark, 12, round_ends=False); tube([(X - 0.92, Y - 0.80, 1.0), (X - 0.92, Y - 0.80, 2.15)], [0.065] * 2, dark, 9, round_ends=False); tube([(X - 0.92, Y - 0.80, 2.18), (X - 0.92, Y - 0.80, 2.27)], [0.13, 0.02], dark, 9, round_ends=False)
     part("banden")
     for x in (-3.0, -1.5, 0.0, 1.5): loop((x, -3.12, 0.22), 0.27, 0.09, tyre, 15, "xz"); loop((x, 3.12, 0.22), 0.27, 0.09, tyre, 15, "xz")
     for y in (-1.6, 0, 1.6): loop((-3.86, y, 0.22), 0.27, 0.09, tyre, 15, "yz"); loop((3.86, y, 0.22), 0.27, 0.09, tyre, 15, "yz")

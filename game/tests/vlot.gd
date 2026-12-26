@@ -1,6 +1,7 @@
 extends SceneTree
 ## The summer with the raft: which job is open when, a new piece after every job, the storm, and the raft as your home.
 ## Run: godot --headless --path game -s tests/vlot.gd
+const Book = preload("res://scripts/boek.gd")
 const Map = preload("res://scripts/map.gd")
 const Story = preload("res://scripts/story.gd")
 var bad := 0
@@ -109,6 +110,30 @@ func _run() -> void:
 			if not main.vlot.sitting: break
 			_see(0.05)
 	check(not main.vlot.sitting and main.started and not main.menu_open and main.mood == "dag", "drie keer gezeten: avond, nacht, en weer dag")
+	# Your own flag, and something beside it.
+	check(main.vlot.news(8) == "Voor op je vlot: de vlag kikker en een flamingo. Ga er even zitten" and main.vlot.news(5) == "", "de uitslag zegt wat erbij kwam")
+	main.vlot.sit()
+	_see(0.05)
+	var talk: String = str(main.vlot._here)
+	main.vlot.furnish()
+	check(main.hud.menus.page == "vlot", "zittend kun je het vlot inrichten")
+	for k in 100: _see(0.05)
+	check(main.vlot.sitting and main.hud.menus.page == "vlot" and str(main.vlot._here) == talk, "en dan wacht het gesprek")
+	var plain: int = main.vlot._folk.size()
+	for d in main.vlot.BESIDE:
+		main.vlot._change("ernaast", d[0])
+		check((main.vlot.blocks(main.boat.pos).size() == 2) == (d[0] != "") and main.vlot._folk.size() == plain + int(main.vlot.GUEST.has(d[0])), "ernaast: %s" % d[1])
+	for d in main.vlot.BESIDE.slice(1):
+		main.vlot.beside = d[0]
+		var own: Array = main.vlot._talk()
+		check(main.vlot.Zitten.TALKS.any(func(q): return q.size() > 2 and q[2] == d[0] and q[1] == own), "ze praten over: %s" % d[1])
+	for d in main.vlot.FLAGS:
+		main.vlot._change("vlag", d[0])
+		check(d[0] == "" or main.vlot._all.has("naam_" + d[0]), "vlag: %s" % d[1])
+	check(Book.open().get_value("vlot", "ernaast", "") == "hottub" and Book.open().get_value("vlot", "vlag", "") == "oranje", "en dat blijft bewaard")
+	main.vlot._done_furnishing()
+	check(main.hud.menus.page == "film" or not main.vlot.sitting, "daarna praten ze verder")
+	main.vlot.rise()
 	for p in ["vandaag", "verhaal", "dorp", "home"]:
 		main._page(p)
 		check(main.hud.menus.page == ("verhaal" if p == "dorp" else p), "bladzijde %s" % p)
