@@ -838,3 +838,12 @@ Gevonden door alle tussenscènes na te kijken: van dichtbij waren het oranje pop
   - *Vijf koffers*: iedereen gaat naar huis met de tjalk, en vergeet zijn koffer (`tjalk`). Blijf ernaast varen, dan vliegen ze aan boord. Daarna springen ze er alle vijf weer af.
 - Vier stukken op het vlot: zwemtrap, emmer stenen, de vlieger van Slof, vijf natte koffers. Slof heeft een gezicht en een stem.
 - Uitroepen blijven nu ook van het kaartje en binnen het beeld (`shout.gd`, `panels`).
+
+## Ronde 94: gitaar bij het vuur
+
+- **Gitaar** (`gitaar.gd`): kroonkurken rollen over de gitaarhals vanuit het midden naar je twee duimen. Tik je op tijd, dan klinkt de noot; de melodie speel je dus echt zelf. Gaat de melodie omhoog, dan is het rechts, omlaag is links. Heel snelle noten gaan vanzelf mee.
+- **Warmte bij het vuur**: gaat het goed, dan tikt er iemand mee op het hout, dan klappen ze, en daarna zingen Krullie, Lange en Sproet de tekst mee (Sproet altijd net te laag). Gaat het mis, dan gaan de handen over de oren.
+- Vijf oude wijsjes die van iedereen zijn, met een eigen tekst: De tank is leeg, Mijn zwembroek, En als het vlot, De natte schipper, De Vlooienmars. Snaar, hout, klap en stemmen komen uit `sound/make_gitaar.py`.
+- Het spel leert hoeveel je telefoon achterloopt en rekent daarmee (`lag`).
+- Te vinden op een kaart bij Vrij varen, en 's avonds bij het vuur na een hele dag. Proef: `tests/gitaar.gd`.
+

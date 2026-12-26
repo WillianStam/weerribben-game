@@ -67,6 +67,9 @@ var out := Vector2(0, 1)
 var t := 0.0
 ## The page with the photos has been called up.
 var told := false
+## With music nobody goes to bed: it burns on until somebody says so. And who plays it (gitaar.gd).
+var stays := false
+var band: Node
 ## Where the boat lies, and which way.
 var moor := Vector2.ZERO
 var _low := 0.12
@@ -181,7 +184,7 @@ func begin(new_main: Node, near: Vector2, looks: Array, lines: Array, after: Cal
 		var seat := World.add(self, World.box(0.62, 0.26, 0.24), wood, who.position + Vector3(0, 0.13, 0))
 		seat.rotation.y = a
 		_sit(who, i, 1.0)
-	main.hud.menus.film([], -1, [], next, skip)
+	if not _lines.is_empty(): main.hud.menus.film([], -1, [], next, skip)
 	return true
 
 
@@ -218,6 +221,7 @@ func stop() -> void:
 	if not on: return
 	on = false
 	visible = false
+	stays = false
 	for c in get_children(): c.queue_free()
 	_folk.clear()
 	_mats.clear()
@@ -226,14 +230,14 @@ func stop() -> void:
 
 ## A tap: the next line.
 func next() -> void:
-	if told or t < 0.8: return
+	if told or stays or t < 0.8: return
 	if _next < _lines.size(): t = maxf(t, BEFORE + _next * EACH)
 	else: _end()
 
 
 ## Enough of it.
 func skip() -> void:
-	if on and not told and t > 0.8: _end()
+	if on and not told and not stays and t > 0.8: _end()
 
 
 func _end() -> void:
@@ -253,7 +257,7 @@ func update(dt: float) -> void:
 	_mats[-1].set_shader_parameter("power", beat)
 	main.sound.extra["vuur"] = 0.5 if not told else 0.25
 	for i in _folk.size(): _sit(_folk[i], i, dt)
-	if told: return
+	if told or stays: return
 	if _next < _lines.size() and t > BEFORE + _next * EACH:
 		var l: Array = _lines[_next]
 		_next += 1
@@ -300,4 +304,8 @@ func _sit(who: Person, i: int, dt: float) -> void:
 			p.bend = Vector3(0.10, 0, 0)
 			p.look = Vector3(0.35 * smoothstep(0.2, 0.8, sin(ph * 0.4)), 0.2 * sin(ph * 0.5), 0)
 			p.hl = Vector3(-0.32, 0.26, 0.10)
+	if band and band.on:
+		p = band.sits(i, p)
+		who.pose(p, dt, 14.0)
+		return
 	who.pose(p, dt, 6.0)

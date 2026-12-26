@@ -672,6 +672,8 @@ func _talk() -> Array:
 
 ## The table with the photos.
 func _page() -> void:
+	# The fire has done its talking, also when there was a guitar.
+	main.fire.told = true
 	main.hud.menus.close()
 	main.hud.album.settle()
 	main.hud.album.hide_now()

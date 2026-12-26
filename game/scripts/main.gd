@@ -478,6 +478,8 @@ func _ready() -> void:
 	add_child(bom)
 	keil.setup(self)
 	add_child(keil)
+	band.setup(self)
+	add_child(band)
 	add_child(doll)
 	doll.stop()
 	doll.wet.connect(func(at, hard):
@@ -522,6 +524,10 @@ func _ready() -> void:
 		pursuit.level = k
 		_page("jacht"))
 	m.choose_mood.connect(func(k):
+		if outing == "gitaar":
+			band.song = band.SONGS.find_custom(func(q): return q.key == k)
+			_page("vrij")
+			return
 		if outing in ["banaan", "nat", "kamp"]:
 			players = int(k)
 			_page("vrij")
@@ -1056,6 +1062,7 @@ var outing := "dag"
 ## Cannonballs off the raft.
 var bom = preload("res://scripts/bommetje.gd").new()
 var keil = preload("res://scripts/keilen.gd").new()
+var band = preload("res://scripts/gitaar.gd").new()
 var _before := []
 func _tricks() -> void:
 	if not show.on:
@@ -1221,6 +1228,12 @@ func _page(page: String) -> void:
 				world.mood("dag")
 				var most: float = Book.open().get_value("race", "nat", 0.0)
 				m.ready_page("vrij", {"title": "Het watergevecht", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": [], "moods": range(1, 5).map(func(n): return [str(n), Beurt.WORDS[n]]), "mood": str(players), "goal": "Ieder een minuut aan het roer. Je vrienden gooien, jij stuurt. Dan geef je de telefoon door. Wie de minste punten heeft, haalt de handdoeken." if players > 1 else "Je vrienden gooien vanzelf naar wie dichtbij is. Jij stuurt, en ontwijkt de rode ringen op het water. Emmer leeg? Vaar even rustig, dan vullen ze bij.", "record": "" if players > 1 else "Record %d punten" % int(most) if most > 0.0 else "Drie sterren: %d punten" % Nat.STARS[2], "medals": 0 if players > 1 else nat.stars(int(most)), "start": "Natgooien!", "begin": "nat"})
+				return
+			if outing == "gitaar":
+				world.mood("avond")
+				var s: Dictionary = band.SONGS[band.song]
+				var had: int = band.record(s.key)
+				m.ready_page("vrij", {"title": "Gitaar bij het vuur", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": [], "kind": kind, "info": "", "bars": [], "moods": band.SONGS.map(func(q): return [q.key, q.name]), "mood": s.key, "goal": "Kroonkurken rollen naar je duimen. Tik als er een in de ring ligt, dan speel jij de noot. Gaat het lekker, dan klappen je vrienden mee, en daarna gaan ze zingen. " + ("Op de wijs van %s." % s.tune if s.key != "vlooien" else "Snel, en met twee duimen tegelijk."), "record": ["Nog niet gespeeld", "Je beste: 1 ster", "Je beste: 2 sterren", "Je beste: 3 sterren"][had], "start": "Spelen", "begin": "gitaar"})
 				return
 			if outing == "dag":
 				world.mood("ochtend" if day.next_sort() != "kou" else "winter")
@@ -1418,7 +1431,7 @@ func _news(what: String) -> void:
 				world.arrive(boat.pos)
 				break
 		return
-	if what in ["banaan", "sjouw", "nat"]:
+	if what in ["banaan", "sjouw", "nat", "gitaar"]:
 		outing = what
 		_page("vrij")
 		return
@@ -1466,6 +1479,7 @@ func _begin(what: String) -> void:
 			elif not lesson.known.has("plank") and best <= 0.0 and Map.home(): lesson.begin("plank", play.bind(true))
 			else: play(true)
 		"jacht": play_chase()
+		"gitaar": play_guitar()
 		_:
 			# The first time out: how to sail, and what the police thinks of it.
 			var todo := ["varen", "ogen"].filter(func(k): return not lesson.known.has(k) and (k != "varen" or story.done.is_empty()))
@@ -1585,6 +1599,31 @@ func _onto_lake() -> void:
 	world.arrive(at)
 	life.arrive()
 	cam.position = Vector3(at.x - way.x * 14.0, 6.0, at.y - way.y * 14.0)
+
+
+## An evening at the fire, near the raft at home. No boat, no clock: only the song.
+func play_guitar() -> void:
+	waters = "belt"
+	if _sail_to("belt", "play_guitar", []): return
+	lesson.stop()
+	var which: int = band.song
+	hud.menus.close()
+	hud.menu_open(true)
+	menu_open = true
+	started = false
+	var looks := [func(p): p.like(crew.who)]
+	for n in [2, 1, 0, 4]: looks.append(func(p): life.mate.dress(p, n, true))
+	if not fire.begin(self, Map.route[90], looks, [], Callable()):
+		_page("vrij")
+		return
+	boat.place(fire.moor, fire.out.orthogonal(), 0.0)
+	world.arrive(boat.pos)
+	world.between("avond", "nacht", 0.42)
+	band.begin(which, 0, func():
+		fire.stop()
+		_main_menu()
+		outing = "gitaar"
+		_page("vrij"))
 
 
 func play_banana() -> void:
@@ -1782,6 +1821,7 @@ func play_chase() -> void:
 func _off() -> void:
 	bom.leave()
 	keil.leave()
+	band.stop()
 	resting = false
 	shot = {}
 	hud.menus.close()
@@ -2178,7 +2218,7 @@ func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 
 
 ## Weather for sailing around, and the stars that bring it.
-const OUTINGS := [["dag", "Een hele dag"], ["vrij", "Vrij varen"], ["banaan", "De banaan"], ["nat", "Het watergevecht"], ["sjouw", "De verhuizing"], ["kamp", "De driekamp"]]
+const OUTINGS := [["dag", "Een hele dag"], ["vrij", "Vrij varen"], ["banaan", "De banaan"], ["nat", "Het watergevecht"], ["sjouw", "De verhuizing"], ["gitaar", "Gitaar bij het vuur"], ["kamp", "De driekamp"]]
 ## The same on cards: a line about each, the colour and the picture.
 const OUTING_CARDS := {
 	"dag": ["Met je vrienden, van de ochtend tot het vuur", Color(0.62, 0.40, 0.12), "dag"],
@@ -2186,6 +2226,7 @@ const OUTING_CARDS := {
 	"banaan": ["Gooi ze er alle vier af", Color(0.80, 0.52, 0.08), "banaan"],
 	"nat": ["Vier boten, en een emmer ballonnen", Color(0.10, 0.44, 0.66), "nat"],
 	"sjouw": ["Een piano achter je boot", Color(0.62, 0.26, 0.20), "sjouw"],
+	"gitaar": ["Speel zo dat iedereen meezingt", Color(0.52, 0.26, 0.10), "gitaar"],
 	"kamp": ["Met zijn allen op één telefoon", Color(0.16, 0.28, 0.58), "kamp"]}
 const MOODS := [["dag", "Overdag", 0], ["avond", "Avondzon", 3], ["mist", "Mist", 7], ["nacht", "Nacht", 12], ["storm", "Storm", 18], ["winter", "Winter", 25], ["kerstnacht", "Kerstnacht", 32], ["oudjaar", "Oudejaarsnacht", 40]]
 
@@ -2488,6 +2529,7 @@ func _physics_process(dt: float) -> void:
 		life.step(dt, false)
 		bom.step(dt)
 		keil.step(dt)
+		band.step(dt)
 		day.idle(dt)
 		return
 	if countdown > 0.0:
@@ -2777,6 +2819,7 @@ func _show(dt: float) -> void:
 	_flap(dt)
 	world.ijs.update(dt, boat.time, boat)
 	fire.update(dt)
+	band.update()
 	day.other.update(dt, boat.time, Vector3(boat.pos.x, boat.y + 1.0, boat.pos.y))
 	bom.offer(dt)
 	bom.update(dt)
@@ -2805,7 +2848,7 @@ func _show(dt: float) -> void:
 		if is_instance_valid(l): l.visible = world.now in ["avond", "nacht", "mist", "kerstnacht", "oudjaar", "storm"]
 	sound.update(dt, boat, like(), board, started and countdown <= 0.0, started and countdown > 0.0, away)
 	radio.soft = life.stil.calm if started and not menu_open else 0.0
-	radio.update(dt, sound.on and not away)
+	radio.update(dt, sound.on and not away and not band.on)
 	hud.set_radio(dt, radio.now, radio.text(), started)
 	ghost.visible = false
 	if racing and not board:

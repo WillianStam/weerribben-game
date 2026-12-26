@@ -75,6 +75,8 @@ const MEDALS := [
 	["bom", 6, "Zwembad leeg", "Doe een bommetje van 6 meter hoog bij het grote vlot"],
 	["keil", 12, "Keilkoning", "Laat een steentje 12 keer stuiteren"],
 	["keil_winst", 5, "Steenrijk", "Win 5 keer met keilen van een vriend"],
+	["gitaar", 1, "Kampvuurmuzikant", "Speel een liedje bij het vuur"],
+	["gitaar_ster", 5, "Straatmuzikant", "Haal drie sterren op alle vijf de liedjes"],
 	["samenlucht", 3, "Luchtpost", "Spring 3 keer tegelijk met een kitesurfer"],
 	["bruggen", 3, "Bruggenspringer", "Spring met je vrienden van 3 verschillende bruggen"],
 	["dag_hitte", 1, "Tropenrooster", "Beleef een bloedhete dag met je vrienden"],
