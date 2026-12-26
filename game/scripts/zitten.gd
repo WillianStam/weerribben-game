@@ -36,4 +36,7 @@ const TALKS := [
 	[11, [["krullie", "Er staat een bordje bij: niet rennen."], ["sproet", "Ik ren niet. Ik val met een plan."]], "glijbaan"],
 	[19, [["krullie", "Hoe warm is dat bad?"], ["lange", "Lekker."], ["krullie", "In graden."], ["lange", "Heel lekker."]], "hottub"],
 	[19, [["wouter", "Dat is open vuur op een vaartuig."], ["sproet", "Het is een bad."], ["wouter", "Hoe warm?"], ["sproet", "Kom erin en meet het."]], "hottub"],
+	[11, [["jij", "Wouter, waarom geeft u altijd een zes?"], ["wouter", "Zes is zes."], ["jij", "En als ik twee keer rondga?"], ["wouter", "Twaalf mag hier niet."]]],
+	[7, [["sproet", "Wie haalt er patat?"], ["lange", "Wie het eerst opstaat."], ["", "Niemand staat op."], ["sproet", "Zo zaten we hier dinsdag ook."]]],
+	[12, [["krullie", "Ik gaf je een zeven voor die salto."], ["jij", "Ik viel op mijn gezicht."], ["krullie", "Daarom geen acht."]]],
 ]

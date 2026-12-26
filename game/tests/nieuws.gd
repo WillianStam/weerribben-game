@@ -61,6 +61,13 @@ func _run() -> void:
 	main._begin("vrij")
 	check(Map.errand.size() == 2 and Map.errand[0] == "play" and Map.luggage.waters == "giethoorn", "de reis begint")
 	Map.errand = []
+	main._news("thuis")
+	await process_frame
+	check(m.page == "verhaal", "zonder vlot brengt het nieuws je naar het verhaal")
+	for k in 7: main.story.done[main.Story.FIRST + k] = 1
+	main._news("thuis")
+	await process_frame
+	check(main.started and main.mode == "boat" and main.boat.pos.distance_to(main.vlot.MID) < 12.0, "en met een vlot lig je ernaast (%.0f m)" % main.boat.pos.distance_to(main.vlot.MID))
 	check(Nieuws.LIST.all(func(n): return n[2].length() <= 115 and n[3].length() <= 9), "elk bericht past staand op zijn kaart")
 	print("KLAAR nieuws, fouten: %d" % bad)
 	quit()

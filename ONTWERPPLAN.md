@@ -672,3 +672,10 @@ Met de blik van iemand die het spel voor het eerst op een telefoon opent.
 - **Klusjes achter de boot:** alleen wat daar kan (`chores.mine`).
 - De puntenregel staat boven de ronde knop. `tests/rust.gd`.
 - **Winter** met minder nevel en meer zon: het dorp verdwijnt niet meer in het wit.
+
+## Ronde 74: De jury
+
+- **De jury** (`jury.gd`): een truc binnen 56 meter van je eigen vlot, varend of achter de boot (de lus komt er elke anderhalve minuut langs), en er gaan drie cijfers omhoog. Dezelfde truc telt steeds minder. Wouter geeft altijd een zes, oma is mild, Siem moppert. Beste cijfer blijft bewaard, medaille "Bijna een tien". `tests/jury.gd`.
+- Nieuwskaartje: "Bekijken" en "Proberen" zetten je naast je eigen vlot neer.
+- **De regel bovenin** zegt nu wat je telt ("Vaten 2 / 6", "Haal 800 punten", "Niet geflitst worden") in plaats van alleen cijfers (`story.COUNTED`).
+- Je beste cijfer levert een kiekje van het vlot op (`jury._photo`), ook voor het album. Achter de boot hoor je vooraf dat de jury klaarzit.

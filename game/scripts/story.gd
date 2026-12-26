@@ -1019,6 +1019,16 @@ func _lose(why: String) -> void:
 
 
 ## One line for the screen: what is left to do.
+## What you are counting there: "Vaten 2 / 6" says more than "2 / 6". One place to go to needs no counting at all.
+const COUNTED := {
+	"Aangespoeld": "Ringen", "Krentenbrood": "Broden", "Bewijs": "Bewijs", "Zwaailicht in de nacht": "Naar Wouter", "Zonder stroom": "Accu's", "Kerstpakketten": "Pakketten",
+	"Het licht aan": "Lampjes", "Kwaak en wederkwaak": "Eendjes", "Gelui in de mist": "Gelui", "Lichtjes op het water": "Lantaarns", "De melkronde": "Flessen melk",
+	"Zand erover": "Zandzakken", "Het terras waait weg": "Parasols", "Glamping": "Kampeerders", "Vreemd water": "Bruggen", "Stroopwafeldiplomatie": "Stroopwafels",
+	"Omdraaien, neef": "Volg de klok", "Flessenpost": "Flessen", "Eén klomp": "Klompen", "Op de pof": "Rekeningen", "Allemaal links": "Laarzen", "Zes daken": "Bossen riet",
+	"Gepiep in de nacht": "Sporen", "U bent uitgenodigd": "Uitnodigingen", "De rolkoffer": "Ringen", "Zes blauwe vaten": "Vaten", "Licht uit, neef uit": "Naar de sluis",
+	"Een dak van Riet": "Bossen riet", "Er luidt iets": "Gelui", "Wat drijft, komt aan": "Opgehaald", "De lege stoel": "Volg de klok"}
+
+
 func line() -> String:
 	if now < 0: return ""
 	if friends():
@@ -1035,7 +1045,8 @@ func line() -> String:
 		"plons": return "Leg stil naast jullie vlot"
 		"vis": return "Vissen %d / %d" % [count, job.need]
 		"dier": return "Spoor %d / %d" % [count, _spots.size()] if count < _spots.size() else "Zachtjes naar de %s" % job.animal
-		"trip", "deliver": return "%d / %d" % [count, _spots.size()]
+		"trip", "deliver": return "%s %d / %d" % [COUNTED.get(job.name, ""), count, _spots.size()] if _spots.size() > 1 else COUNTED.get(job.name, "")
+		"sneak": return "Niet geflitst worden"
 		"poles": return "Palen %d / %d" % [mini(count, job.need), job.need] if count < job.need else "Schud Siem af"
 		"snow": return "Poppen %d / %d" % [count, job.need]
 		"arrest": return "Aangehouden %d / %d" % [count, job.need]
@@ -1046,7 +1057,7 @@ func line() -> String:
 		"yard": return "%s %d / %d" % [job.word, count, job.need]
 		"move": return main.sjouw.line()
 		"banana": return "%s   doel %d" % [main.banaan.line(), job.stars[0] if main.score < job.stars[0] else job.stars[1] if main.score < job.stars[1] else job.stars[2]]
-		"score": return "Doel %d" % (job.stars[0] if main.score < job.stars[0] else job.stars[1] if main.score < job.stars[1] else job.stars[2])
+		"score": return "Haal %d punten" % (job.stars[0] if main.score < job.stars[0] else job.stars[1] if main.score < job.stars[1] else job.stars[2])
 		"chase": return "Volhouden"
 	return ""
 

@@ -77,6 +77,8 @@ func _run() -> void:
 	check(not main.story.running, "met Lange erbij wel")
 	main.play(false)
 	check(g.state == "" and main.life.mate.state == "" and not main.course.on and main.story._bags.is_empty(), "daarna is het water weer leeg")
+	var mute: Array = main.Story.JOBS.filter(func(j): return j.type in ["trip", "deliver"] and not main.Story.COUNTED.has(j.name)).map(func(j): return j.name)
+	check(mute.is_empty(), "elke opdracht zegt wat je telt %s" % [mute])
 	print("KLAAR verhaal, fouten: ", bad)
 	quit()
 

@@ -209,6 +209,7 @@ var vissen := preload("res://scripts/vissen.gd").new()
 ## Your own raft, that grows with the story.
 var vlot := preload("res://scripts/vlot.gd").new()
 var order := preload("res://scripts/bestelling.gd").new()
+var jury := preload("res://scripts/jury.gd").new()
 ## The shed is part of a job: what happens when you walk out of it.
 var _from_shed := Callable()
 const Doll = preload("res://scripts/doll.gd")
@@ -401,6 +402,8 @@ func _ready() -> void:
 	vlot.setup(self)
 	add_child(order)
 	order.setup(self)
+	add_child(jury)
+	jury.setup(self)
 	vissen.said.connect(func(text, sub): hud.say(text, sub))
 	vissen.sounded.connect(func(what):
 		var tune: Array = {"uit": ["whoosh", 1.5, 0.4], "plons": ["plop", 1.5, 0.5], "beet": ["splash", 1.7, 0.6], "op": ["whoosh", 0.8, 0.6]}[what]
@@ -1275,8 +1278,17 @@ func _news(what: String) -> void:
 		_page("verhaal")
 		if not story.done.has(j): hud.menus.story(story.done, story.next_old(), story.rank(), story.total(), j, true)
 		return
-	if what == "vlot":
+	# To your own raft: you set off right beside it. Nobody there yet? Then the story is where it begins.
+	if what == "vlot" or what == "thuis" and not range(7).all(func(k): return story.done.has(Story.FIRST + k)):
 		_page("verhaal")
+		return
+	if what == "thuis":
+		_choose("boat", kind)
+		waters = "belt"
+		begin_at = "belt"
+		var here := Map.place == "belt"
+		play(false)
+		if here: boat.place(vlot.MID + vlot.MOOR, Vector2(1.0, -0.12), 0.0)
 		return
 	if what in ["banaan", "sjouw"]:
 		outing = what
@@ -1589,6 +1601,7 @@ func to_start() -> void:
 	_wear_wash(false)
 	if game == "story" and story.job.has("flag"): _wear_wash(true, INF)
 	order.reset()
+	jury.reset()
 	course.stop()
 	way_at = 0
 	var today: bool = not Map.course.is_empty() and mode == "boat" and (game == "race" or menu_open and hud.menus.page != "home")
@@ -1657,6 +1670,7 @@ func play(race: bool) -> void:
 	story.clear()
 	again.clear()
 	hud.chores.board = mode == "board"
+	jury.reset()
 	if game == "vrij": hud.chores.show_all()
 	else: hud.chores.hide_now()
 	hud.chores.other = Callable()
@@ -2291,6 +2305,7 @@ func _physics_process(dt: float) -> void:
 		if course.on: course.step(dt, boat.pos)
 	if not started: return
 	prizes.step(dt, boat)
+	jury.step(dt)
 	if mode == "boat":
 		if game == "vrij":
 			life.passage.step(boat.pos)
@@ -3038,6 +3053,7 @@ func _on_event(kind: String, points: int) -> void:
 	elif kind == "Mooie drift" and like() == "boat": pursuit.stunt(0.4 + 0.2 * boat.skill)
 	if kind == "Mooie drift" or kind == "Strakke bocht": pursuit.corner()
 	life.deed(kind, points, boat.is_trick(kind))
+	if boat.is_trick(kind): jury.note(kind, points)
 	if kind.begins_with("Onder de stam") or kind.begins_with("Rakelings"):
 		punch = maxf(punch, 0.7)
 		sound.one("whoosh", randf_range(0.8, 1.0), 0.9)
