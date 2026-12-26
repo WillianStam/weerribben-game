@@ -79,6 +79,9 @@ func _run() -> void:
 	for w in ["varen", "ogen"]: main.lesson.known[w] = true
 	main._news("hitte")
 	check(main.day.on and main.day.sort == "hitte" and main.day.asked == "", "de hittedag begint")
+	main._main_menu()
+	main._news("stil")
+	check(main.day.on and main.day.sort == "stil", "de windstille dag begint")
 	check(Nieuws.LIST.all(func(n): return n[2].length() <= 115 and n[3].length() <= 9), "elk bericht past staand op zijn kaart")
 	print("KLAAR nieuws, fouten: %d" % bad)
 	quit()

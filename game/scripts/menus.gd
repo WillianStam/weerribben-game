@@ -436,7 +436,13 @@ func ready_page(what: String, d: Dictionary) -> void:
 			var had := Look.label(d.record, 24, Look.WOOD)
 			had.size_flags_vertical = SIZE_SHRINK_CENTER
 			row.add_child(had)
-		else: row.add_child(Look.label(d.record, 26, Look.WOOD))
+		else:
+			var had := Look.label(d.record, 26, Look.WOOD)
+			row.add_child(had)
+			# A long summer does not fit on one line, and would push the card off the glass.
+			if had.get_minimum_size().x > wide - (100.0 if d.has("medals") else 0.0):
+				had.add_theme_font_size_override("font_size", 21)
+				Look.wrap(had, wide)
 		if d.has("medals") and d.record != "": row.add_child(Look.stars(d.medals, 12))
 		if d.has("paste"):
 			var got := Look.button("Link plakken", Look.WOOD, 20)

@@ -2,9 +2,10 @@ extends RefCounted
 ## What came with the last updates, for whoever played before. NO goes up by one with every new list; the card on the
 ## home page stays until you have looked.
 const Book = preload("res://scripts/boek.gd")
-const NO := 23
+const NO := 24
 ## icon, title, text, and what the button does: "" for nothing, or a word for main._news().
 const LIST := [
+	["zon", "Geen zuchtje wind", "Een nieuwe dag met je vrienden, op water als een spiegel. Na de patat gaat de motor uit en keilen jullie erom.", "Beginnen", "stil"],
 	["noot", "Gitaar bij het vuur", "Vijf liedjes, twee duimen. Speel op de maat, dan klapt iedereen mee en gaan ze zingen. Ook na een hele dag.", "Spelen", "gitaar"],
 	["vlag", "Weekend 7: Nazomer", "Het vlot krijgt een toegift. Van de brug, keilen om de afwas, en waar blijft die vijfde vriend? Vier opdrachten.", "Verhaal", "vlot"],
 	["steen", "Steentje keilen", "Lig stil op open water. Veeg een platte steen weg en tik mee op elke stuiter. Je vriend is na jou.", "Keilen", "keil"],

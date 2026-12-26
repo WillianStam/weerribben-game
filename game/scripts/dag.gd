@@ -25,6 +25,7 @@ const SORTS := {
 	"dier": ["Mist", "Weerbericht: mist in de ochtend, daarna stil en helder. Goed weer om dieren te kijken.", "Zoek een %s en vaar er rustig langs", "wakeboard"],
 	"twee": ["Twee boten", "Weerbericht: mooi vaarweer. Een van je vrienden heeft vandaag een eigen boot bij zich.", "Wees eerder bij het vlot dan %s", "plank"],
 	"hitte": ["Hitte", "Weerbericht: 33 graden en geen wolk. Neem een emmer mee.", "Watergevecht! Gooi %d boten drijfnat", "wakeboard"],
+	"stil": ["Windstil", "Weerbericht: geen zuchtje wind. Het water is een spiegel, zonde om er doorheen te varen.", "Leg stil op open water en win met keilen van %s", "kneeboard"],
 	"kou": ["IJskoud", "Weerbericht: vorst en zon. Wie durft de nieuwjaarsduik?", "Nieuwjaarsduik! Een bommetje van het grote vlot", "band"],
 }
 ## What stands still long enough for a boat full of friends.
@@ -75,6 +76,10 @@ var hits := 0
 ## The kind of day that somebody asked for, or "".
 var asked := ""
 var soaked := 0
+## Where the engine goes off.
+var _far := Vector2.ZERO
+## On a day without wind: how often your stone bounced, and that of your friend.
+var stones: Array = [0, 0]
 ## Fields of ice you broke through.
 var ice := 0
 var _bridge: Array = []
@@ -114,7 +119,7 @@ func setup(new_main: Node) -> void:
 
 ## What has to be remembered to go on later.
 func kept() -> Dictionary:
-	return {"sort": sort, "part": 2 if riding else part, "hour": hour, "towed": towed, "wishes": wishes, "bumps": bumps, "splash": splash, "ridden": ridden, "tricks": tricks, "spotted": spotted, "wet": hits, "soaked": soaked, "ice": ice, "group": group, "swimmer": swimmer, "other": other.who, "had": _had, "animal": _animal.get("kind", "")}
+	return {"sort": sort, "part": 2 if riding else part, "hour": hour, "towed": towed, "wishes": wishes, "bumps": bumps, "splash": splash, "ridden": ridden, "tricks": tricks, "spotted": spotted, "wet": hits, "soaked": soaked, "stones": stones, "ice": ice, "group": group, "swimmer": swimmer, "other": other.who, "had": _had, "animal": _animal.get("kind", "")}
 
 
 ## kept: a day you were in the middle of.
@@ -139,6 +144,7 @@ func begin(kept := {}) -> void:
 	spotted = false
 	hits = 0
 	soaked = 0
+	stones = [0, 0]
 	_animal = {}
 	var five := range(Mate.FRIENDS.size())
 	five.shuffle()
@@ -167,6 +173,7 @@ func begin(kept := {}) -> void:
 		ice = kept.get("ice", 0)
 		hits = kept.get("wet", 0)
 		soaked = kept.get("soaked", 0)
+		stones = kept.get("stones", [0, 0])
 		part = kept.part - 1
 		if kept.animal != "" and kept.part == 4: _animal = {"kind": kept.animal}
 	_light()
@@ -177,9 +184,9 @@ func begin(kept := {}) -> void:
 ## The summer so far: every kind of day with the best mark you had for it.
 func summer() -> String:
 	if main.prizes.counts.get("dag", 0.0) < 1.0: return ""
-	return "   ".join(SORTS.keys().map(func(k):
+	return ",  ".join(SORTS.keys().map(func(k):
 		var had: float = main.prizes.counts.get("dag_" + k, 0.0)
-		return "%s %s" % [SORTS[k][0] if k != "bui" else "Bui", ("%.1f" % had).replace(".", ",") if had > 0.0 else "?"]))
+		return "%s %s" % [SORTS[k][0] if k != "bui" else "Bui", ("%.1f" % had).replace(".", ",") if had > 0.0 else "?"]).map(func(w): return w.replace(" ", "\u00a0")))
 
 
 func next_sort() -> String:
@@ -266,6 +273,7 @@ func _next() -> void:
 	if part == 1: main.life.mate.appear(_swim, swimmer)
 	if part == 3 and sort == "twee": other.ready_up()
 	if part == 3 and sort == "hitte": main.nat.begin(main.boat, INF, _arena(), group)
+	if part == 3 and sort == "stil": _far = _nearest(Array(Map.circuit), func(q): return absf(q.distance_to(Snack.at) - 170.0) + 0.5 * q.distance_to(_last))
 	if part == 3 and sort == "dier":
 		main.life.nature.reset()
 		_find()
@@ -280,6 +288,7 @@ func _todo() -> String:
 	if part != 3: return PARTS[part][1]
 	if sort == "twee": return SORTS[sort][2] % other.name_()
 	if sort == "hitte": return SORTS[sort][2] % SOAK
+	if sort == "stil": return SORTS[sort][2] % Mate.FRIENDS[group[0]].name
 	return SORTS[sort][2] % _animal.get("kind", "ooievaar") if sort == "dier" else SORTS[sort][2]
 
 
@@ -293,6 +302,7 @@ func place() -> Vector2:
 			if sort == "hitte":
 				var them = main.nat.nearest()
 				return them if them != null else _arena()
+			if sort == "stil": return _far
 			if sort == "dier": return _view if not _animal.is_empty() else _last
 			return Feest.MID + Vector2(0.0, 13.0)
 	return _home if part < 4 else _last
@@ -365,6 +375,7 @@ func step(dt: float) -> void:
 		3 when sort == "dier": _look_out(dt, boat)
 		3 when sort == "twee": _match(dt)
 		3 when sort == "hitte": _soak(dt, boat)
+		3 when sort == "stil": _lie(dt, boat)
 		3:
 			var d: float = boat.pos.distance_to(Feest.MID)
 			if d < 26.0: _been = true
@@ -515,6 +526,28 @@ func _soak(dt: float, boat) -> void:
 	_next()
 
 
+## No engine, no waves. Anywhere with room will do; whoever sails on for a while does not have to.
+func _lie(dt: float, boat) -> void:
+	if _t > 200.0:
+		_next()
+		return
+	var way := Vector2.ZERO
+	# Not with the counter of the chip shop beside you.
+	if absf(boat.speed) < 7.5 and not boat.airborne and boat.pos.distance_to(Snack.at) > 70.0: way = main.keil.room(boat.pos, boat.dir(boat.vel_yaw))
+	_still = _still + dt if way != Vector2.ZERO else 0.0
+	if _still > 0.5: main.keil.begin(way)
+
+
+## The stones are gone.
+func skipped(yours: int, theirs: int) -> void:
+	if not on or part != 3: return
+	stones = [yours, theirs]
+	spotted = yours > theirs
+	main.life.guests.caption = "Er was geen golf te zien."
+	main.life.guests._photo(main.boat)
+	_next()
+
+
 func _in(won: bool) -> void:
 	_still = 0.0
 	spotted = won
@@ -591,6 +624,7 @@ func _light() -> void:
 	if k < 0.3: main.world.between("mist" if sort == "dier" else "ochtend", "dag", k / 0.3)
 	elif k < 0.6: main.world.between("dag", "dag", 0.0)
 	else: main.world.between("dag", "avond", (k - 0.6) / 0.4)
+	if sort == "stil": main.world.still(1.0)
 
 
 func line() -> String:
@@ -604,7 +638,7 @@ func line() -> String:
 
 ## A day with your friends is never a fail.
 func mark() -> float:
-	return snappedf(clampf(5.0 + 0.5 * mini(wishes + tricks, 4) + minf(towed / 1000.0, 1.0) + 2.0 * maxf(minf(splash / 6.0, 1.0), 1.0 if spotted else 0.4 if sort == "twee" and part > 3 else 0.0) - 0.25 * mini(bumps, 8), 5.5, 10.0), 0.1)
+	return snappedf(clampf(5.0 + 0.5 * mini(wishes + tricks, 4) + minf(towed / 1000.0, 1.0) + 2.0 * maxf(minf(splash / 6.0, 1.0), 1.0 if spotted else 0.4 if (sort == "twee" or stones[0] > 0) and part > 3 else 0.0) - 0.25 * mini(bumps, 8), 5.5, 10.0), 0.1)
 
 
 ## Everybody is home.
@@ -658,6 +692,7 @@ func _talk() -> Array:
 	if splash > 0.0 and sort != "kou": out.append([n[0], "Een bommetje van %s meter. Daar praten ze volgend jaar nog over." % ("%.1f" % splash).replace(".", ",") if splash >= 4.0 else "Dat was geen bommetje. Dat was een theezakje."])
 	elif sort == "bui": out.append([n[0], "Met zijn allen onder één brug. Beter dan zon." if spotted else "Ik ben nog nat. Overal."])
 	elif sort == "hitte": out.append([n[0], "Drieëndertig graden, en ik heb het koud." if hits >= 4 else "Wij droog, zij nat. Zo hoort het." if spotted and hits == 0 else "Iedereen nat. Eindelijk even afgekoeld." if spotted else "Volgende keer neem ik een grotere emmer mee."])
+	elif sort == "stil" and stones[0] > 0: out.append([n[0], "%d keer stuiteren. Ik had last van de wind." % stones[0] if spotted else "Een goede steen kies je niet. Die kiest jou."])
 	elif sort == "dier" and spotted: out.append([n[0], "Die %s keek naar ons alsof wij de bezienswaardigheid waren." % _animal.kind])
 	if sort == "kou": out.append([n[0], "Ik voel mijn tenen weer. Dat was ook niet alles." if splash > 0.0 else "Volgend jaar duik ik echt. Dit was de generale."])
 	if sort == "twee": out.append([other.name_(), "Wind tegen, zeg ik toch. De hele weg." if spotted else "Mijn ijs is op. Jij mag nog een keer."])
@@ -686,6 +721,7 @@ func _page() -> void:
 	if sort == "bui": rows.append("Droog gebleven onder de brug" if spotted else "Kletsnat geworden")
 	if sort == "dier" and spotted: rows.append("Een %s gezien" % _animal.kind)
 	if sort == "hitte": rows.append("%d boten drijfnat, zelf %s" % [soaked, "%d keer" % hits if hits > 0 else "kurkdroog"])
+	if sort == "stil" and stones[0] > 0: rows.append("Keilen: %d keer, %s %d" % [stones[0], Mate.FRIENDS[group[0]].name, stones[1]])
 	if sort == "twee": rows.append("%s bij het vlot dan %s" % ["Eerder" if spotted else "Later", other.name_()])
 	if tricks > 0: rows.append("%d %s van je vriend nagedaan" % [tricks, "truc" if tricks == 1 else "trucs"])
 	if wishes > 0: rows.append("%d %s vervuld" % [wishes, "wens" if wishes == 1 else "wensen"])

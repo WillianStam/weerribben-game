@@ -847,3 +847,10 @@ Gevonden door alle tussenscènes na te kijken: van dichtbij waren het oranje pop
 - Het spel leert hoeveel je telefoon achterloopt en rekent daarmee (`lag`).
 - Te vinden op een kaart bij Vrij varen, en 's avonds bij het vuur na een hele dag. Proef: `tests/gitaar.gd`.
 
+## Ronde 95: geen zuchtje wind
+
+- **Een windstille dag** (`dag.gd`, soort `stil`): zevende soort dag met je vrienden. Na de patat gaat de motor uit en keil je tegen een van hen om de eer.
+- **Spiegelwater** (`world.gd`, `CALM`, `still()`): zonder wind liggen de oevers en de wolken op hun kop in het water. Een beetje in de vroege ochtend, de mist en de avond, helemaal op de windstille dag.
+- Wie bij het keilen in de boot zit waar jij staat, duikt even weg. De lichtzuil van de route blijft uit beeld.
+- Op een dag met je vrienden begint er geen puntgolf meer: die heeft een klok, de dag niet.
+

@@ -154,7 +154,7 @@ func begin(to: Vector2) -> void:
 	if not _you: _build()
 	var me: Array = Dress.parts(false)
 	_you.wear("jij", me[1], me[2], me[0], me[3])
-	pal = main.story.job.pal if main.game == "story" else randi() % Mate.FRIENDS.size()
+	pal = main.story.job.pal if main.game == "story" else main.day.group[0] if main.day.on else randi() % Mate.FRIENDS.size()
 	Mate.dress(_friend, pal, true)
 	_eye = Vector3.ZERO
 	mine = true
@@ -203,11 +203,13 @@ func leave() -> void:
 	main.hud.play_ui.visible = true
 	main.started = true
 	main.crew.visible = true
+	for w in main.life.guests._who: w.visible = true
 	_near = -6.0
 	if best[0] > 0:
 		main._on_event("Keilen: %d keer" % best[0], best[0] * 50)
 		main.prizes.add("keilen")
 	if main.game == "story" and state == "klaar": main.story.skipped(best[0], best[1])
+	if main.day.on and state == "klaar": main.day.skipped(best[0], best[1])
 
 
 func friend() -> String: return Mate.FRIENDS[pal].name
@@ -360,8 +362,8 @@ func _finish() -> void:
 	var view_: Vector2 = main.hud.play_ui.size
 	var w := minf(view_.x - 60.0, 560.0)
 	var y := view_.y * (0.60 if main.hud.tall else 0.70)
-	# In the story it counts at once.
-	if main.game == "story":
+	# In the story it counts at once, and a day goes on as well.
+	if main.game == "story" or main.day.on:
 		var on_ := Look.button("Verder", Look.ORANGE, 28, leave)
 		on_.size = Vector2(w * 0.5, 80)
 		on_.position = Vector2((view_.x - w * 0.5) * 0.5, y)
@@ -436,6 +438,11 @@ func update(dt: float) -> void:
 	if not on: return
 	_tap.queue_redraw()
 	main.crew.visible = false
+	main.beam.visible = false
+	# Friends in the boat: whoever sits where you two are standing, or right in front of the camera, ducks for a moment.
+	for w in main.life.guests._who:
+		var at: Vector2 = Vector2(w.global_position.x, w.global_position.z) - main.boat.pos
+		w.visible = at.dot(way) > 0.65
 	_rock.visible = state in ["gooi", "vlucht"]
 	_rock.global_position = stone
 	_rock.rotation.y += 24.0 * dt

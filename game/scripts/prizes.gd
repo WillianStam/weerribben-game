@@ -80,6 +80,7 @@ const MEDALS := [
 	["samenlucht", 3, "Luchtpost", "Spring 3 keer tegelijk met een kitesurfer"],
 	["bruggen", 3, "Bruggenspringer", "Spring met je vrienden van 3 verschillende bruggen"],
 	["dag_hitte", 1, "Tropenrooster", "Beleef een bloedhete dag met je vrienden"],
+	["dag_stil", 1, "Spiegeltje, spiegeltje", "Beleef een windstille dag met je vrienden"],
 	["dag_kou", 1, "Nieuwjaarsduik", "Beleef een ijskoude dag met je vrienden"],
 	["driekamp", 1, "De patat is geregeld", "Speel een hele driekamp met je vrienden"],
 	["beurt", 1, "De telefoon rond", "Speel om de beurt achter de boot met een vriend"],

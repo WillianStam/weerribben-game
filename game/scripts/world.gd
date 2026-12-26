@@ -133,6 +133,8 @@ shader_type spatial;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform sampler2D ripples : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform vec3 low; uniform vec3 middle; uniform vec3 high; uniform vec3 glow; uniform vec3 bank; uniform vec3 sun; uniform float flash = 0.0; uniform float dusk = 0.0;
+// No wind: 1 is a mirror, with the banks and the clouds upside down in it.
+uniform float calm = 0.0; uniform vec3 cloud = vec3(1.0);
 // Rings of raindrops: a few layers of cells, each with its own moment.
 vec2 drops(vec2 p) {
 	vec2 id = floor(p); vec2 q = fract(p) - 0.5;
@@ -152,7 +154,7 @@ void fragment() {
 	float open = clamp(-d / 16.0, 0.0, 1.0);
 	vec2 a = texture(ripples, w.xz * 0.045 + vec2(t * 0.011, t * 0.016)).xy - 0.5;
 	vec2 b = texture(ripples, w.xz * 0.115 - vec2(t * 0.021, t * 0.010)).xy - 0.5;
-	float rough = (0.5 + 0.4 * open) * (1.0 - far * 0.7);
+	float rough = (0.5 + 0.4 * open) * (1.0 - far * 0.7) * (1.0 - 0.80 * calm);
 	vec3 n = normalize(vec3((a.x + b.x * 0.7) * rough, 1.0, (a.y + b.y * 0.7) * rough));
 	if (wet > 0.0 && far < 0.5) { vec2 g = (drops(w.xz * 1.6) + drops(w.xz * 2.7 + 5.3)) * wet * (1.0 - far * 2.0); n = normalize(n + vec3(g.x, 0.0, g.y) * 0.42); }
 	if (wet > 0.0) { vec2 s = slope(w.xz, d) * (1.0 - smoothstep(70.0, 125.0, distance(w.xz, CAMERA_POSITION_WORLD.xz))); n = normalize(n - vec3(s.x, 0.0, s.y) * 1.3); }
@@ -163,12 +165,18 @@ void fragment() {
 	vec3 sky = mix(low, middle, smoothstep(0.0, 0.30, h));
 	sky = mix(sky, high, smoothstep(0.25, 0.9, h));
 	// The banks mirror in the still water of the ditches: darker and greener towards the side.
-	float shore = metres(tile(w.xz + r.xz / max(r.y, 0.12) * 2.6).r);
-	sky = mix(sky, bank, smoothstep(-0.8, 1.2, shore) * smoothstep(0.55, 0.05, h) * 0.75 * (1.0 - far * 0.6));
+	float shore = metres(tile(w.xz + r.xz / max(r.y, 0.12) * mix(2.6, 4.6, calm)).r);
+	sky = mix(sky, bank, smoothstep(-0.8, 1.2, shore) * smoothstep(mix(0.55, 0.85, calm), 0.05, h) * mix(0.75, 0.90, calm) * (1.0 - far * 0.6));
+	if (calm > 0.0) {
+		vec2 up = r.xz / (max(r.y, 0.0) + 0.16);
+		float heap = texture(noise, up * 0.055 + t * 0.0012).r * 0.62 + texture(noise, up * 0.15 + 0.4).r * 0.38;
+		sky = mix(sky, cloud, calm * 0.75 * smoothstep(0.50, 0.66, heap) * smoothstep(0.04, 0.22, h) * (1.0 - smoothstep(-0.8, 1.2, shore)));
+	}
 	// The sun breaks into sparks on the ripples.
 	float spark = pow(max(dot(r, sun), 0.0), mix(520.0, 220.0, dusk)) * smoothstep(0.35, 0.65, texture(noise, w.xz * 0.9 + t * 0.05).r);
-	sky += glow * spark * 9.0;
+	sky += glow * spark * 9.0 * (1.0 - 0.7 * calm);
 	float fres = (0.04 + 0.80 * pow(1.0 - max(dot(view, n), 0.0), 4.0)) * (1.0 - 0.42 * far);
+	fres = mix(fres, 0.34 + 0.56 * pow(1.0 - max(dot(view, n), 0.0), 2.0), calm);
 	float foam_n = texture(noise, w.xz * 0.35 + vec2(t * 0.03, 0.0)).r;
 	// Peat water, with more colour than the real thing: bottle green in the ditches, teal on the lake.
 	vec3 deep = mix(vec3(0.020, 0.105, 0.078), vec3(0.006, 0.140, 0.150), open);
@@ -188,7 +196,7 @@ void fragment() {
 	EMISSION = vec3(0.0, 0.20, 0.215) * dusk * (0.75 + 0.5 * foam_n) * (1.0 - 0.7 * far) + deep * vec3(1.0, 0.55, 1.0) * open * far * 0.8 * (1.0 - dusk) * clamp(low.r, 0.0, 1.0) + sky * fres * (1.0 - foam) * 0.85 * (1.0 + 0.6 * flash);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ROUGHNESS = 0.16 + 0.25 * far;
-	SPECULAR = 0.30 * (1.0 - 0.92 * dusk) * (1.0 - 0.75 * far);
+	SPECULAR = 0.30 * (1.0 - 0.92 * max(dusk, calm)) * (1.0 - 0.75 * far);
 }
 "
 
@@ -578,6 +586,8 @@ const Wash = preload("res://scripts/wash.gd")
 
 ## Times of the day. bank: what the shore looks like in the water.
 # "shine": a low white sun straight ahead turned the water and every deck into one white sheet, so there it shines back less.
+## Early in the morning and in the mist there is no wind yet, and in the evening it lies down again.
+const CALM := {"ochtend": 0.75, "mist": 0.85, "avond": 0.30, "nacht": 0.45, "kerstnacht": 0.45}
 const MOODS := {
 	"ochtend": {"shine": 0.10, "low": Color(1.0, 0.84, 0.70), "middle": Color(0.68, 0.80, 0.88), "high": Color(0.32, 0.54, 0.76), "cloud": Color(1.0, 0.93, 0.90), "glow": Color(0.62, 0.46, 0.30), "bank": Color(0.12, 0.16, 0.09), "stars": 0.0, "lit": 0.10,
 		"sun": Vector3(-22, 24, 0), "light": Color(1.0, 0.88, 0.74), "power": 0.92, "ambient": Color(0.74, 0.79, 0.88), "fill": 0.88, "fog": Color(0.93, 0.87, 0.82), "thick": 0.0062, "lamp": 0.0},
@@ -1037,6 +1047,10 @@ func _sky() -> void:
 	add_child(_sun)
 
 
+## How little wind there is, from 0 to 1 for a mirror.
+func still(k: float) -> void: _water.set_shader_parameter("calm", k)
+
+
 ## Sets the time of the day: see MOODS.
 func mood(name: String) -> void:
 	if name == now and not _between: return
@@ -1054,13 +1068,14 @@ func mood(name: String) -> void:
 	for k in ["low", "middle", "high", "cloud", "glow"]:
 		var c: Color = m[k]
 		_sky_mat.set_shader_parameter(k, Vector3(c.r, c.g, c.b))
-		if k != "cloud": _water.set_shader_parameter(k, Vector3(c.r, c.g, c.b))
+		_water.set_shader_parameter(k, Vector3(c.r, c.g, c.b))
 		if k in ["low", "middle"]: _wake_mat.set_shader_parameter(k, Vector3(c.r, c.g, c.b))
 	_sky_mat.set_shader_parameter("stars", m.stars)
 	_sky_mat.set_shader_parameter("heaps", 0.12 if name == "mist" else 1.0)
 	_water.set_shader_parameter("bank", Vector3(m.bank.r, m.bank.g, m.bank.b))
 	_water.set_shader_parameter("dusk", 1.0 if name == "avond" else 0.0)
 	_water.set_shader_parameter("sun", _sun.basis.z.normalized())
+	still(CALM.get(name, 0.0))
 	for h in _house_mats: h.set_shader_parameter("lit", m.lit)
 	night.set_dark({"nacht": 1.0, "oudjaar": 1.0, "avond": 0.6, "mist": 0.25, "winter": 0.45, "kerstnacht": 1.0, "storm": 0.55}.get(name, 0.0), name == "nacht")
 	var white: float = SNOW.get(name, 0.0)
@@ -1130,12 +1145,13 @@ func between(a: String, b: String, k: float) -> void:
 		var c: Color = p[n].lerp(q[n], k)
 		var v := Vector3(c.r, c.g, c.b)
 		if n != "bank": _sky_mat.set_shader_parameter(n, v)
-		if n != "cloud": _water.set_shader_parameter(n, v)
+		_water.set_shader_parameter(n, v)
 		if n in ["low", "middle"]: _wake_mat.set_shader_parameter(n, v)
 	_sky_mat.set_shader_parameter("stars", lerpf(p.stars, q.stars, k))
 	_sky_mat.set_shader_parameter("heaps", lerpf(0.12 if a == "mist" else 1.0, 0.12 if b == "mist" else 1.0, k))
 	_water.set_shader_parameter("dusk", k if b == "avond" else 0.0)
 	_water.set_shader_parameter("sun", _sun.basis.z.normalized())
+	still(lerpf(CALM.get(a, 0.0), CALM.get(b, 0.0), k))
 	for h in _house_mats: h.set_shader_parameter("lit", lerpf(p.lit, q.lit, k))
 	if b == "avond":
 		night.set_dark(0.6 * k, false)

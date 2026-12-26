@@ -381,6 +381,36 @@ def band():
     for sx in (-1, 1): tube([(sx * 0.13, 0.48, 0.36), (sx * 0.14, 0.50, 0.44), (sx * 0.30, 0.42, 0.44), (sx * 0.31, 0.40, 0.35)], [0.02] * 4, w, 6)
     box((0, -0.74, 0.22), (0.05, 0.03, 0.09), w, 0.01)
 
+def deur():
+    """Somebody's front door, letterbox and all. The end with the window is bent up a little: it was left out in the rain."""
+    g = mat("deur", (0.05, 0.26, 0.20), 0.45); d = mat("deur2", (0.035, 0.18, 0.145), 0.5); brass = mat("brass", (0.90, 0.66, 0.22), 0.3); w = mat("white", (0.92, 0.92, 0.90)); glass = mat("glas", (0.18, 0.42, 0.50), 0.15); m = mat("mat", (0.30, 0.17, 0.075), 0.95); rope = mat("rope", (0.86, 0.72, 0.30)); wood = mat("wood1", (0.62, 0.43, 0.25))
+    def up(y): return 0.0 if y < 0.42 else 0.30 * (y - 0.42) ** 1.5
+    ys = [-0.98, -0.6, -0.2, 0.2, 0.42, 0.6, 0.78, 0.98]
+    for a, b in zip(ys, ys[1:]):
+        t = math.atan2(up(b) - up(a), b - a); c = ((a + b) / 2, (up(a) + up(b)) / 2)
+        box((0, c[0], c[1]), (0.76, (b - a) / math.cos(t) + 0.006, 0.05), g, 0.008, ("X", t))
+    # Two panels, with their edges standing up.
+    for y0, y1 in ((-0.88, -0.30), (-0.02, 0.36)):
+        for sx in (-1, 1):
+            x = sx * 0.18; box((x, (y0 + y1) / 2, 0.026), (0.26, y1 - y0, 0.010), d, 0.004)
+            for q in (-1, 1): box((x + q * 0.135, (y0 + y1) / 2, 0.030), (0.022, y1 - y0 + 0.02, 0.018), g, 0.005)
+            for y in (y0, y1): box((x, y, 0.030), (0.29, 0.022, 0.018), g, 0.005)
+    # The window, on the part that is bent.
+    t = math.atan2(up(0.90) - up(0.60), 0.30)
+    box((0, 0.75, up(0.75) + 0.026), (0.54, 0.30, 0.012), w, 0.006, ("X", t)); box((0, 0.75, up(0.75) + 0.040), (0.46, 0.22, 0.010), glass, 0.0, ("X", t)); box((0, 0.75, up(0.75) + 0.046), (0.022, 0.24, 0.010), w, 0.0, ("X", t))
+    # Letterbox, knob, bell and the number.
+    box((0, -0.16, 0.030), (0.30, 0.085, 0.014), brass, 0.006); box((0, -0.16, 0.038), (0.23, 0.040, 0.012), mat("black", (0.09, 0.09, 0.10)), 0.004)
+    tube([(0.315, 0.10, 0.02), (0.315, 0.10, 0.070)], [0.012, 0.012], brass, 8); ball((0.315, 0.10, 0.085), (0.034, 0.034, 0.026), brass, 12, 6)
+    def bar(x, y, a, b): box((x, y, 0.036), (a, b, 0.012), w, 0.0)
+    bar(-0.055, 0.485, 0.016, 0.085)
+    for y in (0.450, 0.485, 0.520): bar(0.03, y, 0.056, 0.015)
+    bar(0.055, 0.485, 0.015, 0.085)
+    # The doormat has stayed on, for the grip, with a rope across it for your foot.
+    box((0, -0.48, 0.040), (0.50, 0.32, 0.022), m, 0.008)
+    for y in (-0.60, -0.36): box((0, y, 0.052), (0.42, 0.014, 0.006), wood, 0.0)
+    for y, z in ((0.18, 0.01), (-0.48, 0.03)): tube([(0.17 * math.cos(q * math.pi / 8), y, z + 0.125 * math.sin(q * math.pi / 8)) for q in range(9)], [0.016] * 9, rope, 6)
+    for y in (-0.80, 0.30): box((-0.385, y, 0.0), (0.02, 0.13, 0.055), brass, 0.004)
+
 def banaan():
     yel = mat("yellow", (0.94, 0.66, 0.05), 0.45); tip = mat("tip", (0.30, 0.22, 0.08), 0.6); seam = mat("orange", (0.90, 0.52, 0.04), 0.5); w = mat("white", (0.92, 0.92, 0.90)); blk = mat("rubber", (0.075, 0.075, 0.08), 0.8)
     body = [(0, -2.05, 0.52), (0, -1.95, 0.46), (0, -1.6, 0.38), (0, -0.8, 0.34), (0, 0.2, 0.34), (0, 1.0, 0.36), (0, 1.6, 0.46), (0, 2.05, 0.66), (0, 2.35, 0.90)]
@@ -2020,7 +2050,7 @@ def onderdelen():
                 if o["group"] == n:
                     for v in o.data.vertices: v.co += Vector((-3.6 + 1.8 * (i % 5), 3.0 - 2.2 * (i // 5), 0))
 
-FLEET = {"tjalk": tjalk, "gitaar": gitaar, "vlieger_rood": lambda: vlieger((0.90, 0.20, 0.12)), "vlieger_blauw": lambda: vlieger((0.10, 0.45, 0.85)), "vlieger_geel": lambda: vlieger((0.98, 0.72, 0.10)), "surf_roze": lambda: windsurf((0.92, 0.22, 0.48)), "surf_groen": lambda: windsurf((0.20, 0.66, 0.42)), "moeras": lambda: moeras(), "console": console, "ton": ton, "koffer": koffer, "speed": speed, "rubber": rubber, "zwaan": zwaan, "ski": ski, "eiland": eiland, "bouwsel": bouwsel, "onderdelen": onderdelen, "werk_gras": werk_gras, "werk_hok": werk_hok, "werk_winkel": werk_winkel, "post": post, "hoepel": hoepel, "kaplaars": kaplaars, "ijsvogel": ijsvogel, "otter": otter, "ringslang": ringslang, "otternest": otternest, "roerdomp": roerdomp, "ree": ree, "zeearend": zeearend, "vuurvlinder": vuurvlinder, "ooievaar": ooievaar, "weidemolen": weidemolen, "speeltuin": speeltuin, "werk_schuur": werk_schuur, "werk_zaak": werk_zaak, "koepont": koepont, "berta": berta, "kerktoren": kerktoren, "zeilboot": zeilboot, "boei_rood": lambda: boei((0.78, 0.10, 0.08)), "boei_groen": lambda: boei((0.08, 0.42, 0.18)), "sneeuwpop": sneeuwpop, "kerstboom": kerstboom, "spuiterij": spuiterij, "eend": eend, "snackbar": snackbar, "klomp": klomp, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "banaan": banaan, "verhuizing": verhuizing, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
+FLEET = {"deur": deur, "tjalk": tjalk, "gitaar": gitaar, "vlieger_rood": lambda: vlieger((0.90, 0.20, 0.12)), "vlieger_blauw": lambda: vlieger((0.10, 0.45, 0.85)), "vlieger_geel": lambda: vlieger((0.98, 0.72, 0.10)), "surf_roze": lambda: windsurf((0.92, 0.22, 0.48)), "surf_groen": lambda: windsurf((0.20, 0.66, 0.42)), "moeras": lambda: moeras(), "console": console, "ton": ton, "koffer": koffer, "speed": speed, "rubber": rubber, "zwaan": zwaan, "ski": ski, "eiland": eiland, "bouwsel": bouwsel, "onderdelen": onderdelen, "werk_gras": werk_gras, "werk_hok": werk_hok, "werk_winkel": werk_winkel, "post": post, "hoepel": hoepel, "kaplaars": kaplaars, "ijsvogel": ijsvogel, "otter": otter, "ringslang": ringslang, "otternest": otternest, "roerdomp": roerdomp, "ree": ree, "zeearend": zeearend, "vuurvlinder": vuurvlinder, "ooievaar": ooievaar, "weidemolen": weidemolen, "speeltuin": speeltuin, "werk_schuur": werk_schuur, "werk_zaak": werk_zaak, "koepont": koepont, "berta": berta, "kerktoren": kerktoren, "zeilboot": zeilboot, "boei_rood": lambda: boei((0.78, 0.10, 0.08)), "boei_groen": lambda: boei((0.08, 0.42, 0.18)), "sneeuwpop": sneeuwpop, "kerstboom": kerstboom, "spuiterij": spuiterij, "eend": eend, "snackbar": snackbar, "klomp": klomp, "tjasker": tjasker, "molen": molen, "toren": toren, "plank": plank, "kneeboard": kneeboard, "wakeboard": wakeboard, "band": band, "banaan": banaan, "verhuizing": verhuizing, "fluister": fluister, "sloep": sloep, "kano": kano, "sup": sup, "rondvaart": rondvaart, "politie": politie, "politieski": politieski, "heli": heli, "visser": visser, "vlot": vlot}
 
 # ---------------------------------------------------------------- pollard willow
 def tree(kind):

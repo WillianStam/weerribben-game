@@ -433,8 +433,8 @@ func step(dt: float, playing: bool) -> void:
 	if not alone: traffic.step(dt, clock, boat.pos)
 	regatta.step(dt, clock, boat.pos)
 	surfers.step(dt, clock, boat if playing and main.mode == "boat" else null)
-	party.step(dt, clock, boat.pos, playing and _free() and not main.pursuit.on)
-	feest.step(dt, boat, playing and _free() and not main.pursuit.on)
+	party.step(dt, clock, boat.pos, playing and _free() and not main.pursuit.on and not main.day.on)      # a day has no clock
+	feest.step(dt, boat, playing and _free() and not main.pursuit.on and not main.day.on)      # a day has no clock
 	var friends: bool = main.game == "story" and main.story.friends()
 	if playing: guests.step(dt, boat, _free() and not main.duty.on or friends or main.day.riding, main.pursuit.on or police.busy)
 	if playing: mate.step(dt, boat, friends or _free() and not main.pursuit.on and not main.duty.on)
