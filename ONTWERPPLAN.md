@@ -1380,3 +1380,8 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 
 ## Ronde 186
 - De sneeuwpoppen hadden vlekken als een koe: de deuken in de sneeuw waren veel te diep. Nu egaal aangeklopt.
+
+## Ronde 187: wandelaars lopen weer
+- Sinds ronde 41 werd van wie al in beeld stond alleen de plek bijgewerkt: wandelaars en fietsers gleden over het pad, en een vuist ging pas omhoog als ze even uit beeld waren geweest. Nu lopen ze door; `wandelaars.gd` bewaakt het (faalt op de oude versie).
+- Wie stilstaat, zet de voeten naast elkaar.
+- Hun schaduw komt van de lichte versie: in Giethoorn 28.000 driehoeken minder.

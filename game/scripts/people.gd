@@ -113,11 +113,16 @@ func setup(j: Dictionary, meshes: Dictionary) -> void:
 	if Map.place == "giethoorn":
 		crowd = [["walker0", 4], ["walker1", 3], ["walker2", 3], ["walker3", 3], ["walker4", 3], ["cyclist0", 4], ["cyclist1", 3], ["tour0", 20], ["tour1", 18], ["tour2", 13], ["tour3", 3]]
 	for kind in crowd:
-		var mm := _crowd(meshes[kind[0]], kind[1], true)
-		var thin := _crowd(_small(light[kind[0]]), kind[1], false)
+		var mm := _crowd(meshes[kind[0]], kind[1], GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		var plain := _small(light[kind[0]])
+		var thin := _crowd(plain, kind[1], GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		# In a shadow nobody counts fingers: the light one throws it.
+		var dark := _crowd(plain, kind[1], GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+		_shades[mm] = dark
 		for i in kind[1]:
 			mm.set_instance_color(i, Color.WHITE)
 			thin.set_instance_color(i, Color.WHITE)
+			dark.set_instance_color(i, Color.WHITE)
 			var bike: bool = kind[0].begins_with("cyclist")
 			folk.append({"mm": mm, "i": i, "bike": bike, "edge": -1, "s": 0.0, "way": 1.0, "yaw": 0.0, "phase": _rng.randf() * TAU,
 				"speed": _rng.randf_range(3.6, 5.2) if bike else _rng.randf_range(1.0, 1.5), "coat": COATS[_rng.randi() % COATS.size()], "size": _rng.randf_range(0.93, 1.06), "at": Vector3(1e6, 0, 0), "angry": 0.0, "dog": kind[0] == "walker4", "woof": 0.0, "guest": kind[0].begins_with("tour"), "form": Transform3D(), "look": Color()})
@@ -141,7 +146,7 @@ func setup(j: Dictionary, meshes: Dictionary) -> void:
 			f.place = k
 
 
-func _crowd(mesh: Mesh, many: int, shade: bool) -> MultiMesh:
+func _crowd(mesh: Mesh, many: int, shade: int) -> MultiMesh:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true  # without this the colours of the mesh itself get lost
@@ -153,7 +158,7 @@ func _crowd(mesh: Mesh, many: int, shade: bool) -> MultiMesh:
 	node.multimesh = mm
 	node.material_override = _mat
 	node.custom_aabb = AABB(Vector3(-3000, -5, -3000), Vector3(6000, 20, 6000))
-	if not shade: node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.cast_shadow = shade
 	add_child(node)
 	return mm
 
@@ -207,6 +212,7 @@ func _follow(f: Dictionary, around: Vector2, speed: float, dt: float) -> bool:
 	var was: Vector3 = f.at
 	f.at = a.lerp(b, part) + right * (0.42 if f.place % 2 else -0.36)
 	f.phase = fmod(f.phase + minf(was.distance_to(f.at), 0.2) * 4.3, TAU)
+	if was.distance_to(f.at) < 0.15 * dt: _halt(f, dt)
 	f.edge = f.lead.edge
 	f.s = f.lead.s
 	_show(f, around, speed, dt, 0.0)
@@ -214,6 +220,10 @@ func _follow(f: Dictionary, around: Vector2, speed: float, dt: float) -> bool:
 
 
 const STRIDE := 0.35
+
+
+## Standing still is with your feet side by side, not half way through a step.
+func _halt(f: Dictionary, dt: float) -> void: f.phase = move_toward(f.phase, roundf(f.phase / PI) * PI, 4.0 * dt)
 
 
 func _spawn(f: Dictionary, around: Vector2, close: float) -> bool:
@@ -313,6 +323,7 @@ func update(around: Vector2, t: float, dt: float, speed := 0.0) -> void:
 		var right := Vector3(cos(f.yaw), 0, -sin(f.yaw))
 		f.at = a.lerp(b, f.s - i) + right * (0.45 if f.bike else 0.3)
 		f.phase = fmod(f.phase + dt * pace * (1.5 if f.bike else 4.3), TAU)
+		if pace == 0.0 and not f.bike: _halt(f, dt)
 		if f.has("trail"):
 			# Just turned up somewhere: pretend to have walked there.
 			if f.trail.is_empty() or f.trail[-1].distance_to(f.at) > 3.0:
@@ -372,6 +383,7 @@ func _show(f: Dictionary, around: Vector2, speed: float, dt: float, slope: float
 
 ## Only who can be on the picture is drawn: they stand in front in the list of their kind, and the list is cut off there.
 var _rows := {}      # MultiMesh -> [everyone of that kind in order, how many are drawn]
+var _shades := {}    # MultiMesh -> the one that throws its shadow
 var _eye := Vector2.INF
 var _gaze := Vector2.ZERO
 
@@ -410,8 +422,8 @@ func _part(f: Dictionary, yes: bool) -> void:
 func _draw(f: Dictionary, yes: bool) -> void:
 	var r: Array = _rows[f.mm]
 	if (f.i < r[1]) == yes:
-		# Mostly nothing changes place: only where they are.
-		if yes: f.mm.set_instance_transform(f.i, f.form)
+		# Mostly nothing changes place: only where they are, and how far they are in their step.
+		if yes: _write(f)
 		return
 	var to: int = r[1] if yes else r[1] - 1
 	var other: Dictionary = r[0][to]
@@ -421,6 +433,7 @@ func _draw(f: Dictionary, yes: bool) -> void:
 	f.i = to
 	r[1] += 1 if yes else -1
 	f.mm.visible_instance_count = r[1]
+	if _shades.has(f.mm): _shades[f.mm].visible_instance_count = r[1]
 	if other != f and other.i < r[1]: _write(other)
 	if yes: _write(f)
 
@@ -428,6 +441,10 @@ func _draw(f: Dictionary, yes: bool) -> void:
 func _write(f: Dictionary) -> void:
 	f.mm.set_instance_transform(f.i, f.form)
 	f.mm.set_instance_custom_data(f.i, f.look)
+	var dark: MultiMesh = _shades.get(f.mm)
+	if dark:
+		dark.set_instance_transform(f.i, f.form)
+		dark.set_instance_custom_data(f.i, f.look)
 
 
 const Map = preload("res://scripts/map.gd")

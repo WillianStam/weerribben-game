@@ -45,6 +45,15 @@ func _run() -> void:
 			if on and off: why[4] += 1
 		most = maxi(most, drawn)
 		least = mini(least, drawn)
+	# Whoever is in sight keeps walking: the step goes on in what is drawn.
+	if DisplayServer.get_name() != "headless":
+		var f: Dictionary = p.folk.filter(func(q): return not q.bike)[0]
+		for i in 5:
+			f.phase += 0.7
+			f.seen = true
+			f.look = Color(f.coat.r, f.coat.g, f.coat.b, f.phase)
+			p._draw(f, true)
+		if absf(f.mm.get_instance_custom_data(f.i).a - f.phase) > 0.05: wrong += 1
 	for w in why: wrong += w
 	# A dog barks at who comes past fast, once, and not at who drifts by.
 	var woofs := [0]
