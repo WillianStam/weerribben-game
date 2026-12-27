@@ -27,7 +27,7 @@ func setup() -> void:
 				n.position = at
 				n.rotation.y = q[3]
 				var font := Look.big()
-				var wide := font.get_string_size(q[4], HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x * 0.0062 + 0.30
+				var wide := font.get_string_size(tr(q[4]), HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x * 0.0062 + 0.30
 				World.add(n, World.cyl(0.045, 2.5, 0.045), post, Vector3(-wide * 0.5 + 0.08, 1.25, 0))
 				World.add(n, World.cyl(0.045, 2.5, 0.045), post, Vector3(wide * 0.5 - 0.08, 1.25, 0))
 				World.add(n, World.box(wide + 0.06, 0.50, 0.03), white, Vector3(0, 2.28, 0))

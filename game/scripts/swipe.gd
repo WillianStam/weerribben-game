@@ -93,10 +93,10 @@ func _draw() -> void:
 	var room := size.x - 132.0
 	var text: String = d[1]
 	var n := size_
-	while n > 17 and Look.big().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, n).x > room - (70.0 if locked else 0.0): n -= 1
-	var w: float = Look.big().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, n).x
+	while n > 17 and Look.big().get_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, n).x > room - (70.0 if locked else 0.0): n -= 1
+	var w: float = Look.big().get_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, n).x
 	var x := mid.x - w * 0.5 + shift - (34.0 if locked else 0.0)
-	draw_string(Look.big(), Vector2(x, mid.y + n * 0.33), text, HORIZONTAL_ALIGNMENT_LEFT, -1, n, Color(Look.INK, fade * (0.55 if locked else 1.0)))
+	draw_string(Look.big(), Vector2(x, mid.y + n * 0.33), tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, n, Color(Look.INK, fade * (0.55 if locked else 1.0)))
 	if locked:
 		Look.icon(self, "slot", Vector2(x + w + 26, mid.y - 4), 0.75, Color(Look.WOOD, fade))
 		draw_string(Look.big(), Vector2(x + w + 42, mid.y + 8), str(d[2]), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(Look.WOOD, fade))

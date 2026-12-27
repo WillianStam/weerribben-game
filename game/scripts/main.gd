@@ -28,6 +28,7 @@ const PAINTS := [{"name": "Zoals Ome Geert hem kreeg", "show": Color(0.13, 0.36,
 const Craft = preload("res://scripts/craft.gd")
 const Dress = preload("res://scripts/dress.gd")
 const Naam = preload("res://scripts/naam.gd")
+const Namen = preload("res://scripts/namen.gd")
 const Book = preload("res://scripts/boek.gd")
 const Jaar = preload("res://scripts/jaar.gd")
 const Nieuws = preload("res://scripts/nieuws.gd")
@@ -676,6 +677,7 @@ func _ready() -> void:
 		Dress.set_all(cfg.get_value("last", "ik", {}))
 		paint = clampi(cfg.get_value("last", "paint", 0), 0, PAINTS.size() - 1)
 		boat_name = cfg.get_value("last", "naam", boat_name)
+		Namen.start()
 		# Before there were levels there was one record, in the village.
 		jacht_times = cfg.get_value("jacht", "times", {"dorp": cfg.get_value("jacht", "time", 0.0)})
 		jacht_free = cfg.get_value("jacht", "free", {})
@@ -1472,6 +1474,7 @@ func _page(page: String) -> void:
 		"opties":
 			m.options(options)
 		"kopie": _copies()
+		"vrienden": m.friends(Namen.WHO.map(func(w): return [w, Namen.of(w)]), _rename)
 
 
 ## The phone may throw away what a web page keeps when you stay away for a week. A copy of your own is safe from that, and it
@@ -1546,6 +1549,9 @@ func _chart(back: Callable) -> void:
 
 ## The button beside a piece of news.
 func _news(what: String) -> void:
+	if what == "vrienden":
+		_page("vrienden")
+		return
 	players = maxi(players, 2) if what in ["beurt", "spelen"] else players
 	if what == "spelen": plan = "zes"
 	if what in ["beurt", "spelen"]:
@@ -1733,6 +1739,16 @@ func _news(what: String) -> void:
 func _write_name() -> void:
 	var said = JavaScriptBridge.eval("prompt('Hoe heet je boot?',%s)" % JSON.stringify(boat_name)) if OS.has_feature("web") else null
 	if said != null: _call_her(str(said))
+
+
+func _rename(who: String) -> void:
+	var said = JavaScriptBridge.eval("prompt('Hoe heet %s in het echt? (leeg: weer %s)',%s)" % [who, who, JSON.stringify(Namen.of(who))]) if OS.has_feature("web") else null
+	if said != null: _renamed(who, str(said))
+
+
+func _renamed(who: String, said: String) -> void:
+	Namen.give(who, said)
+	_page("vrienden")
 
 
 func _call_her(said: String) -> void:

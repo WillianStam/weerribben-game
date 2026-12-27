@@ -666,10 +666,10 @@ func _paint() -> void:
 	var mid := view_.x * 0.5
 	var top := m.y + (8.0 if not tall else 60.0)
 	var put := func(text: String, y: float, size: int, colour: Color, font: Font):
-		var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var wide := font.get_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		if wide > view_.x - 40.0: size = int(size * (view_.x - 40.0) / wide)
-		c.draw_string_outline(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, view_.x, size, 12, Color(Look.INK, 0.85))
-		c.draw_string(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, view_.x, size, colour)
+		c.draw_string_outline(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, view_.x, size, 12, Color(Look.INK, 0.85))
+		c.draw_string(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, view_.x, size, colour)
 	if state != "klaar": put.call("%sprong %d van %d" % ["S" if not main.turns.on else main.turns.name_(main.turns.now) + "   s", turn, TURNS], top + 26, 24, Look.CREAM, f)
 	match state:
 		"sta":

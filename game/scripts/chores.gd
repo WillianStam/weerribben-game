@@ -82,12 +82,12 @@ static func rows(on: Control, list: Array, big: Font, body: Font, _k: float, one
 	for i in which:
 		var c: Array = list[i]
 		var size := 19
-		var room := w - 46.0 - 26.0 - big.get_string_size(_far(c), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-		while size > 12 and body.get_string_size(c[0], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room: size -= 1
-		on.draw_string(body, Vector2(46, y + 34), c[0], HORIZONTAL_ALIGNMENT_LEFT, room, size, Look.CREAM)
+		var room := w - 46.0 - 26.0 - big.get_string_size(TranslationServer.translate(_far(c)), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		while size > 12 and body.get_string_size(TranslationServer.translate(c[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room: size -= 1
+		on.draw_string(body, Vector2(46, y + 34), TranslationServer.translate(c[0]), HORIZONTAL_ALIGNMENT_LEFT, room, size, Look.CREAM)
 		y += ROW
 	y = 0.0
 	for i in which:
 		var c: Array = list[i]
-		on.draw_string(big, Vector2(w - 116, y + 35), _far(c), HORIZONTAL_ALIGNMENT_RIGHT, 100, 20, Look.ORANGE)
+		on.draw_string(big, Vector2(w - 116, y + 35), TranslationServer.translate(_far(c)), HORIZONTAL_ALIGNMENT_RIGHT, 100, 20, Look.ORANGE)
 		y += ROW

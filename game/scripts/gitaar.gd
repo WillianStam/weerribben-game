@@ -532,10 +532,10 @@ func _paint() -> void:
 	var small := Look.body()
 	var top := m.y + (74.0 if tall else 8.0)
 	var put := func(text: String, y: float, size: int, colour: Color, font: Font):
-		var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var wide := font.get_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		if wide > v.x - 30.0: size = int(size * (v.x - 30.0) / wide)
-		c.draw_string_outline(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, v.x, size, 10, Color(Look.INK, 0.85))
-		c.draw_string(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, v.x, size, colour)
+		c.draw_string_outline(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, v.x, size, 10, Color(Look.INK, 0.85))
+		c.draw_string(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, v.x, size, colour)
 	var s: Dictionary = SONGS[song]
 	put.call(s.name, top + 30, 34, Look.CREAM, f)
 	if state == "klaar":
@@ -603,16 +603,16 @@ func _words(c: Control, y: float, v: Vector2) -> void:
 		var text := ""
 		for q in line: text += (q[0].substr(1) if q[0].begins_with("-") else (" " if text != "" else "") + q[0])
 		var size := 30 if row == 0 else 20
-		var wide := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var wide := f.get_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		if wide > v.x - 36.0:
 			size = int(size * (v.x - 36.0) / wide)
-			wide = f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+			wide = f.get_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		var x := (v.x - wide) * 0.5
 		var below := y + row * 32.0
-		c.draw_string_outline(f, Vector2(x, below), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 9, Color(Look.INK, 0.85))
-		c.draw_string(f, Vector2(x, below), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(Look.CREAM, 1.0 if row == 0 else 0.6))
+		c.draw_string_outline(f, Vector2(x, below), tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size, 9, Color(Look.INK, 0.85))
+		c.draw_string(f, Vector2(x, below), tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(Look.CREAM, 1.0 if row == 0 else 0.6))
 		if row > 0: continue
 		var sung := ""
 		for q in line:
 			if q[1] <= clock: sung += (q[0].substr(1) if q[0].begins_with("-") else (" " if sung != "" else "") + q[0])
-		if sung != "": c.draw_string(f, Vector2(x, below), sung, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Look.GOLD)
+		if sung != "": c.draw_string(f, Vector2(x, below), tr(sung), HORIZONTAL_ALIGNMENT_LEFT, -1, size, Look.GOLD)

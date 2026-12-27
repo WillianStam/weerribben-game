@@ -104,5 +104,22 @@ func _run() -> void:
 	check(not k.on and not main.fire.on, "naar het menu: alles opgeruimd")
 	main.play(false)
 	check(main.started and not k._box.visible, "en daarna vaar je gewoon weer")
+	# After a whole day, with whoever came along.
+	main._main_menu()
+	main.play_day()
+	main.countdown = 0.0
+	main.lesson.stop()
+	main.day.group = [0, 1, 2]
+	main.day.swimmer = 3
+	main.day._evening()
+	_tick(30)
+	check(main.fire.on and k._ask.visible, "na een hele dag begint er iemand te kwaken: %d man" % main.fire._folk.size())
+	k._ask.pressed.emit()
+	_tick(10)
+	check(k.on and not k._ask.visible and not main.band._ask.visible, "en je doet mee")
+	await _play(6)
+	k.done()
+	_tick(10)
+	check(not k.on and not k._ask.visible and main.hud.menus.visible and main.hud.menus.page != "", "daarna komen de foto's: %s" % main.hud.menus.page)
 	print("KLAAR koor, fouten: ", bad)
 	quit()

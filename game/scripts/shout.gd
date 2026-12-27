@@ -51,7 +51,7 @@ func call_out(who: String, at: Vector3, follows = null, size := 1.0) -> void:
 		_named += 1
 		if _named % 6 == 3: p[0].text = Naam.CALLS[_named / 6 % Naam.CALLS.size()] % boat_name
 	p[1] = 1.7
-	p[0].set_meta("wide", p[0].font.get_string_size(p[0].text, HORIZONTAL_ALIGNMENT_LEFT, -1, p[0].font_size).x * p[0].pixel_size)
+	p[0].set_meta("wide", p[0].font.get_string_size(tr(p[0].text), HORIZONTAL_ALIGNMENT_LEFT, -1, p[0].font_size).x * p[0].pixel_size)
 	var cam := get_viewport().get_camera_3d() if voice else null
 	if cam: voice.call_out(p[0].text, clampf(1.15 - cam.global_position.distance_to(at) / 48.0, 0.0, 0.9))
 	p[2] = at

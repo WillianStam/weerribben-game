@@ -230,7 +230,7 @@ func build() -> void:
 			var p := c + Vector2(-20 + i * 14, -11)
 			pen.draw_polyline(PackedVector2Array([p + Vector2(0, -12), p + Vector2(11, 0), p + Vector2(0, 12)]), Color(CREAM, 0.22) if i > _gear else CREAM if _gear == 2 else Color(0.55, 0.92, 0.70), 5.0, true)
 		pen.flush(gas_button)
-		gas_button.draw_string(_font, Vector2(0, gas_button.size.y - 13), ["Stapvoets", "Rustig", "Vol gas"][_gear], HORIZONTAL_ALIGNMENT_CENTER, gas_button.size.x, 17, CREAM))
+		gas_button.draw_string(_font, Vector2(0, gas_button.size.y - 13), tr(["Stapvoets", "Rustig", "Vol gas"][_gear]), HORIZONTAL_ALIGNMENT_CENTER, gas_button.size.x, 17, CREAM))
 	play_ui.add_child(gas_button)
 	pause_button = _round()
 	pause_button.pressed.connect(func(): paused.emit(true))
@@ -316,10 +316,10 @@ func _fit() -> void:
 	var wide: float = play_ui.size.x if play_ui.size.x > 0.0 else 1280.0
 	var free: float = wide - 40.0 if tall else 2.0 * minf(wide * 0.5 - look_button.position.x - look_button.size.x, mini.position.x - wide * 0.5) - 24.0
 	var size := 46
-	while size > 28 and _font.get_string_size(labels.message.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > free: size -= 2
+	while size > 28 and _font.get_string_size(tr(labels.message.text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > free: size -= 2
 	labels.message.add_theme_font_size_override("font_size", size)
 	# What stands under it may come under the buttons, but not under the chores.
-	var under: float = _font.get_string_size(labels.sub.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	var under: float = _font.get_string_size(tr(labels.sub.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 	# Upright a long hint goes over two lines, as even as it gets.
 	if tall and under > free and not "\n" in labels.sub.text:
 		var s: String = labels.sub.text
@@ -327,7 +327,7 @@ func _fit() -> void:
 		for i in s.length(): if s[i] == " " and (cut < 0 or absi(i - s.length() / 2) < absi(cut - s.length() / 2)): cut = i
 		if cut > 0: labels.sub.text = s.substr(0, cut) + "\n" + s.substr(cut + 1)
 		size = 26
-		while size > 20 and _font.get_multiline_string_size(labels.sub.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > free: size -= 1
+		while size > 20 and _font.get_multiline_string_size(tr(labels.sub.text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > free: size -= 1
 		labels.sub.add_theme_font_size_override("font_size", size)
 	else: labels.sub.add_theme_font_size_override("font_size", 26)
 	_wide_words = not tall and wide * 0.5 + under * 0.5 + 10.0 > chores.position.x
@@ -420,13 +420,13 @@ func _draw_thumbs() -> void:
 				thumbs.draw_style_box(_style(Color(CREAM, z[2] * a), 26, 0), box)
 				var words: PackedStringArray = z[3].split(" ")
 				for i in 2:
-					thumbs.draw_string_outline(_font, Vector2(box.position.x, box.get_center().y + i * 30 - 4), words[i], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 25, 8, Color(INK, 0.7 * a))
-					thumbs.draw_string(_font, Vector2(box.position.x, box.get_center().y + i * 30 - 4), words[i], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 25, Color(CREAM, a))
+					thumbs.draw_string_outline(_font, Vector2(box.position.x, box.get_center().y + i * 30 - 4), tr(words[i]), HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 25, 8, Color(INK, 0.7 * a))
+					thumbs.draw_string(_font, Vector2(box.position.x, box.get_center().y + i * 30 - 4), tr(words[i]), HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 25, Color(CREAM, a))
 		# Lying down it sits between the thumbs, just above the speed: the top is full of words already.
 		var y: float = labels.message.position.y + 130.0 if tall else dial.position.y - 22.0
 		var line := "Beide duimen tegelijk: springen" if not heat.visible and not praise.busy() else ""
-		thumbs.draw_string_outline(_font, Vector2(0, y), line, HORIZONTAL_ALIGNMENT_CENTER, s.x, 28, 9, Color(INK, 0.75 * a))
-		thumbs.draw_string(_font, Vector2(0, y), line, HORIZONTAL_ALIGNMENT_CENTER, s.x, 28, Color(1.0, 0.76, 0.32, a))
+		thumbs.draw_string_outline(_font, Vector2(0, y), tr(line), HORIZONTAL_ALIGNMENT_CENTER, s.x, 28, 9, Color(INK, 0.75 * a))
+		thumbs.draw_string(_font, Vector2(0, y), tr(line), HORIZONTAL_ALIGNMENT_CENTER, s.x, 28, Color(1.0, 0.76, 0.32, a))
 	for f in _touches:
 		var hard := absf(Controls.strength(f.pos, s))
 		thumbs.draw_arc(f.pos, 62, 0, TAU, 40, Color(CREAM.lerp(ORANGE, hard), 0.20 + 0.25 * hard), 5.0 + 5.0 * hard, true)
@@ -476,7 +476,7 @@ func set_sound(is_on: bool) -> void:
 func _strip() -> void:
 	var lines: PackedStringArray = goal.text.split("\n")
 	var wide := 0.0
-	for l in lines: wide = maxf(wide, goal.get_theme_font("font").get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, goal.get_theme_font_size("font_size")).x)
+	for l in lines: wide = maxf(wide, goal.get_theme_font("font").get_string_size(tr(l), HORIZONTAL_ALIGNMENT_LEFT, -1, goal.get_theme_font_size("font_size")).x)
 	var high := goal.get_minimum_size().y
 	_goal_box = Rect2(goal.position.x + goal.size.x * 0.5 - minf(wide, goal.size.x) * 0.5 - 16, goal.position.y - 4, minf(wide, goal.size.x) + 32, high + 8) if goal.text != "" else Rect2()
 	goal_back.queue_redraw()
@@ -583,10 +583,10 @@ static func clock(t: float) -> String:
 func _draw_dial() -> void:
 	var w := dial.size.x
 	dial.draw_style_box(_style(Color(INK, 0.62), 22, 0), Rect2(Vector2.ZERO, dial.size))
-	dial.draw_string(_font, Vector2(20, 46), "%d" % roundi(_speed), HORIZONTAL_ALIGNMENT_LEFT, -1, 42, CREAM)
+	dial.draw_string(_font, Vector2(20, 46), tr("%d" % roundi(_speed)), HORIZONTAL_ALIGNMENT_LEFT, -1, 42, CREAM)
 	dial.draw_string(_font, Vector2(100, 44), "km/u", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(CREAM, 0.75))
 	var word := "BOOST" if _boost else (s_line if _flow > 0.75 else "FLOW")
-	dial.draw_string(_font, Vector2(w - 160, 44), word, HORIZONTAL_ALIGNMENT_RIGHT, 140, 18, ORANGE if _boost or _flow > 0.75 else Color(CREAM, 0.75))
+	dial.draw_string(_font, Vector2(w - 160, 44), tr(word), HORIZONTAL_ALIGNMENT_RIGHT, 140, 18, ORANGE if _boost or _flow > 0.75 else Color(CREAM, 0.75))
 	var bar := Rect2(20, 58, w - 40, 12)
 	dial.draw_style_box(_style(Color(1, 1, 1, 0.16), 6, 0), bar)
 	if _flow > 0.03:
@@ -598,7 +598,7 @@ func _draw_alarm() -> void:
 	if _alarm.is_empty():
 		return
 	siren.draw_style_box(_style(Color(INK, 0.72), 18, 0), Rect2(Vector2.ZERO, siren.size))
-	siren.draw_string(_font, Vector2(0, 32), _alarm[0], HORIZONTAL_ALIGNMENT_CENTER, siren.size.x, 23, CREAM)
+	siren.draw_string(_font, Vector2(0, 32), tr(_alarm[0]), HORIZONTAL_ALIGNMENT_CENTER, siren.size.x, 23, CREAM)
 	var bar := Rect2(20, 42, siren.size.x - 40, 8)
 	siren.draw_style_box(_style(Color(1, 1, 1, 0.16), 4, 0), bar)
 	siren.draw_style_box(_style(_alarm[2], 4, 0), Rect2(bar.position, Vector2(maxf(bar.size.x * clampf(_alarm[1], 0.0, 1.0), 8.0), 8)))
@@ -632,8 +632,8 @@ func _draw_heat() -> void:
 		heat.draw_style_box(_style(Color(INK, 0.80), 12, 0), box.grow(3))
 		heat.draw_style_box(_style(Color(c, 0.85), 12, 0), Rect2(box.position, Vector2(maxf(box.size.x * clampf(_hiding[1], 0.0, 1.0), 24), 28)))
 		var words := "UIT BEELD: BLIJF WEG" if _hiding[0] == 1 else "RUSTIG WATER"
-		heat.draw_string_outline(_font, Vector2(20, 79), words, HORIZONTAL_ALIGNMENT_CENTER, 280, 21, 7, INK)
-		heat.draw_string(_font, Vector2(20, 79), words, HORIZONTAL_ALIGNMENT_CENTER, 280, 21, CREAM)
+		heat.draw_string_outline(_font, Vector2(20, 79), tr(words), HORIZONTAL_ALIGNMENT_CENTER, 280, 21, 7, INK)
+		heat.draw_string(_font, Vector2(20, 79), tr(words), HORIZONTAL_ALIGNMENT_CENTER, 280, 21, CREAM)
 	elif _heat[1] > 0.01:
 		# Full is caught. Sail away from them and it runs empty.
 		var box := Rect2(20, 57, 280, 28)
@@ -642,8 +642,8 @@ func _draw_heat() -> void:
 		heat.draw_style_box(_style(Color(INK, 0.80), 12, 0), box.grow(3))
 		heat.draw_style_box(_style(Color(1.0, 0.68, 0.15).lerp(Color(0.95, 0.12, 0.10), _heat[1]), 12, 0), Rect2(box.position, Vector2(maxf(box.size.x * _heat[1], 24), 28)))
 		var words := "BIJNA GEPAKT!" if _heat[1] > 0.55 else ("TE DICHTBIJ" if _heat[0] >= 0 else "BLIJF ERNAAST")
-		heat.draw_string_outline(_font, box.position + Vector2(0, 22), words, HORIZONTAL_ALIGNMENT_CENTER, 280, 21, 7, INK)
-		heat.draw_string(_font, box.position + Vector2(0, 22), words, HORIZONTAL_ALIGNMENT_CENTER, 280, 21, CREAM)
+		heat.draw_string_outline(_font, box.position + Vector2(0, 22), tr(words), HORIZONTAL_ALIGNMENT_CENTER, 280, 21, 7, INK)
+		heat.draw_string(_font, box.position + Vector2(0, 22), tr(words), HORIZONTAL_ALIGNMENT_CENTER, 280, 21, CREAM)
 	elif not _cones.is_empty() and _heat[0] >= 0:
 		var seen: bool = _cones.any(func(k): return k[3])
 		heat.draw_style_box(_style(Color(0.85, 0.14, 0.10, 0.88) if seen else Color(INK, 0.80), 12, 0), Rect2(50, 57, 220, 28))
@@ -651,7 +651,7 @@ func _draw_heat() -> void:
 		heat.draw_arc(eye + Vector2(0, 7), 13.0, PI * 1.18, PI * 1.82, 12, CREAM, 3.0, true)
 		heat.draw_arc(eye - Vector2(0, 7), 13.0, PI * 0.18, PI * 0.82, 12, CREAM, 3.0, true)
 		heat.draw_circle(eye, 4.0, CREAM)
-		heat.draw_string(_font, Vector2(94, 79), "ZE ZIEN JE" if seen else "EVEN KWIJT", HORIZONTAL_ALIGNMENT_CENTER, 166, 20, CREAM)
+		heat.draw_string(_font, Vector2(94, 79), tr("ZE ZIEN JE" if seen else "EVEN KWIJT"), HORIZONTAL_ALIGNMENT_CENTER, 166, 20, CREAM)
 
 
 func _draw_marks() -> void:

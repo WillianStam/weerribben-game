@@ -56,7 +56,7 @@ func _sign(p: Vector2, way: Vector2, text: String) -> void:
 	add_child(n)
 	n.position = Vector3(spot.x, maxf(Map.ground(spot), 0.15), spot.y)
 	n.rotation.y = atan2(-way.x, -way.y)
-	var wide := Look.big().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * 0.0085 + 0.5
+	var wide := Look.big().get_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * 0.0085 + 0.5
 	var pole := World.material(Color(0.62, 0.64, 0.66))
 	for s in [-1.0, 1.0]: World.add(n, World.cyl(0.06, 3.4, 0.06), pole, Vector3(s * (wide * 0.5 - 0.2), 1.7, 0))
 	World.add(n, World.box(wide + 0.10, 0.94, 0.05), World.material(Color(0.95, 0.95, 0.94)), Vector3(0, 3.0, 0))

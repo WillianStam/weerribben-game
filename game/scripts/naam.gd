@@ -52,7 +52,7 @@ static func put(m: Node3D, kind: String, name: String, c := Color.BLACK) -> void
 	var font := Look.big()
 	# Both words equally tall, and the longest one fits.
 	var wide := 0.0
-	for w in words: wide = maxf(wide, font.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x)
+	for w in words: wide = maxf(wide, font.get_string_size(TranslationServer.translate(w), HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x)
 	var pixel: float = minf((at[3] - at[2]) / wide, at[4] / 48.0)
 	for i in 2:
 		var l := Label3D.new()

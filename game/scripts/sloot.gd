@@ -274,20 +274,20 @@ func _paint() -> void:
 	c.draw_style_box(Look.plate(Look.PAPER, 18, 0, 5, Look.WOOD), Rect2(Vector2.ZERO, c.size))
 	for i in 2:
 		var x := 18.0 + 184.0 * i
-		c.draw_string(Look.body(), Vector2(x, 26), "Jij" if i == 0 else name_(), HORIZONTAL_ALIGNMENT_LEFT, 80, 17, Look.INK)
+		c.draw_string(Look.body(), Vector2(x, 26), tr("Jij" if i == 0 else name_()), HORIZONTAL_ALIGNMENT_LEFT, 80, 17, Look.INK)
 		for k in WORD.length():
 			var has := k < (mine if i == 0 else theirs)
 			var r := Rect2(x + k * 32.0, 32, 28, 30)
 			c.draw_rect(r, Look.ORANGE if has else Color(Look.INK, 0.10))
-			c.draw_string(f, r.position + Vector2(0, 24), WORD[k], HORIZONTAL_ALIGNMENT_CENTER, 28, 22, Look.CREAM if has else Color(Look.INK, 0.28))
+			c.draw_string(f, r.position + Vector2(0, 24), tr(WORD[k]), HORIZONTAL_ALIGNMENT_CENTER, 28, 22, Look.CREAM if has else Color(Look.INK, 0.28))
 	var act: bool = state == "jij"
 	if act: main.hud.menus._arrow(c, key, Vector2(38, 96), 17.0, Look.ORANGE, 8.0)
 	var x_ := 70.0 if act else 18.0
 	var text := want if act else _told
 	var size := 25
-	while f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > 362.0 - x_: size -= 1
-	if act: c.draw_string(Look.body(), Vector2(x_, 84), _told if _times < 2 else "Nu jij! Veeg twee keer", HORIZONTAL_ALIGNMENT_LEFT, 300, 16, Look.INK)
-	c.draw_string(f, Vector2(x_, 108 if act else 98), text, HORIZONTAL_ALIGNMENT_LEFT, 362 - x_, size, Look.WOOD)
+	while f.get_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > 362.0 - x_: size -= 1
+	if act: c.draw_string(Look.body(), Vector2(x_, 84), tr(_told if _times < 2 else "Nu jij! Veeg twee keer"), HORIZONTAL_ALIGNMENT_LEFT, 300, 16, Look.INK)
+	c.draw_string(f, Vector2(x_, 108 if act else 98), tr(text), HORIZONTAL_ALIGNMENT_LEFT, 362 - x_, size, Look.WOOD)
 	if state in ["jij", "doe"]:
 		c.draw_rect(Rect2(18, 117, 344, 6), Color(Look.INK, 0.15))
 		c.draw_rect(Rect2(18, 117, 344 * clampf(left / TIME, 0.0, 1.0), 6), Look.TEAL if left > 4.0 else Look.ORANGE)

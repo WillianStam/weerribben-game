@@ -43,6 +43,7 @@ var _tap: Control
 var _end: Control
 var _verdict := ""
 var _new := false
+var _ask: Button
 
 
 func setup(new_main: Node) -> void:
@@ -61,6 +62,10 @@ func setup(new_main: Node) -> void:
 	_end = Control.new()
 	_end.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_box.add_child(_end)
+	# At the end of a whole day somebody starts to quack all by himself.
+	_ask = Look.button("Beestenkoor", Look.WOOD, 26, func(): begin(main.day._page))
+	_ask.visible = false
+	main.hud.add_child(_ask)
 
 
 static func record() -> int: return int(Book.open().get_value("race", "koor", 0))
@@ -71,6 +76,7 @@ func begin(after: Callable) -> void:
 	leave()
 	_after = after
 	on = true
+	_ask.visible = false
 	main.fire.stays = true
 	main.fire.band = self
 	main.hud.menus.close()
@@ -218,6 +224,7 @@ func done() -> void:
 
 
 func leave() -> void:
+	if _ask: _ask.visible = false
 	if not on: return
 	on = false
 	state = ""
@@ -267,6 +274,11 @@ func sits(i: int, p: Dictionary) -> Dictionary:
 
 func update(_dt: float) -> void:
 	if on: _tap.queue_redraw()
+	var may: bool = not on and main.fire.on and not main.fire.told and not main.fire.stays and main.day.on and main.fire._folk.size() >= BEASTS.size()
+	if _ask.visible != may: _ask.visible = may
+	if may:
+		_ask.size = Vector2(220, 64)
+		_ask.position = main.hud.menus.edge + Vector2(14, 82)
 
 
 func view(cam: Camera3D, tall: bool, _dt: float) -> void:
@@ -316,10 +328,10 @@ func _paint() -> void:
 	var small := Look.body()
 	var top := m.y + (74.0 if tall else 8.0)
 	var put := func(text: String, y: float, size: int, colour: Color, font: Font):
-		var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var wide := font.get_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		if wide > v.x - 30.0: size = int(size * (v.x - 30.0) / wide)
-		c.draw_string_outline(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, v.x, size, 10, Color(Look.INK, 0.85))
-		c.draw_string(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, v.x, size, colour)
+		c.draw_string_outline(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, v.x, size, 10, Color(Look.INK, 0.85))
+		c.draw_string(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, v.x, size, colour)
 	if state == "klaar":
 		put.call("Applaus!" if stars > 0 else "Stilte...", top + 30, 34, Look.CREAM, f)
 		for k in 3: Look.star(c, Vector2(v.x * 0.5 + (k - 1) * 76.0, top + 86), 30, k < stars)
@@ -350,7 +362,7 @@ func _paint() -> void:
 		c.draw_circle(p, r, Color(BEASTS[i][3], 0.16 * a), true, -1.0, true)
 		c.draw_arc(p, r * (1.0 + 0.12 * _loud[i]), 0, TAU, 48, Color(BEASTS[i][3], a), 8.0, true)
 		var word: String = BEASTS[i][0]
-		var wide := f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
+		var wide := f.get_string_size(tr(word), HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
 		var w := Vector2(clampf(p.x - wide * 0.5, 14.0, v.x - wide - 14.0), p.y - r - 10.0)
-		c.draw_string_outline(f, w, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, 10, Color(Look.INK, 0.85 * a))
-		c.draw_string(f, w, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(BEASTS[i][3], a))
+		c.draw_string_outline(f, w, tr(word), HORIZONTAL_ALIGNMENT_LEFT, -1, 34, 10, Color(Look.INK, 0.85 * a))
+		c.draw_string(f, w, tr(word), HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(BEASTS[i][3], a))

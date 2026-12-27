@@ -191,8 +191,8 @@ static func print_on(on: Control, t: Texture2D, at: Vector2, wide: float, turn: 
 	on.draw_rect(r, Color(0.98, 0.97, 0.93))
 	if t: on.draw_texture_rect(t, Rect2(-s * 0.5, s), false)
 	var size := int(wide * 0.066)
-	on.draw_string(Look.big(), Vector2(-s.x * 0.5, s.y * 0.5 + low * (0.62 if day == "" else 0.46)), say, HORIZONTAL_ALIGNMENT_CENTER, s.x, size, Look.INK)
-	if day != "": on.draw_string(Look.body(), Vector2(-s.x * 0.5, s.y * 0.5 + low * 0.84), day, HORIZONTAL_ALIGNMENT_CENTER, s.x, int(size * 0.72), Color(Look.INK, 0.7))
+	on.draw_string(Look.big(), Vector2(-s.x * 0.5, s.y * 0.5 + low * (0.62 if day == "" else 0.46)), TranslationServer.translate(say), HORIZONTAL_ALIGNMENT_CENTER, s.x, size, Look.INK)
+	if day != "": on.draw_string(Look.body(), Vector2(-s.x * 0.5, s.y * 0.5 + low * 0.84), TranslationServer.translate(day), HORIZONTAL_ALIGNMENT_CENTER, s.x, int(size * 0.72), Color(Look.INK, 0.7))
 	on.draw_set_transform(Vector2.ZERO)
 
 

@@ -556,10 +556,10 @@ func _paint() -> void:
 	var small := Look.body()
 	var top := m.y + (74.0 if tall else 8.0)
 	var put := func(text: String, y: float, size: int, colour: Color, font: Font):
-		var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var wide := font.get_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		if wide > v.x - 30.0: size = int(size * (v.x - 30.0) / wide)
-		c.draw_string_outline(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, v.x, size, 10, Color(Look.INK, 0.85))
-		c.draw_string(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, v.x, size, colour)
+		c.draw_string_outline(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, v.x, size, 10, Color(Look.INK, 0.85))
+		c.draw_string(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, v.x, size, colour)
 	if state == "klaar":
 		put.call("Aan tafel!", top + 30, 34, Look.CREAM, f)
 		for k in 3: Look.star(c, Vector2(v.x * 0.5 + (k - 1) * 76.0, top + 86), 30, k < stars)
@@ -596,8 +596,8 @@ func _paint() -> void:
 		if _say[3] == Vector2.ZERO: put.call(_say[0], v.y - 60.0 - m.y, 30, ink, f)
 		else:
 			var size := 25
-			var wide := f.get_string_size(_say[0], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+			var wide := f.get_string_size(tr(_say[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 			var x := clampf(_say[3].x - wide * 0.5, 14.0, v.x - wide - 14.0)
 			var y: float = _say[3].y - r - 10.0 - 34.0 * (1.1 - _say[1])
-			c.draw_string_outline(f, Vector2(x, y), _say[0], HORIZONTAL_ALIGNMENT_LEFT, -1, size, 9, Color(Look.INK, 0.85 * ink.a))
-			c.draw_string(f, Vector2(x, y), _say[0], HORIZONTAL_ALIGNMENT_LEFT, -1, size, ink)
+			c.draw_string_outline(f, Vector2(x, y), tr(_say[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, size, 9, Color(Look.INK, 0.85 * ink.a))
+			c.draw_string(f, Vector2(x, y), tr(_say[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, size, ink)

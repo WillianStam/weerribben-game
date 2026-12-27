@@ -513,10 +513,10 @@ func _draw_hud() -> void:
 	var small := Look.body()
 	var top := m.y + (8.0 if not tall else 60.0)
 	var put := func(text: String, y: float, size: int, colour: Color, font: Font):
-		var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var wide := font.get_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		if wide > view_.x - 40.0: size = int(size * (view_.x - 40.0) / wide)
-		c.draw_string_outline(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, view_.x, size, 12, Color(Look.INK, 0.85))
-		c.draw_string(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, view_.x, size, colour)
+		c.draw_string_outline(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, view_.x, size, 12, Color(Look.INK, 0.85))
+		c.draw_string(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, view_.x, size, colour)
 	match state:
 		"klap":
 			put.call("Haring %d van %d" % [peg + 1, PEGS.size()], top + 26, 24, Look.CREAM, f)

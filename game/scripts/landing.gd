@@ -96,5 +96,5 @@ func _drop(at: float, r: float, c: Color, a: float) -> void:
 
 
 func _text(what: String, at: Vector2, big: int, c: Color, w := 700.0) -> void:
-	draw_string_outline(Look.big(), at - Vector2(w * 0.5, 0), what, HORIZONTAL_ALIGNMENT_CENTER, w, big, 10, Color(Look.INK, 0.8 * c.a))
-	draw_string(Look.big(), at - Vector2(w * 0.5, 0), what, HORIZONTAL_ALIGNMENT_CENTER, w, big, c)
+	draw_string_outline(Look.big(), at - Vector2(w * 0.5, 0), tr(what), HORIZONTAL_ALIGNMENT_CENTER, w, big, 10, Color(Look.INK, 0.8 * c.a))
+	draw_string(Look.big(), at - Vector2(w * 0.5, 0), tr(what), HORIZONTAL_ALIGNMENT_CENTER, w, big, c)

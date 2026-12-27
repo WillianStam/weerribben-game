@@ -172,10 +172,10 @@ func _paint() -> void:
 	var tall: bool = main.hud.tall
 	var top: float = main.hud.menus.edge.y + (90.0 if tall else 16.0)
 	var put := func(text: String, y: float, size: int, colour: Color, font: Font):
-		var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var wide := font.get_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		if wide > v.x - 30.0: size = int(size * (v.x - 30.0) / wide)
-		c.draw_string_outline(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, v.x, size, 10, Color(Look.INK, 0.85 * colour.a))
-		c.draw_string(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, v.x, size, colour)
+		c.draw_string_outline(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, v.x, size, 10, Color(Look.INK, 0.85 * colour.a))
+		c.draw_string(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, v.x, size, colour)
 	if state == "feest":
 		var k := minf(1.0, clock * 3.0)
 		put.call("Gelukkig nieuwjaar!", top + 46, int(54 * (0.6 + 0.4 * k)), Color(Look.GOLD, k), Look.big())

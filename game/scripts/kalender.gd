@@ -245,8 +245,8 @@ func _paint() -> void:
 			var say := "%s  %d" % [Nature.KINDS[shot.kind].name, pts]
 			var f := Look.big()
 			var x := clampf(at.x - 110.0, 8.0, _box.size.x - 228.0)
-			_box.draw_string_outline(f, Vector2(x, at.y + r + 32.0), say, HORIZONTAL_ALIGNMENT_CENTER, 220, 23, 8, Color(Look.INK, 0.75))
-			_box.draw_string(f, Vector2(x, at.y + r + 32.0), say, HORIZONTAL_ALIGNMENT_CENTER, 220, 23, ink)
+			_box.draw_string_outline(f, Vector2(x, at.y + r + 32.0), tr(say), HORIZONTAL_ALIGNMENT_CENTER, 220, 23, 8, Color(Look.INK, 0.75))
+			_box.draw_string(f, Vector2(x, at.y + r + 32.0), tr(say), HORIZONTAL_ALIGNMENT_CENTER, 220, 23, ink)
 
 
 func item() -> String: return "foto" if may() else ""

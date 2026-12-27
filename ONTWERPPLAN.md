@@ -1221,3 +1221,11 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - In het vrije varen staat er af en toe een gans op de kant (`gans.gd`, model `gans`). Vaar je haar voorbij, dan komt ze achter je aan: laag over het water, langs je eigen spoor, en eerst sneller dan jij. Met vol gas raak je haar kwijt (500 punten, medaille "Niet aangekeken"). Vaar je rustig, dan staat ze op je boeg, en ben je de helft van je vaart en een stuk broodje kwijt.
 - Zit Modder aan boord, dan durft hij haar soms weg te jagen. Niet 's nachts, niet in een les, het verhaal, een race of een achtervolging.
 
+## Ronde 155: lichter vlot, en kwaken na een lange dag
+- Het vlot heeft nu 72 stukken en was het zwaarste model van het spel. Van over het meer blijven de kleine dingen weg uit de grofste versie, en ook uit de schaduw (`vlot.FAINT`): van ver ruim een derde minder driehoeken.
+- Na een hele dag varen ligt bij het vuur niet alleen de gitaar klaar; je kunt er ook het beestenkoor doen.
+
+## Ronde 156: je eigen vrienden
+- Bij de opties staat nu "Vrienden": tik een vriend aan en geef een eigen naam. Vanaf dan heet Slof overal zo: in het verhaal, de films, de spelletjes, de race en op de foto's.
+- Alles gaat door de vertaler van Godot (`namen.gd`), dus het verhaal zelf weet van niets. Zonder eigen namen is er geen vertaler, en kost het niets. De namen staan alleen op de eigen telefoon, en gaan mee in de kopie van je spel.
+

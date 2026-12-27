@@ -242,6 +242,9 @@ func build(list: Array) -> void:
 const ROUGH := [0.0, 0.025, 0.07]
 ## The shadow comes from a rough raft without the small things: nobody counts the tulips in it.
 const SMALL := ["taart", "tulpen", "paastak", "pegels", "haringen", "lampjes", "bieten", "boxen", "tafel", "stenen", "beker", "sokken", "schaatsen", "bord", "deurmat", "kalender", "letterlijn", "motorbak", "zeilmat", "flessenrek", "riem"]
+## From across the lake these are a dot each: they stay out of the roughest version of all, together with the small things.
+const FAINT := ["schaap", "portret", "melkbus", "piepers", "koffers", "lampions", "teller", "eendhuis", "ligstoel", "otter", "flamingo", "windwijzer", "springstok", "postbus", "snoep", "stokken", "koffer", "kratten"]
+const DOTS := 0.20
 var _points := []
 ## By name: the triangles, from fine to rough.
 var _tris := {}
@@ -275,12 +278,14 @@ func _gather() -> void:
 
 func _put_together(whole: Array) -> void:
 	var by := [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
-	var dark := PackedInt32Array()
+	# For across the lake, and for the shadow.
+	var far := PackedInt32Array()
 	for what in whole:
 		for k in 3: by[k].append_array(_tris[what][k])
-		if not what in SMALL: dark.append_array(_tris[what][2])
+		if not what in SMALL and not what in FAINT: far.append_array(_tris[what][2])
 	var lods := {}
 	for k in [1, 2]: if by[k].size() < by[k - 1].size(): lods[ROUGH[k]] = by[k]
+	if not far.is_empty() and far.size() < by[2].size(): lods[DOTS] = far
 	_points[Mesh.ARRAY_INDEX] = by[0]
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _points, [], lods)
@@ -289,7 +294,7 @@ func _put_together(whole: Array) -> void:
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = _points[Mesh.ARRAY_VERTEX]
-	a[Mesh.ARRAY_INDEX] = dark
+	a[Mesh.ARRAY_INDEX] = far
 	var d := ArrayMesh.new()
 	d.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	_shade.mesh = d

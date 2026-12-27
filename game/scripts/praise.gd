@@ -67,8 +67,8 @@ func tick(dt: float) -> void:
 
 func _words(at: Vector2, text: String, s: int, c: Color, edge := 10) -> void:
 	var w := size.x
-	draw_string_outline(Look.big(), Vector2(at.x - w * 0.5, at.y), text, HORIZONTAL_ALIGNMENT_CENTER, w, s, edge, INK)
-	draw_string(Look.big(), Vector2(at.x - w * 0.5, at.y), text, HORIZONTAL_ALIGNMENT_CENTER, w, s, c)
+	draw_string_outline(Look.big(), Vector2(at.x - w * 0.5, at.y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, w, s, edge, INK)
+	draw_string(Look.big(), Vector2(at.x - w * 0.5, at.y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, w, s, c)
 
 
 func _draw() -> void:
@@ -91,7 +91,7 @@ func _draw() -> void:
 		var k := 1.0 + 0.45 * exp(-9.0 * _age) * cos(_age * 16.0) - 0.9 * exp(-26.0 * _age)
 		var a := clampf((LONG - _age) * 4.0, 0.0, 1.0)
 		var s := 58 if not tall else 50
-		var wide := minf(maxf(Look.big().get_string_size(_title, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x, Look.big().get_string_size(_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x) + 90.0, size.x - 24.0)
+		var wide := minf(maxf(Look.big().get_string_size(tr(_title), HORIZONTAL_ALIGNMENT_LEFT, -1, s).x, Look.big().get_string_size(tr(_sub), HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x) + 90.0, size.x - 24.0)
 		draw_set_transform(Vector2(size.x * 0.5, _y() + 34.0), -0.025, Vector2.ONE * k)
 		modulate.a = 1.0
 		draw_style_box(_box(Color(INK, 0.86 * a), 26), Rect2(-wide * 0.5 - 6, -56, wide + 12, 118))

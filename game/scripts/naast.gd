@@ -279,7 +279,7 @@ func _paint() -> void:
 	var f := Look.big()
 	c.draw_string(Look.body(), Vector2(84, 30), "Nu jij! Spring en veeg", HORIZONTAL_ALIGNMENT_LEFT, 206, 18, Look.INK)
 	var size := 28
-	while f.get_string_size(trick(), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > 204.0: size -= 1
-	c.draw_string(f, Vector2(84, 58), trick(), HORIZONTAL_ALIGNMENT_LEFT, 206, size, Look.WOOD)
+	while f.get_string_size(tr(trick()), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > 204.0: size -= 1
+	c.draw_string(f, Vector2(84, 58), tr(trick()), HORIZONTAL_ALIGNMENT_LEFT, 206, size, Look.WOOD)
 	c.draw_rect(Rect2(84, 66, 200, 7), Color(Look.INK, 0.15))
 	c.draw_rect(Rect2(84, 66, 200 * clampf(left / ASK_TIME, 0.0, 1.0), 7), Look.TEAL if left > 4.0 else Look.ORANGE)

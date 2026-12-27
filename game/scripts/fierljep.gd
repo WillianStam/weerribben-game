@@ -564,10 +564,10 @@ func _paint() -> void:
 	var small := Look.body()
 	var top := m.y + (8.0 if not tall else 60.0)
 	var put := func(text: String, y: float, size: int, colour: Color, font: Font):
-		var long := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var long := font.get_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		if long > view_.x - 40.0: size = int(size * (view_.x - 40.0) / long)
-		c.draw_string_outline(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, view_.x, size, 12, Color(Look.INK, 0.85))
-		c.draw_string(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, view_.x, size, colour)
+		c.draw_string_outline(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, view_.x, size, 12, Color(Look.INK, 0.85))
+		c.draw_string(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, view_.x, size, colour)
 	if state != "klaar": put.call("%s %d van %d" % ["Sprong" if not main.turns.on else main.turns.name_(main.turns.now) + "   sprong", turn, TURNS], top + 26, 24, Look.CREAM, f)
 	# Which thumb is next.
 	if state in ["sta", "ren", "stok"]:
@@ -576,7 +576,7 @@ func _paint() -> void:
 			var at := Vector2(m.x + 92.0 if i == 0 else view_.x - m.x - 92.0, view_.y - (250.0 if tall else 110.0))
 			c.draw_circle(at, 62.0 if next else 52.0, Color(Look.INK, 0.45))
 			c.draw_circle(at, 54.0 if next else 44.0, Color(Look.ORANGE, 0.95) if next else Color(Look.CREAM, 0.25))
-			c.draw_string(f, at + Vector2(-60, 9), ["Links", "Rechts"][i], HORIZONTAL_ALIGNMENT_CENTER, 120, 25, Look.INK if next else Color(Look.CREAM, 0.7))
+			c.draw_string(f, at + Vector2(-60, 9), tr(["Links", "Rechts"][i]), HORIZONTAL_ALIGNMENT_CENTER, 120, 25, Look.INK if next else Color(Look.CREAM, 0.7))
 	match state:
 		"sta":
 			put.call("Links, rechts, links: rennen!", top + 82, 44, Look.CREAM, f)

@@ -313,8 +313,8 @@ func _draw() -> void:
 
 
 func _line(font: Font, text: String, y: float, r: Rect2, size: int, c: Color) -> void:
-	while font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > r.size.x - 36.0 and size > 14: size -= 1
-	card.draw_string(font, Vector2(r.position.x, y), text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, size, c)
+	while font.get_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > r.size.x - 36.0 and size > 14: size -= 1
+	card.draw_string(font, Vector2(r.position.x, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, size, c)
 
 
 ## Ghost thumbs that do it for you to copy.

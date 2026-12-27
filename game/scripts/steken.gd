@@ -572,10 +572,10 @@ func _paint() -> void:
 	var small := Look.body()
 	var top := m.y + (60.0 if tall else 8.0)
 	var put := func(text: String, y: float, size: int, colour: Color, font: Font):
-		var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var wide := font.get_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		if wide > v.x - 40.0: size = int(size * (v.x - 40.0) / wide)
-		c.draw_string_outline(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, v.x, size, 12, Color(Look.INK, 0.85))
-		c.draw_string(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, v.x, size, colour)
+		c.draw_string_outline(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, v.x, size, 12, Color(Look.INK, 0.85))
+		c.draw_string(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, v.x, size, colour)
 	if state == "klaar":
 		put.call("Kampioen van het steekspel!" if won >= FOES.size() else "%d van de %d in het water" % [won, FOES.size()], top + 34, 38, Look.CREAM, f)
 		for k in 3: Look.star(c, Vector2(v.x * 0.5 + (k - 1) * 76.0, top + 92), 30, k < stars())

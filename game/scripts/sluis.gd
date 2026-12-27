@@ -120,7 +120,7 @@ func setup() -> void:
 
 
 func _board(parent: Node3D, text: String, p: Vector3, turn: float) -> void:
-	var wide := Look.big().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * 0.0042 + 0.3
+	var wide := Look.big().get_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * 0.0042 + 0.3
 	World.add(parent, World.box(wide, 0.50, 0.06), World.material(Color(0.05, 0.16, 0.46)), Vector3(0, p.y, 0))
 	var w := Label3D.new()
 	w.text = text

@@ -175,13 +175,13 @@ func journey(to: String) -> void:
 	c.draw.connect(func():
 		var mid := view * 0.5
 		c.draw_string(Look.body(), Vector2(0, mid.y - 92), "We varen naar", HORIZONTAL_ALIGNMENT_CENTER, view.x, 28, Look.CREAM)
-		c.draw_string(Look.big(), Vector2(0, mid.y - 26), to, HORIZONTAL_ALIGNMENT_CENTER, view.x, 64, Look.ORANGE)
+		c.draw_string(Look.big(), Vector2(0, mid.y - 26), tr(to), HORIZONTAL_ALIGNMENT_CENTER, view.x, 64, Look.ORANGE)
 		var w := minf(view.x - 120, 620.0)
 		var r := Rect2(mid.x - w * 0.5, mid.y + 40, w, 16)
 		c.draw_style_box(Look.plate(Color(Look.CREAM, 0.22), 8, 0), r)
 		c.draw_style_box(Look.plate(Look.TEAL, 8, 0), Rect2(r.position, Vector2(maxf(16.0, w * _way), 16)))
 		Look.icon(c, "boot", r.position + Vector2(w * _way, -20 + 3.0 * sin(Time.get_ticks_msec() * 0.005)), 1.0, Look.CREAM)
-		c.draw_string(Look.body(), Vector2(0, mid.y + 110), tip, HORIZONTAL_ALIGNMENT_CENTER, view.x, 22, Color(Look.CREAM, 0.8)))
+		c.draw_string(Look.body(), Vector2(0, mid.y + 110), tr(tip), HORIZONTAL_ALIGNMENT_CENTER, view.x, 22, Color(Look.CREAM, 0.8)))
 
 
 func travelled(k: float) -> void:
@@ -206,7 +206,7 @@ func home(s: Dictionary) -> void:
 		var back := Look.button("", Look.ORANGE)
 		back.draw.connect(func():
 			back.draw_string(Look.big(), Vector2(22, 36), "Verder waar je was", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Look.CREAM)
-			back.draw_string(Look.body(), Vector2(22, 62), s.on, HORIZONTAL_ALIGNMENT_LEFT, back.size.x - 44, 20, Look.CREAM))
+			back.draw_string(Look.body(), Vector2(22, 62), tr(s.on), HORIZONTAL_ALIGNMENT_LEFT, back.size.x - 44, 20, Look.CREAM))
 		_press(back, go.emit.bind("verder"))
 		_put(back, Rect2(m.x, m.y + 186, 340, 78))
 	if s.get("fresh", false):
@@ -244,7 +244,7 @@ func home(s: Dictionary) -> void:
 		var b := Look.button("", Look.WOOD)
 		b.draw.connect(func():
 			Look.icon(b, d[0], Vector2(b.size.x * 0.5, b.size.y * 0.33), 0.86, Look.CREAM)
-			b.draw_string(Look.big(), Vector2(0, b.size.y - 17), d[1], HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 18, Look.CREAM))
+			b.draw_string(Look.big(), Vector2(0, b.size.y - 17), tr(d[1]), HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 18, Look.CREAM))
 		_press(b, go.emit.bind(d[2]))
 		panel.add_child(b)
 		b.position = Vector2(i * (part + gap), y)
@@ -376,26 +376,26 @@ func wall(what: String, title: String, pictures: String, list: Array) -> void:
 ## A big button with a picture.
 ## The size at which this still fits on one line: a word that falls off helps nobody.
 static func fit(font: Font, text: String, wide: float, size: int) -> int:
-	while size > 12 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > wide: size -= 1
+	while size > 12 and font.get_string_size(TranslationServer.translate(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > wide: size -= 1
 	return size
 
 
 ## Too long even then: whole words, and dots.
 static func short(font: Font, text: String, wide: float, size: int) -> String:
-	if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= wide: return text
-	while text != "" and font.get_string_size(text + "...", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > wide: text = text.rsplit(" ", true, 1)[0] if " " in text else ""
+	if font.get_string_size(TranslationServer.translate(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= wide: return text
+	while text != "" and font.get_string_size(TranslationServer.translate(text + "..."), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > wide: text = text.rsplit(" ", true, 1)[0] if " " in text else ""
 	return text.trim_suffix(",") + "..."
 
 
 ## Two lines when one is not enough, cut where they come out most alike.
 static func lines(font: Font, text: String, wide: float, size: int) -> Array:
-	if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= wide: return [text]
+	if font.get_string_size(TranslationServer.translate(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= wide: return [text]
 	var words := text.split(" ")
 	var cut := ""
 	var least := INF
 	for i in range(1, words.size()):
 		var a := " ".join(words.slice(0, i))
-		var long := maxf(font.get_string_size(a, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x, font.get_string_size(" ".join(words.slice(i)), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+		var long := maxf(font.get_string_size(TranslationServer.translate(a), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x, font.get_string_size(TranslationServer.translate(" ".join(words.slice(i))), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
 		if long < least:
 			least = long
 			cut = a
@@ -418,10 +418,10 @@ func _card(r: Rect2, picture: String, title: String, sub: String, colour: Color,
 			b.draw_texture_rect_region(img, over, Rect2((img.get_size() - part) * Vector2(0.5, 0.62), part))
 		var low := Rect2(in_.position.x, in_.end.y - strip, in_.size.x, strip)
 		b.draw_rect(low, colour.darkened(0.30))
-		b.draw_string(Look.big(), low.position + Vector2(14, 36 if main else 29), title, HORIZONTAL_ALIGNMENT_LEFT, low.size.x - 20, fit(Look.big(), title, low.size.x - 20, 34 if main else 26), Look.CREAM)
+		b.draw_string(Look.big(), low.position + Vector2(14, 36 if main else 29), tr(title), HORIZONTAL_ALIGNMENT_LEFT, low.size.x - 20, fit(Look.big(), title, low.size.x - 20, 34 if main else 26), Look.CREAM)
 		var size_ := 20 if main else 17
 		for s in says: size_ = mini(size_, fit(Look.body(), s, low.size.x - (80 if main else 20), size_))
-		for i in says.size(): b.draw_string(Look.body(), low.position + Vector2(14, (62 if main else 50) + 18 * i), says[i], HORIZONTAL_ALIGNMENT_LEFT, low.size.x - 20, size_, Color(Look.CREAM, 0.92))
+		for i in says.size(): b.draw_string(Look.body(), low.position + Vector2(14, (62 if main else 50) + 18 * i), tr(says[i]), HORIZONTAL_ALIGNMENT_LEFT, low.size.x - 20, size_, Color(Look.CREAM, 0.92))
 		if main: b.draw_colored_polygon(PackedVector2Array([low.end + Vector2(-46, -56), low.end + Vector2(-16, -37), low.end + Vector2(-46, -18)]), Look.CREAM))
 	_press(b, action)
 	panel.add_child(b)
@@ -462,7 +462,7 @@ func _bars(into: Container, rows: Array, wide: float) -> void:
 	c.mouse_filter = MOUSE_FILTER_IGNORE
 	c.draw.connect(func():
 		for i in rows.size():
-			c.draw_string(Look.body(), Vector2(0, i * 30.0 + 19), rows[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Look.INK)
+			c.draw_string(Look.body(), Vector2(0, i * 30.0 + 19), tr(rows[i][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Look.INK)
 			c.draw_style_box(Look.plate(Color(Look.INK, 0.15), 7, 0), Rect2(112, i * 30.0 + 6, c.size.x - 112, 14))
 			var long := c.size.x - 112
 			var full: float = maxf(long * clampf(rows[i][1], 0.0, 1.0), 16)
@@ -590,7 +590,7 @@ func shed(d: Dictionary) -> void:
 				var c := Vector2(b.size.x * 0.5, 25)
 				b.draw_circle(c, 24, Look.TEAL if on else Color(Look.WOOD, 0.22))
 				Look.icon(b, q[2], c, 0.72, Look.CREAM if on else Look.WOOD)
-				b.draw_string(Look.body(), Vector2(-6, 70), q[1], HORIZONTAL_ALIGNMENT_CENTER, b.size.x + 12, 16, Look.INK if on else Color(Look.INK, 0.65)))
+				b.draw_string(Look.body(), Vector2(-6, 70), tr(q[1]), HORIZONTAL_ALIGNMENT_CENTER, b.size.x + 12, 16, Look.INK if on else Color(Look.INK, 0.65)))
 			_press(b, choose_slot.emit.bind(q[0]))
 			row.add_child(b)
 	var pick := Swipe.make(d.items, d.on)
@@ -652,7 +652,7 @@ func _height(low: Array, wide: float) -> Control:
 		for i in 13: arch.append(Vector2(8 + 48.0 * i / 12.0, 30 - 17.0 * sin(PI * i / 12.0)))
 		c.draw_polyline(arch, ink, 6.0, true)
 		c.draw_line(Vector2(0, 33), Vector2(64, 33), Color(ink, 0.5), 3.0)
-		c.draw_string(Look.body(), Vector2(80, 28), low[0], HORIZONTAL_ALIGNMENT_LEFT, wide - 80, 20, Look.INK))
+		c.draw_string(Look.body(), Vector2(80, 28), tr(low[0]), HORIZONTAL_ALIGNMENT_LEFT, wide - 80, 20, Look.INK))
 	return c
 
 
@@ -743,12 +743,12 @@ func tricks(show) -> void:
 				x += 32.0
 			var room := b.size.x - x - 12
 			var n := 19
-			while n > 13 and Look.big().get_string_size(q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, n).x > room: n -= 1
-			b.draw_string(Look.big(), Vector2(x, 31), q[0], HORIZONTAL_ALIGNMENT_LEFT, room, n, Look.INK)
+			while n > 13 and Look.big().get_string_size(tr(q[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, n).x > room: n -= 1
+			b.draw_string(Look.big(), Vector2(x, 31), tr(q[0]), HORIZONTAL_ALIGNMENT_LEFT, room, n, Look.INK)
 			var low: String = q[1] if q[1] != "" else "+%d" % q[2]
 			var m := 16
-			while m > 11 and Look.body().get_string_size(low, HORIZONTAL_ALIGNMENT_LEFT, -1, m).x > room: m -= 1
-			b.draw_string(Look.body(), Vector2(x, 54), low, HORIZONTAL_ALIGNMENT_LEFT, room, m, Look.WOOD))
+			while m > 11 and Look.body().get_string_size(tr(low), HORIZONTAL_ALIGNMENT_LEFT, -1, m).x > room: m -= 1
+			b.draw_string(Look.body(), Vector2(x, 54), tr(low), HORIZONTAL_ALIGNMENT_LEFT, room, m, Look.WOOD))
 		_press(b, func(): show.choose(i))
 		grid.add_child(b)
 	var fill := Control.new()
@@ -756,7 +756,7 @@ func tricks(show) -> void:
 	v.add_child(fill)
 	var go_on := Look.button("", Look.ORANGE, 26)
 	go_on.custom_minimum_size.y = 62
-	go_on.draw.connect(func(): go_on.draw_string(Look.big(), Vector2(0, 38), "Ze komen allemaal langs" if show.all else "Alles achter elkaar", HORIZONTAL_ALIGNMENT_CENTER, go_on.size.x, 25, Look.INK))
+	go_on.draw.connect(func(): go_on.draw_string(Look.big(), Vector2(0, 38), tr("Ze komen allemaal langs" if show.all else "Alles achter elkaar"), HORIZONTAL_ALIGNMENT_CENTER, go_on.size.x, 25, Look.INK))
 	_press(go_on, func(): show.all = true)
 	v.add_child(go_on)
 	# The name, the points and the thumb.
@@ -820,13 +820,13 @@ func _show_hand(c: Control, show) -> void:
 	var room := c.size.x - x
 	var text: String = show.title()
 	var n := 40
-	while n > 20 and Look.big().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, n).x > room: n -= 1
+	while n > 20 and Look.big().get_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, n).x > room: n -= 1
 	var y := c.size.y - 72
 	for q in [[Look.big(), text, y, n, Look.CREAM], [Look.body(), show.words(), y + 32, 21, Look.CREAM]] + ([[Look.big(), "+%d" % show.points(), y + 64, 28, Look.ORANGE]] if show.points() > 0 else []):
 		var m: int = q[3]
-		while m > 14 and q[0].get_string_size(q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, m).x > room: m -= 1
-		c.draw_string_outline(q[0], Vector2(x, q[2]), q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, m, 11, Look.INK)
-		c.draw_string(q[0], Vector2(x, q[2]), q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, m, q[4])
+		while m > 14 and q[0].get_string_size(tr(q[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, m).x > room: m -= 1
+		c.draw_string_outline(q[0], Vector2(x, q[2]), tr(q[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, m, 11, Look.INK)
+		c.draw_string(q[0], Vector2(x, q[2]), tr(q[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, m, q[4])
 
 
 ## What the last updates brought: a card each, some with a button that takes you there.
@@ -846,7 +846,7 @@ func news(list: Array) -> void:
 	var w := (wide - 14 * (grid.columns - 1)) / grid.columns
 	# All cards as high as the longest story needs: lying down the lines are shorter.
 	var high := 164.0
-	for d in list: high = maxf(high, 54.0 + Look.body().get_multiline_string_size(d[2], HORIZONTAL_ALIGNMENT_LEFT, w - 120 - (150.0 if d[3] != "" else 0.0), 20).y * 1.12 + 14.0)
+	for d in list: high = maxf(high, 54.0 + Look.body().get_multiline_string_size(tr(d[2]), HORIZONTAL_ALIGNMENT_LEFT, w - 120 - (150.0 if d[3] != "" else 0.0), 20).y * 1.12 + 14.0)
 	for d in list:
 		var c := Control.new()
 		c.custom_minimum_size = Vector2(w, high)
@@ -856,7 +856,7 @@ func news(list: Array) -> void:
 			c.draw_style_box(Look.plate(Look.PAPER, 18, 0), Rect2(Vector2.ZERO, c.size))
 			c.draw_circle(Vector2(52, 54), 34, Look.TEAL)
 			Look.icon(c, d[0], Vector2(52, 54), 1.0, Look.CREAM)
-			c.draw_string(Look.big(), Vector2(102, 42), d[1], HORIZONTAL_ALIGNMENT_LEFT, w - 116, 28, Look.WOOD))
+			c.draw_string(Look.big(), Vector2(102, 42), tr(d[1]), HORIZONTAL_ALIGNMENT_LEFT, w - 116, 28, Look.WOOD))
 		var l := Look.wrap(Look.label(d[2], 20, Look.INK, false), w - 120 - side)
 		c.add_child(l)
 		l.position = Vector2(102, 54)
@@ -896,12 +896,12 @@ func goals(lists: Array) -> void:
 				pen.draw_circle(c, 13.0, Color(0.16, 0.60, 0.52) if l[1][k][1] else Color(Look.INK, 0.16))
 				if l[1][k][1]: pen.draw_polyline(PackedVector2Array([c + Vector2(-6, 0), c + Vector2(-1.5, 5), c + Vector2(6.5, -5)]), Look.CREAM, 3.5)
 			pen.flush(card)
-			card.draw_string(Look.big(), Vector2(20, 44), l[0], HORIZONTAL_ALIGNMENT_LEFT, w - 90, 28, Look.WOOD)
-			card.draw_string(Look.big(), Vector2(20, 44), "%d / %d" % [l[1].filter(func(q): return q[1]).size(), l[1].size()], HORIZONTAL_ALIGNMENT_RIGHT, w - 40, 24, Look.WOOD)
+			card.draw_string(Look.big(), Vector2(20, 44), tr(l[0]), HORIZONTAL_ALIGNMENT_LEFT, w - 90, 28, Look.WOOD)
+			card.draw_string(Look.big(), Vector2(20, 44), tr("%d / %d" % [l[1].filter(func(q): return q[1]).size(), l[1].size()]), HORIZONTAL_ALIGNMENT_RIGHT, w - 40, 24, Look.WOOD)
 			for k in l[1].size():
 				var size := 21
-				while size > 14 and Look.body().get_string_size(l[1][k][0], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > w - 74: size -= 1
-				card.draw_string(Look.body(), Vector2(56, 62 + (k + 0.5) * step + 7), l[1][k][0], HORIZONTAL_ALIGNMENT_LEFT, w - 66, size, Look.INK if not l[1][k][1] else Color(Look.INK, 0.6)))
+				while size > 14 and Look.body().get_string_size(tr(l[1][k][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > w - 74: size -= 1
+				card.draw_string(Look.body(), Vector2(56, 62 + (k + 0.5) * step + 7), tr(l[1][k][0]), HORIZONTAL_ALIGNMENT_LEFT, w - 66, size, Look.INK if not l[1][k][1] else Color(Look.INK, 0.6)))
 		_put(card, Rect2(m.x + (i % cols) * (w + 16), m.y + 112 + (i / cols) * (high + 14), w, high))
 
 
@@ -917,8 +917,8 @@ func lessons(list: Dictionary, known: Dictionary) -> void:
 		var l: Dictionary = list[id]
 		var b := Look.button("", Look.PAPER)
 		b.draw.connect(func():
-			b.draw_string(Look.big(), Vector2(28, 52), l.name, HORIZONTAL_ALIGNMENT_LEFT, w - 120, 32, Look.WOOD)
-			b.draw_string(Look.body(), Vector2(28, 86), l.steps[0][0], HORIZONTAL_ALIGNMENT_LEFT, w - 120, 21, Look.INK)
+			b.draw_string(Look.big(), Vector2(28, 52), tr(l.name), HORIZONTAL_ALIGNMENT_LEFT, w - 120, 32, Look.WOOD)
+			b.draw_string(Look.body(), Vector2(28, 86), tr(l.steps[0][0]), HORIZONTAL_ALIGNMENT_LEFT, w - 120, 21, Look.INK)
 			if known.has(id):
 				var c := Vector2(w - 54, 58)
 				b.draw_circle(c, 26, Color(0.16, 0.60, 0.52))
@@ -999,12 +999,12 @@ func story(done: Dictionary, next: int, rank: String, stars: int, at := -1, old 
 			b.draw_rect(box.grow(3), Look.WOOD if may else Color(0.12, 0.15, 0.15))
 			b.draw_texture_rect(face, box, false, Color.WHITE if may else Color(0.30, 0.36, 0.37))
 			var called := "%d  %s" % [i + 1 if old else i + 1 - Story.FIRST, j.name]
-			b.draw_string(Look.big(), Vector2(104, 42), called, HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 246, fit(Look.big(), called, b.size.x - 250, 27), ink)
+			b.draw_string(Look.big(), Vector2(104, 42), tr(called), HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 246, fit(Look.big(), called, b.size.x - 250, 27), ink)
 			# Under the stars there is room as well.
 			var wide := b.size.x - 116 - (10 if may else 60)
 			var goal: String = j.goal if may else "Eerst de andere drie van dit weekend" if j.has("eve") and Story.may(i - 1, done) else "Nog op slot"
 			var size := maxi(16, fit(Look.body(), goal, wide, 18))
-			b.draw_string(Look.body(), Vector2(104, 70), short(Look.body(), goal, wide, size), HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(ink, 0.85))
+			b.draw_string(Look.body(), Vector2(104, 70), tr(short(Look.body(), goal, wide, size)), HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(ink, 0.85))
 			if may:
 				for k in 3: Look.star(b, Vector2(b.size.x - 122 + k * 40, 34), 15, k < done.get(i, 0))
 			else: Look.icon(b, "slot", Vector2(b.size.x - 50, 42), 1.1, ink))
@@ -1230,7 +1230,7 @@ func _next_line() -> void:
 	_put(hold, r)
 	panel = hold
 	var name := Look.label(Story.NAMES[who], 28, Look.CREAM)
-	var wide := Look.big().get_string_size(name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
+	var wide := Look.big().get_string_size(tr(name.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
 	var tag := Rect2(30.0 if side < 0 else r.size.x - wide - 78.0, -26.0, wide + 48.0, 52.0)
 	hold.draw.connect(func():
 		hold.draw_style_box(Look.plate(Look.PAPER, 24, 0, 9, Look.WOOD), Rect2(Vector2.ZERO, hold.size))
@@ -1285,7 +1285,7 @@ func result(s: Dictionary) -> void:
 		bar.custom_minimum_size = Vector2(w - 48, 54)
 		bar.mouse_filter = MOUSE_FILTER_IGNORE
 		bar.draw.connect(func():
-			bar.draw_string(Look.body(), Vector2(0, 20), s.radio[0], HORIZONTAL_ALIGNMENT_CENTER, bar.size.x, 19, Look.INK)
+			bar.draw_string(Look.body(), Vector2(0, 20), tr(s.radio[0]), HORIZONTAL_ALIGNMENT_CENTER, bar.size.x, 19, Look.INK)
 			bar.draw_style_box(Look.plate(Color(Look.INK, 0.15), 8, 0), Rect2(30, 32, bar.size.x - 60, 16))
 			bar.draw_style_box(Look.plate(Look.TEAL, 8, 0), Rect2(30, 32, maxf((bar.size.x - 60) * clampf(s.radio[1], 0.0, 1.0), 18.0), 16)))
 		v.add_child(bar)
@@ -1551,8 +1551,8 @@ func radio(stations: Array, total: int, now: int) -> void:
 		b.draw.connect(func():
 			var ink := Look.INK if may else Color(Look.CREAM, 0.65)
 			Look.icon(b, "radio" if may else "slot", Vector2(46, 44), 1.15, ink)
-			b.draw_string(Look.big(), Vector2(88, 38), s.station, HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 110, 26, ink)
-			b.draw_string(Look.body(), Vector2(88, 66), ("Nu: " if i == now else "") + s.title if may else "Nog %d punten" % (int(s.points) - total), HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 110, 19, Color(ink, 0.9)))
+			b.draw_string(Look.big(), Vector2(88, 38), tr(s.station), HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 110, 26, ink)
+			b.draw_string(Look.body(), Vector2(88, 66), tr(("Nu: " if i == now else "") + s.title if may else "Nog %d punten" % (int(s.points) - total)), HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 110, 19, Color(ink, 0.9)))
 		if may: _press(b, station.emit.bind(-1 if i == now else i))
 		grid.add_child(b)
 
@@ -1579,17 +1579,17 @@ func prizes(p) -> void:
 	d.draw.connect(func():
 		d.draw_style_box(Look.plate(Look.ORANGE if not p.day_done else Look.TEAL, 20, 0), Rect2(Vector2.ZERO, d.size))
 		d.draw_string(Look.big(), Vector2(22, 42), "Klus van de dag", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Look.CREAM)
-		d.draw_string(Look.body(), Vector2(22, 74), j[2] if not p.day_done else "Klaar! Morgen is er een nieuwe.", HORIZONTAL_ALIGNMENT_LEFT, d.size.x - 44, 20, Look.CREAM)
+		d.draw_string(Look.body(), Vector2(22, 74), tr(j[2] if not p.day_done else "Klaar! Morgen is er een nieuwe."), HORIZONTAL_ALIGNMENT_LEFT, d.size.x - 44, 20, Look.CREAM)
 		_progress(d, Rect2(22, 94, d.size.x - 170, 16), 1.0 if p.day_done else p.day_count / j[1], Look.CREAM)
-		d.draw_string(Look.big(), Vector2(d.size.x - 136, 110), "+%d" % p.DAY_POINTS, HORIZONTAL_ALIGNMENT_RIGHT, 114, 24, Look.CREAM))
+		d.draw_string(Look.big(), Vector2(d.size.x - 136, 110), tr("+%d" % p.DAY_POINTS), HORIZONTAL_ALIGNMENT_RIGHT, 114, 24, Look.CREAM))
 	two.add_child(d)
 	var e := Control.new()
 	e.custom_minimum_size = box
 	e.mouse_filter = MOUSE_FILTER_PASS
 	e.draw.connect(func():
 		e.draw_style_box(Look.plate(Look.PAPER, 20, 0), Rect2(Vector2.ZERO, e.size))
-		e.draw_string(Look.big(), Vector2(22, 36), {"eend": "Badeendjes", "klomp": "Klompen", "post": "Flessenpost", "hoepel": "Reddingsboeien", "kaplaars": "Kaplaarzen"}[p.thing()], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Look.WOOD)
-		e.draw_string(Look.body(), Vector2(150 if p.thing() == "klomp" else 194, 35), {"eend": "Truus is er 20 kwijt.", "klomp": "Gijs is er 20 kwijt.", "post": "Post uit een verdronken dorp.", "hoepel": "Van de sluiswachter.", "kaplaars": "Van de rietsnijder. Allemaal links."}[p.thing()], HORIZONTAL_ALIGNMENT_LEFT, e.size.x - 320, 17, Look.INK)
+		e.draw_string(Look.big(), Vector2(22, 36), tr({"eend": "Badeendjes", "klomp": "Klompen", "post": "Flessenpost", "hoepel": "Reddingsboeien", "kaplaars": "Kaplaarzen"}[p.thing()]), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Look.WOOD)
+		e.draw_string(Look.body(), Vector2(150 if p.thing() == "klomp" else 194, 35), tr({"eend": "Truus is er 20 kwijt.", "klomp": "Gijs is er 20 kwijt.", "post": "Post uit een verdronken dorp.", "hoepel": "Van de sluiswachter.", "kaplaars": "Van de rietsnijder. Allemaal links."}[p.thing()]), HORIZONTAL_ALIGNMENT_LEFT, e.size.x - 320, 17, Look.INK)
 		for i in p.spots.size():
 			var gap: float = (e.size.x - 40) / 10.0
 			Look.icon(e, p.thing(), Vector2(20 + gap * (i % 10 + 0.5), 82 + 40 * (i / 10)), 0.80, Color(0.93, 0.66, 0.08) if p.here.has(i) else Color(Look.INK, 0.20)))
@@ -1601,8 +1601,8 @@ func prizes(p) -> void:
 		b.draw.connect(func():
 			if q[2] == "natuur": b.draw_texture_rect(picture, Rect2(10, 2, 84, 84), false)
 			else: Look.icon(b, "vlag", Vector2(52, 44), 1.0, Look.CREAM)
-			b.draw_string(Look.big(), Vector2(106, 40), q[0], HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 120, 28, Look.CREAM)
-			b.draw_string(Look.body(), Vector2(106, 66), q[1], HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 120, 19, Look.CREAM))
+			b.draw_string(Look.big(), Vector2(106, 40), tr(q[0]), HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 120, 28, Look.CREAM)
+			b.draw_string(Look.body(), Vector2(106, 66), tr(q[1]), HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 120, 19, Look.CREAM))
 		_press(b, go.emit.bind(q[2]))
 		two.add_child(b)
 	var grid := GridContainer.new()
@@ -1621,11 +1621,11 @@ func prizes(p) -> void:
 			c.draw_style_box(Look.plate(Look.PAPER if yes else Color(0.24, 0.29, 0.29), 18, 0), Rect2(Vector2.ZERO, c.size))
 			c.draw_circle(Vector2(46, 44), 30, Look.GOLD if yes else Color(0, 0, 0, 0.25))
 			Look.icon(c, "beker", Vector2(46, 45), 1.0, Look.WOOD if yes else Color(Look.CREAM, 0.35))
-			c.draw_string(Look.big(), Vector2(92, 34), q[2], HORIZONTAL_ALIGNMENT_LEFT, c.size.x - 200, 24, ink)
-			c.draw_string(Look.body(), Vector2(92, 58), q[3], HORIZONTAL_ALIGNMENT_LEFT, c.size.x - 106, 17, Color(ink, 0.9))
+			c.draw_string(Look.big(), Vector2(92, 34), tr(q[2]), HORIZONTAL_ALIGNMENT_LEFT, c.size.x - 200, 24, ink)
+			c.draw_string(Look.body(), Vector2(92, 58), tr(q[3]), HORIZONTAL_ALIGNMENT_LEFT, c.size.x - 106, 17, Color(ink, 0.9))
 			if not yes:
 				_progress(c, Rect2(92, 68, c.size.x - 112, 8), p.counts.get(q[0], 0.0) / q[1], Look.ORANGE)
-				c.draw_string(Look.big(), Vector2(c.size.x - 130, 32), ("%d / %d" % [int(p.counts.get(q[0], 0.0)), q[1]] if q[0] != "sleep" else "%.1f / %d km" % [p.counts.get(q[0], 0.0) / 10.0, q[1] / 10]), HORIZONTAL_ALIGNMENT_RIGHT, 112, 19, Color(ink, 0.8)))
+				c.draw_string(Look.big(), Vector2(c.size.x - 130, 32), tr(("%d / %d" % [int(p.counts.get(q[0], 0.0)), q[1]] if q[0] != "sleep" else "%.1f / %d km" % [p.counts.get(q[0], 0.0) / 10.0, q[1] / 10])), HORIZONTAL_ALIGNMENT_RIGHT, 112, 19, Color(ink, 0.8)))
 		grid.add_child(c)
 
 
@@ -1657,8 +1657,8 @@ func nature(p) -> void:
 			c.draw_style_box(Look.plate(Look.PAPER if n > 0 else Color(0.24, 0.29, 0.29), 18, 0), Rect2(Vector2.ZERO, c.size))
 			c.draw_style_box(Look.plate(Color(0.66, 0.80, 0.80) if n > 0 else Color(0.33, 0.39, 0.38), 14, 0), Rect2(9, 9, 124, 124))
 			c.draw_texture_rect(picture, Rect2(11, 11, 120, 120), false, Color.WHITE if n > 0 else Color(0.08, 0.11, 0.11, 0.9))
-			c.draw_string(Look.big(), Vector2(146, 34), d.name if n > 0 else "???", HORIZONTAL_ALIGNMENT_LEFT, w - 156, 22, Look.INK if n > 0 else Look.CREAM)
-			if n > 1: c.draw_string(Look.big(), Vector2(w - 70, 128), "%dx" % n, HORIZONTAL_ALIGNMENT_RIGHT, 58, 18, Look.WOOD))
+			c.draw_string(Look.big(), Vector2(146, 34), tr(d.name if n > 0 else "???"), HORIZONTAL_ALIGNMENT_LEFT, w - 156, 22, Look.INK if n > 0 else Look.CREAM)
+			if n > 1: c.draw_string(Look.big(), Vector2(w - 70, 128), tr("%dx" % n), HORIZONTAL_ALIGNMENT_RIGHT, 58, 18, Look.WOOD))
 		var l := Look.wrap(Look.label(d.fact if n > 0 else d.where, 18, Look.INK if n > 0 else Look.CREAM, false), w - 158)
 		c.add_child(l)
 		l.position = Vector2(146, 44)
@@ -1679,8 +1679,8 @@ func nature(p) -> void:
 			c.draw_style_box(Look.plate(Look.PAPER if long > 0 else Color(0.24, 0.29, 0.29), 18, 0), Rect2(Vector2.ZERO, c.size))
 			c.draw_style_box(Look.plate(Color(0.56, 0.76, 0.82) if long > 0 else Color(0.33, 0.39, 0.38), 14, 0), Rect2(9, 9, 124, 124))
 			Vissen.draw(c, k, Vector2(75, 71), 106.0, long > 0)
-			c.draw_string(Look.big(), Vector2(146, 34), Vissen.FISH[k][0] if long > 0 else "???", HORIZONTAL_ALIGNMENT_LEFT, w - 156, 22, Look.INK if long > 0 else Look.CREAM)
-			if long > 0: c.draw_string(Look.big(), Vector2(w - 110, 34), "%d cm" % long, HORIZONTAL_ALIGNMENT_RIGHT, 98, 18, Look.WOOD))
+			c.draw_string(Look.big(), Vector2(146, 34), tr(Vissen.FISH[k][0] if long > 0 else "???"), HORIZONTAL_ALIGNMENT_LEFT, w - 156, 22, Look.INK if long > 0 else Look.CREAM)
+			if long > 0: c.draw_string(Look.big(), Vector2(w - 110, 34), tr("%d cm" % long), HORIZONTAL_ALIGNMENT_RIGHT, 98, 18, Look.WOOD))
 		var l := Look.wrap(Look.label(Vissen.CARD[k][0 if long > 0 else 1], 18, Look.INK if long > 0 else Look.CREAM, false), w - 158)
 		c.add_child(l)
 		l.position = Vector2(146, 44)
@@ -1773,10 +1773,10 @@ func chart(p, me: Vector2, yaw: float, marks: Array, back: Callable) -> void:
 			Look.icon(c, q[1], o, 0.52, Look.CREAM)
 			if q.size() < 3: continue
 			# The name of the place this water leads to, on whichever side there is room.
-			var wide := Look.big().get_string_size(q[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
+			var wide := Look.big().get_string_size(tr(q[2]), HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
 			var to := Vector2(o.x + 17 if o.x + wide + 34 < size_.x else o.x - wide - 33, o.y - 14)
 			c.draw_style_box(Look.plate(Look.INK, 9, 0), Rect2(to, Vector2(wide + 16, 28)))
-			c.draw_string(Look.big(), to + Vector2(8, 21), q[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Look.CREAM)
+			c.draw_string(Look.big(), to + Vector2(8, 21), tr(q[2]), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Look.CREAM)
 		var o: Vector2 = at.call(me)
 		var d := Vector2(-sin(yaw), -cos(yaw))
 		if turned: d = Vector2(-d.y, d.x)
@@ -1834,12 +1834,12 @@ func clip(place: String, what: String, skip: Callable) -> void:
 		var c := Control.new()
 		c.mouse_filter = MOUSE_FILTER_IGNORE
 		var big := int(d[1])
-		while big > 18 and f.get_string_size(d[0], HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > view.x - 110: big -= 1
-		var w := f.get_string_size(d[0], HORIZONTAL_ALIGNMENT_LEFT, -1, big).x + 44
+		while big > 18 and f.get_string_size(tr(d[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > view.x - 110: big -= 1
+		var w := f.get_string_size(tr(d[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, big).x + 44
 		c.draw.connect(func():
 			c.draw_set_transform(Vector2(view.x * 0.5, 30), -0.02)
 			c.draw_style_box(Look.plate(d[2], 12, 0), Rect2(-w * 0.5, -big * 0.75, w, big * 1.5))
-			c.draw_string(f, Vector2(-w * 0.5, big * 0.36), d[0], HORIZONTAL_ALIGNMENT_CENTER, w, big, Look.CREAM if d[2] == Look.TEAL else Look.INK))
+			c.draw_string(f, Vector2(-w * 0.5, big * 0.36), tr(d[0]), HORIZONTAL_ALIGNMENT_CENTER, w, big, Look.CREAM if d[2] == Look.TEAL else Look.INK))
 		_put(c, Rect2(0, d[3], view.x, 60))
 		_clip_parts.append(c)
 	var logo := Control.new()
@@ -1872,6 +1872,40 @@ func copies(say: Array, buttons: Array) -> void:
 		v.add_child(b)
 
 
+## Your friends, one button each: the face, and what you call them.
+func friends(who: Array, change: Callable) -> void:
+	_open("vrienden", 0.40)
+	_back("opties")
+	_title("Je vrienden")
+	var m := margins()
+	var w := minf(view.x - 2 * m.x, 760.0)
+	var v := _paper(Rect2((view.x - w) * 0.5, m.y + 104, w, 100))
+	v.add_child(Look.wrap(Look.label("Tik op een vriend en geef een eigen naam. Die blijft op je eigen telefoon.", 21, Look.INK), w - 52))
+	var grid := GridContainer.new()
+	grid.columns = 1 if tall else 2
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 12)
+	v.add_child(grid)
+	for q in who:
+		var b := Look.button("", Look.CREAM, 28)
+		b.custom_minimum_size = Vector2(w - 52 if tall else (w - 66) * 0.5, 84)
+		var file := "res://ui/figuren/%s_0.webp" % String(q[0]).to_lower()
+		var face: Texture2D = load(file) if ResourceLoader.exists(file) else null
+		b.draw.connect(func():
+			if face:
+				var s := face.get_size()
+				b.draw_texture_rect_region(face, Rect2(14, 6, 66, 66), Rect2(s.x * 0.22, s.y * 0.02, s.x * 0.56, s.x * 0.56))
+			else:
+				# Somebody without a portrait: the first letter.
+				b.draw_circle(Vector2(47, 40), 29, Look.TEAL)
+				b.draw_string(Look.big(), Vector2(18, 51), String(q[1]).left(1), HORIZONTAL_ALIGNMENT_CENTER, 58, 32, Look.CREAM)
+			b.draw_string(Look.big(), Vector2(96, 50), q[1], HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 110, fit(Look.big(), q[1], b.size.x - 110, 28), Look.INK)
+			# Who it was, for when you no longer know.
+			if q[1] != q[0]: b.draw_string(Look.body(), Vector2(96, 70), "eerst " + q[0], HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 110, 15, Color(Look.INK, 0.6)))
+		_press(b, change.bind(q[0]))
+		grid.add_child(b)
+
+
 func options(values: Dictionary, from := "home") -> void:
 	_open("opties", 0.40)
 	_back(from)
@@ -1884,6 +1918,11 @@ func options(values: Dictionary, from := "home") -> void:
 		var safe := Look.button("Kopie", Look.WOOD, 26)
 		_press(safe, go.emit.bind("kopie"))
 		_put(safe, Rect2(view.x - m.x - 256, m.y, 124, 76))
+		var crew := Look.button("Vrienden", Look.WOOD, 26)
+		_press(crew, go.emit.bind("vrienden"))
+		# Upright there is less room beside the title.
+		if tall: crew.add_theme_font_size_override("font_size", 23)
+		_put(crew, Rect2(view.x - m.x - (400 if tall else 426), m.y, 134 if tall else 158, 76))
 	var w := minf(view.x - 2 * m.x, 760.0)
 	var v := _paper(Rect2((view.x - w) * 0.5, m.y + 104, w, 100))
 	for d in [["geluid", "Geluid"], ["muziek", "Radio"], ["sturen", "Stuurkracht"], ["schudden", "Camera beweegt"]]:
