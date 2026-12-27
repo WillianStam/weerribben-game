@@ -1282,3 +1282,24 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - Het gras heeft pollen, ook de strook achter de beschoeiing. Het matje van de schipper bestaat uit vijftien lokken die uitwaaieren (`make_person.py`, `locks`).
 - Lichte kleuren lopen zacht uit in plaats van hard af te kappen (`tonemap_white`).
 - **Borden met een eigen naam:** `?bord=Naam` achter het adres zet langs de ronde borden met die naam (`bord.gd`). Bedoeld om een ondernemer te laten zien hoe die in het spel zou staan. Er wordt niets bewaard, en zonder die toevoeging staat er niets.
+
+## Ronde 170: riet, regen en bloesem
+- Rietpluimen dichtbij zijn negen dunne slierten in plaats van een vlak (`plants.gd`, `_plume`).
+- Bloesem bestaat uit spikkels met takjes ertussen, recht op de kroon geprojecteerd, zowel ver weg als op de appelbomen (`world.gd`, BLOSSOM). In de regen glimmen steen en asfalt, gras niet meer.
+- Wat je alleen van dichtbij ziet (pollen, blaadjes) gaat op een trage telefoon uit, samen met de spiegeling (`near_by`).
+- De klus "Ruimte!" geeft wat meer tijd. De plaatjes in het menu zijn opnieuw gemaakt met het nieuwe licht.
+- `tests/trailer.gd` filmt scènes uit het spel en `blender/trailer.sh` plakt ze aan elkaar, liggend of staand.
+
+## Ronde 171: rimpels, rijp en gezichten
+- Dichtbij trekt de wind fijne, langgerekte rimpels over het water, dwars op de grote golven (`world.gd`, WATER, `fine`). Een trage telefoon laat ze los, samen met de spiegeling.
+- Verre bomen hebben een ronde kroon in plaats van een punt (een rij leek op bergen), en hun blad wordt recht op de kroon geprojecteerd in plaats van uitgesmeerd (FAR, `_crown`).
+- De wakeboardschans heeft verweerde verf met krassen waar de boten eroverheen gaan (`make_models.py`, `tex_wake`). Riet draagt in de winter rijp in plaats van spierwitte sneeuw, en de pluimen zijn fijner.
+- Bij laagstaande zon krijgen mensen wat licht terug van het water, anders zie je alleen zwarte vormen (`low_sun`).
+
+## Ronde 172: horizon en schuur
+- De overkant van de plas heeft losse boomkronen, elk met een eigen hoogte en tint, en vervaagt met de afstand (`shore.gd`, `crown`). Hij loopt nu rond zonder gat bij de uitvaart naar het dorp.
+- Rond de schuren ligt gras met pollen in plaats van een effen groen vlak, en asfalt bij de winkels (`workshop.gd`, YARD). De botenschuur heeft een rieten dak met bundels. Het naambord van de watersportwinkel zat half achter de dakrand.
+- Kleding heeft van dichtbij echte plooien waar het licht overheen speelt: van de oksel naar het midden, rond de arm en bij de knie (`person.gd`).
+- Blote ruggen hebben een ruggengraat en schouderbladen. De hond draait zijn kop altijd langs voren: hij kon hem achterlangs draaien, als een uil (`hond.gd`).
+- De trailer heeft een storm op de plas en een kerstnacht in plaats van gewone winter.
+

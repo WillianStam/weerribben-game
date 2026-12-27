@@ -69,7 +69,7 @@ void fragment() {
 		c = mix(c, tint.r > 0.98 * tint.g ? vec3(dot(c, vec3(0.5, 0.55, 0.1))) * vec3(1.35, 1.12, 0.66) : c * vec3(1.05, 1.22, 0.80), bloom * 0.55);
 		if (c.r > c.g * 1.25 && c.b > c.g) c = vec3(0.88, 0.62, 0.03) * (0.6 + c.r * 0.6);
 	}
-	ALBEDO = mix(c, vec3(0.60, 0.65, 0.74), cold);
+	ALBEDO = mix(c, vec3(0.45, 0.48, 0.53), cold);
 	EMISSION = ALBEDO * LAMP * shone * 2.4;
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.1;
@@ -200,15 +200,30 @@ func _reed() -> ArrayMesh:
 		if h > 1.75:
 			# Loose plume that hangs over with the wind.
 			var tone := randf_range(0.8, 1.15)
-			for k in 2:
-				var s := Vector3(cos(turn + k * 1.6), 0.0, sin(turn + k * 1.6)) * 0.042
-				_petal(st, top - Vector3(0, 0.12, 0), Vector3(0.12 + lean.x * 0.4, 0.36, 0.05 + lean.z * 0.4), s, Color(0.17, 0.125, 0.09, 0) * tone, Color(0.31, 0.25, 0.18, 0) * tone)
+			_plume(st, top - Vector3(0, 0.12, 0), Vector3(0.12 + lean.x * 0.4, 0.38, 0.05 + lean.z * 0.4), tone)
 		for k in 2:
 			var b := turn + PI * 0.5 + k * PI + randf_range(-0.5, 0.5)
 			var out := Vector3(cos(b), -0.15, sin(b)) * randf_range(0.35, 0.6)
 			var up := randf_range(0.2, 0.65)
 			_blade(st, foot + Vector3.UP * h * up + lean * up * up, out, h * 0.26, 0.06, b + PI * 0.5, Color(0.17, 0.25, 0.06, 0), Color(0.38, 0.46, 0.15, 0), 1)
 	return st.commit()
+
+
+## A plume: thin wisps all along the tip of the stem, that hang over to the side the wind blows to.
+func _plume(st: SurfaceTool, foot: Vector3, along: Vector3, tone: float) -> void:
+	var wind := Vector3(along.x, 0, along.z).normalized()
+	for k in 15:
+		var a := k / 15.0
+		var p := foot + along * a * 0.92 + wind * a * a * 0.07
+		var b := k * 2.4 + tone * 9.0
+		var out := (Vector3(cos(b), 0, sin(b)) * 0.55 + wind * 0.75) * lerpf(0.110, 0.045, a) * randf_range(0.6, 1.3)
+		var tip := p + out + Vector3.UP * lerpf(0.11, 0.13, a) * randf_range(0.7, 1.2)
+		var s := out.cross(Vector3.UP).normalized() * lerpf(0.0080, 0.0055, a) + Vector3.UP * 0.005
+		var c := Color(0.27, 0.20, 0.15, 0).lerp(Color(0.47, 0.38, 0.28, 0), randf()) * tone
+		st.set_normal((out + Vector3.UP * 0.05).normalized())
+		for q in [[p - s, c * 0.7], [p + s, c * 0.8], [tip, c * 1.25]]:
+			st.set_color(Color(q[1].r, q[1].g, q[1].b, 0))
+			st.add_vertex(q[0])
 
 
 func _reed_far() -> ArrayMesh:

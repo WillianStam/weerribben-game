@@ -16,12 +16,13 @@ dorp|Een bootje. Geen haast.
 schans|Bijna geen haast.
 plank|Hou je vast.
 jacht|En hou je gedeisd.
+storm|Weer of geen weer.
 winter|Het hele jaar door.
 weg|
 T
 for i in $(seq 0 $((n-1))); do F+="[v$i]"; done
 F+="concat=n=$n:v=1:a=0[film];[$n:v]scale=$((W*(W<H?84:52)/100)):-1[naam];[film]split[film][weg]"
-T=0; for s in drone dorp schans plank jacht winter; do T=$((T+$(ls ${s}_*.jpg 2>/dev/null | wc -l))); done
+T=0; for s in drone dorp schans plank jacht storm winter; do T=$((T+$(ls ${s}_*.jpg 2>/dev/null | wc -l))); done
 A=$((T+$(ls weg_*.jpg | wc -l)))
 S=$(awk "BEGIN{print $T/30+0.8}"); L=$(awk "BEGIN{print $A/30}")
 F=${F%;*};  F+=";[film][naam]overlay=x=(W-w)/2:y=H*0.24:enable='gte(t,$S)'[met];[met]drawtext=fontfile=$FONT:text='Gratis, meteen in je browser':fontsize=$SIZE:fontcolor=0xFFF6E2:borderw=$((SIZE/11)):bordercolor=0x0F3536:x=(w-text_w)/2:y=h*0.80:enable='gte(t,$S)',fade=t=out:st=$(awk "BEGIN{print $L-0.5}"):d=0.5[uit]"

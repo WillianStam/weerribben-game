@@ -142,6 +142,9 @@ func _run() -> void:
 	check(h._smell == beast, "hij ruikt de ooievaar")
 	check(absf(h._look) > 0.2, "en hij kijkt ernaar (%.2f)" % h._look)
 	check(signf(h._look) == signf(angle_difference(main.boat.yaw, atan2(-(beast.at - main.boat.pos).x, -(beast.at - main.boat.pos).y))), "de goede kant op")
+	h._look = 3.0
+	h._pose(0.2, 0.0, -2.9, 0.0)
+	check(absf(h._look) < 3.0, "zijn kop draait langs voren, niet over zijn rug (%.2f)" % h._look)
 	await _see("h7")
 	beast.seen = true
 	await _go(0.2)

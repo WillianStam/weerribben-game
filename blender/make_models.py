@@ -47,6 +47,12 @@ def tex_thatch():
     c = tint((0.44, 0.36, 0.25), v); moss = np.clip(noise(n, 5) * 2.6 - 1.45, 0, 1)[..., None] * 0.6
     return image("thatch", c * (1 - moss) + tint((0.30, 0.36, 0.15), v) * moss)
 
+def tex_thatch_dark():
+    """Thatch for the edge of a roof you stand right in front of: bundles of cut reed."""
+    n = 256; x = np.arange(n); v = 0.45 + 0.45 * np.repeat(rng.random((16, n)), n // 16, 0) + 0.35 * noise(n, 8) + 0.25 * rng.random((n, n))
+    v *= 1 - 0.22 * ((np.arange(n) % 32) < 4)[:, None]
+    return image("thatch", tint((0.27, 0.215, 0.14), v))
+
 def tex_wood(name, base):
     n = 256; x = np.arange(n); plank = x // 43
     v = 0.8 + 0.25 * rng.random(7)[plank][None, :] + 0.25 * (np.repeat(rng.random((4, n)), n // 4, 0) - 0.5) + 0.2 * (noise(n, 8) - 0.5)
@@ -70,6 +76,31 @@ def tex_denim():
 def tex_bark():
     import schors
     return image("bark", schors.bark(256)[::-1])
+
+def tex_wake(L):
+    """The deck of the wakeboard ramp: paint that was bright once, with the scratches of every boat that went up it."""
+    n = 512; v, u = np.mgrid[0:n, 0:n] / (n - 1.0); x = (u - 0.5) * 3.0; y = (v - 0.5) * L; ax = np.abs(x)
+    c = np.ones((n, n, 3)) * np.array((0.76, 0.75, 0.69))
+    for k in range(5):
+        top = -2.6 + k * 0.88 + 0.55 * (1 - ax / 1.42)
+        c[(y < top) & (y > top - 0.42) & (ax < 1.42)] = (0.80, 0.33, 0.10) if k % 2 == 0 else (0.07, 0.40, 0.42)
+    edge = y > L / 2 - 0.62; chk = ((np.floor((x + 1.5) / 0.3) + np.floor((y - L / 2 + 0.62) / 0.31)) % 2) < 1
+    c[edge & chk] = (0.10, 0.11, 0.12)
+    c *= (0.84 + 0.30 * noise(n, 5))[..., None]
+    # Scratches run up the ramp, most of them where the keel and the bottom of a boat go.
+    lines = np.repeat(rng.random((16, n)), n // 16, 0) * 0.6 + rng.random((1, n)) * 0.4
+    track = 0.55 * np.exp(-(x / 0.16) ** 2) + 0.38 * np.exp(-((ax - 0.62) / 0.24) ** 2) + 0.12
+    worn = np.clip((lines * 0.55 + noise(n, 7, 5) * 0.75 + track - 1.08) * 5.0, 0, 1)[..., None]
+    wood = tint((0.47, 0.37, 0.25), 0.75 + 0.5 * np.repeat(rng.random((8, n)), n // 8, 0))
+    c = c * (1 - worn) + wood * worn
+    # Sheets of plywood with screws, and green where the water comes.
+    for q in (-L / 6, L / 6): c[np.abs(y - q) < 0.012] *= 0.35
+    c[np.abs(x) < 0.006] *= 0.45
+    for q in (-L / 2 + 0.10, -L / 6 - 0.10, -L / 6 + 0.10, L / 6 - 0.10, L / 6 + 0.10):
+        for p in np.linspace(-1.4, 1.4, 8): c[(x - p) ** 2 + (y - q) ** 2 < 0.0004] = (0.30, 0.24, 0.18)
+    wet = np.clip(((-L / 2 + 1.15) - y) * 1.2 + (noise(n, 9) - 0.5) * 1.6, 0, 1)[..., None] * 0.8
+    c = c * (1 - wet) + tint((0.20, 0.27, 0.12), 0.7 + 0.6 * noise(n, 20)) * wet
+    return image("wake", c * 0.64)   # the sun in the game is bright
 
 MATS = {}
 def mat(name, color=(1, 1, 1), rough=0.7, metal=0.0, tex=None, glow=0.0):
@@ -1390,7 +1421,7 @@ def werk_bos():
 
 def werk_gras():
     """A patch of grass by the water: two crates, a plank and a towel."""
-    kr = mat("krat", (0.88, 0.62, 0.10)); wood = mat("wood", (0.58, 0.44, 0.28)); dark = mat("dark", (0.10, 0.10, 0.11)); red = mat("red", (0.72, 0.12, 0.09)); white = mat("white", (0.93, 0.92, 0.88)); blue = mat("blue", (0.15, 0.36, 0.62)); green = mat("green", (0.24, 0.40, 0.14)); steel = mat("steel", (0.62, 0.64, 0.66)); rope = mat("rope", (0.78, 0.68, 0.46)); core = mat("core", (1.0, 0.75, 0.25), 0.5); yellow = mat("yellow", (0.95, 0.78, 0.18)); stone = mat("stone", (0.44, 0.43, 0.41)); bark = mat("bark", (0.30, 0.22, 0.15))
+    kr = mat("krat", (0.66, 0.43, 0.07)); wood = mat("wood", (0.58, 0.44, 0.28)); dark = mat("dark", (0.10, 0.10, 0.11)); red = mat("red", (0.56, 0.09, 0.07)); white = mat("white", (0.93, 0.92, 0.88)); blue = mat("blue", (0.15, 0.36, 0.62)); green = mat("green", (0.24, 0.40, 0.14)); steel = mat("steel", (0.62, 0.64, 0.66)); rope = mat("rope", (0.78, 0.68, 0.46)); core = mat("core", (1.0, 0.75, 0.25), 0.5); yellow = mat("yellow", (0.95, 0.78, 0.18)); stone = mat("stone", (0.44, 0.43, 0.41)); bark = mat("bark", (0.30, 0.22, 0.15))
     def krat(x, y, z):
         for s in (-1, 1): box((x + s * 0.19, y, z + 0.16), (0.03, 0.52, 0.32), kr, 0.004); box((x, y + s * 0.25, z + 0.16), (0.40, 0.03, 0.32), kr, 0.004)
         box((x, y, z + 0.02), (0.38, 0.50, 0.03), kr, 0.0)
@@ -1465,14 +1496,14 @@ def werk_hok():
 
 def werk_winkel():
     """The water sports shop: boards on the wall, wetsuits on a rail, and a boy who calls everything sick."""
-    fl = mat("fl", (0.66, 0.52, 0.36)); fl2 = mat("fl2", (0.60, 0.47, 0.32)); wall = mat("wall", (0.90, 0.91, 0.90)); teal = mat("teal", (0.05, 0.42, 0.46)); orange = mat("orange", (0.95, 0.45, 0.10)); dark = mat("dark", (0.09, 0.10, 0.11)); steel = mat("steel", (0.62, 0.64, 0.66)); white = mat("white", (0.95, 0.95, 0.94)); yellow = mat("yellow", (0.98, 0.80, 0.15)); pink = mat("pink", (0.90, 0.22, 0.45)); lime = mat("lime", (0.55, 0.78, 0.15)); blue = mat("blue", (0.12, 0.35, 0.75)); warm = mat("warm", (1.0, 0.95, 0.85), 0.4); wood = mat("wood", (0.58, 0.42, 0.26)); glass = mat("pane", (0.55, 0.78, 0.86)); gold = mat("gold", (0.85, 0.62, 0.20), 0.3)
+    fl = mat("fl", (0.54, 0.42, 0.29)); fl2 = mat("fl2", (0.49, 0.38, 0.26)); wall = mat("wall", (0.90, 0.91, 0.90)); teal = mat("teal", (0.05, 0.34, 0.38)); orange = mat("orange", (0.95, 0.45, 0.10)); dark = mat("dark", (0.09, 0.10, 0.11)); steel = mat("steel", (0.62, 0.64, 0.66)); white = mat("white", (0.95, 0.95, 0.94)); yellow = mat("yellow", (0.98, 0.80, 0.15)); pink = mat("pink", (0.90, 0.22, 0.45)); lime = mat("lime", (0.55, 0.78, 0.15)); blue = mat("blue", (0.12, 0.35, 0.75)); warm = mat("warm", (1.0, 0.95, 0.85), 0.4); wood = mat("wood", (0.58, 0.42, 0.26)); glass = mat("pane", (0.55, 0.78, 0.86)); gold = mat("gold", (0.85, 0.62, 0.20), 0.3)
     W, L, H = 2.4, 4.3, 3.2; C = [orange, blue, lime, pink, yellow, white, teal]
     for k in range(18): box((-W + (k + 0.5) * 2 * W / 18, 0, -0.03), (2 * W / 18 - 0.01, 2 * L, 0.07), fl if k % 3 else fl2, 0.0)
     plaat((-W, 0, H / 2), (0.10, 2 * L, H), wall); plaat((-W + 0.06, 0, 2.86), (0.03, 2 * L, 0.34), teal)
     for s in (-1, 1):
         plaat((0, s * L, 0.35), (2 * W, 0.10, 0.70), teal); plaat((0, s * L, 1.85), (2 * W, 0.03, 2.3), glass); plaat((0, s * L, H - 0.1), (2 * W, 0.10, 0.25), teal)
         for x in (-W, 0, W): box((x, s * L, H / 2), (0.09, 0.12, H), white, 0.0)
-    plaat((0.1, 0, H + 0.08), (2 * W + 0.9, 2 * L + 0.4, 0.16), dark); box((W + 0.42, 0, H - 0.02), (0.12, 2 * L + 0.4, 0.62), teal, 0.0); box((W + 0.49, 0, H - 0.29), (0.03, 2 * L + 0.4, 0.06), orange, 0.0)
+    plaat((0.1, 0, H + 0.08), (2 * W + 0.7, 2 * L + 0.4, 0.16), dark); box((W + 0.42, 0, H - 0.02), (0.12, 2 * L + 0.4, 0.62), teal, 0.0); box((W + 0.49, 0, H - 0.29), (0.03, 2 * L + 0.4, 0.06), orange, 0.0)
     def board(x, y, z, l, w, a, b, fins=True):                                     # stands against the wall, seen from +x
         n = 14; v = []
         for sx in (0, 0.035):
@@ -1521,7 +1552,7 @@ def gereedschap(x, y, z, steel, wood, dark):
 
 def werk_schuur():
     """An old boathouse, open on the long side, with everything where it was put down last."""
-    tar = mat("tar", (0.17, 0.14, 0.12)); beam = mat("beam", (0.40, 0.28, 0.18)); floor = mat("floor", (0.50, 0.39, 0.27)); floor2 = mat("floor2", (0.44, 0.34, 0.23)); inner = mat("inner", (0.46, 0.33, 0.21)); inner2 = mat("inner2", (0.40, 0.28, 0.18)); thatch = mat("thatch", (0.44, 0.36, 0.23)); white = mat("white", (0.92, 0.90, 0.84)); sky = mat("pane", (0.66, 0.80, 0.86)); steel = mat("steel", (0.60, 0.62, 0.64)); dark = mat("dark", (0.10, 0.10, 0.11)); red = mat("red", (0.72, 0.12, 0.09)); blue = mat("blue", (0.14, 0.32, 0.60)); yellow = mat("yellow", (0.94, 0.70, 0.14)); green = mat("green", (0.16, 0.40, 0.24)); rope = mat("rope", (0.74, 0.62, 0.42)); drip = mat("drip", (0.78, 0.74, 0.66)); warm = mat("warm", (1.0, 0.88, 0.55)); gold = mat("gold", (0.92, 0.70, 0.20))
+    tar = mat("tar", (0.17, 0.14, 0.12)); beam = mat("beam", (0.40, 0.28, 0.18)); floor = mat("floor", (0.50, 0.39, 0.27)); floor2 = mat("floor2", (0.44, 0.34, 0.23)); inner = mat("inner", (0.46, 0.33, 0.21)); inner2 = mat("inner2", (0.40, 0.28, 0.18)); thatch = mat("thatch", tex=tex_thatch_dark(), rough=1.0); white = mat("white", (0.92, 0.90, 0.84)); sky = mat("pane", (0.66, 0.80, 0.86)); steel = mat("steel", (0.60, 0.62, 0.64)); dark = mat("dark", (0.10, 0.10, 0.11)); red = mat("red", (0.72, 0.12, 0.09)); blue = mat("blue", (0.14, 0.32, 0.60)); yellow = mat("yellow", (0.94, 0.70, 0.14)); green = mat("green", (0.16, 0.40, 0.24)); rope = mat("rope", (0.74, 0.62, 0.42)); drip = mat("drip", (0.78, 0.74, 0.66)); warm = mat("warm", (1.0, 0.88, 0.55)); gold = mat("gold", (0.92, 0.70, 0.20))
     W, L = 2.7, 4.9
     for k in range(22): x = -W + (k + 0.5) * 2 * W / 22; box((x, 0, -0.03), (2 * W / 22 - 0.012, 2 * L, 0.07), floor if k * 7 % 3 else floor2, 0.0)
     plaat((0, 0, -0.10), (2 * W, 2 * L, 0.08), dark)
@@ -1580,7 +1611,7 @@ def werk_schuur():
 
 def werk_zaak():
     """A real dealer: clean tiles, glass, spotlights and a price without a price."""
-    tile = mat("tile", (0.86, 0.87, 0.88)); tile2 = mat("tile2", (0.78, 0.80, 0.82)); wall = mat("wall", (0.93, 0.93, 0.92)); navy = mat("navy", (0.07, 0.15, 0.32)); glass = mat("pane", (0.60, 0.78, 0.86)); steel = mat("steel", (0.62, 0.65, 0.68)); dark = mat("dark", (0.10, 0.11, 0.13)); red = mat("red", (0.72, 0.10, 0.09)); teak = mat("teak", (0.60, 0.40, 0.22)); warm = mat("warm", (1.0, 0.95, 0.78)); gold = mat("gold", (0.92, 0.70, 0.20)); leaf = mat("leaf", (0.16, 0.40, 0.18)); white = mat("white", (0.97, 0.97, 0.96)); orange = mat("orange", (0.94, 0.46, 0.10)); roof = mat("roof", (0.30, 0.33, 0.37))
+    tile = mat("tile", (0.50, 0.52, 0.55)); tile2 = mat("tile2", (0.43, 0.45, 0.49)); wall = mat("wall", (0.93, 0.93, 0.92)); navy = mat("navy", (0.07, 0.15, 0.32)); glass = mat("pane", (0.60, 0.78, 0.86)); steel = mat("steel", (0.62, 0.65, 0.68)); dark = mat("dark", (0.10, 0.11, 0.13)); red = mat("red", (0.72, 0.10, 0.09)); teak = mat("teak", (0.60, 0.40, 0.22)); warm = mat("warm", (1.0, 0.95, 0.78)); gold = mat("gold", (0.92, 0.70, 0.20)); leaf = mat("leaf", (0.16, 0.40, 0.18)); white = mat("white", (0.97, 0.97, 0.96)); orange = mat("orange", (0.94, 0.46, 0.10)); roof = mat("roof", (0.30, 0.33, 0.37))
     W, L, H = 3.4, 6.2, 4.1
     for i in range(8):
         for j in range(15): plaat((-W + (i + 0.5) * 2 * W / 8, -L + (j + 0.5) * 2 * L / 15, -0.03), (2 * W / 8 - 0.015, 2 * L / 15 - 0.015, 0.07), tile if (i + j) % 2 else tile2)
@@ -2891,16 +2922,11 @@ def schans_steiger():
     loop((-0.35, -0.4, H(-0.4) + 0.04), 0.23, 0.045, rope, 14, "xy", seg=5); loop((-0.35, -0.4, H(-0.4) + 0.06), 0.14, 0.040, rope, 12, "xy", seg=5)
 def schans_wake():
     """The real thing, left behind by the wakeboard club after a weekend that nobody talks about."""
-    H = _schans(); w = mat("wit", (0.93, 0.94, 0.94), 0.35); o = mat("oranje", (0.98, 0.42, 0.10), 0.4); teal = mat("turkoois", (0.06, 0.52, 0.55), 0.4); dark = mat("zwart", (0.09, 0.10, 0.12), 0.5); grey = mat("grijs", (0.55, 0.58, 0.60), 0.5); yel = mat("geel", (0.98, 0.78, 0.16), 0.4)
+    H = _schans(); w = mat("wit", (0.80, 0.79, 0.74), 0.5); o = mat("oranje", (0.86, 0.36, 0.10), 0.5); teal = mat("turkoois", (0.06, 0.40, 0.42), 0.5); dark = mat("zwart", (0.09, 0.10, 0.12), 0.5); grey = mat("grijs", (0.55, 0.58, 0.60), 0.5); yel = mat("geel", (0.86, 0.62, 0.12), 0.5)
     L = math.hypot(6, 1.8); D = Matrix.Rotation(SLOPE, 3, "X"); on = lambda x, y, z=0.0: tuple(Vector((0, 0, H(0))) + D @ Vector((x, y, z)))
-    def quad(a, b, c, d, z, m): obj("vlak", [on(*a, z), on(*b, z), on(*c, z), on(*d, z)], [(0, 1, 2, 3)], m)
     box((0, 0, H(0) - 0.05), (3.0, L, 0.10), w, 0.02, ("X", SLOPE))
     # Chevrons up, a chequered band on the edge.
-    for k, m in enumerate((o, teal, o, teal, o)):
-        y = -2.6 + k * 0.88
-        for s in (1, -1): P = [(0, y + 0.55), (0, y + 0.13), (s * 1.42, y - 0.42), (s * 1.42, y)]; P = P if s < 0 else P[::-1]; quad(*P, 0.006, m)
-    for i in range(10):
-        for j in range(2): x = -1.5 + i * 0.3; y = L / 2 - 0.62 + j * 0.3; quad((x, y), (x + 0.3, y), (x + 0.3, y + 0.3), (x, y + 0.3), 0.007, dark if (i + j) % 2 else w)
+    obj("dek", [on(a, b, 0.006) for a, b in ((-1.49, -L / 2), (1.49, -L / 2), (1.49, L / 2), (-1.49, L / 2))], [(0, 1, 2, 3)], mat("dek", tex=tex_wake(L), rough=0.6), uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
     for s in (-1, 1):
         x = s * 1.5; v = [(x, -2.9, 0.02), (x, 3.0, H(3.0) - 0.08), (x, 3.0, -0.35), (x, -2.9, -0.35)]; obj("wang", v, [(0, 1, 2, 3) if s < 0 else (3, 2, 1, 0)], teal)
         v = [(x + s * 0.006, 0.0, H(0) - 0.32), (x + s * 0.006, 3.0, H(3) - 0.32), (x + s * 0.006, 3.0, H(3) - 0.62), (x + s * 0.006, 0.0, H(0) - 0.62)]; obj("bies", v, [(0, 1, 2, 3) if s < 0 else (3, 2, 1, 0)], yel)

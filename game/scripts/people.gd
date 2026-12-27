@@ -6,6 +6,7 @@ const FAR := 185.0
 const COATS := [Color(0.72, 0.16, 0.12), Color(0.16, 0.30, 0.52), Color(0.86, 0.66, 0.18), Color(0.24, 0.40, 0.26), Color(0.80, 0.78, 0.72), Color(0.45, 0.22, 0.42), Color(0.18, 0.19, 0.22), Color(0.15, 0.50, 0.52)]
 const CODE := "
 shader_type spatial;
+global uniform float low_sun;
 uniform float t = 0.0;
 uniform float cold = 0.0;
 varying vec3 paint;
@@ -53,6 +54,7 @@ void vertex() {
 }
 void fragment() {
 	ALBEDO = paint;
+	EMISSION = paint * vec3(0.95, 0.70, 0.60) * low_sun;
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.2;
 }

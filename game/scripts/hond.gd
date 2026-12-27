@@ -442,7 +442,8 @@ func _pose(dt: float, fast: float, turn: float, wag: float) -> void:
 	# Stretched out his head is further forward and lower.
 	_head.position = Vector3(0, 0.535, -0.335) if flat else Vector3(0, 0.54, -0.04)
 	_tail.position = Vector3(0, 0.42, 0.36) if flat else Vector3(0, 0.13, 0.26)
-	_look = lerp_angle(_look, turn, 1.0 - exp(-5.0 * dt))
+	# Always round by the front: the shortest way is sometimes over his back, and a neck does not do that.
+	_look = lerpf(_look, wrapf(turn, -PI, PI), 1.0 - exp(-5.0 * dt))
 	var shiver := sin(_clock * 46.0) * minf(_shake, 0.6)
 	_head.rotation = Vector3(-0.10 + 0.05 * sin(_clock * 6.5) + 0.12 * fast if not flat else 0.0, _look, 0.7 * shiver)
 	_sit.rotation.z = 0.28 * shiver

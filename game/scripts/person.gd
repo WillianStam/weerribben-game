@@ -10,6 +10,7 @@ const SHIN := 0.42
 const CODE := "
 shader_type spatial;
 render_mode cull_disabled;
+global uniform float low_sun;
 uniform vec4 bones[48];
 uniform vec3 paint[10];
 uniform float plaid = 0.0;
@@ -64,6 +65,11 @@ void fragment() {
 		float middle = exp(-pow(rest.x * 90.0, 2.0)) * smoothstep(1.06, 1.12, rest.y) * smoothstep(1.40, 1.30, rest.y);
 		float navel = exp(-dot(vec2(rest.x, rest.y - 1.065), vec2(rest.x, rest.y - 1.065)) * 16000.0);
 		c *= 1.0 - front * (0.20 * under + 0.09 * middle + 0.45 * navel);
+		// And a back: the spine, and the shoulder blades beside it.
+		float behind = step(0.03, rest.z);
+		float spine = exp(-pow(rest.x * 62.0, 2.0)) * smoothstep(1.02, 1.10, rest.y) * smoothstep(1.46, 1.36, rest.y);
+		float blade = exp(-pow((length(vec2(abs(rest.x) - 0.085, (rest.y - 1.345) * 0.62)) - 0.050) * 85.0, 2.0)) * smoothstep(1.375, 1.31, rest.y);
+		c *= 1.0 - behind * (0.17 * spine + 0.13 * blade);
 	} else if (slot == 4) {
 		float beard = step(rest.y, 1.64) * step(rest.z, -0.02);
 		c *= 0.92 + mix(0.12, 0.05, beard) * sin(atan(rest.x, -rest.z) * mix(34.0, 47.0, beard) + rest.y * 16.0 + beard * 3.0 * sin(rest.y * 60.0));
@@ -86,6 +92,31 @@ void fragment() {
 	if (slot == 0) c *= vec3(0.95, 1.01, 1.07);
 	c *= 0.52 / max(0.52, max(c.r, max(c.g, c.b)));
 	ALBEDO = c;
+	// With a low sun behind them you would only see black shapes: the water throws some of that light back.
+	EMISSION = c * vec3(0.95, 0.70, 0.60) * low_sun;
+	// Real folds in the cloth, so that the light plays over them. Only close by.
+	float near_ = clamp(1.5 - length(VERTEX) * 0.14, 0.0, 1.0);
+	if (near_ > 0.0 && (slot == 1 || slot == 2) && rest.y < 1.47) {
+		float h;
+		if (slot == 1) {
+			float side = abs(rest.x);
+			float body = smoothstep(0.225, 0.19, side);
+			// From the armpit down to the middle, and hanging at the waist; on the sleeves around the arm.
+			float pull = sin((rest.y * 0.9 - side * 0.8) * 58.0 + sin(rest.x * 15.0 + rest.z * 11.0) * 1.6) * smoothstep(1.02, 1.16, rest.y);
+			float hang = sin(rest.x * 47.0 + rest.z * 30.0 + sin(rest.y * 13.0) * 1.7) * smoothstep(1.24, 1.04, rest.y);
+			float arm = sin((side * 0.7 + rest.y) * 78.0 + sin(rest.z * 40.0 + rest.y * 9.0) * 1.8);
+			h = mix(arm * 0.0046, pull * 0.0056 + hang * 0.0056, body);
+		} else {
+			h = 0.0038 * sin(rest.y * 62.0 + sin(rest.x * 30.0 + rest.z * 22.0) * 2.0) * (0.25 + exp(-pow((rest.y - 0.50) * 7.0, 2.0)) + exp(-pow((rest.y - 0.88) * 7.0, 2.0)));
+		}
+		h *= near_;
+		vec3 dx = dFdx(VERTEX);
+		vec3 dy = dFdy(VERTEX);
+		vec3 r1 = cross(dy, NORMAL);
+		vec3 r2 = cross(NORMAL, dx);
+		float det = dot(dx, r1);
+		NORMAL = normalize(abs(det) * NORMAL - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2));
+	}
 	ROUGHNESS = slot == 7 ? 0.3 : 0.85;
 	SPECULAR = slot == 7 ? 0.5 : 0.15;
 	RIM = 0.15;

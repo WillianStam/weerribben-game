@@ -36,6 +36,7 @@ func _run() -> void:
 	# A slow phone that gets quicker with every step.
 	for i in 3000: main._keep_up([0.040, 0.034, 0.029, 0.021, 0.018][main.step_])
 	check(main.step_ == 3 and not main.world.mirrors, "een trage telefoon zakt tot het soepel is, en laat eerst de spiegeling los: stap %d" % main.step_)
+	check(main.world._close.size() >= 3 and main.world._close.all(func(m): return m.get_shader_parameter("near_by") == 0.0), "en de pollen en blaadjes dichtbij ook")
 	reset.call()
 	for i in 3000: main._keep_up(1.0 / 30.0)
 	check(main.step_ == 0 and main._enough, "vast op 30 beelden (spaarstand): beeld blijft mooi")

@@ -264,6 +264,27 @@ func view(cam: Camera3D, tall: bool) -> void:
 	cam.look_at(mid)
 
 
+## The yard: grass with tufts and a daisy here and there, as along the water, or old asphalt.
+const YARD := "
+shader_type spatial;
+uniform sampler2D noise : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform float paved = 0.0;
+varying vec3 w;
+void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	float big = texture(noise, w.xz * 0.035).r;
+	float mid = texture(noise, w.xz * 0.17 + 0.3).r;
+	float blades = texture(noise, w.xz * vec2(5.9, 8.1) + mid).r * 0.6 + texture(noise, w.zx * vec2(2.3, 10.4)).r * 0.4;
+	vec3 grass = mix(vec3(0.095, 0.165, 0.035), vec3(0.185, 0.255, 0.060), smoothstep(0.35, 0.65, big * 0.5 + mid * 0.5));
+	float near_ = clamp(1.3 - length(VERTEX) * 0.045, 0.0, 1.0);
+	grass *= mix(vec3(1.0), mix(vec3(0.62, 0.66, 0.60), vec3(1.36, 1.30, 1.15), smoothstep(0.34, 0.66, blades)), near_);
+	grass = mix(grass, vec3(0.55, 0.54, 0.48), smoothstep(0.83, 0.88, texture(noise, w.xz * 2.1 + 0.37).r) * near_ * step(0.52, mid));
+	vec3 stone = vec3(0.135, 0.140, 0.150) * (0.90 + 0.2 * mid) * (0.80 + 0.4 * blades);
+	ALBEDO = mix(grass, stone, paved);
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.1;
+}
+"
 func _build(where: String) -> Node3D:
 	var n := Node3D.new()
 	add_child(n)
@@ -275,9 +296,11 @@ func _build(where: String) -> Node3D:
 	disc.height = 0.1
 	disc.radial_segments = 40
 	disc.rings = 1
-	var g := StandardMaterial3D.new()
-	g.albedo_color = Color(0.20, 0.30, 0.11) if where not in ["werk_zaak", "werk_winkel"] else Color(0.19, 0.19, 0.20)
-	g.roughness = 1.0
+	var g := ShaderMaterial.new()
+	g.shader = Shader.new()
+	g.shader.code = YARD
+	g.set_shader_parameter("noise", _leaf.get_shader_parameter("noise"))
+	g.set_shader_parameter("paved", 1.0 if where in ["werk_zaak", "werk_winkel"] else 0.0)
 	disc.material = g
 	ground.mesh = disc
 	ground.position.y = -0.08 if where in ["werk_gras", "werk_hok"] else -0.20

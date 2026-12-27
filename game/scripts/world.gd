@@ -160,7 +160,15 @@ void fragment() {
 	vec2 a = texture(ripples, w.xz * 0.045 + vec2(t * 0.011, t * 0.016)).xy - 0.5;
 	vec2 b = texture(ripples, w.xz * 0.115 - vec2(t * 0.021, t * 0.010)).xy - 0.5;
 	float rough = (0.5 + 0.4 * open) * (1.0 - far * 0.7) * (1.0 - 0.80 * calm);
-	vec3 n = normalize(vec3((a.x + b.x * 0.7) * rough, 1.0, (a.y + b.y * 0.7) * rough));
+	vec2 lean = a + b * 0.7;
+	// Close by the wind draws small sharp ripples over the waves, across the others so that nothing repeats.
+	//MIRROR float fine = (1.0 - smoothstep(0.05, 0.30, far)) * (1.0 - calm);
+	//MIRROR if (fine > 0.0) {
+	//MIRROR 	vec2 c1 = texture(ripples, mat2(vec2(0.399, -0.063), vec2(0.186, 0.136)) * w.xz + vec2(t * 0.060, t * 0.012)).xy - 0.5;
+	//MIRROR 	vec2 c2 = texture(ripples, mat2(vec2(0.773, 0.078), vec2(-0.207, 0.290)) * w.xz + vec2(t * 0.085, -t * 0.020)).xy - 0.5;
+	//MIRROR 	lean += (vec2(0.906, 0.423) * c1.x + vec2(-0.423, 0.906) * c1.y * 0.34 + (vec2(0.966, -0.259) * c2.x + vec2(0.259, 0.966) * c2.y * 0.36) * 0.45) * fine * (0.62 + 0.25 * open);
+	//MIRROR }
+	vec3 n = normalize(vec3(lean.x * rough, 1.0, lean.y * rough));
 	if (wet > 0.0 && far < 0.5) { vec2 g = (drops(w.xz * 1.6) + drops(w.xz * 2.7 + 5.3)) * wet * (1.0 - far * 2.0); n = normalize(n + vec3(g.x, 0.0, g.y) * 0.42); }
 	if (wet > 0.0) { vec2 s = slope(w.xz, d) * (1.0 - smoothstep(70.0, 125.0, distance(w.xz, CAMERA_POSITION_WORLD.xz))); n = normalize(n - vec3(s.x, 0.0, s.y) * 1.3); }
 	vec3 view = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
@@ -252,6 +260,7 @@ global uniform float bloom;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D photo : source_color, filter_linear, repeat_disable;
 uniform sampler2D cover : filter_linear, repeat_disable;
+uniform float near_by = 1.0;
 varying vec3 w;
 varying float mass;
 void vertex() {
@@ -293,7 +302,7 @@ void fragment() {
 	grass = mix(grass, vec3(0.115, 0.120, 0.045), grows.r * 0.8 * (1.0 - mass));
 	grass *= (0.62 + 0.76 * fine) * (0.60 + 0.80 * tiny);
 	// Right next to the bank you see tufts: dark between them, light tips.
-	float tufts = clamp(1.25 - length(VERTEX) * 0.055, 0.0, 1.0);
+	float tufts = near_by * clamp(1.25 - length(VERTEX) * 0.055, 0.0, 1.0);
 	if (tufts > 0.0) {
 		float blades = texture(noise, w.xz * vec2(7.9, 10.3) + mid).r * 0.6 + texture(noise, w.zx * vec2(3.1, 14.0)).r * 0.4;
 		grass *= mix(vec3(1.0), mix(vec3(0.42, 0.50, 0.45), vec3(1.62, 1.55, 1.25), smoothstep(0.34, 0.66, blades)), tufts * (1.0 - mass));
@@ -352,24 +361,34 @@ uniform float leafy = 0.0;
 varying vec3 tone;
 varying vec3 own;
 varying float up;
-varying vec2 at;
+varying vec3 body;
+varying vec3 face;
 void vertex() {
 	up = NORMAL.y;
-	at = vec2(VERTEX.x + VERTEX.z * 0.8, VERTEX.y + VERTEX.z * 0.45 - VERTEX.x * 0.3) * 0.085 + INSTANCE_CUSTOM.xy * 0.37;
+	body = VERTEX + INSTANCE_CUSTOM.xyx;
+	face = NORMAL;
 	own = mix(paint, paint_willow, INSTANCE_CUSTOM.z);
 	float r = fract(sin(dot(floor(INSTANCE_CUSTOM.xy * 4.0), vec2(12.99, 78.23))) * 437.5);
 	// Spring: one tree in three in blossom, the others in their first green.
-	if (bloom > 0.0) own = mix(own, r < 0.24 ? vec3(0.78, 0.70, 0.68) : r < 0.46 ? vec3(0.80, 0.42, 0.50) : own * vec3(1.45, 1.35, 0.75), bloom * 0.9);
+	if (bloom * leafy > 0.0) own = mix(own, r < 0.24 ? vec3(0.78, 0.70, 0.68) : r < 0.46 ? vec3(0.82, 0.50, 0.57) : own * vec3(1.45, 1.35, 0.75), bloom * 0.9);
 	own = mix(own, dot(own, vec3(0.4, 0.5, 0.1)) * (r < 0.5 ? mix(vec3(1.9, 1.15, 0.25), vec3(1.9, 0.62, 0.16), r * 2.0) : mix(vec3(1.5, 0.95, 0.35), vec3(0.9, 1.05, 0.40), r * 2.0 - 1.0)), fall * 0.85);
 	if (distance(CAMERA_POSITION_WORLD, vec3(INSTANCE_CUSTOM.x, 6.0, INSTANCE_CUSTOM.y)) < TREES) VERTEX = vec3(0.0);
 	tone = COLOR.rgb * COLOR.rgb;
 }
 void fragment() {
 	// Tufts of leaves: light on top of each, dark between them, and an edge that is not a clean line.
-	float n = texture(noise, at).r * 0.55 + texture(noise, at * 2.9).r * 0.45;
+	// Straight onto the crown from whichever side it faces, or the leaves would be smeared out along it.
+	vec3 k = abs(face);
+	vec2 q = k.y > max(k.x, k.z) ? body.xz : (k.x > k.z ? body.zy : body.xy);
+	float n = texture(noise, q * 0.11).r * 0.50 + texture(noise, q * 0.31 + 0.3).r * 0.50;
 	//EDGE if (dot(normalize(NORMAL), VIEW) < (n - 0.36) * 1.5) discard;
 	//EDGE if (n < 0.47 * snow * leafy) discard;
 	vec3 tint = tone * mix(1.0, 0.45 + 1.15 * smoothstep(0.30, 0.68, n), leafy);
+	// Blossom is thousands of specks with twigs and green between them, not one pink ball.
+	if (bloom * leafy > 0.0 && own.b > own.g * 0.55) {
+		float speck = texture(noise, q * 0.42).r * 0.55 + texture(noise, q * 0.19 + 0.4).r * 0.45;
+		tint = mix(tint, tone * mix(vec3(0.42, 0.44, 0.34), vec3(1.15), smoothstep(0.36, 0.58, speck)), bloom);
+	}
 	ALBEDO = mix(mix(own, vec3(0.18, 0.21, 0.27), snow * 0.75) * tint, vec3(0.80, 0.84, 0.90), snow * smoothstep(0.25, 0.75, up));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
@@ -431,7 +450,7 @@ void fragment() {
 		bare = mix(bare, dot(bare, vec3(0.4, 0.5, 0.1)) * turned * (0.85 + 0.3 * c.g), fall * 0.9);
 	}
 	if (bloom > 0.0) {
-		vec3 petals = kin < 0.24 ? vec3(0.95, 0.90, 0.88) : vec3(0.95, 0.58, 0.68);
+		vec3 petals = kin < 0.24 ? vec3(0.66, 0.61, 0.59) : vec3(0.84, 0.48, 0.58);
 		bare = mix(bare, kin < 0.46 ? mix(bare * 1.2, petals * (0.50 + 0.55 * c.g), smoothstep(0.10, 0.32, c.g)) : bare * vec3(1.40, 1.28, 0.72), bloom * 0.95);
 	}
 	ALBEDO = bare;
@@ -449,6 +468,7 @@ render_mode cull_disabled;
 " + Lamp.BEAM + "
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float lit = 0.0;
+uniform float near_by = 1.0;   // tufts and leaves close by; off on a slow phone
 global uniform float snow;
 global uniform float fall;
 global uniform float wet;
@@ -551,7 +571,7 @@ void fragment() {
 		c = paint * (0.72 + 0.56 * texture(noise, UV * 0.8).r);
 		if (paint.g > paint.r * 1.25 && paint.g > paint.b * 2.0) {
 			// The strip of grass behind the timber: the same tufts as on the land, see GROUND.
-			float tufts = clamp(1.25 - length(VERTEX) * 0.055, 0.0, 1.0);
+			float tufts = near_by * clamp(1.25 - length(VERTEX) * 0.055, 0.0, 1.0);
 			float blades = texture(noise, place.xz * vec2(7.9, 10.3)).r * 0.6 + texture(noise, place.zx * vec2(3.1, 14.0)).r * 0.4;
 			c = c * mix(vec3(1.0), mix(vec3(0.45, 0.52, 0.48), vec3(1.50, 1.42, 1.25), smoothstep(0.34, 0.66, blades)), tufts);
 			c *= mix(vec3(1.0), vec3(1.05, 0.92, 1.0), smoothstep(0.35, 0.65, texture(noise, place.xz * 0.11).r));
@@ -628,27 +648,30 @@ void fragment() {
 		float near = clamp(1.6 - length(VERTEX) * 0.03, 0.25, 1.0);
 		if (UV.x < -2.0) near = 0.0;
 		c = paint * mix(UV.x < -2.0 ? 1.25 : 1.0, smoothstep(0.28, 0.74, leaf) * 1.5 + 0.25, near);
-		float close = clamp(1.5 - length(VERTEX) * 0.060, 0.0, 1.0);
+		float close = near_by * clamp(1.5 - length(VERTEX) * 0.060, 0.0, 1.0);
 		if (close > 0.0 && UV.x > -2.0) {
 			// Close by you see the leaves themselves: two layers, with the dark of the bush between them.
 			vec3 up_ = abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 			vec2 flat_ = up_.y > max(up_.x, up_.z) ? place.xz : (up_.x > up_.z ? place.zy : place.xy);
 			vec2 l0 = leaflet(flat_ * 9.0 + 0.37);
 			vec2 l1 = leaflet(flat_ * mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * 10.5);
-			float clump = 0.55 + 0.85 * smoothstep(0.30, 0.70, leaf);
-			vec3 detail = paint * 0.30;
-			detail = mix(detail, paint * vec3(0.90, 0.98, 0.95) * l0.y * 0.85, l0.x);
-			detail = mix(detail, paint * vec3(1.12, 1.10, 0.95) * l1.y * 1.25, l1.x);
+			float clump = mix(0.55, 0.80, pale) + mix(0.85, 0.30, pale) * smoothstep(0.30, 0.70, leaf);
+			// Between blossom it is not dark but green, with light coming through.
+			vec3 detail = mix(paint * 0.30, paint * vec3(0.70, 0.66, 0.60), pale);
+			detail = mix(detail, paint * vec3(0.90, 0.98, 0.95) * mix(l0.y * 0.85, 0.88, pale), l0.x);
+			detail = mix(detail, paint * vec3(1.12, 1.10, 0.95) * mix(l1.y * 1.25, 0.72 + 0.30 * l1.y, pale), l1.x * (1.0 - 0.25 * pale));
 			c = mix(c, detail * clump, close);
 		}
-		NORMAL = normalize(NORMAL + vec3(leaf - 0.5, 0.5 - leaf, 0.2) * near * 1.2);
+		//BLOSSOM
+		NORMAL = normalize(NORMAL + vec3(leaf - 0.5, 0.5 - leaf, 0.2) * near * mix(1.2, 0.5, pale));
 		shine = 0.08;
 	}
 	// Where a wall meets the grass less light comes in: it stands on the ground instead of on top of it.
 	if (kind < 9 || kind == 14) c *= mix(0.62, 1.0, smoothstep(0.25, 1.7, place.y + abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y) * 2.0));
 	if (wet > 0.0 && kind != 4) {
 		c *= 1.0 - 0.28 * wet;
-		float up = clamp((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, 0.0, 1.0);
+		// Stone and tar shine in the rain, grass does not.
+		float up = (kind == 9 && paint.g > paint.r * 1.25 && paint.g > paint.b * 2.0) ? 0.0 : clamp((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, 0.0, 1.0);
 		rough = mix(rough, 0.35, wet * up);
 		shine = mix(shine, 0.5, wet * up);
 	}
@@ -1097,6 +1120,7 @@ func _shader(code: String) -> ShaderMaterial:
 	m.set_shader_parameter("tiles", _tiles)
 	m.set_shader_parameter("area", _area)
 	m.set_shader_parameter("cover", _cover)
+	if "near_by" in code: _close.append(m)
 	return m
 
 
@@ -1257,6 +1281,7 @@ func mood(name: String) -> void:
 	_sky_mat.set_shader_parameter("heaps", 0.12 if name == "mist" else 1.0)
 	_water.set_shader_parameter("bank", Vector3(m.bank.r, m.bank.g, m.bank.b))
 	_water.set_shader_parameter("dusk", 1.0 if name == "avond" else 0.0)
+	RenderingServer.global_shader_parameter_set("low_sun", 1.0 if name == "avond" else 0.0)
 	_water.set_shader_parameter("sun", _sun.basis.z.normalized())
 	still(CALM.get(name, 0.0))
 	for h in _house_mats: h.set_shader_parameter("lit", m.lit)
@@ -1335,6 +1360,7 @@ func between(a: String, b: String, k: float) -> void:
 	_sky_mat.set_shader_parameter("stars", lerpf(p.stars, q.stars, k))
 	_sky_mat.set_shader_parameter("heaps", lerpf(0.12 if a == "mist" else 1.0, 0.12 if b == "mist" else 1.0, k))
 	_water.set_shader_parameter("dusk", k if b == "avond" else 0.0)
+	RenderingServer.global_shader_parameter_set("low_sun", k if b == "avond" else 0.0)
 	_water.set_shader_parameter("sun", _sun.basis.z.normalized())
 	still(lerpf(CALM.get(a, 0.0), CALM.get(b, 0.0), k))
 	for h in _house_mats: h.set_shader_parameter("lit", lerpf(p.lit, q.lit, k))
@@ -1374,9 +1400,12 @@ func mirror(yes: bool) -> void:
 	if mirrors == yes: return
 	mirrors = yes
 	_water.shader.code = _water_code(yes)
+	# What you only see close by goes with it.
+	for m in _close: m.set_shader_parameter("near_by", 1.0 if yes else 0.0)
 
 
 var mirrors := false
+var _close: Array[ShaderMaterial] = []
 static func _water_code(yes: bool) -> String:
 	return WATER.replace("//MIRROR_BODY", MIRROR).replace("//SHALLOW", SHALLOW).replace("//MIRROR ", "") if yes else WATER
 
@@ -1491,7 +1520,7 @@ func _trees() -> void:
 	ragged.shader.code = shade.shader.code.replace("//EDGE", "")
 	_scatter([_crown(2.5, 2.5)], ragged, up, 168.0, 0.0, 300.0, false, 56.0)
 	# And a dozen pixels do with fewer corners.
-	_scatter([_crown(2.5, 2.5, 3, 6)], shade, up, 168.0, 298.0, 650.0, false, 56.0)
+	_scatter([_crown(2.5, 2.5, 4, 6)], shade, up, 168.0, 298.0, 650.0, false, 56.0)
 	var stem := cyl(0.20, 3.4, 0.14)
 	stem.radial_segments = 5
 	stem.rings = 0
@@ -1510,6 +1539,8 @@ func _crown(wide: float, high: float, rows := 5, seg := 9) -> ArrayMesh:
 		var a := PI * i / rows
 		var b := TAU * (k % seg) / seg + 0.3 * (i % 2)
 		var d := Vector3(sin(a) * cos(b), cos(a), sin(a) * sin(b))
+		# With few corners the top would be a peak, and a row of those a mountain range.
+		if i == 0: return Vector3(0, high * (1.0 if rows < 5 else 0.96), 0)
 		return d * (1.0 + 0.55 * bump.get_noise_3dv(d * 1.7) + 0.16 * (1.0 if (i * 3 + k * 5) % 4 == 0 else -0.4)) * Vector3(wide, high, wide)
 	for i in rows:
 		for k in seg:
@@ -1636,6 +1667,13 @@ const APPLE := "
 		paint = mix(paint, petals * petals * 0.9, bloom * max(fruit, leaf * (0.55 + 0.4 * fract(sin(dot(floor(VERTEX * 6.0), vec3(39.3, 11.1, 71.7))) * 213.1))));
 	}
 "
+## Then the crown is specks of blossom, as on the trees further off (FAR), and not single leaves.
+const BLOSSOM := "if (bloom > 0.0 && UV.x > -2.0) {
+			vec3 k = abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+			vec2 q = k.y > max(k.x, k.z) ? place.xz : (k.x > k.z ? place.zy : place.xy);
+			float speck = texture(noise, q * 1.9).r * 0.5 + texture(noise, q * 0.9 + 0.4).r * 0.5;
+			c = mix(c, mix(paint, vec3(0.80, 0.62, 0.64), 0.45) * mix(vec3(0.50, 0.52, 0.40), vec3(1.10), smoothstep(0.38, 0.55, speck)), bloom);
+		}"
 var _apple_mat: ShaderMaterial
 
 ## Gardens, hedges, cows and stacks of reed: small models, only drawn close by.
@@ -1651,7 +1689,7 @@ func _gardens(green: Dictionary, loose: Dictionary, m: Material) -> void:
 			for x in list: cows.append(Vector2(x.origin.x, x.origin.z))
 		var mat: Material = _cow_mat if kind.begins_with("cow") else m
 		if kind == "apple":
-			if _apple_mat == null: _apple_mat = _shader(VILLAGE.replace("void vertex()", "global uniform float bloom;\nvoid vertex()").replace("\tpaint = pow(COLOR.rgb, vec3(2.2));", "\tpaint = pow(COLOR.rgb, vec3(2.2));" + APPLE))
+			if _apple_mat == null: _apple_mat = _shader(VILLAGE.replace("void vertex()", "global uniform float bloom;\nvoid vertex()").replace("\tpaint = pow(COLOR.rgb, vec3(2.2));", "\tpaint = pow(COLOR.rgb, vec3(2.2));" + APPLE).replace("//BLOSSOM", BLOSSOM).replace("float close = near_by", "float close = (1.0 - bloom) * near_by"))
 			mat = _apple_mat
 		var fine := _fine()
 		if not fine.has(kind):

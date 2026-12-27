@@ -44,6 +44,10 @@ beam={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+low_sun={
+"type": "float",
+"value": 0.0
+}
 twinkle={
 "type": "float",
 "value": 0.0
