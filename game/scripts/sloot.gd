@@ -6,12 +6,12 @@ const Book = preload("res://scripts/boek.gd")
 const WORD := "SLOOT"
 ## Who you play, the easiest first, and how often something works out for them.
 const LADDER := [4, 1, 3, 0, 2]
-const SKILL := {4: 0.46, 1: 0.56, 3: 0.62, 0: 0.72, 2: 0.82}
+const SKILL := {4: 0.46, 1: 0.56, 3: 0.62, 0: 0.72, 2: 0.82, 5: 0.60}
 const TIME := 15.0
 const ABOUT := "Jij tegen %s. Om de beurt doet iemand een truc voor. Lukt het nadoen niet, dan krijg je een letter. Wie SLOOT is, verliest."
 const RULES := "Om de beurt doet iemand een truc voor. Nadoen lukt niet? Een letter erbij. Elke truc mag maar één keer."
-const WON := {"Slof": "Ik lag toch al lekker in het water.", "Lange": "Knap hoor! Ik kwam er gewoon niet op.", "Bolle": "Het touw was te dun voor mij.", "Sproet": "Nog een keer! Nog een keer!", "Krullie": "De boot voer scheef."}
-const LOST := {"Slof": "Heb ik gewonnen? Ik lette niet op.", "Lange": "Sorry. Echt sorry.", "Bolle": "Eén rondje is ook een truc.", "Sproet": "SLOOT! SLOOT! SLOOT!", "Krullie": "Ik geef ook les, hoor."}
+const WON := {"Slof": "Ik lag toch al lekker in het water.", "Lange": "Knap hoor! Ik kwam er gewoon niet op.", "Bolle": "Het touw was te dun voor mij.", "Sproet": "Nog een keer! Nog een keer!", "Krullie": "De boot voer scheef.", "Wouter": "Dat ga ik nameten."}
+const LOST := {"Slof": "Heb ik gewonnen? Ik lette niet op.", "Lange": "Sorry. Echt sorry.", "Bolle": "Eén rondje is ook een truc.", "Sproet": "SLOOT! SLOOT! SLOOT!", "Krullie": "Ik geef ook les, hoor.", "Wouter": "Ik zal er geen bekeuring voor schrijven."}
 
 ## Letters: yours and theirs.
 var mine := 0
@@ -120,7 +120,7 @@ func _turn(dt: float) -> void:
 
 ## How likely it is that they can do this. Everybody gets tired: the longer it takes, the less.
 func _chance(kind: String) -> float:
-	return clampf(SKILL[who] + 0.16 - 0.03 * rounds - 0.24 * (_turns(kind) - 1) - 0.10 * clampf((_worth(kind) - 250.0) / 200.0, 0.0, 1.5), 0.08, 0.95)
+	return clampf(SKILL[who] - 0.07 * main.story.mild() + 0.16 - 0.03 * rounds - 0.24 * (_turns(kind) - 1) - 0.10 * clampf((_worth(kind) - 250.0) / 200.0, 0.0, 1.5), 0.08, 0.95)
 
 
 ## Their turn to show something: simple in the beginning, and when it gets close, twice round.
@@ -217,7 +217,7 @@ func _over(won: bool) -> void:
 	state = "klaar"
 	var n := name_()
 	var all := beaten()
-	var fresh := won and not who in all
+	var fresh := won and not who in all and who in LADDER
 	if won:
 		main.prizes.add("sloot")
 		if fresh:
@@ -226,6 +226,9 @@ func _over(won: bool) -> void:
 			Book.keep()
 			main.prizes.add("sloot_alle")
 		main.prizes.save()
+	if main.game == "story":
+		main.story.spelled(won, WORD.length() - mine)
+		return
 	var rows := ["Jij: %s   %s: %s" % [WORD.left(mine) if mine else "geen letter", n, WORD.left(theirs) if theirs else "geen letter"], "%s: \"%s\"" % [n, (WON if won else LOST)[n]]]
 	if fresh and all.size() < LADDER.size(): rows.append("De volgende is %s." % Mate.FRIENDS[rival()].name)
 	elif fresh: rows.append("Nu heb je ze alle vijf gehad.")

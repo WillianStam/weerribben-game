@@ -71,7 +71,7 @@ func setup(new_main: Node) -> void:
 	main.hud.play_ui.add_child(_card)
 
 
-func name_() -> String: return Mate.FRIENDS[who].name
+func name_() -> String: return Mate.FRIENDS[who].name if who < Mate.FRIENDS.size() else "Wouter"
 
 
 ## With the same kind of board as you have, or there is nothing to copy.
@@ -89,7 +89,8 @@ func begin(friend := -1) -> void:
 	_crew = Crew.new()
 	m.add_child(_crew)
 	_crew.ride(main.plank)
-	Mate.dress(_crew.who, who)
+	if who < Mate.FRIENDS.size(): Mate.dress(_crew.who, who)
+	else: _crew.who.wear(main.scene.CAST.wouter[1], main.scene.CAST.wouter[2])
 	if not _spray:
 		_spray = main.spray.duplicate()
 		_spray.amount = 36

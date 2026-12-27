@@ -260,7 +260,7 @@ func target() -> Variant:
 
 func line() -> String:
 	var w := wishes.filter(func(q): return q.best == 0)
-	return "Nog %d op het rolletje" % left + ("   %s" % ", ".join(w.slice(0, 2).map(func(q): return Nature.KINDS[q.kind].name.to_lower())) + (" en %d meer" % (w.size() - 2) if w.size() > 2 else "") if not w.is_empty() else "")
+	return "%d foto%s" % [left, "" if left == 1 else "'s"] + ("   %s" % ", ".join(w.slice(0, 2).map(func(q): return Nature.KINDS[q.kind].name.to_lower())) + (" en %d meer" % (w.size() - 2) if w.size() > 2 else "") if not w.is_empty() else "")
 
 
 ## All six, as they hang in the kitchen.

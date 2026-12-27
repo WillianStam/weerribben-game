@@ -15,7 +15,7 @@ const Rival = preload("res://scripts/rival.gd")
 const Zomer = preload("res://scripts/zomer.gd")
 const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "sjaak": "Sjaak Fuik", "riet": "Riet", "loes": "Loes van de Gemeente", "barones": "Barones van Beulake", "schipper": "De bleke schipper", "harm": "Boer Harm", "berta": "Berta", "wim": "Weerman Wim", "gijs": "Gids Gijs", "oma": "Oma", "sproet": "Sproet", "lange": "Lange", "krullie": "Krullie", "slof": "Slof", "jij": "Jij"}
 const PARTS: Array = ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter", "De Grote Regatta", "De klok van Beulake", "De koe van Harm", "Code paars", "De geitenhoorn", "Het eten staat klaar", "Kom varen", "De klomp van Sjaak", "Eén laars", "De bonte was", "Links bij links"] + Zomer.WEEKENDS
-const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"], [118, "Hoornblazer van Giethoorn"], [133, "Kleinkind van Beulake"], [146, "Schipper van de zomer"], [158, "Schutpatroon van Zwartsluis"], [170, "Fluisteraar van het riet"], [182, "Drager van de vlag"], [194, "Verhuizer van de Wieden"], [225, "Vlotbouwer"], [258, "Kapitein van De Koffer"], [288, "Bewoner van nummer 13"], [302, "Kampeerder zonder haringen"], [318, "Zanger van het vlot"], [332, "Aan tafel bij oma"], [344, "Lichtje van de Wieden"], [356, "Schipper van twaalf maanden"], [368, "Blijver"]]
+const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"], [118, "Hoornblazer van Giethoorn"], [133, "Kleinkind van Beulake"], [146, "Schipper van de zomer"], [158, "Schutpatroon van Zwartsluis"], [170, "Fluisteraar van het riet"], [182, "Drager van de vlag"], [194, "Verhuizer van de Wieden"], [225, "Vlotbouwer"], [258, "Kapitein van De Koffer"], [288, "Bewoner van nummer 13"], [302, "Kampeerder zonder haringen"], [318, "Zanger van het vlot"], [332, "Aan tafel bij oma"], [344, "Lichtje van de Wieden"], [356, "Schipper van twaalf maanden"], [368, "Blijver"], [380, "Vriend van de politie"]]
 
 ## at: where on the lap you start. way: 1 along, -1 against. Everything with three numbers is for one, two and three stars.
 const VILLAGE := [
@@ -412,6 +412,7 @@ func part() -> int:
 
 func clear() -> void:
 	now = -1
+	if job.get("type") == "kalender": main.kalender.stop()
 	if main and main.world: main.world.late = 0.0
 	if main and main.life and main.life.surfers: main.life.surfers.board(false)
 	if job.has("lights"): main.world.lights(1.0)
@@ -469,6 +470,12 @@ static func kinder(j: Dictionary, n: int) -> Dictionary:
 	if j.type == "slinger":
 		out.stars = j.stars.map(func(s): return s - 15 * n)
 		out.goal = j.goal.replace(str(j.stars[0]), str(out.stars[0]))
+	if j.type == "fierljep":
+		out.stars = j.stars.map(func(s): return s - 0.8 * n)
+		out.goal = j.goal.replace("%d meter" % j.stars[0], ("%.1f meter" % out.stars[0]).replace(".", ","))
+	if j.type == "kalender":
+		out.stars = j.stars.map(func(s): return s - 40 * n)
+		out.goal = j.goal.replace(str(j.stars[0]), str(out.stars[0]))
 	if j.type == "helling":
 		out.stars = j.stars.map(func(s): return s - 20 * n)
 		out.goal = j.goal.replace(str(j.stars[0]), str(out.stars[0]))
@@ -504,6 +511,9 @@ func comfort(why := "") -> String:
 		"golf": return "Volgende keer hoef je minder lang te surfen"
 		"cargo": return "Volgende keer krijg je er een bitterbal bij"
 		"slinger", "helling": return "Volgende keer hoef je minder te halen"
+		"fierljep": return "Volgende keer hoef je minder ver"
+		"kalender": return "Volgende keer is Truus sneller tevreden"
+		"sloot": return "Volgende keer is Wouter sneller moe"
 		"optreden": return "Volgende keer zingen we wat harder mee"
 		"steek": return "Volgende keer hoeven er minder in het water"
 		"ijs": return "Volgende keer krijg je meer tijd"
@@ -541,6 +551,7 @@ func prepare(i: int) -> void:
 		add_child(_lights)
 		_lights.begin(main, job.type)
 	if job.type == "tent": main.day._find_field()
+	_chat = 5.0
 	if job.type == "kuik": main.chicks.lead(job.from, job.to)
 	if main.life.surfers:
 		main.life.surfers.met.clear()
@@ -898,6 +909,10 @@ func home(fun: float) -> void:
 func go() -> void:
 	running = true
 	if job.type == "arrest": main.duty.start(job.who, true, 12)
+	if job.type == "kalender": main.kalender.begin(main.boat)
+	if job.type == "sloot":
+		main.beside = main.pals[1]
+		main.beside.begin(job.pal)
 	if job.has("force"): main.pursuit.start(job.force[0], job.force[1])
 
 
@@ -918,6 +933,7 @@ func target():
 	if job.type == "keil": return Map.route[job.at] if main.boat.pos.distance_to(Map.route[job.at]) > 30.0 else null
 	if job.type == "slinger": return main.slinger.berth()[0] if main.boat.pos.distance_to(main.slinger._spot) > 19.0 else null
 	if job.type == "helling": return main.helling.berth()[0] if main.boat.pos.distance_to(main.helling._spot) > 22.0 else null
+	if job.type == "fierljep": return main.fierljep.berth()[0] if main.boat.pos.distance_to(main.fierljep.berth()[0]) > 13.0 else null
 	if job.type == "ijs": return _floes()
 	if job.type == "kuik": return main.chicks.target()
 	if job.type == "zoek": return null
@@ -1049,7 +1065,19 @@ func step(dt: float) -> void:
 		if _toll <= 0.0:
 			_toll = 4.2
 			main.sound.one("klok", 1.0, clampf(1.0 - boat.pos.distance_to(_spots[-1]) / 420.0, 0.12, 0.9))
+	if job.has("chat"):
+		_chat -= dt
+		if _chat <= 0.0:
+			_chat = 11.0
+			main.life.shout.call_out(job.chat[int(time / 11.0) % job.chat.size()], Vector3(boat.pos.x, 3.4, boat.pos.y) + Vector3(boat.dir(boat.vel_yaw).x, 0, boat.dir(boat.vel_yaw).y) * 13.0)
 	match job.type:
+		"fierljep":
+			if main.fierljep.on: return
+			_mine = _mine + dt if boat.pos.distance_to(main.fierljep.berth()[0]) < 14.0 and absf(boat.speed) < 7.5 and not boat.airborne else 0.0
+			if _mine > 0.5:
+				_mine = 0.0
+				main.fierljep.begin()
+		"sloot": main.beside.step(dt)
 		"plons":
 			if main.bom.on: return
 			if boat.pos.distance_to(main.vlot.MID) < 24.0 and absf(boat.speed) < 7.5 and not boat.airborne:
@@ -1409,6 +1437,7 @@ func jumped(metres: float) -> void:
 	_win()
 
 
+var _chat := 0.0
 ## So long the skipper needs to fetch the next bag.
 const BAG := 6.0
 
@@ -1427,6 +1456,30 @@ func backed(points: int) -> void:
 	_glad = points
 	if points >= job.stars[0]: _win()
 	else: _lose("Samen %d van de %d punten" % [points, job.stars[0]])
+
+
+## Three times over the ditch: the best one counts.
+func vaulted(metres: float) -> void:
+	if not running or job.type != "fierljep": return
+	_glad = metres
+	if metres >= job.stars[0]: _win()
+	else: _lose(("Je verste was %.1f meter" % metres).replace(".", ","))
+
+
+## The calendar hangs.
+func pictured(points: int) -> void:
+	if not running or job.type != "kalender": return
+	_glad = points
+	if points >= job.stars[0]: _win()
+	else: _lose("%d van de %d punten" % [points, job.stars[0]])
+
+
+## Five letters: how many you did not get.
+func spelled(won: bool, spare: int) -> void:
+	if not running or job.type != "sloot": return
+	_glad = spare
+	if won: _win()
+	else: _lose("Jij bent de sloot!")
 
 
 ## So many of the village off their plank.
@@ -1661,7 +1714,7 @@ func _win() -> void:
 	if job.unit == "punten": v = main.score + (main.pursuit.points if job.type == "chase" else 0.0)
 	if job.unit == "ballen": v = left()
 	if job.unit == "stukken": v = main.sjouw.aboard()
-	if job.unit in ["plons", "stuiters", "zwaai", "sterren", "lagen", "nat", "gaar", "lichtjes", "pijlen"]: v = _glad
+	if job.unit in ["plons", "stuiters", "zwaai", "sterren", "lagen", "nat", "gaar", "lichtjes", "pijlen", "sprong", "kalender", "letters"]: v = _glad
 	if job.unit in ["sfeer", "recht"]: v = roundf(_glad * 100.0)
 	if job.unit == "voorsprong":
 		v = 99.0
@@ -1706,6 +1759,9 @@ func line() -> String:
 		"brug": return "Leg stil voor de hoge brug"
 		"keil": return "Leg stil op het meer"
 		"helling": return "Leg stil bij de trailerhelling"
+		"fierljep": return "Leg stil bij de springsloot"
+		"kalender": return main.kalender.line()
+		"sloot": return ""      # the card says it
 		"optreden": return "Leg stil naast het vlot"
 		"glij": return "Glijbanen %d / %d" % [mini(count, job.need), job.need]
 		"steek": return "Leg stil naast het grote vlot"
@@ -1759,6 +1815,9 @@ func text(v: float) -> String:
 		"ballen": return "%d bitterballen heel" % v
 		"stukken": return "%d van de 6 stukken over" % v
 		"sfeer": return "%d%% sfeer" % v
+		"sprong": return ("Een sprong van %.1f meter" % v).replace(".", ",")
+		"kalender": return "Een kalender van %d punten" % v
+		"letters": return "Nog %d van de 5 letters over" % v
 		"zwaai": return ("Samen %d punten" if job.type == "helling" else "Een zwaai van %d punten") % v
 		"sterren": return "Een liedje van %d %s" % [v, "ster" if v < 2.0 else "sterren"]
 		"lagen": return "%d van de 5 lagen heel" % v
@@ -1781,6 +1840,9 @@ static func wish(j: Dictionary) -> String:
 		"sfeer": return "%d%% sfeer" % v
 		"plons": return "een plons van %.1f meter" % v
 		"stuiters": return "%d keer stuiteren" % v
+		"sprong": return "kom droog aan de overkant"
+		"kalender": return "van elk dier een foto met een groen kader"
+		"letters": return "krijg zelf hooguit één letter"
 		"zwaai": return ("samen %d punten" if j.type == "helling" else "een zwaai van %d punten") % v
 		"sterren": return "zo speel je bijna geen noot mis"
 		"lagen": return "%s 5 lagen heel" % ("alle" if v >= 5.0 else "%d van de" % v)
@@ -1795,6 +1857,7 @@ static func wish(j: Dictionary) -> String:
 func update(dt: float, t: float, me: Vector3) -> void:
 	# Already there while you still talk about them.
 	if friends(): _call_friends()
+	if now >= 0 and job.has("rider") and main.life.guests.state == "": main.life.guests.along(job.rider)
 	for r in rivals: r.update(dt, t, me, 220.0)
 	if _cake: _cake.sway(dt)
 	if _lights: _lights.update(dt, t, me)

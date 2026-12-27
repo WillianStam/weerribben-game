@@ -1373,14 +1373,16 @@ func calendar(k, better: bool, again: Callable, home: Callable, share: Callable)
 	_buttons_.mouse_filter = MOUSE_FILTER_IGNORE
 	_put(_buttons_, Rect2(Vector2.ZERO, view))
 	var list := [["Delen", Look.ORANGE, share], ["Nog een keer", Look.TEAL, again], ["Menu", Look.WOOD, home]]
+	# In the story you go on with it.
+	if not again.is_valid(): list = [["Verder", Look.ORANGE, home], ["Delen", Look.TEAL, share]]
 	var gap := 14.0
 	var w := view.x - 2 * m.x if tall else minf((view.x - 2 * m.x - 2 * gap) / 3.0, 300.0)
-	for i in 3:
+	for i in list.size():
 		var b := Look.button(list[i][0], list[i][1], 28)
 		_press(b, list[i][2])
 		_buttons_.add_child(b)
 		b.size = Vector2(w, 78)
-		b.position = Vector2(m.x, view.y - 280.0 + i * 90.0) if tall else Vector2(view.x * 0.5 + (i - 1) * (w + gap) - w * 0.5, view.y - m.y - 84.0)
+		b.position = Vector2(m.x, view.y - 280.0 + i * 90.0) if tall else Vector2(view.x * 0.5 + (i - (list.size() - 1) * 0.5) * (w + gap) - w * 0.5, view.y - m.y - 84.0)
 
 
 ## Without the buttons, for the picture that you send round.

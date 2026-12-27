@@ -444,7 +444,7 @@ func step(dt: float, playing: bool) -> void:
 	party.step(dt, clock, boat.pos, playing and _free() and not main.pursuit.on and not main.day.on)      # a day has no clock
 	feest.step(dt, boat, playing and _free() and not main.pursuit.on and not main.day.on)      # a day has no clock
 	var friends: bool = main.game == "story" and main.story.friends()
-	if playing: guests.step(dt, boat, _free() and not main.duty.on or friends or main.day.riding, main.pursuit.on or police.busy)
+	if playing: guests.step(dt, boat, _free() and not main.duty.on or friends or main.game == "story" and main.story.job.has("rider") or main.day.riding, main.pursuit.on or police.busy)
 	if playing: mate.step(dt, boat, friends or _free() and not main.pursuit.on and not main.duty.on)
 	_quack = maxf(0.0, _quack - dt)
 	if main.mode != "boat":

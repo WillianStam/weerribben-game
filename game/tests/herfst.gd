@@ -19,7 +19,7 @@ func _run() -> void:
 	for i in range(main.story.FIRST, main.story.JOBS.size(), 4):
 		var j: Dictionary = main.story.JOBS[i]
 		main.play_job(i, false)
-		check(w.late == (0.0 if j.week < 6 else 0.45 if j.week == 6 else -1.0 if j.week == 13 else 1.0) and w.herfst.visible == (j.week > 6 and j.week != 12), "weekend %d: herfst %.2f" % [j.week + 1, w.late])
+		check(w.late == (0.0 if j.week < 6 else 0.45 if j.week == 6 else -1.0 if j.week in [13, 14] else 1.0) and w.herfst.visible == (j.week > 6 and j.week != 12), "weekend %d: herfst %.2f" % [j.week + 1, w.late])
 	main._main_menu()
 	check(w.late == 0.0 and not w.herfst.visible, "thuis is het weer gewoon zomer")
 	main._news("herfst")
@@ -30,7 +30,7 @@ func _run() -> void:
 	# The weather behind the menu goes along with the story.
 	var month: int = Time.get_date_dict_from_system().month
 	var real: String = "winter" if main.World.december() else "herfst" if month in [10, 11] else "lente" if month in [3, 4, 5] else "avond"
-	for q in [[0, "avond"], [4, "avond"], [28, "avond"], [32, "herfst"], [44, "herfst"], [48, "nacht"], [52, "lente"], [56, real]]:
+	for q in [[0, "avond"], [4, "avond"], [28, "avond"], [32, "herfst"], [44, "herfst"], [48, "nacht"], [52, "lente"], [56, "lente"], [60, real]]:
 		main.story.done = {}
 		for k in q[0]: main.story.done[main.story.FIRST + k] = 1
 		main._main_menu()

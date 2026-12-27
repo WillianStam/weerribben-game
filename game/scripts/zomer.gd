@@ -3,7 +3,7 @@ extends RefCounted
 ## The first three jobs of a weekend may be done in any order; the fourth is the evening on the raft.
 ## How a job is played stands in story.gd. raft: what they say about the new piece.
 
-const WEEKENDS := ["Drie vaten en een plank", "Het theeblad", "Hout van een ander", "Een dak erop", "De piano", "De laatste avond", "Nazomer", "Nummer 13", "Met vakantie", "Het optreden", "Oma wordt tachtig", "Elf november", "Het jaar uit", "Weer van voren af aan"]
+const WEEKENDS := ["Drie vaten en een plank", "Het theeblad", "Hout van een ander", "Een dak erop", "De piano", "De laatste avond", "Nazomer", "Nummer 13", "Met vakantie", "Het optreden", "Oma wordt tachtig", "Elf november", "Het jaar uit", "Weer van voren af aan", "Wouter is vrij"]
 ## So many jobs until the raft is finished and the summer is over; what comes after that is an encore.
 const SUMMER := 24
 const JOBS := [
@@ -242,6 +242,25 @@ const JOBS := [
 		"before": [["lange", "Vandaag een jaar geleden lagen hier vier vaten.", 0], ["krullie", "Zes. Twee waren lek."], ["slof", "Ik heb post.", 1], ["jij", "Van wie?"], ["slof", "Van mij. Ik heb hem in mei verstuurd. Er staat: kom je ook?", 0], ["oma", "En?"], ["slof", "Ja.", 1]],
 		"after": [["geert", "Weet je nog wat je zei, toen je hier aankwam?", 0], ["jij", "Eén weekend."], ["geert", "Eén weekend.", 1], ["krullie", "Volgend weekend weer?"], ["lange", "Wat is er volgend weekend?"], ["oma", "Dit.", 1]],
 		"raft": [["jij", "Een bankje. Er staat VRIJ op."], ["sproet", "Voor wie?"], ["jij", "Voor wie er nog komt."]]},
+
+	{"part": 30, "week": 14, "name": "Droog overkomen", "goal": "Spring 6 meter ver met de stok", "type": "fierljep", "mode": "boat", "kind": "boat", "at": 70, "mood": "lente", "stars": [6, 8, 10], "unit": "sprong",
+		"before": [["wouter", "Goedemiddag. Ik ben vrij.", 1], ["jij", "Gefeliciteerd. Van wat?"], ["wouter", "Van werk. Een heel weekend. Ik zag dat er een bankje VRIJ was.", 0], ["krullie", "Je bent in uniform, Wouter."], ["wouter", "Dit is mijn vrijetijdsuniform. Er zitten korte mouwen aan."], ["jij", "En waarom sta je dan aan de overkant?"], ["wouter", "De brug is dicht. Voor onderhoud. Dat heb ik zelf geregeld.", 2], ["krullie", "Dan halen we je op. Met een stok.", 1]],
+		"after": [["wouter", "Ik heb het opgemeten. Het klopt.", 1], ["slof", "En nu jij."], ["wouter", "Ik loop wel om.", 0], ["krullie", "Hij doet er nog drie kwartier over.", 1]],
+		"raft": [["wouter", "Een stok. Rechtop. Volgens voorschrift."], ["slof", "Welk voorschrift?"], ["wouter", "Dat schrijf ik vanavond."]]},
+	{"part": 30, "week": 14, "name": "Sst, Wouter", "goal": "Haal 200 punten met de kalender van Truus", "type": "kalender", "mode": "boat", "kind": "kanadees", "at": 92, "rider": "wouter", "mood": "ochtend", "stars": [200, 340, 470], "unit": "kalender",
+		"chat": ["Heeft die eend een vergunning?", "Ik zeg niks.", "HATSJOE. Pardon.", "Mag ik er ook een maken?", "Sst! O. Dat was ik zelf.", "Die zwaan vaart zonder licht."],
+		"before": [["truus", "Zes dieren voor op de kalender. En wel stil, hè.", 0], ["wouter", "Ik ben heel stil. Vraag maar aan iedereen.", 1], ["krullie", "Dat kan niet, Wouter. Dat hoor je dan niet."], ["jij", "Je mag peddelen. Voorin. Zonder te praten."], ["wouter", "En als ik een overtreding zie?"], ["jij", "Dan knijp je in je pet.", 2]],
+		"after": [["truus", "Kijk nou! Ze lachen allemaal!", 1], ["wouter", "Die otter stond er al drie keer op. Bij ons, op het bureau.", 0], ["jij", "Je hebt bijna niks gezegd, Wouter."], ["wouter", "Bijna?", 2]],
+		"raft": [["truus", "Zo. Dan weet iedereen welke dag het is."], ["slof", "Welke dag is het?"], ["truus", "Zaterdag, jongen. Al een jaar."]]},
+	{"part": 30, "week": 14, "name": "Loes valt in", "goal": "Blijf 55 seconden uit handen van de politie", "type": "chase", "mode": "boat", "kind": "boat", "at": 300, "limit": 55.0, "force": [2, 3], "rider": "wouter", "mood": "dag", "stars": [0, 2000, 5000], "unit": "punten",
+		"chat": ["Links! LINKS!", "Dat is MIJN boot!", "Ze doet het goed. Heel goed.", "Bukken! Nee, ik ben vrij.", "Riet! Dat haat ik altijd!", "Harder! Dat zei ik niet!"],
+		"before": [["loes", "Dag Wouter. Ik val dit weekend voor je in.", 0], ["wouter", "Alles rustig?"], ["loes", "Er is een klacht. Over een vlot met een piano, een taart en een badkuip.", 2], ["wouter", "Dat ben... dat zijn...", 2], ["loes", "Wouter. Zit jij op dat bankje?"], ["wouter", "GAS!", 2]],
+		"after": [["wouter", "Dat was verboden!", 2], ["krullie", "En?"], ["wouter", "Mag het nog een keer?", 1], ["loes", "Ik heb je kenteken, Wouter. Het is mijn eigen boot.", 0]],
+		"raft": [["wouter", "Een ligstoel. Ik heb erin gezeten. Twee minuten."], ["krullie", "En toen?"], ["wouter", "Toen heb ik hem recht gezet."]]},
+	{"part": 30, "week": 14, "eve": true, "name": "De kampioen van 1994", "goal": "Win achter de boot een potje SLOOT van Wouter", "type": "sloot", "pal": 5, "mode": "board", "kind": "boat", "plank": "kneeboard", "at": 0, "mood": "avond", "stars": [1, 2, 4], "unit": "letters",
+		"before": [["sproet", "Wie durft er tegen mij? SLOOT! Tot je niet meer kunt!", 1], ["wouter", "Ik heb dat weleens gedaan.", 0], ["krullie", "Jij?", 2], ["wouter", "In 1994. Nederlands kampioen. Bij de politie."], ["lange", "Hoeveel deden er mee?"], ["wouter", "Dat is niet gevraagd.", 0], ["jij", "Pak een plank, Wouter.", 1]],
+		"after": [["wouter", "Ik heb verloren.", 0], ["sproet", "En je LACHT!", 1], ["wouter", "Maandag moet ik jullie weer bekeuren."], ["jij", "Maandag."], ["wouter", "Vandaag is het zaterdag.", 1], ["slof", "Al een jaar.", 1]],
+		"raft": [["krullie", "Vijf letters aan een lijn. Voor wie verliest."], ["wouter", "Mag ik er even onder zitten?"], ["jij", "Daar is dat bankje voor."]]},
 ]
 ## What each job teaches; told when it starts.
 const LEARN := {
@@ -289,6 +308,10 @@ const LEARN := {
 	"Warm of koud": "Geen pijl vandaag. Oma roept het: hoe warmer, hoe dichterbij. Kijk ook in de zijsloten",
 	"Een bos per deur": "Gooien gaat vanzelf, als je dicht langs de kant vaart",
 	"Eén weekend": "Leg stil naast het vlot. De noten rollen naar je duimen: tik als ze er zijn",
+	"Droog overkomen": "Leg stil bij de sloot. Links, rechts, links is rennen en klimmen. Laat los als je over het midden bent",
+	"Sst, Wouter": "Vaar stil en kom dichtbij. Is het kader groen, druk dan af. Van elk dier telt je beste foto",
+	"Loes valt in": "Uit het zicht blijven telt. Riet, bruggen en een andere sloot helpen",
+	"De kampioen van 1994": "Om de beurt doet iemand een truc voor. Doe hem na, of je krijgt een letter",
 	"Zeven deuren": "Gas los voor de deur, en blijf liggen tot het liedje uit is",
 	"De lichtjesstoet": "Rustig aan is snel genoeg. Komt er een windvlaag, dan gas helemaal los",
 	"Het slaat los": "De wind duwt van opzij. Stuur flauw, en gebruik niet je volle gas",

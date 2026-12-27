@@ -223,6 +223,23 @@ func _wait(dt: float, boat, chased: bool) -> void:
 func _under() -> Node3D: return main.tow_node if main.mode == "board" else main.body
 
 
+## Somebody of the story who sits in your boat from the start.
+func along(who_: String) -> void:
+	_clear()
+	_model = null
+	for c in main.body.get_children():
+		if c.has_meta("model") and c is Node3D: _model = c
+	if not _model or seats().is_empty(): return
+	var who := Person.new()
+	_model.add_child(who)
+	who.wear(main.scene.CAST[who_][1], main.scene.CAST[who_][2])
+	_who.append(who)
+	_wish = -1
+	fun = 0.5
+	to = Vector2.INF
+	state = "on"
+
+
 ## All aboard.
 func board() -> void:
 	_model = null
@@ -280,7 +297,7 @@ func _choose() -> void:
 func _ride(dt: float, boat, chased: bool) -> void:
 	fun = maxf(0.0, fun - 0.006 * dt)
 	if chased: fun = minf(1.0, fun + 0.02 * dt)
-	if main.mode == "board": return
+	if main.mode == "board" or main.game == "story" and main.story.job.has("rider"): return
 	# In a race against another boat they only shout.
 	if main.day.on and main.day.other.state in ["klaar", "vaart"]: _wish = -1
 	else: _want(dt, boat, chased)

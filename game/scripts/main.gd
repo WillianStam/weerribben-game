@@ -1814,7 +1814,7 @@ func play_job(i: int, talk := true) -> void:
 	else: start.call()
 
 
-static func _late(week: int) -> float: return {6: 0.45, 13: -1.0}.get(week, 1.0 if week > 6 else 0.0)
+static func _late(week: int) -> float: return {6: 0.45, 13: -1.0, 14: -1.0}.get(week, 1.0 if week > 6 else 0.0)
 
 
 ## A film you have had, once more; afterwards back to the list. which: a part of the story, or the name of an ending.
@@ -2200,7 +2200,8 @@ func _printed() -> void:
 func _calendar(better := false) -> void:
 	menu_open = true
 	hud.menu_open(true)
-	hud.menus.calendar(kalender, better, play_calendar.bind(Map.place), _main_menu, func():
+	var tale: bool = game == "story"
+	hud.menus.calendar(kalender, better, Callable() if tale else play_calendar.bind(Map.place), story.pictured.bind(kalender.total()) if tale else _main_menu, func():
 		hud.menus.stamp_only(true)
 		for i in 2: await RenderingServer.frame_post_draw
 		var img := get_viewport().get_texture().get_image()
@@ -2577,7 +2578,7 @@ func _season() -> String:
 		if World.december(): return "winter"
 		var month: int = Time.get_date_dict_from_system().month
 		return "herfst" if month in [10, 11] else "lente" if month in [3, 4, 5] else "avond"
-	return "lente" if last == 12 else "nacht" if last == 11 else "herfst" if last >= 7 else "avond"
+	return "lente" if last in [12, 13] else "nacht" if last == 11 else "herfst" if last >= 7 else "avond"
 
 
 ## Back to the page where you choose the race.
@@ -2673,7 +2674,7 @@ func chores_now() -> Array:
 
 ## No clock, so you say yourself when it was enough.
 ## Behind the boat for the letters: no clock, but somebody wins.
-func letters() -> bool: return sloot and loose
+func letters() -> bool: return sloot and loose or game == "story" and story.job.get("type") == "sloot"
 
 
 func over_sloot(card: Dictionary) -> void:

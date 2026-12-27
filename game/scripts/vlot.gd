@@ -58,7 +58,8 @@ const PIECES := [
 	["langetafel", "Een lange tafel"], ["taart", "Een taart van vijf lagen"], ["stokken", "Twee stokken en een scorebord"], ["bbq", "Een halve ton om op te bakken"],
 	["bieten", "Drie bieten met een gezicht"], ["snoep", "Een emmer mandarijnen"], ["lampions", "Elf lampionnen"], ["maan", "Een maan van papier"],
 	["pegels", "IJspegels aan het dak"], ["schaatsen", "Zes paar schaatsen aan de lijn"], ["schots", "Een schots met een sneeuwpop"], ["teller", "Een bord dat aftelt"],
-	["eendhuis", "Een huisje voor de eend"], ["paastak", "Een tak met eieren"], ["tulpen", "Een bad vol tulpen"], ["bankje", "Een bankje waar nog plek is"]]
+	["eendhuis", "Een huisje voor de eend"], ["paastak", "Een tak met eieren"], ["tulpen", "Een bad vol tulpen"], ["bankje", "Een bankje waar nog plek is"],
+	["springstok", "Een springstok, volgens voorschrift"], ["kalender", "De kalender van Truus"], ["ligstoel", "Een ligstoel met een parasol"], ["letterlijn", "Vijf letters aan een lijn"]]
 ## The storm takes the raft apart; until everybody brings back what they found, this is what is left.
 const STORM := 19
 ## Pieces that would land out of sight: first the camera goes there. What it looks at, and from where.
@@ -67,9 +68,10 @@ const CLOSE := {24: [Vector3(3.7, 0.8, -0.2), Vector3(8.6, 2.0, -4.6)], 25: [Vec
 	40: [Vector3(6.9, 0.9, 3.0), Vector3(3.6, 3.2, 10.4)], 41: [Vector3(6.8, 1.5, 3.25), Vector3(5.6, 2.3, 7.0)], 42: [Vector3(9.2, 1.6, 3.2), Vector3(5.9, 2.4, 8.2)], 43: [Vector3(8.6, 1.0, 2.7), Vector3(7.9, 2.4, 6.2)],
 	44: [Vector3(5.4, 0.7, 1.5), Vector3(4.2, 1.7, 5.0)], 45: [Vector3(5.5, 1.4, 3.25), Vector3(4.4, 2.2, 6.4)], 46: [Vector3(7.0, 2.4, 4.3), Vector3(5.2, 2.6, 11.0)], 47: [Vector3(4.9, 3.6, -1.55), Vector3(3.4, 3.0, 5.0)],
 	48: [Vector3(0.0, 2.2, 0.2), Vector3(-1.6, 1.8, 6.4)], 49: [Vector3(6.5, 2.1, 1.6), Vector3(5.4, 2.0, 6.6)], 50: [Vector3(11.3, 0.9, 1.2), Vector3(9.4, 2.1, 7.4)], 51: [Vector3(6.6, 3.6, -1.5), Vector3(5.8, 3.0, 6.0)],
-	52: [Vector3(-5.3, 0.7, 3.4), Vector3(-6.6, 2.0, 8.6)], 53: [Vector3(7.95, 1.9, 3.25), Vector3(6.9, 2.4, 6.6)], 54: [Vector3(-7.7, 0.8, 3.1), Vector3(-6.4, 2.2, 7.6)], 55: [Vector3(11.3, 0.9, 4.0), Vector3(8.6, 2.2, 9.0)]}
+	52: [Vector3(-5.3, 0.7, 3.4), Vector3(-6.6, 2.0, 8.6)], 53: [Vector3(7.95, 1.9, 3.25), Vector3(6.9, 2.4, 6.6)], 54: [Vector3(-7.7, 0.8, 3.1), Vector3(-6.4, 2.2, 7.6)], 55: [Vector3(11.3, 0.9, 4.0), Vector3(8.6, 2.2, 9.0)],
+	56: [Vector3(12.2, 1.9, 4.4), Vector3(9.8, 2.2, 11.4)], 57: [Vector3(10.6, 1.4, 4.4), Vector3(9.6, 2.0, 8.6)], 58: [Vector3(14.1, 1.2, 3.9), Vector3(12.2, 2.4, 9.4)], 59: [Vector3(11.5, 2.1, 4.4), Vector3(11.0, 2.2, 10.2)]}
 ## The picture for the album at the end of every weekend.
-const PHOTO := {3: "Weekend 1. Het vlot heeft een vlag.", 7: "Weekend 2. De snoek zat op de bank.", 11: "Weekend 3. De motor doet het niet.", 15: "Weekend 4. Er wonen ook otters.", 19: "Weekend 5. Wat er nog van over was.", 23: "Weekend 6. Zes borden, twaalf mensen.", 27: "Weekend 7. Iedereen ging naar huis. Hier.", 31: "Weekend 8. Bij Slof thuis. De deur is dicht.", 35: "Weekend 9. Met vakantie. Naar huis.", 39: "Weekend 10. Vlotfest. Uitverkocht.", 43: "Weekend 11. Oma is tachtig. De taart leeft nog.", 47: "Weekend 12. Elf lampionnen, en een maan.", 51: "Weekend 13. Nog 171 dagen.", 55: "Weekend 14. Eén jaar. Er is nog plek."}
+const PHOTO := {3: "Weekend 1. Het vlot heeft een vlag.", 7: "Weekend 2. De snoek zat op de bank.", 11: "Weekend 3. De motor doet het niet.", 15: "Weekend 4. Er wonen ook otters.", 19: "Weekend 5. Wat er nog van over was.", 23: "Weekend 6. Zes borden, twaalf mensen.", 27: "Weekend 7. Iedereen ging naar huis. Hier.", 31: "Weekend 8. Bij Slof thuis. De deur is dicht.", 35: "Weekend 9. Met vakantie. Naar huis.", 39: "Weekend 10. Vlotfest. Uitverkocht.", 43: "Weekend 11. Oma is tachtig. De taart leeft nog.", 47: "Weekend 12. Elf lampionnen, en een maan.", 51: "Weekend 13. Nog 171 dagen.", 55: "Weekend 14. Eén jaar. Er is nog plek.", 59: "Weekend 15. Wouter is vrij."}
 ## What you may change yourself while you sit there: [key, name, number of jobs it takes, whose weekend that is].
 const FLAGS := [["", "De koffer", 4], ["piraat", "Piraat", 4], ["kikker", "Kikker", 8], ["bier", "Een pul", 12], ["oranje", "Oranje", 16]]
 const BESIDE := [["", "Niks ernaast", 0], ["flamingo", "Een flamingo", 8], ["glijbaan", "Een glijbaan", 12], ["hottub", "Een hottub", 20]]
@@ -87,6 +89,7 @@ const FOLK := [
 	[1, "zit", Vector3(-1.02, 1.05, 0.25), -0.6, 0], [4, "zit", Vector3(1.02, 1.05, 0.62), 0.5, 1], [6, "bank", Vector3(-0.64, 0.92, -1.08), PI, 0], [6, "bank", Vector3(0.64, 0.92, -1.08), PI, 1],
 	[11, "sta", Vector3(-2.55, DECK, 0.10), 2.4, "wouter"], [12, "sta", Vector3(1.9, DECK, 1.55), 2.7, 2], [17, "piano", Vector3(-2.72, 0.95, -1.62), 0.0, 3],
 	[20, "sta", Vector3(-0.9, DECK, 2.75), 2.9, "truus"], [20, "sta", Vector3(-3.0, DECK, 1.55), 2.0, "siem"], [22, "stoel", Vector3(1.38, 0.98, 2.02), PI * 0.5, "oma"], [23, "sta", Vector3(0.5, DECK, 2.85), 2.6, "geert"], [26, "sta", Vector3(2.45, DECK, -0.95), -1.2, 4], [35, "stoel", Vector3(-7.55, 0.94, 0.95), PI + 0.35, "rinus"],
+	[56, "bank", Vector3(11.85, 0.80, 3.98), 0.0, "wouter"],
 	[43, "zit", Vector3(6.1, 0.95, 4.05), 0.0, "gijs"], [43, "zit", Vector3(7.5, 0.95, 4.05), 0.0, "riet"]]
 ## The long table, in front of the stage.
 const TABLE := Vector2(7.0, 3.25)
@@ -229,7 +232,7 @@ func build(list: Array) -> void:
 ## quarter of the work.
 const ROUGH := [0.0, 0.025, 0.07]
 ## The shadow comes from a rough raft without the small things: nobody counts the tulips in it.
-const SMALL := ["taart", "tulpen", "paastak", "pegels", "haringen", "lampjes", "bieten", "boxen", "tafel", "stenen", "beker", "sokken", "schaatsen", "bord", "deurmat"]
+const SMALL := ["taart", "tulpen", "paastak", "pegels", "haringen", "lampjes", "bieten", "boxen", "tafel", "stenen", "beker", "sokken", "schaatsen", "bord", "deurmat", "kalender", "letterlijn"]
 var _points := []
 ## By name: the triangles, from fine to rough.
 var _tris := {}
@@ -291,6 +294,8 @@ func people(n: Dictionary) -> void:
 	if not on and GUEST.has(beside) and n.has(3) and not broken: folk.append(GUEST[beside])
 	for f in folk:
 		if not n.has(f[0]) or broken and f[0] > 11: continue
+		# Off duty he has the bench to himself.
+		if f[4] is String and f[4] == "wouter" and (f[0] == 11) == n.has(56): continue
 		if f[1] == "zit" and n.has(6): continue      # they moved to the sofa
 		var who := Person.new()
 		_whole.add_child(who)
@@ -344,6 +349,7 @@ func blocks(at: Vector2) -> Array:
 	if shown.has("podium"): out.append([MID.x + STAGE.x, MID.y + STAGE.y, 0.0, 4.0, 3.9, 1.5, 963])
 	if shown.has("langetafel"): out.append([MID.x + TABLE.x, MID.y + TABLE.y, 0.0, 6.0, 2.8, 1.5, 964])
 	if shown.has("bankje"): out.append([MID.x + 11.35, MID.y + 4.05, 0.0, 2.5, 1.4, 1.5, 965])
+	if shown.has("ligstoel"): out.append([MID.x + 14.25, MID.y + 3.85, 0.0, 2.4, 1.7, 1.5, 968])
 	if shown.has("eendhuis"): out.append([MID.x - 5.35, MID.y + 3.35, 0.0, 1.8, 1.6, 1.5, 966])
 	if shown.has("tulpen"): out.append([MID.x - 7.75, MID.y + 3.15, 0.0, 2.0, 1.3, 1.5, 967])
 	if beside != "" and shown.has("naam"): out.append([MID.x + SPOT.x, MID.y + SPOT.y, 0.0, 2.6, 2.8, 1.5, 961])

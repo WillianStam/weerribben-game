@@ -163,6 +163,10 @@ const FILMS := {
 		{"sec": 4.0, "cam": [[-1, 16.5, 1.9], [-2.2, 16.2, 1.8]], "see": [[-11, 13.8, 1.1], [-11, 13.8, 1.1]], "fov": 46, "say": ["geert", "En, neef? Morgen weer naar huis?"], "put": {"jij": [-11, 12.4, 0.0], "geert": [-11, 15.4, 0.0], "loes": [-30, 2, 0.0]}},
 		{"sec": 3.6, "cam": [[-3.4, 12.2, 1.7], [-4.2, 12.2, 1.7]], "see": "jij", "fov": 38, "say": ["jij", "Morgen? Dan moet ik weer een boomstam over, oom."]},
 		{"sec": 7.0, "cam": [[-16, 24, 4], [-34, 44, 16]], "see": [[0, 0, 2], [0, 0, 5]], "fov": 50, "mood": "nacht", "end": ["Einde", "Morgen weer. Zelfde tijd, zelfde water."]}]},
+	30: {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "lente", "shots": [
+		{"sec": 4.4, "cam": [[34, 17, 4.2], [26, 14.5, 3.2]], "see": [[11, 2, 1.3], [11, 3, 1.3]], "fov": 46, "say": ["", "Mei. Er staat een bankje op het vlot. VRIJ, staat erop."], "put": {"wouter": [44, 13, 0.0]}},
+		{"sec": 4.2, "cam": [[28, 13.4, 1.8], [27, 13.0, 1.7]], "see": "wouter", "fov": 44, "say": ["wouter", "Goedemiddag. Dit is geen controle. Ik ben vrij."], "put": {"wouter": [18, 9.6, 1.0, "zwaai"]}},
+		{"sec": 4.0, "cam": [[8, 13.6, 2.0], [9, 12.6, 1.9]], "see": [[11.3, 4, 1.0], [11.3, 4, 1.0]], "fov": 44, "say": ["krullie", "Wie heeft dat bankje daar eigenlijk neergezet?"], "title": true}]},
 	"jaar": {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "dag", "song": 6, "shots": [
 		{"sec": 3.81, "raft": 4, "late": 0.0, "mood": "dag", "cam": [[-10, 13, 3.4], [-7, 10.5, 2.6]], "see": [[0, 0, 1.2], [0, 0, 1.2]], "fov": 46, "say": ["", "Mei. Vier vaten, een plank en een vlag."]},
 		{"sec": 3.81, "raft": 19, "late": 0.0, "mood": "avond", "cam": [[9, 12.5, 3.2], [6, 10.5, 2.5]], "see": [[0, 0, 1.4], [0, 0, 1.4]], "fov": 46, "say": ["", "Juli. Er kwam een dak op. En een piano."]},
@@ -318,7 +322,7 @@ func _next() -> void:
 func _credits() -> Array:
 	var stars := 0
 	for k in main.story.done: if k >= main.Story.FIRST: stars += int(main.story.done[k])
-	return ["Eén jaar", "%d weekenden, %d sterren en %d kilometer water. En er is nog plek." % [main.Story.WEEKENDS, stars, int(main.prizes.counts.get("km", 0.0))]]
+	return ["Eén jaar", "%d weekenden, %d sterren en %d kilometer water. En er is nog plek." % [14, stars, int(main.prizes.counts.get("km", 0.0))]]
 
 
 func _put(id: String, p: Array) -> void:

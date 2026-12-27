@@ -1148,3 +1148,10 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - Je speelt eerst tegen Slof, dan Lange, Bolle, Sproet en Krullie. Iedereen wordt moe, dus een potje duurt twee tot drie minuten.
 - Twee medailles, en een plek op de lijst met nieuws.
 
+## Ronde 141: Wouter is vrij
+
+- Weekend 15 van het vlot. De agent heeft vakantie en komt op het bankje zitten, in zijn vrijetijdsuniform.
+- Vier opdrachten, met wat er de laatste rondes bij kwam: "Droog overkomen" (fierljeppen), "Sst, Wouter" (de kalender van Truus, met Wouter voorin de kano), "Loes valt in" (op de vlucht met een agent aan boord) en "De kampioen van 1994" (een potje SLOOT tegen Wouter zelf).
+- Op het vlot: een springstok, de kalender, een ligstoel met een parasol en vijf letters aan een lijn. Wouter zit op het bankje.
+- Wie in een opdracht meevaart en wat die roept, staat nu bij de opdracht zelf (`rider` en `chat`).
+

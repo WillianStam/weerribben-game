@@ -35,6 +35,7 @@ func job(i: int) -> Dictionary:
 	if OS.has_environment("KEER"): main.story.tries[i] = int(OS.get_environment("KEER"))
 	main.play_job(i, false)
 	main.set_physics_process(false)
+	if main.story.job.type == "kalender": return _calendar()
 	main.countdown = 0.0
 	main.story.go()
 	var j: Dictionary = main.story.job
@@ -51,15 +52,19 @@ func job(i: int) -> Dictionary:
 		falls[0] += 1
 		if OS.has_environment("LOG"): print("      klap: %s op plek %d, %s, over land %s" % [w, main.route_at, boat.pos.round(), boat.on_land])
 	boat.crashed.connect(fall)
+	# The whole job runs within one frame here, so what the game puts off until the next one has to be said at once.
+	var told := func(kind, _points): main.beside.saw(kind)
+	if j.type == "sloot": boat.event.connect(told)
 	var steps := 0
 	var place := 0
-	for k in 60 * (320 if j.type == "steek" else 200):
+	for k in 60 * (600 if j.type in ["steek", "sloot"] else 200):
 		if main.mode == "board":
 			boat.steer = signf(sin(k * DT * 1.6))
-			if j.type in ["yard", "golf", "bel"]: _behind(j)
+			if j.type == "sloot": _letters(k)
+			elif j.type in ["yard", "golf", "bel"]: _behind(j)
 			elif j.type == "glij": _over_it()
 			elif k % 150 == 100: boat.jump()
-			if boat.airborne and j.type not in ["yard", "golf", "bel"] and k % 20 == 0 and boat.trick == "" and boat._air_left() > 0.6: main._trick(["left", "right", "up"][k / 20 % 3])
+			if boat.airborne and j.type not in ["yard", "golf", "bel", "sloot"] and k % 20 == 0 and boat.trick == "" and boat._air_left() > 0.6: main._trick(["left", "right", "up"][k / 20 % 3])
 		else:
 			p.drive(boat, DT, "weave" if main.pursuit.wouter.state == "on" else "hop" if j.type == "score" and k % 600 < 420 and not _near_ramp(boat) else "clean")
 			var g: Dictionary = main.pursuit._gate
@@ -118,7 +123,7 @@ func job(i: int) -> Dictionary:
 						_aim(f.r.pos + (way * 9.0 - way.orthogonal() * signf((f.r.pos - boat.pos).dot(way.orthogonal()) + 0.01) * 9.0 if far < 16.0 else Vector2.ZERO))
 				if Map.water_distance(boat.pos + Boat.dir(boat.vel_yaw) * 22.0) > -8.0: _aim(Map.circuit[Map.circuit.size() / 2])
 				boat.brake = boat.speed > 14.0
-			if j.type in ["plons", "vis", "dier", "brug", "keil", "slinger", "tent", "helling", "optreden", "steek", "bak", "knal"]: _quietly(j, k)
+			if j.type in ["plons", "vis", "dier", "brug", "keil", "slinger", "tent", "helling", "optreden", "steek", "bak", "knal", "fierljep"]: _quietly(j, k)
 			if j.type == "ijs":
 				main.world.ijs.step(DT, boat)
 			if j.type == "draai": _pirouette()
@@ -164,6 +169,7 @@ func job(i: int) -> Dictionary:
 		if main.bom.on: main.bom.step(DT)
 		if main.keil.on: main.keil.step(DT)
 		if main.slinger.on: main.slinger.step(DT)
+		if main.fierljep.on: main.fierljep.step(DT)
 		if main.helling.on: main.helling.step(DT)
 		if main.band.on: main.band.step(DT)
 		if main.knal.on: main.knal.step(DT)
@@ -185,6 +191,7 @@ func job(i: int) -> Dictionary:
 			print("      %.0f s  ik %.0f m (%.1f m/s, plek %s)  %s" % [k * DT, main.story._mine, boat.speed, main.route_at, main.story.rivals.map(func(r): return "%s %.0f m, %.1f m/s" % [r.name_, main.story._mine - r.at + j.at * 4.0, r.speed])])
 		if not end.is_empty(): break
 	boat.crashed.disconnect(fall)
+	if j.type == "sloot": boat.event.disconnect(told)
 	return {"job": j.name, "good": end[0] if end else false, "stars": end[1] if end else 0, "value": end[2] if end else 0.0, "why": end[3] if end else "nooit klaar", "sec": steps * DT, "falls": falls[0], "count": main.story.count}
 
 
@@ -306,6 +313,16 @@ func _quietly(j: Dictionary, k: int) -> void:
 			"zwaai": if rope.angle > 0.6 and rope.speed > 0.3 and rope.t > 0.4: rope.release()
 			"klaar": rope.leave()
 		return
+	var pole = main.fierljep
+	if pole.on:
+		match pole.state:
+			"sta", "ren": if k % 9 == 0: pole.tap(k / 9 % 2)
+			"stok":
+				if k % 11 == 0: pole.tap(k / 11 % 2)
+				if pole.angle > 0.55: pole.let_go()
+			"nat": if pole.t > 1.8: pole.tap(0)
+			"klaar": if pole.t > 0.5: pole.leave()
+		return
 	var tent = main.day.tent
 	if tent.on:
 		# A hand that is a tenth of a second off now and then.
@@ -359,7 +376,7 @@ func _quietly(j: Dictionary, k: int) -> void:
 		else: band.done()
 		return
 	var at = main.story.target()
-	if j.type in ["helling", "optreden", "steek", "bak"] and at == null: boat.brake = true
+	if j.type in ["helling", "optreden", "steek", "bak", "fierljep"] and at == null: boat.brake = true
 	if j.type in ["keil", "slinger"] and at == null: boat.brake = true
 	if j.type == "keil" and at == null: boat.brake = true
 	if at != null and (j.type not in ["dier", "brug"] or boat.pos.distance_to(at) < (60.0 if j.type == "dier" else 26.0)):
@@ -376,6 +393,64 @@ func _quietly(j: Dictionary, k: int) -> void:
 			main.vissen.tap(boat)
 		elif main.vissen.state == "beet" and main.vissen._t > 0.4: main.vissen.tap(boat)
 		elif main.vissen.state == "zie" and main.vissen._t > 1.5: main.vissen.tap(boat)
+
+
+## With the canoe along the animals: slowly when one comes into sight.
+var _slack := 0.0
+func _calendar() -> Dictionary:
+	end = []
+	main.countdown = 0.05
+	var sec := 0.0
+	while end.is_empty() and sec < 600.0:
+		sec += DT
+		if main.started and main.countdown <= 0.0: _pictures()
+		main._physics_process(DT)
+		if int(sec / DT) % 4 == 0: main._process(DT * 4.0)
+		if main.hud.menus.page == "kalender":
+			var on: Array = main.hud.menus.find_children("*", "Button", true, false).filter(func(b): return "Verder" in b.text)
+			check(on.size() == 1, "onder de kalender staat Verder")
+			on[0].pressed.emit()
+	return {"job": main.story.job.name, "good": end[0] if end else false, "stars": end[1] if end else 0, "value": end[2] if end else 0.0, "why": end[3] if end else "nooit klaar", "sec": sec}
+
+
+func _pictures() -> void:
+	var c = main.kalender
+	var boat = main.boat
+	if main.course.on and main.course.line.size() > 1:
+		var to: Vector2 = main.course.line[mini(3, main.course.line.size() - 1)] - boat.pos
+		boat.steer = clampf(-angle_difference(boat.vel_yaw, atan2(-to.x, -to.y)) * 2.4, -1.0, 1.0)
+	main.gear = 2 if c.shot.is_empty() else (0 if c.shot.d < c.shot.far * 0.7 else 1) if c.shot.wanted else 1
+	_slack = _slack + DT if boat.speed < 1.2 else 0.0
+	if c.may() and c.shot.wanted:
+		var best := 0
+		for w in c.wishes: if w.kind == c.shot.kind: best = w.best
+		if best == 0 and (c.worth() >= 74 or c.worth() > 40 and _slack > 3.0): c.snap()
+	if _slack > 7.0:
+		_slack = 0.0
+		boat.place(boat.pos, -Boat.dir(boat.yaw), 3.0)
+	if c.had() == c.wishes.size() and c._ready_.visible: c._ready_.pressed.emit()
+
+
+## Whatever is asked, most of the time.
+var _plan := ""
+var _state := ""
+var _can := true
+func _letters(k: int) -> void:
+	var n = main.beside
+	var b = main.boat
+	if n.state != _state:
+		_state = n.state
+		_can = randf() < 0.75
+		var book: Array = b.tricks.keys().filter(func(q): return not n.used.has(b.tricks[q][0]))
+		_plan = n.key if _state == "jij" else book[-1] if book else "left"
+	if n.state not in ["jij", "doe"] or not _can: return
+	var twice: bool = n.state == "jij" and n._times > 1
+	if not b.airborne and b.immune <= 0.0 and k % 50 == 0:
+		b.jump()
+		b.vy = 9.8 if twice else 7.8
+		b.launched = true
+	elif b.airborne and b.trick == "" and b.moves.is_empty() and b._air_left() > 0.7: main._trick(_plan)
+	elif twice and b.trick != "" and b.turns < 2: main._trick(_plan)
 
 
 ## Behind the ship and in over the rollers of its stern; then round, back to where you can take another run at it.
