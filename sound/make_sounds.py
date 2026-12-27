@@ -129,3 +129,5 @@ if __name__ == "__main__":
     t = t_(1.15); u = t / 1.15; f = 245 * np.interp(u, [0, .12, .6, 1], [.86, 1.08, 1.0, .80]) * (1 + .045 * np.sin(2 * np.pi * 8.5 * t)); ph = 2 * np.pi * np.cumsum(f) / SR; x = np.zeros(len(t))
     for k in range(1, 22): g = k * f; x += np.sin(k * ph + k * .9) * (.8 * np.exp(-((g - 640) / 190) ** 2) + np.exp(-((g - 1750) / 330) ** 2) + .4 * np.exp(-((g - 2700) / 420) ** 2))
     save("bee", fade(np.tanh(1.4 * norm(x) * (.62 + .38 * np.sin(2 * np.pi * 8.5 * t + 1))) * np.interp(u, [0, .06, .7, 1], [0, 1, .8, 0]), 0.05), 0.6)
+    # A sail that flaps: a dull clap of cloth, with the rustle after it.
+    x = burst(0.34, 90, 620, 0.006, 26, 1.2); y = burst(0.34, 700, 3400, 0.012, 17, 1.0); n = min(len(x), len(y)); save("zeil", fade(x[:n] + 0.22 * y[:n]), 0.5)

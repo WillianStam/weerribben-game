@@ -1170,3 +1170,20 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - SLOOT heeft een zesde tegenstander: Wouter, en vrij is hij beter in vorm dan in het verhaal. Na 14 beurten kost elke plons een letter, ook bij het voordoen: een potje bij Sproet kon anders negen minuten duren.
 - De regel bovenin (doel, plek, tijd over) staat op een donker strookje, zodat je hem ook over riet, wolken en zeilen kunt lezen.
 
+## Ronde 144: kale takken
+
+- In de winter zijn de bomen kaal: elk bosje bladeren wordt een takje met sneeuw erop, en een knotwilg krijgt rechte twijgen. Zelfde model, dus geen extra gewicht; er wordt juist minder getekend.
+- Op het water drijft in de herfst gevallen blad en in de winter ijsgruis, in plaats van altijd groen kroos.
+
+## Ronde 145: weekend 16, motorvrij
+
+- Het verhaal gaat verder in juni: Loes roept een motorvrij weekend uit. Vier klussen met wat er de laatste rondes bij kwam: de zeilwedstrijd, verstoppertje met de kano, patat bezorgen onder zeil, en 's avonds winnen van de barones en haar "karakter".
+- Het vlot krijgt er een hoek bij: een windwijzer van een koekenpan, een buutpaal, een hangmat van een oud zeil en de motor van de barones, met zes bloemen in de cilinders.
+- Lukt een wedstrijd niet, dan gaan de anderen bij elke poging iets rustiger varen. Wie vaker laatste wordt, hoeft alleen nog uit te varen.
+
+## Ronde 146: het zeil klappert
+
+- Recht tegen de wind in valt het zeil stil: het klappert heen en weer, met geluid. Zo voel je zonder uitleg dat je schuin moet varen. Daarbuiten bolt het naar de kant waar de wind heen gaat; eerst bolde het de helft van de tijd verkeerd om.
+- Foto maken met de telefoon rechtop: verschijnt de balk van de browser, dan schuiven de knoppen mee in plaats van onder de rand te vallen. En het aftelcijfer staat niet meer over de tekst.
+- `tests/tijd.gd` meet nu ook de zeilwedstrijd. Die meting vond een fout: begon je meteen na het watergevecht aan iets anders, dan bleef het gevecht half doorlopen. Elk uitje ruimt nu alles op wat er nog liep (`_drop`).
+

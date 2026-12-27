@@ -3,7 +3,7 @@ extends RefCounted
 ## The first three jobs of a weekend may be done in any order; the fourth is the evening on the raft.
 ## How a job is played stands in story.gd. raft: what they say about the new piece.
 
-const WEEKENDS := ["Drie vaten en een plank", "Het theeblad", "Hout van een ander", "Een dak erop", "De piano", "De laatste avond", "Nazomer", "Nummer 13", "Met vakantie", "Het optreden", "Oma wordt tachtig", "Elf november", "Het jaar uit", "Weer van voren af aan", "Wouter is vrij"]
+const WEEKENDS := ["Drie vaten en een plank", "Het theeblad", "Hout van een ander", "Een dak erop", "De piano", "De laatste avond", "Nazomer", "Nummer 13", "Met vakantie", "Het optreden", "Oma wordt tachtig", "Elf november", "Het jaar uit", "Weer van voren af aan", "Wouter is vrij", "Motorvrij weekend"]
 ## So many jobs until the raft is finished and the summer is over; what comes after that is an encore.
 const SUMMER := 24
 const JOBS := [
@@ -261,6 +261,22 @@ const JOBS := [
 		"before": [["sproet", "Wie durft er tegen mij? SLOOT! Tot je niet meer kunt!", 1], ["wouter", "Ik heb dat weleens gedaan.", 0], ["krullie", "Jij?", 2], ["wouter", "In 1994. Nederlands kampioen. Bij de politie."], ["lange", "Hoeveel deden er mee?"], ["wouter", "Dat is niet gevraagd.", 0], ["jij", "Pak een plank, Wouter.", 1]],
 		"after": [["wouter", "Ik heb verloren.", 0], ["sproet", "En je LACHT!", 1], ["wouter", "Maandag moet ik jullie weer bekeuren."], ["jij", "Maandag."], ["wouter", "Vandaag is het zaterdag.", 1], ["slof", "Al een jaar.", 1]],
 		"raft": [["krullie", "Vijf letters aan een lijn. Voor wie verliest."], ["wouter", "Mag ik er even onder zitten?"], ["jij", "Daar is dat bankje voor."]]},
+	{"part": 31, "week": 15, "name": "Motorvrij", "goal": "Word derde of beter in de zeilwedstrijd", "type": "zeil", "mode": "boat", "kind": "jol", "at": 70, "mood": "dag", "stars": [2, 3, 4], "unit": "plek",
+		"before": [["loes", "Dit is het Motorvrij Weekend. Van de gemeente. Voor de stilte.", 0], ["krullie", "Hoe lang duurt dat?"], ["loes", "Een weekend. Vandaar de naam."], ["slof", "Ik heb geen motor nodig. Ik ga toch nergens heen.", 1], ["lange", "In de schuur van Truus liggen vier zeiljollen. Met zeil!", 1], ["jij", "Kan iemand van ons zeilen?"], ["krullie", "Nee. Dus het wordt een eerlijke wedstrijd.", 1]],
+		"after": [["lange", "Ik ben drie keer overstag gegaan!", 1], ["slof", "Ik twee keer overboord."], ["jij", "Hoor je dat?"], ["krullie", "Wat?"], ["jij", "Niks. Je hoort helemaal niks.", 1]],
+		"raft": [["krullie", "Een windwijzer. Dan weten we waar hij vandaan komt."], ["slof", "Waarom een koekenpan?"], ["krullie", "Dan weet je meteen wanneer het eten klaar is."]]},
+	{"part": 31, "week": 15, "name": "Wie niet weg is", "goal": "Vind je vier vrienden, met de kano", "type": "buut", "mode": "boat", "kind": "kanadees", "at": 92, "mood": "dag", "stars": [1, 2, 3], "unit": "buut",
+		"before": [["sproet", "Het is zo STIL! Dat is het beste weer voor verstoppertje!", 1], ["lange", "Verstoppen? Ik?", 2], ["krullie", "Jij bent een prima boom, Lange."], ["slof", "Mag ik een doos?"], ["jij", "Ik tel tot tien. En ik zoek met de kano, want die mag."], ["sproet", "Niet kijken! NIET KIJKEN!", 1]],
+		"after": [["sproet", "NOG EEN KEER!", 1], ["slof", "Ik heb geslapen in die doos. Het was een goede doos."], ["jij", "Je snurkte. Zo vond ik je.", 1], ["slof", "Dan was het een heel goede doos.", 1]],
+		"raft": [["sproet", "Een paal! Nu kan ik buut roepen!"], ["lange", "Hoe vaak?"], ["sproet", "BUUT! BUUT! BUUT!"]]},
+	{"part": 31, "week": 15, "name": "Patat onder zeil", "goal": "Gooi bij zes huizen patat op de kant", "type": "deliver", "mode": "boat", "kind": "jol", "at": 92, "spots": [106, 122, 138, 156, 172, 188], "bag": Color(0.96, 0.78, 0.22), "gift": "Patat!", "thanks": ["Nog WARM!", "Zonder motor? Knap!", "Waar is de mayonaise?", "Hij zit in mijn haar!", "Er missen er vier!", "Volgende week weer!"], "mood": "dag", "limit": 70.0, "stars": [70, 28, 22], "unit": "tijd",
+		"before": [["rinus", "Zes bestellingen, en mijn motor mag niet aan! Weet je wat koude patat is?", 2], ["slof", "Lunch."], ["rinus", "Het einde van een bedrijf! Dat is het!", 2], ["jij", "Geef maar hier. Wij hebben wind."], ["rinus", "En als het niet waait?"], ["jij", "Dan eet Slof ze op.", 1], ["slof", "Ik hoop op mooi weer.", 1]],
+		"after": [["rinus", "Nog warm! Met de wind bezorgd!", 1], ["jij", "Er missen wel vier frietjes."], ["slof", "Dat was de wind."]],
+		"raft": [["slof", "Nog een hangmat. Van een oud zeil."], ["lange", "Hij wiegt vanzelf!"], ["slof", "Ik heb er twee uur niet in bewogen. Zo goed is hij."]]},
+	{"part": 31, "week": 15, "eve": true, "name": "Karakter", "goal": "Versla de barones, onder zeil", "type": "zeil", "lady": true, "mode": "boat", "kind": "jol", "at": 0, "mood": "avond", "stars": [2, 3, 4], "unit": "plek",
+		"before": [["barones", "Een Van Beulake vaart altijd motorvrij. Al honderd jaar.", 0], ["krullie", "En wat ronkt er dan onder uw dek?"], ["barones", "Dat is karakter.", 1], ["loes", "Ik hoor het ook. Het lekt olie.", 2], ["barones", "Eén wedstrijd. Wint u van mij, dan mag de agente onder mijn vloer kijken."], ["jij", "En als u wint?"], ["barones", "Dan was het de wind, jongeman.", 0]],
+		"after": [["loes", "Zes cilinders. Uit een tractor!", 2], ["barones", "Hij heeft nooit iemand kwaad gedaan.", 2], ["krullie", "Mogen wij hem hebben? Er passen precies zes bloemen in.", 1], ["barones", "Bloemen. En wie geeft ze water?"], ["slof", "Dat gaat hier vanzelf.", 1]],
+		"raft": [["barones", "Hij staat er netjes bij."], ["krullie", "U mag hem altijd komen opzoeken."], ["barones", "Dinsdag. Dan poets ik zijn koper."]]},
 ]
 ## What each job teaches; told when it starts.
 const LEARN := {
@@ -311,6 +327,10 @@ const LEARN := {
 	"Droog overkomen": "Leg stil bij de sloot. Links, rechts, links is rennen en klimmen. Laat los als je over het midden bent",
 	"Sst, Wouter": "Vaar stil en kom dichtbij. Is het kader groen, druk dan af. Van elk dier telt je beste foto",
 	"Loes valt in": "Uit het zicht blijven telt. Riet, bruggen en een andere sloot helpen",
+	"Motorvrij": "Recht tegen de wind in kom je er niet. Vaar er schuin tegenin, om en om",
+	"Wie niet weg is": "Luister naar het gegiechel, en kijk bovenaan hoe warm je bent",
+	"Patat onder zeil": "Dwars op de wind ga je het hardst. Vlaag? Stuur de wind in",
+	"Karakter": "Zij vaart recht tegen de wind in. Niemand weet hoe",
 	"De kampioen van 1994": "Om de beurt doet iemand een truc voor. Doe hem na, of je krijgt een letter",
 	"Zeven deuren": "Gas los voor de deur, en blijf liggen tot het liedje uit is",
 	"De lichtjesstoet": "Rustig aan is snel genoeg. Komt er een windvlaag, dan gas helemaal los",

@@ -124,6 +124,8 @@ var _tap_t := 9.0
 ## Under sail: what the wind gives you on this course, which side it comes from (1: right), how open the water is, how far
 ## you heel, how long the gust still blows and how many you caught.
 var draw := 1.0
+## How hard the sail flaps: 1 straight into the wind.
+var luff := 0.0
 var windward := 1.0
 var open := 0.0
 var heel := 0.0
@@ -333,6 +335,8 @@ func _sail(dt: float) -> void:
 	open = lerpf(open, smoothstep(-7.0, -14.0, bank), 1.0 - exp(-2.0 * dt))
 	# With way on you get through the wind.
 	draw = lerpf(draw, lerpf(0.93, course(Map.WIND.dot(fwd)), open), 1.0 - exp(-1.3 * dt))
+	# Straight into the wind the cloth has nothing to lean on.
+	luff = lerpf(luff, open * smoothstep(0.66, 0.90, -Map.WIND.normalized().dot(fwd)) if not airborne else 0.0, 1.0 - exp(-4.0 * dt))
 	if gust > 0.0:
 		gust -= dt
 		_held += dt * (1.0 if steer * windward > 0.18 else -1.0 if steer * windward < -0.3 else 0.0)

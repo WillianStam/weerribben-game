@@ -36,6 +36,7 @@ func job(i: int) -> Dictionary:
 	main.play_job(i, false)
 	main.set_physics_process(false)
 	if main.story.job.type == "kalender": return _calendar()
+	if main.story.job.type in ["zeil", "buut"]: return _out_there()
 	main.countdown = 0.0
 	main.story.go()
 	var j: Dictionary = main.story.job
@@ -393,6 +394,44 @@ func _quietly(j: Dictionary, k: int) -> void:
 			main.vissen.tap(boat)
 		elif main.vissen.state == "beet" and main.vissen._t > 0.4: main.vissen.tap(boat)
 		elif main.vissen.state == "zie" and main.vissen._t > 1.5: main.vissen.tap(boat)
+
+
+## Sailing: zigzag to the buoys. Hide and seek: along the course to whoever is nearest.
+func _out_there() -> Dictionary:
+	end = []
+	main.countdown = 0.0
+	main.story.go()
+	var sec := 0.0
+	var tack := 1.0
+	var slack := 0.0
+	var b = main.boat
+	var into := atan2(Map.WIND.x, Map.WIND.y)
+	if main.verstop.on: check(main.verstop.hidden.size() == 4, "vier verstopt, op %s m" % [main.verstop.hidden.map(func(h): return int(h.spot.distance_to(b.pos)))])
+	while end.is_empty() and sec < 400.0:
+		sec += DT
+		if main.wedstrijd.on:
+			var to: Vector2 = main.wedstrijd.goal() - b.pos
+			var want := atan2(-to.x, -to.y)
+			if to.length() > 42.0 and absf(angle_difference(into, want)) < 0.86:
+				var w: Vector2 = Map.WIND.normalized()
+				if -to.dot(w.orthogonal()) * signf(Boat.dir(into + 0.92 * tack).dot(w.orthogonal())) > 9.0 + 0.16 * to.length(): tack = -tack
+				want = into + 0.92 * tack
+			b.steer = lerpf(b.steer, clampf(-angle_difference(b.yaw, want) * 2.2, -1.0, 1.0), 0.2)
+		elif main.verstop.on:
+			var h: Dictionary = main.verstop.nearest()
+			if not h.is_empty():
+				if not main.course.on or main.course.goal.distance_to(h.spot) > 9.0: main.course.begin(h.spot)
+				main.course.step(DT, b.pos)
+				if b.pos.distance_to(h.spot) < 12.0: _aim(h.spot)
+				elif main.course.line.size() > 1: _aim(main.course.line[mini(3, main.course.line.size() - 1)])
+			b.brake = b.speed > 10.0
+			slack = slack + DT if b.speed < 1.0 else 0.0
+			if slack > 6.0:
+				slack = 0.0
+				b.place(b.pos, -Boat.dir(b.yaw), 3.0)
+		main._physics_process(DT)
+		if int(sec / DT) % 4 == 0: main._process(DT * 4.0)
+	return {"job": main.story.job.name, "good": end[0] if end else false, "stars": end[1] if end else 0, "value": end[2] if end else 0.0, "why": end[3] if end else "nooit klaar", "sec": sec}
 
 
 ## With the canoe along the animals: slowly when one comes into sight.

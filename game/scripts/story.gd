@@ -15,7 +15,7 @@ const Rival = preload("res://scripts/rival.gd")
 const Zomer = preload("res://scripts/zomer.gd")
 const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "sjaak": "Sjaak Fuik", "riet": "Riet", "loes": "Loes van de Gemeente", "barones": "Barones van Beulake", "schipper": "De bleke schipper", "harm": "Boer Harm", "berta": "Berta", "wim": "Weerman Wim", "gijs": "Gids Gijs", "oma": "Oma", "sproet": "Sproet", "lange": "Lange", "krullie": "Krullie", "slof": "Slof", "jij": "Jij"}
 const PARTS: Array = ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter", "De Grote Regatta", "De klok van Beulake", "De koe van Harm", "Code paars", "De geitenhoorn", "Het eten staat klaar", "Kom varen", "De klomp van Sjaak", "Eén laars", "De bonte was", "Links bij links"] + Zomer.WEEKENDS
-const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"], [118, "Hoornblazer van Giethoorn"], [133, "Kleinkind van Beulake"], [146, "Schipper van de zomer"], [158, "Schutpatroon van Zwartsluis"], [170, "Fluisteraar van het riet"], [182, "Drager van de vlag"], [194, "Verhuizer van de Wieden"], [225, "Vlotbouwer"], [258, "Kapitein van De Koffer"], [288, "Bewoner van nummer 13"], [302, "Kampeerder zonder haringen"], [318, "Zanger van het vlot"], [332, "Aan tafel bij oma"], [344, "Lichtje van de Wieden"], [356, "Schipper van twaalf maanden"], [368, "Blijver"], [380, "Vriend van de politie"]]
+const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"], [118, "Hoornblazer van Giethoorn"], [133, "Kleinkind van Beulake"], [146, "Schipper van de zomer"], [158, "Schutpatroon van Zwartsluis"], [170, "Fluisteraar van het riet"], [182, "Drager van de vlag"], [194, "Verhuizer van de Wieden"], [225, "Vlotbouwer"], [258, "Kapitein van De Koffer"], [288, "Bewoner van nummer 13"], [302, "Kampeerder zonder haringen"], [318, "Zanger van het vlot"], [332, "Aan tafel bij oma"], [344, "Lichtje van de Wieden"], [356, "Schipper van twaalf maanden"], [368, "Blijver"], [380, "Vriend van de politie"], [392, "Kind van de wind"]]
 
 ## at: where on the lap you start. way: 1 along, -1 against. Everything with three numbers is for one, two and three stars.
 const VILLAGE := [
@@ -470,6 +470,11 @@ static func kinder(j: Dictionary, n: int) -> Dictionary:
 	if j.type == "slinger":
 		out.stars = j.stars.map(func(s): return s - 15 * n)
 		out.goal = j.goal.replace(str(j.stars[0]), str(out.stars[0]))
+	if j.type == "zeil" and n > 1:
+		# The last one but one does as well, in the end.
+		if not j.has("lady"):
+			out.stars[0] = 1
+			out.goal = "Zeil de wedstrijd uit"
 	if j.type == "fierljep":
 		out.stars = j.stars.map(func(s): return s - 0.8 * n)
 		out.goal = j.goal.replace("%d meter" % j.stars[0], ("%.1f meter" % out.stars[0]).replace(".", ","))
@@ -513,6 +518,8 @@ func comfort(why := "") -> String:
 		"slinger", "helling": return "Volgende keer hoef je minder te halen"
 		"fierljep": return "Volgende keer hoef je minder ver"
 		"kalender": return "Volgende keer is Truus sneller tevreden"
+		"zeil": return "Volgende keer waait het voor hen wat minder"
+		"buut": return "Volgende keer giechelen ze harder"
 		"sloot": return "Volgende keer is Wouter sneller moe"
 		"optreden": return "Volgende keer zingen we wat harder mee"
 		"steek": return "Volgende keer hoeven er minder in het water"
@@ -910,6 +917,7 @@ func go() -> void:
 	running = true
 	if job.type == "arrest": main.duty.start(job.who, true, 12)
 	if job.type == "kalender": main.kalender.begin(main.boat)
+	if job.type == "buut": main.verstop.begin(main.boat)
 	if job.type == "sloot":
 		main.beside = main.pals[1]
 		main.beside.begin(job.pal)
@@ -1474,6 +1482,22 @@ func pictured(points: int) -> void:
 	else: _lose("%d van de %d punten" % [points, job.stars[0]])
 
 
+## Round the buoys. In the evening it is only about her.
+func sailed(place: int, ahead: bool) -> void:
+	if not running or job.type != "zeil": return
+	_glad = maxi(5 - place, 2) if ahead and job.has("lady") else 5 - place
+	if ahead if job.has("lady") else _glad >= job.stars[0]: _win()
+	else: _lose("De barones was eerder" if job.has("lady") else "Je werd laatste")
+
+
+## Everybody found, or not.
+func sought(stars: int, left_: int) -> void:
+	if not running or job.type != "buut": return
+	_glad = stars
+	if stars > 0: _win()
+	else: _lose("Er %s nog %d verstopt" % ["zat" if left_ == 1 else "zaten", left_])
+
+
 ## Five letters: how many you did not get.
 func spelled(won: bool, spare: int) -> void:
 	if not running or job.type != "sloot": return
@@ -1714,7 +1738,7 @@ func _win() -> void:
 	if job.unit == "punten": v = main.score + (main.pursuit.points if job.type == "chase" else 0.0)
 	if job.unit == "ballen": v = left()
 	if job.unit == "stukken": v = main.sjouw.aboard()
-	if job.unit in ["plons", "stuiters", "zwaai", "sterren", "lagen", "nat", "gaar", "lichtjes", "pijlen", "sprong", "kalender", "letters"]: v = _glad
+	if job.unit in ["plons", "stuiters", "zwaai", "sterren", "lagen", "nat", "gaar", "lichtjes", "pijlen", "sprong", "kalender", "letters", "plek", "buut"]: v = _glad
 	if job.unit in ["sfeer", "recht"]: v = roundf(_glad * 100.0)
 	if job.unit == "voorsprong":
 		v = 99.0
@@ -1739,7 +1763,7 @@ const COUNTED := {
 	"Zand erover": "Zandzakken", "Het terras waait weg": "Parasols", "Glamping": "Kampeerders", "Vreemd water": "Bruggen", "Stroopwafeldiplomatie": "Stroopwafels",
 	"Omdraaien, neef": "Volg de klok", "Flessenpost": "Flessen", "Eén klomp": "Klompen", "Op de pof": "Rekeningen", "Allemaal links": "Laarzen", "Zes daken": "Bossen riet",
 	"Gepiep in de nacht": "Sporen", "U bent uitgenodigd": "Uitnodigingen", "De rolkoffer": "Ringen", "Zes blauwe vaten": "Vaten", "Licht uit, neef uit": "Naar de sluis",
-	"Een dak van Riet": "Bossen riet", "Er luidt iets": "Gelui", "Wat drijft, komt aan": "Opgehaald", "De lege stoel": "Volg de klok", "Acht haringen": "Haringen", "Een bos per deur": "Tulpen"}
+	"Een dak van Riet": "Bossen riet", "Er luidt iets": "Gelui", "Wat drijft, komt aan": "Opgehaald", "De lege stoel": "Volg de klok", "Acht haringen": "Haringen", "Patat onder zeil": "Patat", "Een bos per deur": "Tulpen"}
 
 
 func line() -> String:
@@ -1761,6 +1785,8 @@ func line() -> String:
 		"helling": return "Leg stil bij de trailerhelling"
 		"fierljep": return "Leg stil bij de springsloot"
 		"kalender": return main.kalender.line()
+		"zeil": return main.wedstrijd.line()
+		"buut": return main.verstop.line()
 		"sloot": return ""      # the card says it
 		"optreden": return "Leg stil naast het vlot"
 		"glij": return "Glijbanen %d / %d" % [mini(count, job.need), job.need]
@@ -1818,6 +1844,8 @@ func text(v: float) -> String:
 		"sprong": return ("Een sprong van %.1f meter" % v).replace(".", ",")
 		"kalender": return "Een kalender van %d punten" % v
 		"letters": return "Nog %d van de 5 letters over" % v
+		"plek": return ["", "Laatste", "Derde", "Tweede", "Eerste"][clampi(int(v), 1, 4)] + " over de streep"
+		"buut": return "Alle vier gevonden"
 		"zwaai": return ("Samen %d punten" if job.type == "helling" else "Een zwaai van %d punten") % v
 		"sterren": return "Een liedje van %d %s" % [v, "ster" if v < 2.0 else "sterren"]
 		"lagen": return "%d van de 5 lagen heel" % v
@@ -1843,6 +1871,8 @@ static func wish(j: Dictionary) -> String:
 		"sprong": return "kom droog aan de overkant"
 		"kalender": return "van elk dier een foto met een groen kader"
 		"letters": return "krijg zelf hooguit één letter"
+		"plek": return "word eerste"
+		"buut": return "vind ze zonder omwegen"
 		"zwaai": return ("samen %d punten" if j.type == "helling" else "een zwaai van %d punten") % v
 		"sterren": return "zo speel je bijna geen noot mis"
 		"lagen": return "%s 5 lagen heel" % ("alle" if v >= 5.0 else "%d van de" % v)

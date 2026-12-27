@@ -368,7 +368,7 @@ func layout(s: Vector2, is_tall: bool) -> void:
 	_place(labels.message, 0, text_y, s.x)
 	_place(labels.sub, 0, text_y + 58, s.x)
 	_place(labels.gain, 0, s.y - 170, s.x)
-	_place(labels.count, 0, s.y * (0.385 if tall else 0.36), s.x)
+	_place(labels.count, 0, maxf(s.y * 0.385, text_y + 104.0) if tall else s.y * 0.36, s.x)
 	siren.size = Vector2(340, 58)
 	siren.position = Vector2(s.x * 0.5 - 170, my + (262.0 if tall else 0.0))
 	dial.size = Vector2(300, 84)

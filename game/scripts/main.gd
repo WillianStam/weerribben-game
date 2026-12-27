@@ -1830,7 +1830,7 @@ func play_job(i: int, talk := true) -> void:
 	else: start.call()
 
 
-static func _late(week: int) -> float: return {6: 0.45, 13: -1.0, 14: -1.0}.get(week, 1.0 if week > 6 else 0.0)
+static func _late(week: int) -> float: return {6: 0.45, 13: -1.0, 14: -1.0, 15: 0.0}.get(week, 1.0 if week > 6 else 0.0)
 
 
 ## A film you have had, once more; afterwards back to the list. which: a part of the story, or the name of an ending.
@@ -1906,6 +1906,7 @@ func _hitch() -> void:
 		"fight":
 			_onto_lake()
 			nat.begin(boat, story.job.limit)
+		"zeil": _to_the_buoys(wedstrijd.begin(story.job.has("lady"), story.mild()))
 
 
 ## Out on the lake, where there is room to swing.
@@ -1919,6 +1920,17 @@ func _onto_lake() -> void:
 	world.arrive(at)
 	life.arrive()
 	cam.position = Vector3(at.x - way.x * 14.0, 6.0, at.y - way.y * 14.0)
+
+
+## At the start of the sailing race: [place, heading].
+func _to_the_buoys(from: Array) -> void:
+	boat.place(from[0], from[1], 0.0)
+	_wet = from[0]
+	route_at = Map.nearest_route(from[0])
+	trail.clear()
+	world.arrive(from[0])
+	life.arrive()
+	cam.position = Vector3(from[0].x - from[1].x * 14.0, 6.0, from[0].y - from[1].y * 14.0)
 
 
 ## An evening at the fire, near the raft at home. No boat, no clock: only the song.
@@ -2223,14 +2235,7 @@ func play_sailing() -> void:
 	_off()
 	gear = 2
 	_wind_told = maxi(_wind_told, 1)
-	var from: Array = wedstrijd.begin()
-	boat.place(from[0], from[1], 0.0)
-	_wet = from[0]
-	route_at = Map.nearest_route(from[0])
-	trail.clear()
-	world.arrive(from[0])
-	life.arrive()
-	cam.position = Vector3(from[0].x - from[1].x * 14.0, 6.0, from[0].y - from[1].y * 14.0)
+	_to_the_buoys(wedstrijd.begin())
 	if wedstrijd.noble() and prizes.counts.get("zeil_barones", 0.0) < 1.0: hud.say("De barones doet mee", "\"Slof is ziek. Ik heb zijn plaats gekocht.\"")
 	else: hud.say("Tegen de wind in!", "Vaar schuin, om en om, naar de gele ring")
 	countdown = 3.0
@@ -2238,12 +2243,16 @@ func play_sailing() -> void:
 
 
 func _sailed() -> void:
+	if game == "story":
+		wedstrijd.on = false
+		story.sailed(wedstrijd.place, wedstrijd.beat_her())
+		return
 	wedstrijd.on = false
 	_bank()
 	started = false
 	var won: bool = wedstrijd.place == 1
-	var lady: bool = wedstrijd.noble()
-	if lady and wedstrijd.order().find("Jij") < wedstrijd.order().find("De barones"): prizes.add("zeil_barones")
+	var lady: bool = wedstrijd.with_lady
+	if wedstrijd.beat_her(): prizes.add("zeil_barones")
 	var had: float = wedstrijd.record()
 	var better: bool = had <= 0.0 or wedstrijd.time < had
 	if better: Book.open().set_value("race", "zeil", wedstrijd.time)
@@ -2297,6 +2306,9 @@ func _all_found() -> void:
 	var many: int = verstop.hidden.size()
 	var all: bool = verstop.found == many
 	verstop.on = false
+	if game == "story":
+		story.sought(n, many - verstop.found)
+		return
 	_bank()
 	started = false
 	var key := "zoek_" + Map.place
@@ -2675,7 +2687,7 @@ func _season() -> String:
 		if World.december(): return "winter"
 		var month: int = Time.get_date_dict_from_system().month
 		return "herfst" if month in [10, 11] else "lente" if month in [3, 4, 5] else "avond"
-	return "lente" if last in [12, 13] else "nacht" if last == 11 else "herfst" if last >= 7 else "avond"
+	return "avond" if last == 14 else "lente" if last in [12, 13] else "nacht" if last == 11 else "herfst" if last >= 7 else "avond"
 
 
 ## Back to the page where you choose the race.
@@ -5007,6 +5019,7 @@ func _layout() -> void:
 		var at: String = hud.menus.page
 		if at == "uitslag": hud.menus.fit_card()
 		elif at == "kalender": _calendar()
+		elif at == "foto": _photo()
 		elif at not in ["", "foto", "stempel", "praat"]: _page.call_deferred(at)
 	# Turned over in a menu: build the same page again. A conversation or a result starts again as the list.
 	if turned and (menu_open or not started):

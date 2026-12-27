@@ -26,7 +26,7 @@ const CREW := [
 	{"id": "slof", "name": "Slof", "pace": 0.865, "luck": 0.25, "paint": Color(0.20, 0.50, 0.24), "over": "Welke kant op is de wind?", "under": "Waren we al begonnen?", "first": "\"Ik ben alleen maar blijven zitten.\""},
 ]
 ## Once you have won twice she takes the place of the last one. She never zigzags. Nobody says the word engine.
-const LADY := {"id": "barones", "name": "De barones", "pace": 0.955, "luck": 0.0, "paint": Color(0.40, 0.16, 0.42), "over": "Karakter, jongeman! Karakter!", "under": "Onbehoorlijk!", "first": "\"Een motor? Ik hoorde niets. U wel?\"", "motor": true}
+const LADY := {"id": "barones", "name": "De barones", "pace": 0.865, "luck": 0.0, "paint": Color(0.40, 0.16, 0.42), "over": "Karakter, jongeman! Karakter!", "under": "Onbehoorlijk!", "first": "\"Een motor? Ik hoorde niets. U wel?\"", "motor": true}
 const NOBLE := 2
 ## Her speed straight into the wind, as part of what the wind gives at best.
 const TRACTOR := 0.60
@@ -38,6 +38,7 @@ var on := false
 var time := 0.0
 var leg := 0
 var place := 1
+var with_lady := false
 var foes: Array = []
 var spots: Array[Vector2] = []
 var _buoys: Array = []
@@ -58,8 +59,10 @@ static func record() -> float: return Book.open().get_value("race", "zeil", 0.0)
 
 
 ## Lays the buoys, puts everybody at the start and gives back where you lie: [place, heading].
-func begin() -> Array:
+## lady: the baroness takes part. ease: how often you lost this in the story, or -1 for a race of your own.
+func begin(lady := noble(), ease := -1) -> Array:
 	stop()
+	with_lady = lady
 	on = true
 	visible = true
 	time = 0.0
@@ -87,9 +90,9 @@ func begin() -> Array:
 		_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for i in 3: _buoys[i].position = Vector3(spots[i].x, 0, spots[i].y)
 	var way := -w.rotated(-0.8)
-	var won: int = mini(wins(), MOST)
+	var won: float = mini(wins(), MOST) if ease < 0 else -1.6 * ease
 	for k in CREW.size():
-		var c: Dictionary = LADY if k == CREW.size() - 1 and noble() else CREW[k]
+		var c: Dictionary = LADY if k == CREW.size() - 1 and lady else CREW[k]
 		var look: Array = main.scene.CAST[c.id]
 		var r := Rival.new()
 		add_child(r)
@@ -115,6 +118,8 @@ func stop() -> void:
 	foes.clear()
 
 
+## Whether you are in front of her.
+func beat_her() -> bool: return with_lady and order().find("Jij") < order().find(LADY.name)
 func total() -> int: return LAPS * 3
 func goal() -> Vector2: return spots[leg % 3]
 func done() -> bool: return on and _over > 1.6
@@ -226,7 +231,7 @@ func update(dt: float, boat) -> void:
 		var gap: float = r.pos.distance_squared_to(eye)
 		r.visible = gap > 16.0
 		if f.rig.sail: f.rig.sail.visible = gap > 42.0
-		f.rig.update(dt, {"yaw": r.yaw, "pos": r.pos, "y": 0.0, "time": boat.time + f.t, "windward": up, "gust": f.gust})
+		f.rig.update(dt, {"yaw": r.yaw, "pos": r.pos, "y": 0.0, "time": boat.time + f.t, "windward": up, "gust": f.gust, "luff": 0.0 if not f.who.has("motor") else smoothstep(0.66, 0.90, -Map.WIND.normalized().dot(Boat.dir(r.yaw)))})
 		f.heel = lerpf(f.heel, -over * 0.15 + up * 0.20 * push, 1.0 - exp(-4.0 * dt))
 		r.body.rotate_object_local(Vector3.BACK, f.heel)
 	for i in 3:

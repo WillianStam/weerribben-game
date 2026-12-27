@@ -2,7 +2,7 @@ extends Node
 ## All sound. Loops follow the boat; short sounds are played by name. The files come from sound/make_sounds.py.
 
 const LOOPS := ["motor_boat", "motor_punter", "motor_console", "motor_moeras", "water", "wind", "slide", "reeds", "marsh", "siren", "regen", "vuur", "kikkers", "braden"]
-const SHORT := ["splash", "sis", "plop", "thud", "whoosh", "point", "bank", "gate", "beep", "go", "finish", "click", "quack", "klok", "boe", "bee", "blaf", "donder", "krat", "knal", "carbid", "pijl", "krak", "bel", "hoorn", "brabbel_a", "brabbel_e", "brabbel_i", "brabbel_o", "brabbel_u"]
+const SHORT := ["splash", "sis", "plop", "thud", "whoosh", "point", "bank", "gate", "beep", "go", "finish", "click", "quack", "klok", "boe", "bee", "blaf", "donder", "krat", "zeil", "knal", "carbid", "pijl", "krak", "bel", "hoorn", "brabbel_a", "brabbel_e", "brabbel_i", "brabbel_o", "brabbel_u"]
 ## How high somebody mumbles in a conversation. Whoever is not here says nothing.
 const PITCH := {"geert": 0.72, "truus": 1.26, "rinus": 1.00, "wouter": 0.84, "siem": 0.78, "sjaak": 0.88, "riet": 1.34, "loes": 1.44, "barones": 1.18, "schipper": 0.60, "harm": 0.66, "wim": 0.95, "gijs": 1.08, "oma": 1.52, "sproet": 1.12, "lange": 0.80, "krullie": 1.30, "slof": 0.92, "jij": 1.03}
 
@@ -128,6 +128,9 @@ func hush() -> void:
 			level[n] = 0.0
 
 
+var _flap := 0.0
+
+
 func one(n: String, pitch := 1.0, volume := 1.0) -> void:
 	if not on or volume < 0.02:
 		return
@@ -159,6 +162,10 @@ func update(dt: float, boat, kind: String, board: bool, driving: bool, waiting: 
 			_dipped = n
 		_oar = boat.oar
 	elif driving and boat.type.has("sail") and not board:
+		_flap -= dt
+		if boat.luff > 0.3 and _flap <= 0.0:
+			_flap = randf_range(0.13, 0.30)
+			one("zeil", randf_range(0.80, 1.25), randf_range(0.35, 0.75) * boat.luff)
 		# The wind in the sail and the water along the planks.
 		var run := clampf(boat.speed / 26.0, 0.0, 1.2)
 		want["wind"] = 0.10 + 0.22 * boat.open + (0.45 if boat.gust > 0.0 else 0.0)

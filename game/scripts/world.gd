@@ -47,6 +47,7 @@ float ground(vec2 p) {
 const FLECKS := "
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
+global uniform float fall;
 " + LOOKUP + "
 uniform vec2 at;
 uniform vec2 heading;
@@ -67,7 +68,9 @@ void vertex() {
 	VERTEX = vec3(q.x, wave(p, d) + 0.05, q.y);
 }
 void fragment() {
-	ALBEDO = mix(vec3(0.42, 0.50, 0.24), vec3(0.88, 0.93, 0.92), step(0.35, white));
+	// In autumn it is fallen leaves, in winter grit of ice.
+	vec3 bit = mix(mix(vec3(0.42, 0.50, 0.24), mix(vec3(0.72, 0.42, 0.10), vec3(0.62, 0.22, 0.08), step(0.18, white)), fall), vec3(0.75, 0.82, 0.90), snow);
+	ALBEDO = mix(bit, vec3(0.88, 0.93, 0.92), step(0.35 + 0.25 * fall, white));
 	// Soft drops with thin tails, fainter the longer they are drawn out.
 	float r = length(UV * 2.0 - 1.0);
 	ALPHA = (1.0 - smoothstep(0.15, 1.0, r)) * mix(0.75, 0.42, clamp(stretch / 6.0, 0.0, 1.0));
@@ -319,6 +322,7 @@ void fragment() {
 	// Tufts of leaves: light on top of each, dark between them, and an edge that is not a clean line.
 	float n = texture(noise, at).r * 0.55 + texture(noise, at * 2.9).r * 0.45;
 	//EDGE if (dot(normalize(NORMAL), VIEW) < (n - 0.36) * 1.5) discard;
+	//EDGE if (n < 0.47 * snow * leafy) discard;
 	vec3 tint = tone * mix(1.0, 0.45 + 1.15 * smoothstep(0.30, 0.68, n), leafy);
 	ALBEDO = mix(mix(own, vec3(0.18, 0.21, 0.27), snow * 0.75) * tint, vec3(0.80, 0.84, 0.90), snow * smoothstep(0.25, 0.75, up));
 	ROUGHNESS = 1.0;
@@ -334,6 +338,8 @@ global uniform float wet;
 global uniform float fall;
 global uniform float bloom;
 uniform sampler2D leaves : source_color, filter_linear_mipmap, repeat_disable;
+// 1: a pollard willow, straight shoots instead of twigs
+uniform float straight = 0.0;
 uniform float t = 0.0;
 varying float own;
 varying flat float kin;
@@ -345,16 +351,33 @@ void vertex() {
 	kin = fract(sin(dot(floor(root.xz * 4.0), vec2(12.99, 78.23))) * 437.5);
 	float gust = sin(t * 1.1 + root.x * 0.2 + VERTEX.y) + 0.5 * sin(t * 2.7 + VERTEX.x * 2.0 + VERTEX.z * 1.7);
 	VERTEX += vec3(0.035, 0.012, 0.025) * (1.0 + 2.6 * wet) * gust * smoothstep(1.5, 4.0, VERTEX.y);
+	// A bare crown is thinner: two bunches out of five are gone.
+	if (snow > 0.5 && VERTEX_ID / 4 % 5 < (straight > 0.5 ? 3 : 2)) VERTEX = vec3(0.0);
+	else if (snow > 0.5 && straight > 0.5 && VERTEX.y > 2.2) VERTEX.y += (VERTEX.y - 2.2) * 0.35;
 	shone = beam_on((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 }
 void fragment() {
 	vec4 c = texture(leaves, UV);
-	if (c.a < 0.38) discard;
-	// In winter the leaves are thin and brown, with snow on whatever faces up.
-	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
-	if (snow > 0.0 && c.a < 0.38 + 0.30 * snow) discard;
-	vec3 bare = mix(c.rgb * own, vec3(dot(c.rgb, vec3(0.45, 0.45, 0.1))) * vec3(1.0, 0.82, 0.66), snow * 0.8);
-	bare = mix(bare, vec3(0.60, 0.65, 0.74), snow * smoothstep(-0.1, 0.6, up + c.g * 0.6));
+	vec3 bare = c.rgb * own;
+	if (snow > 0.5) {
+		// In winter every bunch of leaves is a bare twig with side shoots, and snow on top of them.
+		float wide = clamp(fwidth(UV.y) * 1.1, 0.0, 0.06);
+		float x = fract(UV.x * 2.0) - 0.5 + 0.045 * sin(UV.y * 8.0 + floor(UV.x * 2.0) * 2.0);
+		float off = abs(x);
+		float shoot = fract(UV.y * 4.0 - off * 3.4 + step(0.0, x) * 0.45);
+		float thick = 0.135 * (1.1 - off * 1.6) + wide * 3.0;
+		bool stalk = off < 0.028 * (1.25 - UV.y) + wide;
+		if (straight > 0.5) {
+			float lane = fract(UV.x * 2.0) * 5.0;
+			x = fract(lane) - 0.5 + 0.10 * sin(UV.y * 3.0 + floor(lane) * 2.4);
+			stalk = abs(x) < (0.060 + wide * 2.5) * (1.25 - UV.y) && UV.y < 0.72 + 0.27 * fract(floor(lane) * 0.37);
+			shoot = 9.0;
+		}
+		if (!stalk && (shoot > thick || off > 0.50 - 0.42 * UV.y || UV.y > 0.96)) discard;
+		float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+		float lies = smoothstep(-0.35, 0.55, up) * (stalk ? step(0.0, x) * 0.8 : smoothstep(0.40, 0.55, shoot / thick));
+		bare = mix(vec3(0.150, 0.110, 0.085) * own, vec3(0.62, 0.67, 0.76), lies);
+	} else if (c.a < 0.38) discard;
 	// Autumn: every tree its own colour, and some stay green a while longer.
 	if (fall > 0.0) {
 		float r = kin;
@@ -1339,6 +1362,7 @@ func _trees() -> void:
 		painted.generate_mipmaps()
 		var leaf := _shader(LEAF)
 		leaf.set_shader_parameter("leaves", ImageTexture.create_from_image(painted))
+		if file == "willow": leaf.set_shader_parameter("straight", 1.0)
 		_leaf_mats.append(leaf)
 		for mesh in meshes:
 			for k in mesh.get_surface_count():
