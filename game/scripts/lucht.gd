@@ -385,7 +385,43 @@ func warm() -> bool:
 	return true
 
 
+## For who is up there in a balloon: the flock hangs above the village, somewhere along the way.
+func company(at: Vector2, first: Vector2) -> void:
+	_hatch()
+	over = at
+	_to = first
+	flock = "zwerm"
+	_scare = 0.0
+	_early = 3
+	_swarm.visible = true
+	visible = true
+
+
+## Right through the middle: they burst apart and look for another roof. True when that just happened.
+func through(p: Vector2) -> bool:
+	if flock != "zwerm" or p.distance_to(over) > 24.0: return false
+	flock = "weg"
+	_to = over + (over - p).normalized() * 160.0
+	main.sound.one("whoosh", 0.7, 0.9)
+	return true
+
+
+func _with(dt: float) -> void:
+	if flock == "": return
+	_t += dt
+	if flock == "weg": over = over.move_toward(_to, 17.0 * dt)
+	_scare = lerpf(_scare, 1.0 if flock == "weg" else 0.0, 1.0 - exp(-1.6 * dt))
+	_paint()
+	# Drawn once, out of sight, while you are still waiting to leave.
+	if _early > 0:
+		_early -= 1
+		_swarm.position = Vector3(_to.x, -46.0, _to.y)
+
+
 func update(dt: float) -> void:
+	if main.mand.on:
+		_with(dt)
+		return
 	if task != "":
 		_show_task(dt)
 		return

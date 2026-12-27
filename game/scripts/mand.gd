@@ -18,6 +18,7 @@ const LOW := 13.0
 const HIGH := 40.0
 const EVEN := 25.0         # the height where the wind does not know what it wants
 const BREAD := 16
+const SWARM := 75        # right through the starlings, in the evening
 const MANY := 12
 const G := 9.8
 const CREW := [["sproet", "visser"], ["slof", "punter"], ["krullie", "fluister"], ["lange", "boat"], ["geert", "punter"]]
@@ -66,6 +67,7 @@ var _record := 0
 var _eye := Vector3.ZERO
 var _down := {}
 var _key := false
+var _tapped := false
 var _rng := RandomNumberGenerator.new()
 
 
@@ -202,6 +204,7 @@ func _start() -> void:
 	climb = 0.0
 	drift = 0.0
 	burn = false
+	_tapped = false
 	left = BREAD
 	points = 0
 	fed = 0
@@ -215,6 +218,9 @@ func _start() -> void:
 	_plan()
 	_spots = range(MANY).map(func(k): return _pick(46.0 + k * (long - 76.0) / (MANY - 1)))
 	for b in _boats: _send(b)
+	main.sky.reset()
+	# In the evening the starlings are up there as well: to the side, so you have to steer for them.
+	if main.world.now == "avond": main.sky.company(_at(long * _rng.randf_range(0.34, 0.46), 15.0 if _rng.randf() < 0.5 else -15.0), _at(70.0, 0.0))
 	main.boat.pos = spot()
 	main.world.arrive(main.boat.pos)
 
@@ -226,6 +232,7 @@ func leave() -> void:
 	_box.visible = false
 	_down.clear()
 	_key = false
+	main.sky.reset()
 	for c in _end.get_children(): c.queue_free()
 	for b in _bread: b.n.queue_free()
 	_bread.clear()
@@ -358,7 +365,9 @@ func _touch(e: InputEvent) -> void:
 	if e is InputEventScreenTouch or e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		var finger: int = e.index if e is InputEventScreenTouch else 0
 		if e.pressed and _drop_.visible and Rect2(_drop_.position, _drop_.size).grow(14).has_point(e.position): throw()
-		elif e.pressed: _down[finger] = true
+		elif e.pressed:
+			_down[finger] = true
+			_tapped = true
 		else: _down.erase(finger)
 
 
@@ -376,7 +385,8 @@ func step(dt: float) -> void:
 	_reload = maxf(0.0, _reload - dt)
 	burn = _key or not _down.is_empty()
 	if state == "op":
-		if burn and t > 0.4:
+		# A tap that was over before we looked counts as well.
+		if (burn or _tapped) and t > 0.4:
 			state = "vaar"
 			t = 0.0
 		return
@@ -402,6 +412,9 @@ func step(dt: float) -> void:
 	for b in _boats:
 		b.glad = maxf(0.0, b.glad - dt)
 		if state == "vaar" and b.i >= 0 and b.r.visible and turn > b.at.x + 30.0: _send(b)
+	if state == "vaar" and main.sky.through(spot()):
+		points += SWARM
+		_tell("Dwars door de spreeuwen! +%d" % SWARM, true)
 	if state == "vaar" and not _shot and turn > long * 0.55:
 		_shot = true
 		var w := _way(turn)
@@ -551,7 +564,7 @@ func _paint() -> void:
 			if main.turns.on: put.call(main.turns.name_(main.turns.now), top + 26, 26, Look.GOLD, f)
 			put.call("Hou vast: vuur, en je stijgt", top + 70, 42, Look.CREAM, f)
 			put.call("Laat los en je zakt. Hoog waait het naar rechts, laag naar links", top + 108, 23, Look.GOLD, small)
-			put.call("Je vrienden hebben honger. Mik met de ring", top + 138, 23, Look.CREAM, small)
+			put.call("Je vrienden hebben honger. Mik met de ring" if main.sky.flock == "" else "Mik met de ring op je vrienden, en vlieg dwars door de spreeuwen", top + 138, 23, Look.CREAM, small)
 		"vaar":
 			for q in [["%d punten" % points, 30, 32, Look.CREAM, f], ["Nog %d broodjes" % left if left != 1 else "Nog 1 broodje", 58, 22, Look.GOLD, small]]:
 				var x := maxf(m.x, 24.0)

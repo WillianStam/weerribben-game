@@ -1419,6 +1419,7 @@ func _page(page: String) -> void:
 				m.ready_page("vrij", {"title": "Fierljeppen", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": [], "kind": kind, "info": "", "bars": [], "goal": "Een sloot, een stok, en de overkant. Tik links en rechts om te rennen, spring in de stok en klim door. Veeg omhoog om los te laten. Drie sprongen, de verste telt. Droog aan de overkant is 30 punten extra.", "record": "Record: %d punten" % far_ if far_ > 0 else "", "start": "Aanloop nemen", "begin": "fierljep"})
 				return
 			if outing == "mand":
+				world.mood("dag")
 				m.ready_page("vrij", {"title": "De luchtballon", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": [], "kind": kind, "info": "", "bars": [], "places": Map.PLACES.keys().map(func(q): return [q, Map.PLACES[q].name]), "place": begin_at, "goal": "Met de ballon over het dorp. Hou je duim erop en je stijgt, laat los en je zakt. Hoog waait het naar rechts, laag naar links: zo stuur je. Beneden wachten je vrienden op een broodje. Van hoog raak gooien geeft meer punten.", "record": "Record: %d punten" % mand.record(begin_at) if mand.record(begin_at) > 0 else "", "start": "Instappen", "begin": "mand"})
 				return
 			if outing == "steek":
@@ -2228,7 +2229,6 @@ func _fight_over() -> void:
 	hud.menus.result({"title": "Nieuw record!" if better else "Handdoeken!", "stars": n, "value": "%d punten" % score, "rows": rows, "radio": _to_radio(), "buttons": [["Nog een keer", true, play_fight], ["Menu", false, _main_menu]]})
 
 
-## Hide and seek, in any of the villages.
 ## Over a village in a balloon.
 func play_air(to: String) -> void:
 	lesson.stop()
@@ -2256,6 +2256,7 @@ func play_air(to: String) -> void:
 	mand.begin()
 
 
+## Hide and seek, in any of the villages.
 func play_hide(to: String) -> void:
 	lesson.stop()
 	if mode != "boat":

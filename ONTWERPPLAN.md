@@ -1255,3 +1255,6 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 ## Ronde 162: lichtere wandelaars
 - De mensen op de kant waren in Giethoorn een kwart van alles wat er getekend werd, want ze hadden op 180 meter nog al hun knoopjes. Voorbij de 40 meter krijgen ze nu een vorm met een kwart van de driehoeken, zonder schaduw (`figures/tourist_lods.gd`, `people._part`). Midden in Giethoorn scheelt dat 13 procent van het hele beeld.
 
+## Ronde 163: spreeuwen om je mand
+- Bij de avondvlucht hangt de zwerm spreeuwen boven het dorp, een eind naar links of rechts van je weg. Stuur je erdoorheen, dan stuiven ze uiteen: 75 punten, één keer per vlucht. Om de beurt vlieg je overdag, dus daar verandert niets.
+- Op de echte site geprobeerd: een heel kort tikje bij "Hou vast" telde niet, omdat het al voorbij was voor het spel keek. Nu wel. En achter het startscherm ligt geen sneeuw meer als je net uit de winter komt.

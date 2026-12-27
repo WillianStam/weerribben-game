@@ -124,6 +124,26 @@ func _run() -> void:
 			b._end.get_children().filter(func(c): return not c.is_queued_for_deletion())[0].pressed.emit()
 			await _fly(0.1)
 		check(ways[0] == ways[1] and main.turns.had == [100, 101], "om de beurt: dezelfde weg, en %s" % [main.turns.had])
+	# In the evening the starlings hang above the village: steer for them.
+	main._main_menu()
+	main._rides = 1
+	main.play_air(where)
+	await _fly(0.5)
+	check(main.world.now == "avond" and main.sky.flock == "zwerm" and main.sky.visible, "'s avonds hangen de spreeuwen er ook")
+	var cloud: Vector2 = b._where(main.sky.over)
+	b.points = 0
+	var near := [1e6]
+	b._key = true
+	await _fly(60.0, func():
+		b._key = b.state == "op" or b.high + b.climb * 1.2 < b.EVEN + clampf((cloud.y - b.off - b.drift * 1.6) * 1.4, -11.0, 14.0)
+		near[0] = minf(near[0], b.spot().distance_to(main.sky.over))
+		return main.sky.flock == "weg")
+	check(main.sky.flock == "weg" and b.points == b.SWARM, "dwars door de spreeuwen: +%d" % b.points)
+	await _see("mand6")
+	await _fly(12.0)
+	check(main.sky.flock == "weg" and b.points == b.SWARM and main.sky.over.distance_to(main.boat.pos) > 60.0, "en dat telt maar een keer")
+	b.leave()
+	check(not main.sky.visible and main.sky.flock == "", "na de vlucht zijn ze weg")
 	main._main_menu()
 	check(not b.on and not b.visible, "terug naar het menu")
 	print("KLAAR mand %s, fouten: %d" % [where, bad])
