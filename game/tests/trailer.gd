@@ -5,6 +5,8 @@ const FPS := 30
 var pilot
 var where := ""
 var n := 0
+## LANG=3: three times as long, for a film of its own.
+var long := maxf(1.0, OS.get_environment("LANG_").to_float())
 
 
 func _save() -> void:
@@ -69,7 +71,7 @@ func _run() -> void:
 ## Behind the boat through the village.
 func dorp() -> void:
 	_begin("dorp", "dag", 146)
-	for i in 100:
+	for i in int(100 * long):
 		_tick()
 		await process_frame
 		if i > 24: await _save()
@@ -141,7 +143,7 @@ func jacht() -> void:
 	main.life.arrive()
 	pilot = Pilot.new()
 	pilot.at = at
-	for i in 230:
+	for i in int(150 + 80 * long):
 		_tick()
 		if i > 140:
 			# From the bow, looking back: them behind you.
@@ -154,11 +156,11 @@ func jacht() -> void:
 ## From high up down to the boat.
 func drone() -> void:
 	_begin("drone", "dag", 180, 16.0)
-	for i in 120:
+	for i in int(120 * long):
 		_tick()
 		var b = main.boat
 		var f := Boat.dir(b.yaw)
-		var k := smoothstep(0.0, 1.0, i / 120.0)
+		var k := smoothstep(0.0, 1.0, i / (120.0 * long))
 		_look(_flat(b.pos - f * lerpf(46.0, 13.0, k) + Vector2(-f.y, f.x) * lerpf(26.0, 3.0, k), lerpf(34.0, 5.0, k)), _flat(b.pos + f * 8.0, 1.0), 55.0)
 		await process_frame
 		if i > 8: await _save()
@@ -166,7 +168,7 @@ func drone() -> void:
 
 func winter() -> void:
 	_begin("winter", "kerstnacht", 292)
-	for i in 80:
+	for i in int(80 * long):
 		_tick()
 		await process_frame
 		if i > 20: await _save()
@@ -178,7 +180,7 @@ func storm() -> void:
 	var d := Vector2(-0.7, -0.7).normalized()
 	main.boat.place(Vector2(1150, 420), d, 22.0)
 	main.world.arrive(main.boat.pos)
-	for i in 110:
+	for i in int(110 * long):
 		main.boat.steer = 0.18 * sin(i * 0.05)
 		_tick(false)
 		var b = main.boat

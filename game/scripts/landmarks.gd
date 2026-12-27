@@ -45,7 +45,8 @@ func setup() -> void:
 		who.rotation.y = atan2(-to.x, -to.y)
 		# A stool, a bucket, and a rod with a float.
 		World.add(who, World.box(0.46, 0.06, 0.40), World.material(Color(0.20, 0.36, 0.24)), Vector3(0, 0.46, 0.10))
-		for x in [-0.18, 0.18]: World.add(who, World.box(0.04, 0.46, 0.36), World.material(Color(0.55, 0.56, 0.57)), Vector3(x, 0.22, 0.10))
+		for x in [-0.20, 0.20]:
+			for lean in [-0.62, 0.62]: World.add(who, World.box(0.03, 0.54, 0.03), World.material(Color(0.55, 0.56, 0.57)), Vector3(x, 0.22, 0.10), Vector3(lean, 0, 0))
 		World.add(who, World.cyl(0.13, 0.26, 0.16), World.material([Color(0.88, 0.30, 0.10), Color(0.16, 0.36, 0.60)][i % 2]), Vector3(0.55, 0.13, 0.0))
 		var rod := World.add(who, World.cyl(0.020, 3.4, 0.007), World.material(Color(0.18, 0.13, 0.10)), Vector3(0.10, 1.62, -1.85), Vector3(-1.12, 0, 0))
 		var float_ := World.add(who, World.cyl(0.05, 0.16, 0.02), World.material(Color(0.95, 0.16, 0.08)), Vector3(0.1, -0.1, -4.2))
@@ -101,5 +102,5 @@ func update(me: Vector2, speed: float, t: float, dt: float) -> void:
 		a.cross = maxf(0.0, a.cross - dt)
 		var bob := 0.03 * sin(t * 2.1 + a.p.x)
 		a.float.position.y = -a.node.position.y + 0.04 + bob
-		if a.cross > 0.0: a.node.pose({"hip": Vector3(0, 0.93, 0), "fl": Vector3(-0.11, 0.08, 0), "fr": Vector3(0.11, 0.08, 0), "hl": Vector3(-0.30, 1.72 + 0.14 * sin(t * 15.0), -0.22), "hr": Vector3(0.16, 1.12, -0.36), "look": Vector3.ZERO}, dt)
+		if a.cross > 0.0: a.node.pose({"hip": Vector3(0, 0.93, -0.34), "fl": Vector3(-0.11, 0.08, -0.30), "fr": Vector3(0.11, 0.08, -0.38), "hl": Vector3(-0.30, 1.72 + 0.14 * sin(t * 15.0), -0.56), "hr": Vector3(0.16, 1.12, -0.70), "look": Vector3.ZERO}, dt)
 		else: a.node.pose({"hip": Vector3(0, 0.56, 0.08), "fl": Vector3(-0.14, 0.08, -0.42), "fr": Vector3(0.14, 0.08, -0.38), "hl": Vector3(-0.02, 0.92, -0.42), "hr": Vector3(0.10, 0.86, -0.28), "knee": Vector3(0, 0.6, -0.8), "look": Vector3(-0.18 + 0.05 * sin(t * 0.7), 0.1 * sin(t * 0.4 + a.p.y), 0)}, dt)

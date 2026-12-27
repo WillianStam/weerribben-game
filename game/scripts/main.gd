@@ -799,7 +799,9 @@ func _option(key: String, value: float) -> void:
 	options[key] = value
 	_apply_options()
 	_keep("options", key, value)
-	if key == "limonade": Namen.start()
+	if key == "limonade":
+		Namen.start()
+		crate.fill()
 
 
 func _apply_options() -> void:

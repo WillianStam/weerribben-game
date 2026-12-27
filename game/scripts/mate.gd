@@ -22,7 +22,7 @@ const FRIENDS := [
 	{"name": "Lange", "board": "plank", "parts": ["shades", "long", "bare", "palms", "shorts", "calves", "feet"], "pattern": 2, "skin": 0, "hair": 1},
 	{"name": "Krullie", "board": "kneeboard", "parts": ["eyes", "krul", "bare", "palms", "shorts", "calves", "feet", "vest"], "pattern": 3, "skin": 2, "hair": 2},
 	{"name": "Bolle", "board": "band", "parts": ["eyes", "beard", "cap", "hair", "bare", "palms", "shorts", "calves", "feet"], "pattern": 0, "skin": 3, "hair": 0},
-	{"name": "Slof", "board": "wakeboard", "parts": ["shades", "staart", "bare", "palms", "shorts", "calves", "feet", "vest"], "pattern": 2, "skin": 1, "hair": 4},
+	{"name": "Slof", "board": "wakeboard", "parts": ["shades", "crop", "bare", "palms", "shorts", "calves", "feet", "vest"], "pattern": 2, "skin": 1, "hair": 4},
 ]
 const ASK := ["\"Hé! Neem me mee!\"", "\"Heb je nog een touw?\"", "\"Ik lig hier al een uur!\""]
 const GO := ["\"Vol gas!\"", "\"Niet te zachtjes, hè!\"", "\"Wat kan die bak?\"", "\"Geef 'm van jetje!\""]
@@ -102,6 +102,15 @@ static func dress(p: Person, n: int, dry := false) -> void:
 	if n < 0: return
 	var f: Dictionary = FRIENDS[n]
 	var skin: Color = Feest.SKINS[f.skin]
+	# Four of the five are in the story as well: the same face, and dry the same clothes as in their drawing.
+	var known: Array = Person.WHO.get(f.name.to_lower(), [])
+	if known:
+		if dry:
+			p.wear(f.name.to_lower())
+			return
+		var ink: Dictionary = known[1]
+		p.wear("feest", {0: ink[0], 1: ink[0], 2: ink[1], 3: Color(0.9, 0.88, 0.84), 4: ink[4], 5: Color(0.95, 0.45, 0.10)}, false, f.parts, f.pattern)
+		return
 	p.wear("feest", {0: skin, 1: Feest.TINTS[[1, 3, 2, 5, 4][n]] if dry else skin, 2: Feest.TINTS[(n * 2 + 1) % 6], 3: Color(0.9, 0.88, 0.84), 4: Feest.HAIRS[f.hair], 5: Color(0.95, 0.45, 0.10)}, false, shirt(n) if dry else f.parts, f.pattern)
 
 

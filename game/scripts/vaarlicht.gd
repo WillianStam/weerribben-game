@@ -9,7 +9,7 @@ float beam_on(vec3 p) {
 	if (beam.w <= 0.0) return 0.0;
 	vec2 d = p.xz - beam.xy; vec2 way = vec2(-sin(beam.z), -cos(beam.z));
 	float a = dot(d, way); float s = abs(d.x * way.y - d.y * way.x);
-	return beam.w * smoothstep(0.0, 3.5, a) * (1.0 - smoothstep(10.0, 60.0, a)) * (1.0 - smoothstep(0.10, 0.66, s / (a + 2.0))) * (1.0 - smoothstep(1.6, 7.0, p.y));
+	return beam.w * smoothstep(0.0, 3.5, a) * exp2(-max(a - 7.0, 0.0) / 11.0) * (1.0 - smoothstep(55.0, 90.0, a)) * (1.0 - smoothstep(0.04, 0.70, s / (a + 2.0))) * (1.0 - smoothstep(1.6, 7.0, p.y));
 }
 const vec3 LAMP = vec3(1.0, 0.84, 0.58);
 "

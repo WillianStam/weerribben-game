@@ -402,7 +402,7 @@ void vertex() {
 	own = mix(paint, paint_willow, INSTANCE_CUSTOM.z);
 	float r = fract(sin(dot(floor(INSTANCE_CUSTOM.xy * 4.0), vec2(12.99, 78.23))) * 437.5);
 	// Spring: one tree in three in blossom, the others in their first green.
-	if (bloom * leafy > 0.0) own = mix(own, r < 0.24 ? vec3(0.78, 0.70, 0.68) : r < 0.46 ? vec3(0.82, 0.50, 0.57) : own * vec3(1.45, 1.35, 0.75), bloom * 0.9);
+	if (bloom * leafy > 0.0) own = mix(own, r + INSTANCE_CUSTOM.z < 0.24 ? vec3(0.78, 0.70, 0.68) : r + INSTANCE_CUSTOM.z < 0.46 ? vec3(0.82, 0.50, 0.57) : own * vec3(1.45, 1.35, 0.75), bloom * 0.9);
 	own = mix(own, dot(own, vec3(0.4, 0.5, 0.1)) * (r < 0.5 ? mix(vec3(1.9, 1.15, 0.25), vec3(1.9, 0.62, 0.16), r * 2.0) : mix(vec3(1.5, 0.95, 0.35), vec3(0.9, 1.05, 0.40), r * 2.0 - 1.0)), fall * 0.85);
 	if (distance(CAMERA_POSITION_WORLD, vec3(INSTANCE_CUSTOM.x, 6.0, INSTANCE_CUSTOM.y)) < TREES) VERTEX = vec3(0.0);
 	tone = COLOR.rgb * COLOR.rgb;
@@ -460,27 +460,33 @@ void vertex() {
 	shone = beam_on((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 }
 void fragment() {
-	// Twice as many leaves of half the size on every twig.
-	vec2 cell = floor(UV * 2.0) * 0.5;
-	vec4 c = textureGrad(leaves, cell + clamp(fract((UV - cell) * 4.0), 0.02, 0.98) * 0.5, dFdx(UV) * 2.0, dFdy(UV) * 2.0);
+	// Every card is one branch: g.y runs along it to the tip, g.x across it. On it twigs of half the size, whole ones.
+	float col = step(0.5, UV.x) * 0.5;
+	vec2 g = vec2(UV.y, clamp((UV.x - col) * 2.0, 0.0, 1.0));
+	vec2 many = straight > 0.5 ? vec2(2.0, 3.0) : vec2(2.0);
+	vec2 in_ = vec2(g.y, g.x) * many;
+	if (straight > 0.5) in_.x += floor(in_.y) * 0.37;
+	vec4 c = textureGrad(leaves, vec2(col + clamp(fract(in_.x), 0.02, 0.98) * 0.5, clamp(fract(in_.y), 0.02, 0.98)), dFdx(UV) * many, dFdy(UV) * many);
+	// A willow has long shoots, each with a length of its own.
+	if (straight > 0.5) c.a *= step(g.y, 0.62 + 0.38 * fract(sin(floor(in_.y) * 12.9 + own * 91.0 + col * 7.0) * 437.5));
 	// In the heart of the crown it is dusk, at the tips the sun comes through.
 	vec3 bare = c.rgb * own * mix(vec3(0.40, 0.44, 0.42), vec3(0.86, 0.98, 0.84), deep);
 	if (snow < 0.5) NORMAL = normalize(dome);
 	if (snow > 0.5) {
 		// In winter every bunch of leaves is a bare twig with side shoots, and snow on top of them.
-		float wide = clamp(fwidth(UV.y) * 1.1, 0.0, 0.06);
-		float x = fract(UV.x * 2.0) - 0.5 + 0.045 * sin(UV.y * 8.0 + floor(UV.x * 2.0) * 2.0);
+		float wide = clamp(fwidth(g.x) * 0.9, 0.0, 0.07);
+		float x = g.x - 0.5 + 0.045 * sin(g.y * 8.0 + col * 4.0);
 		float off = abs(x);
-		float shoot = fract(UV.y * 4.0 - off * 3.4 + step(0.0, x) * 0.45);
-		float thick = 0.135 * (1.1 - off * 1.6) + wide * 3.0;
-		bool stalk = off < 0.028 * (1.25 - UV.y) + wide;
+		float shoot = fract(g.y * 5.0 - off * 3.0 + step(0.0, x) * 0.45);
+		float thick = 0.115 * (1.1 - off * 1.6) + wide * 2.0;
+		bool stalk = off < 0.030 * (1.25 - g.y) + wide;
 		if (straight > 0.5) {
-			float lane = fract(UV.x * 2.0) * 5.0;
-			x = fract(lane) - 0.5 + 0.10 * sin(UV.y * 3.0 + floor(lane) * 2.4);
-			stalk = abs(x) < (0.060 + wide * 2.5) * (1.25 - UV.y) && UV.y < 0.72 + 0.27 * fract(floor(lane) * 0.37);
+			float lane = g.x * 5.0;
+			x = fract(lane) - 0.5 + 0.10 * sin(g.y * 3.0 + floor(lane) * 2.4);
+			stalk = abs(x) < (0.075 + wide * 2.5) * (1.25 - g.y) && g.y < 0.60 + 0.39 * fract(floor(lane) * 0.37 + col);
 			shoot = 9.0;
 		}
-		if (!stalk && (shoot > thick || off > 0.50 - 0.42 * UV.y || UV.y > 0.96)) discard;
+		if (!stalk && (shoot > thick || off > 0.50 - 0.42 * g.y || g.y > 0.96)) discard;
 		float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 		float lies = smoothstep(-0.35, 0.55, up) * (stalk ? step(0.0, x) * 0.8 : smoothstep(0.40, 0.55, shoot / thick));
 		bare = mix(vec3(0.150, 0.110, 0.085) * own, vec3(0.62, 0.67, 0.76), lies);
@@ -492,8 +498,9 @@ void fragment() {
 		bare = mix(bare, dot(bare, vec3(0.4, 0.5, 0.1)) * turned * (0.85 + 0.3 * c.g), fall * 0.9);
 	}
 	if (bloom > 0.0) {
-		vec3 petals = kin < 0.24 ? vec3(0.66, 0.61, 0.59) : vec3(0.84, 0.48, 0.58);
-		bare = mix(bare, kin < 0.46 ? mix(bare * 1.2, petals * (0.50 + 0.55 * c.g), smoothstep(0.10, 0.32, c.g)) : bare * vec3(1.40, 1.28, 0.72), bloom * 0.95);
+		vec3 petals = kin < 0.24 ? vec3(0.82, 0.77, 0.74) : vec3(0.84, 0.48, 0.58);
+		// A willow has no blossom: it is the first one that is yellow-green.
+		bare = mix(bare, kin < 0.46 && straight < 0.5 ? mix(bare * vec3(1.7, 1.6, 0.9), petals * (0.42 + 1.0 * c.g) * mix(0.70, 1.05, deep), smoothstep(0.08, 0.26, c.g) * step(0.22, fract(sin(dot(floor(in_) + vec2(col * 9.0, 0.0), vec2(5.3, 9.7)) + own * 311.0) * 43.7))) : bare * vec3(1.40, 1.28, 0.72), bloom * 0.95);
 	}
 	ALBEDO = bare;
 	EMISSION = bare * LAMP * shone * 2.2;
@@ -921,7 +928,9 @@ func build() -> void:
 	storm = Storm.new()
 	add_child(storm)
 	lamp = SpotLight3D.new()
-	lamp.spot_range = 42.0
+	lamp.spot_range = 60.0
+	lamp.spot_attenuation = 1.5
+	lamp.spot_angle_attenuation = 1.6
 	lamp.spot_angle = 30.0
 	lamp.light_color = Color(1.0, 0.92, 0.74)
 	lamp.visible = false

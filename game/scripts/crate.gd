@@ -4,11 +4,16 @@ extends RefCounted
 
 const GRIP := 3.2        # what the floor holds, m/s2
 const Craft = preload("res://scripts/craft.gd")
+const Namen = preload("res://scripts/namen.gd")
+
+## The same crates with orange bottles, for who sails with lemonade.
+static var _orange := {}
 
 signal bang(hard: float)
 
 var node: Node3D
 var _home := Vector3.ZERO
+var _plain: Mesh
 var _room := 0.4
 var x := 0.0
 var v := 0.0
@@ -28,6 +33,29 @@ func take(model: Node3D, kind: String) -> void:
 	_vy = 0.0
 	_yaw = 0.0
 	if node: _home = node.position
+	_plain = node.mesh if node is MeshInstance3D else null
+	fill()
+
+
+## Beer or lemonade, also when you change your mind on the way.
+func fill() -> void:
+	if is_instance_valid(node) and _plain: node.mesh = _juice(_plain) if Namen.sweet else _plain
+
+
+static func _juice(mesh: Mesh) -> Mesh:
+	if _orange.has(mesh): return _orange[mesh]
+	var out := ArrayMesh.new()
+	for s in mesh.get_surface_count():
+		var a := mesh.surface_get_arrays(s)
+		if a[Mesh.ARRAY_COLOR] != null:
+			var col: PackedColorArray = a[Mesh.ARRAY_COLOR]
+			for i in col.size():
+				if col[i].g > col[i].r * 1.4 and col[i].g > col[i].b * 1.2: col[i] = Color(0.80, 0.33, 0.05, col[i].a)
+			a[Mesh.ARRAY_COLOR] = col
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		out.surface_set_material(s, mesh.surface_get_material(s))
+	_orange[mesh] = out
+	return out
 
 
 ## push: how hard the boat throws it to the right (m/s2). vy: how fast the boat goes up.

@@ -88,7 +88,17 @@ void vertex() {
 	VERTEX.y += wave(p.xz, metres(tile(p.xz).r)) + 0.02 - dip * 0.35;
 }
 void fragment() {
-	ALBEDO = COLOR.rgb;
+	vec3 c = COLOR.rgb;
+	if (COLOR.a < 0.5) {
+		float r = length(UV);
+		float turn = atan(UV.y, UV.x);
+		if (r > 0.97 + 0.025 * sin(turn * 7.0) || UV.x > 0.0 && abs(UV.y) < UV.x * 0.17) discard;
+		// Veins from the stem to the edge, a lighter heart and a worn, reddish rim.
+		float vein = smoothstep(0.80, 1.0, abs(cos(turn * 6.5))) * smoothstep(0.05, 0.3, r) * (1.0 - smoothstep(0.75, 0.95, r));
+		c *= 0.88 + 0.30 * vein + 0.22 * smoothstep(0.35, 0.0, r) + 0.12 * r;
+		c = mix(c, vec3(0.34, 0.24, 0.10), 0.55 * smoothstep(0.86, 0.98, r));
+	}
+	ALBEDO = c;
 	ROUGHNESS = 0.45;
 	SPECULAR = 0.35;
 }
@@ -373,11 +383,12 @@ func _lily(yellow: bool) -> ArrayMesh:
 		var turn := randf() * TAU
 		var c := Color(0.19, 0.33, 0.11).lerp(Color(0.36, 0.42, 0.15), randf())
 		st.set_normal(Vector3.UP)
-		for k in 7:
-			# The notch where the stem joins stays open.
-			for q in [at, at + Vector3(cos(turn + k * 0.86), 0, sin(turn + k * 0.86)) * r, at + Vector3(cos(turn + k * 0.86 + 0.86), 0, sin(turn + k * 0.86 + 0.86)) * r]:
-				st.set_color(c)
-				st.add_vertex(q)
+		c.a = 0.0      # a leaf: the shader cuts it round, with the notch where the stem joins
+		for q in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			var w: Vector2 = q.rotated(turn) * r
+			st.set_color(c)
+			st.set_uv(q)
+			st.add_vertex(at + Vector3(w.x, 0, w.y))
 	for i in 2:
 		var at := Vector3(0.45 - i * 0.9, 0.05, 0.2 - i * 0.5)
 		if yellow:

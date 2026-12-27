@@ -1334,3 +1334,15 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - **De bomen.** Elke tak met blad had zijn eigen vaste lichtkant, dus een kruin was een bos oplichtende scherven, met blaadjes zo groot als een voetbal. Het licht loopt nu om de hele kruin heen, binnenin is het schemerig, en er zitten twee keer zoveel blaadjes van half formaat aan. Zelfde aantal driehoeken.
 - **Iedereen lijkt op zijn tekening.** `person.gd` heeft een garderobe per hoofdpersoon (`WHO`): Geert met schipperspet, ruitjeshemd en tuinbroek, Truus met rode krullen en een schort, Wouter met snor, Loes in een oranje hesje, Gijs met strohoed, vest en strik, Sproet in een bloemetjeshemd, Lange in strepen, de barones met gouden knopen. In het verhaal, de politiedienst, de wedstrijden en op het vlot dragen ze nu overal hetzelfde; de barones en Loes voeren soms nog rond als een willekeurige man.
 
+## Ronde 178: dezelfde vrienden, nat en droog
+- Sproet, Lange, Krullie en Slof achter de boot en aan boord hebben nu hetzelfde haar, dezelfde huid en dezelfde kleuren als in het verhaal en op hun tekening.
+- Wie limonade kiest, ziet nu ook oranje flesjes in het krat (`crate.gd`), meteen als je de optie omzet.
+- De knotwilg heeft echte wilgentakken: lang, dun, elk een eigen lengte en puntig. Eerst waren het rechte lappen blad.
+- Het licht van je boeglamp sterft zacht weg op het water; op de wijde was het een plas met een harde rand.
+- Hengelaars staan naast hun kruk als ze boos opspringen (eerst erin), en de kruk heeft kruispoten.
+- **Winterbomen met echte twijgen.** De takken werden een kwartslag gedraaid getekend, als losse streepjes in de lucht. Nu loopt elke twijg van de stam af, bij wilg en els. In de lente krijgt de wilg geen witte bloesem meer.
+- Bloesembomen in de lente zijn helder wit en roze met jong groen ertussen; aan de schaduwkant waren ze grauw.
+- Waterlelies hebben ronde bladen met nerven, een inkeping en een roodbruin randje (waren achthoeken), en dat met twee derde minder driehoeken.
+- Alle plaatjes op de tegels opnieuw gemaakt, met de nieuwe bomen en kleren. `blender/clip.sh` maakt losse filmpjes van één grap.
+- Nieuw plaatje bij de gedeelde link: avond, knotwilg, ophaalbrug, kabouters en een badeend.
+
