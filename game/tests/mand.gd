@@ -79,6 +79,7 @@ func _run() -> void:
 		if b.ripe_(): b.throw()
 		return b.state == "klaar")
 	check(b.state == "klaar" and b.fed >= 4, "een rondje: %d van de %d bezorgd, %d punten, %.0f s" % [b.fed, b.MANY, b.points, b.t])
+	check(b._boats.all(func(q): return q.who in ["Sproet", "Slof", "Krullie", "Lange", "Geert"]), "iedereen beneden heeft een naam")
 	check(b.record() == b.points and b.points > 0, "het record is bewaard")
 	await _fly(0.5)
 	await _see("mand4")

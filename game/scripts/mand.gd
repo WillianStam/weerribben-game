@@ -188,7 +188,7 @@ func _build() -> void:
 		sign_.material_override = paint
 		sign_.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(sign_)
-		_boats.append({"sign": sign_, "r": r, "i": -1, "done": false, "glad": 0.0, "at": Vector2.ZERO})
+		_boats.append({"who": c[0].capitalize(), "sign": sign_, "r": r, "i": -1, "done": false, "glad": 0.0, "at": Vector2.ZERO})
 
 
 func _start() -> void:
@@ -443,7 +443,7 @@ func _fly(b: Dictionary, dt: float) -> void:
 		var bull := d < 1.5
 		var won := 20 + roundi(b.from) + (25 if bull else 0)
 		points += won
-		_tell(("Midden op schoot! +%d" if bull else "Bezorgd! +%d") % won, true)
+		_tell(("Midden op schoot bij %s! +%d" if bull else "Bezorgd bij %s! +%d") % [q.who, won], true)
 		main.sound.one("gate", 1.0 + 0.05 * fed, 0.9)
 		main.life.shout.call_out(THANKS[fed % THANKS.size()], Vector3(q.r.pos.x, 3.0, q.r.pos.y))
 		return
@@ -570,6 +570,17 @@ func _paint() -> void:
 				var x := maxf(m.x, 24.0)
 				c.draw_string_outline(q[4], Vector2(x, top + q[1]), tr(q[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, q[2], 10, Color(Look.INK, 0.85))
 				c.draw_string(q[4], Vector2(x, top + q[1]), tr(q[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, q[2], q[3])
+			# Who is waiting down there, by name.
+			for b in _boats:
+				var p: Vector3 = b.sign.position + Vector3(0, 1.3, 0)
+				var gap := p.distance_to(main.cam.position)
+				if not b.sign.visible or gap > 105.0 or main.cam.is_position_behind(p): continue
+				var s: Vector2 = main.cam.unproject_position(p) * view_ / Vector2(c.get_viewport_rect().size)
+				var name_ := tr(b.who)
+				s.x -= small.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x * 0.5
+				var seen := 1.0 - smoothstep(80.0, 105.0, gap)
+				c.draw_string_outline(small, s, name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 8, Color(Look.INK, 0.8 * seen))
+				c.draw_string(small, s, name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(Look.CREAM, seen))
 			if _said > 0.0: put.call(said, view_.y * (0.42 if tall else 0.50), 40, Color(Look.GOLD if _good else Look.CREAM, minf(_said * 3.0, 1.0)), f)
 			_gauge(c, m, view_, tall)
 		"klaar":

@@ -1258,3 +1258,6 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 ## Ronde 163: spreeuwen om je mand
 - Bij de avondvlucht hangt de zwerm spreeuwen boven het dorp, een eind naar links of rechts van je weg. Stuur je erdoorheen, dan stuiven ze uiteen: 75 punten, één keer per vlucht. Om de beurt vlieg je overdag, dus daar verandert niets.
 - Op de echte site geprobeerd: een heel kort tikje bij "Hou vast" telde niet, omdat het al voorbij was voor het spel keek. Nu wel. En achter het startscherm ligt geen sneeuw meer als je net uit de winter komt.
+
+## Ronde 164: wie ligt daar beneden?
+- Boven de bootjes onder de ballon staat nu wie er wacht, en een broodje is bezorgd bij Slof in plaats van zomaar bezorgd. Heb je je vrienden een eigen naam gegeven, dan staat die er.
