@@ -253,6 +253,7 @@ func update(dt: float, t: float, me: Vector3) -> void:
 func _barge() -> void:
 	var n: Node3D = load("res://models/tjalk.glb").instantiate()
 	add_child(n)
+	World.rough(n)
 	barge.node = n
 	barge.sail = n.find_child("sail*", true, false)
 	_crew()

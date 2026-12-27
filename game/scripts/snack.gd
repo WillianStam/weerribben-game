@@ -25,6 +25,7 @@ func setup() -> void:
 	at = SPOTS[Map.place]
 	node = load("res://models/snackbar.glb").instantiate()
 	add_child(node)
+	World.rough(node)
 	var i := Map.nearest_route(at)
 	var d := Map.route[(i + 3) % Map.route.size()] - Map.route[posmod(i - 3, Map.route.size())]
 	_yaw = atan2(-d.x, -d.y)

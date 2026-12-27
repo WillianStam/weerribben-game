@@ -56,6 +56,7 @@ func setup() -> void:
 	if Map.place != "belt": return
 	_raft = load("res://models/eiland.glb").instantiate()
 	add_child(_raft)
+	World.rough(_raft)
 	_raft.position = Vector3(MID.x, 0, MID.y)
 	for i in FRIENDS.size():
 		var f: Array = FRIENDS[i]

@@ -23,6 +23,7 @@ func setup() -> void:
 		if p == Vector2.INF: continue
 		var n: Node3D = load("res://models/%s.glb" % d[0]).instantiate()
 		add_child(n)
+		World.rough(n)
 		marks.append([p, "kijker" if d[0] == "toren" else "molen"])
 		n.position = Vector3(p.x, maxf(Map.ground(p), 0.15), p.y)
 		if d[0] == "tjasker": n.scale = Vector3.ONE * 1.35

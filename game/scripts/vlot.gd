@@ -23,14 +23,18 @@ global uniform float snow;
 varying vec3 at;
 varying float up;
 varying float shone;
+varying vec3 way;
+" + World.GRAIN + "
 void vertex() {
 	at = VERTEX;
+	way = NORMAL;
 	up = NORMAL.y;
 	shone = beam_on((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 }
 void fragment() {
-	vec3 c = COLOR.rgb;
-	ROUGHNESS = 0.6;
+	float dull;
+	vec3 c = grain_of(COLOR.rgb, at, way, dull);
+	ROUGHNESS = mix(0.6, 1.0, dull);
 	if (snow > 0.0) {
 		float under = step(abs(at.x), 2.2) * step(-3.3, at.z) * step(at.z, 0.25) * step(at.y, 2.3);
 		float patchy = sin(at.x * 3.1 + sin(at.z * 2.3)) * sin(at.z * 3.7 + sin(at.x * 1.9));
@@ -235,6 +239,7 @@ func build(list: Array) -> void:
 		_coat = ShaderMaterial.new()
 		_coat.shader = Shader.new()
 		_coat.shader.code = COAT
+		_coat.set_shader_parameter("noise", World.raw.get_shader_parameter("noise"))
 	_whole.mesh.surface_set_material(0, _coat)
 
 

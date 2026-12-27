@@ -395,8 +395,10 @@ varying vec3 own;
 varying float up;
 varying vec3 body;
 varying vec3 face;
+varying vec3 dome;
 void vertex() {
 	up = NORMAL.y;
+	dome = (MODELVIEW_MATRIX * vec4(normalize(VERTEX + vec3(0.0, 0.4, 0.0)), 0.0)).xyz;
 	body = VERTEX + INSTANCE_CUSTOM.xyx;
 	face = NORMAL;
 	own = mix(paint, paint_willow, INSTANCE_CUSTOM.z);
@@ -413,7 +415,9 @@ void fragment() {
 	vec3 k = abs(face);
 	vec2 q = k.y > max(k.x, k.z) ? body.xz : (k.x > k.z ? body.zy : body.xy);
 	float n = texture(noise, q * 0.11).r * 0.50 + texture(noise, q * 0.31 + 0.3).r * 0.50;
-	//EDGE if (dot(normalize(NORMAL), VIEW) < (n - 0.36) * 1.5) discard;
+	float fine = texture(noise, q * 0.83 + 0.7).r;
+	//EDGE if (dot(normalize(NORMAL), VIEW) < (n * 0.62 + fine * 0.38 - 0.34) * 2.1) discard;
+	n = mix(n, fine, 0.30 * leafy);
 	//EDGE if (n < 0.47 * snow * leafy) discard;
 	vec3 tint = tone * mix(1.0, 0.45 + 1.15 * smoothstep(0.30, 0.68, n), leafy);
 	// Blossom is thousands of specks with twigs and green between them, not one pink ball.
@@ -421,6 +425,8 @@ void fragment() {
 		float speck = texture(noise, q * 0.42).r * 0.55 + texture(noise, q * 0.19 + 0.4).r * 0.45;
 		tint = mix(tint, tone * mix(vec3(0.42, 0.44, 0.34), vec3(1.15), smoothstep(0.36, 0.58, speck)), bloom);
 	}
+	// The light goes round the crown and not over its flat sides.
+	NORMAL = normalize(mix(NORMAL, normalize(dome), 0.85 * leafy));
 	ALBEDO = mix(mix(own, vec3(0.18, 0.21, 0.27), snow * 0.75) * tint, vec3(0.80, 0.84, 0.90), snow * smoothstep(0.25, 0.75, up));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
@@ -908,6 +914,8 @@ func build() -> void:
 	seed(7)
 	Map.setup()
 	_textures()
+	raw = _shader(RAW)
+	_blocks = null
 	_sky()
 	_land_and_water()
 	plants = Plants.new()
@@ -1092,18 +1100,16 @@ static func melt(n: Node3D) -> void:
 			a[Mesh.ARRAY_TEX_UV] = null
 		else: a[Mesh.ARRAY_COLOR] = null
 		one.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-		if not _blocks:
-			_blocks = StandardMaterial3D.new()
-			_blocks.vertex_color_use_as_albedo = true
-			_blocks.vertex_color_is_srgb = true
-			_blocks.roughness = 0.8
+		if not _blocks and raw:
+			_blocks = raw.duplicate()
+			_blocks.set_shader_parameter("screen", 1.0)
 		one.surface_set_material(one.get_surface_count() - 1, _blocks if key is int else key)
 	var m := MeshInstance3D.new()
 	m.mesh = one
 	n.add_child(m)
 
 
-static var _blocks: StandardMaterial3D
+static var _blocks: ShaderMaterial
 
 
 ## Soft round billboard for spray and reed fluff.
@@ -1735,6 +1741,14 @@ static func _fine() -> Dictionary:
 
 ## An apple tree in spring: the apples are gone, and the crown is mostly blossom.
 const APPLE := "
+	{
+		// Light comes through the outer leaves; the crown is only dark underneath and inside.
+		float green = step(paint.r * 1.08, paint.g);
+		float out_ = smoothstep(0.35, 1.25, length(VERTEX.xz) + 0.55 * max(VERTEX.y - 2.0, 0.0));
+		float up_ = smoothstep(1.3, 3.0, VERTEX.y);
+		float own_ = 0.80 + 0.45 * fract(sin(dot(floor(VERTEX * 8.0), vec3(21.7, 63.1, 9.3))) * 351.7);
+		paint = mix(paint, paint * vec3(1.45, 1.15, 0.85) * (1.0 + 1.5 * up_ * out_) * own_, green);
+	}
 	if (bloom > 0.0) {
 		vec3 petals = mix(vec3(0.95, 0.90, 0.88), vec3(0.95, 0.66, 0.74), fract(sin(dot(floor(VERTEX * 9.0), vec3(12.99, 78.23, 37.7))) * 437.5));
 		float fruit = step(paint.g * 1.9, paint.r);
@@ -1844,12 +1858,77 @@ func _obstacles() -> void:
 
 
 ## What lies about in this water that you can sail up: a hay wagon, a billboard of Rinus, a jetty, a ramp of the wakeboard club.
+## Models without a picture get their grain here, by their colour: straw on what is yellow like hay, grain along brown planks,
+## and wear on paint.
+const RAW := "
+shader_type spatial;
+varying vec3 at;
+varying vec3 side_;
+varying float shone;
+// 1: the colours are as on the screen, not as light
+uniform float screen = 0.0;
+global uniform float snow;
+" + Lamp.BEAM + "
+void vertex() {
+	at = VERTEX;
+	side_ = NORMAL;
+	shone = beam_on((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
+}
+" + GRAIN + "
+void fragment() {
+	float dull;
+	vec3 c = grain_of(mix(COLOR.rgb, pow(COLOR.rgb, vec3(2.2)), screen), at, side_, dull);
+	if (snow > 0.0) {
+		float lies = snow * smoothstep(0.55, 0.85, side_.y) * smoothstep(0.36, 0.56, texture(noise, at.xz * 0.21).r + 0.10);
+		c = mix(c, vec3(0.80, 0.85, 0.93), lies * 0.92);
+		dull = max(dull, lies);
+	}
+	ALBEDO = c;
+	EMISSION = c * LAMP * shone * 1.6;
+	ROUGHNESS = mix(0.62, 1.0, dull);
+	SPECULAR = mix(0.4, 0.1, dull);
+}
+"
+const GRAIN := "
+uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
+vec3 grain_of(vec3 c, vec3 p, vec3 side, out float dull) {
+	vec3 k = abs(side);
+	// Along the length first.
+	vec2 q = k.y > max(k.x, k.z) ? p.zx : (k.x > k.z ? p.zy : p.xy);
+	float big = texture(noise, q * 0.35).r;
+	float top = max(c.r, 0.001);
+	float hay = step(0.24, c.b / top) * step(c.b / top, 0.41) * step(0.66, c.g / top) * step(0.12, c.r);
+	float wood = (1.0 - hay) * step(0.41, c.b / top) * step(c.b / top, 0.70) * step(0.60, c.g / top) * step(c.g / top, 0.92);
+	// Warm brown planks: redder, but never as bright as orange paint.
+	wood = max(wood, (1.0 - hay) * step(0.40, c.g / top) * step(c.g / top, 0.80) * step(0.10, c.b / top) * step(c.b / top, 0.41) * step(c.r, 0.42));
+	vec2 lean = vec2(q.x + 0.35 * q.y, q.y - 0.25 * q.x);
+	float straw = texture(noise, q * vec2(0.8, 6.0) + 0.05 * big).r * 0.68 + texture(noise, lean.yx * vec2(1.1, 5.0) + 0.4).r * 0.32;
+	float grain = texture(noise, q * vec2(0.25, 3.4) + floor(p.x * 2.94) * 0.37).r;
+	c *= mix(0.84 + 0.32 * big, 1.0, hay);
+	c = mix(c, c * vec3(0.84, 0.82, 0.86) * (0.42 + 1.10 * smoothstep(0.28, 0.72, straw)), hay);
+	c = mix(c, c * (0.55 + 0.90 * grain), wood);
+	dull = max(hay, wood);
+	return c;
+}
+"
+static var raw: ShaderMaterial
+
+
+## Gives a model without pictures its grain.
+static func rough(n: Node) -> void:
+	for m in n.find_children("*", "MeshInstance3D", true, false):
+		for s in m.mesh.get_surface_count():
+			var was: Material = m.mesh.surface_get_material(s)
+			if raw and was and was.resource_name == "flat" and not m.material_override: m.set_surface_override_material(s, raw)
+
+
 const WRECKS := ["steiger", "bord", "hooi", "wake"]
 func wreck(r: Dictionary) -> Node3D:
 	var n: Node3D = load("res://models/schans_%s.glb" % r.look).instantiate()
 	n.position = Vector3(r.p.x, 0, r.p.y)
 	n.rotation.y = atan2(-r.d.x, -r.d.y)
 	add_child(n)
+	rough(n)
 	return n
 
 

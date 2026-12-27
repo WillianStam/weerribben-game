@@ -1346,3 +1346,9 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - Alle plaatjes op de tegels opnieuw gemaakt, met de nieuwe bomen en kleren. `blender/clip.sh` maakt losse filmpjes van één grap.
 - Nieuw plaatje bij de gedeelde link: avond, knotwilg, ophaalbrug, kabouters en een badeend.
 
+## Ronde 179: hout is hout en stro is stro
+- Schansen, feestvlotten, de snackbar, molens, de verhuisschuit, de tjalk en jullie eigen vlot hadden gladde kleurvlakken. `World.GRAIN` geeft ze nu nerf op bruin hout, stro op hooi en riet, en slijtage op verf. Op kleur, dus de modellen en de download blijven even groot.
+- Bomen op middenafstand hebben een rafelige bladrand en rond licht; het waren hoekige ballonnen.
+- In de winter ligt er sneeuw op vlotten, schansen en molens, en je boeglamp schijnt erop.
+- Appelbomen vangen licht in de kroon in plaats van bijna zwart te zijn.
+

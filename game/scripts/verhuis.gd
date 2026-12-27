@@ -76,6 +76,7 @@ func setup(new_main: Node) -> void:
 func _build() -> void:
 	_model = load("res://models/verhuizing.glb").instantiate()
 	add_child(_model)
+	World.rough(_model)
 	_hull = _model.find_child("schuit", true, false)
 	_rope = World.add(self, ImmediateMesh.new(), World.material(Color(0.88, 0.78, 0.55), 0.2), Vector3.ZERO)
 	_rope.material_override.cull_mode = BaseMaterial3D.CULL_DISABLED

@@ -53,6 +53,7 @@ func setup(noise: Texture2D) -> void:
 	_raft = load("res://models/vlot.glb").instantiate()
 	_raft.position = Vector3(MID.x, 0, MID.y)
 	add_child(_raft)
+	World.rough(_raft)
 	for d in [["swimmer", Vector3(-0.55, 0.73, 1.25), true, Color(0.16, 0.45, 0.50)], ["woman", Vector3(0.20, 0.73, 1.25), true, Color(0.78, 0.35, 0.28)], ["tourist", Vector3(-1.0, 0.35, -1.0), false, Color(0.85, 0.70, 0.25)], ["swimmer", Vector3(0.6, 0.35, -1.3), false, Color(0.70, 0.20, 0.30)]]:
 		var who := Person.new()
 		_raft.add_child(who)
