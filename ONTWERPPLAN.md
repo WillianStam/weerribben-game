@@ -1373,3 +1373,7 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - De luchtballon heeft een echte brander: een open bus met koperen spiraal, gasflessen met slang, zandzakken aan de mand en een vlam die blauw begint, wit gloeit en oranje lekt. Het was een witte capsule.
 - Fotokalender ("Sst, Wouter" en Truus): joeg je alle dieren van één soort weg, dan kwam er nooit meer een terug, verdween de pijl en kon je de opdracht niet afmaken (2 op de 10 ritten van de testspeler). Nu wijst de pijl naar waar ze zaten, en komen ze na twintig stille tellen terug als je niet kijkt. De oorzaak zat dieper: je zag een dier pas op 22 meter en op 16 meter schrok het al. Nu krijg je op tijd "Sst! Verderop zit een roerdomp. Gas los", en kijkt het dier eerst even op voor het vlucht. 24 van 24 ritten slagen, in twee minuten in plaats van vier.
 - Nat riet glimt niet meer als sneeuw in de storm.
+
+## Ronde 185
+- Herfst tot in de tuinen: appelbomen geel of roest met de appels er nog in, heggen dof olijfgroen.
+- Mist is mist: de hemel loopt over in het land, wolken nog maar een zweem.

@@ -106,7 +106,7 @@ void sky() {
 		// Thin towards the sun and darker away from it, or the whole layer is one flat white.
 		float n2 = texture(noise, p + LIGHT0_DIRECTION.xz * 0.012).r * 0.62 + texture(noise, p * 2.7 + 0.3 + LIGHT0_DIRECTION.xz * 0.030).r * 0.38;
 		float side = clamp((n - n2) * 4.0, -0.40, 0.40) * (1.0 - wet);
-		c = mix(c, mix(cloud * vec3(0.78, 0.715, 0.75), cloud * 1.03, clamp(smoothstep(0.52, 0.72, n) * 0.75 + 0.25 + side, 0.0, 1.0)), m * mix(0.85, 0.35, stars));
+		c = mix(c, mix(cloud * vec3(0.78, 0.715, 0.75), cloud * 1.03, clamp(smoothstep(0.52, 0.72, n) * 0.75 + 0.25 + side, 0.0, 1.0)), m * mix(0.85, 0.35, stars) * mix(0.30, 1.0, heaps));
 	}
 	// Heaped clouds along the horizon, flat underneath: that is what a sky over this land looks like.
 	if (h > 0.012 && h < 0.30 && wet < 0.5 && heaps > 0.0) {
@@ -126,6 +126,8 @@ void sky() {
 		float lit = smoothstep(0.0, 1.05, 0.30 + 0.62 * h / max(top, 0.01) + 0.6 * (puff - 0.5) + bulge);
 		c = mix(c, mix(mix(cloud * vec3(0.72, 0.70, 0.78), middle, 0.25), cloud * 1.05, lit), in_ * mix(0.92, 0.30, stars) * heaps);
 	}
+	// In the mist the sky goes over into the land; only straight above it is a little blue.
+	c = mix(c, low, (1.0 - heaps) * 0.85 * smoothstep(0.75, 0.05, h));
 	float s = max(dot(EYEDIR, LIGHT0_DIRECTION), 0.0);
 	c += glow * (smoothstep(0.9993, 0.9997, s) * 5.0 + pow(s, 900.0) * 2.0 + pow(s, 14.0) * 0.28) * (1.0 - wet);
 	if (bow > 0.0) {
@@ -723,6 +725,8 @@ void fragment() {
 			detail = mix(detail, paint * vec3(1.12, 1.10, 0.95) * mix(l1.y * 1.25, 0.72 + 0.30 * l1.y, pale), l1.x * (1.0 - 0.25 * pale));
 			c = mix(c, detail * clump, close);
 		}
+		// A hedge stays green in autumn, but not the green of May.
+		if (fall > 0.0 && paint.g > paint.r * 1.08) c = mix(c, vec3(dot(c, vec3(0.40, 0.52, 0.08))) * vec3(1.18, 0.98, 0.40), (0.45 + 0.4 * (leaf - 0.5)) * fall);
 		//BLOSSOM
 		NORMAL = normalize(NORMAL + vec3(leaf - 0.5, 0.5 - leaf, 0.2) * near * mix(1.2, 0.5, pale));
 		shine = 0.08;
@@ -1770,6 +1774,13 @@ const APPLE := "
 		float up_ = smoothstep(1.3, 3.0, VERTEX.y);
 		float own_ = 0.80 + 0.45 * fract(sin(dot(floor(VERTEX * 8.0), vec3(21.7, 63.1, 9.3))) * 351.7);
 		paint = mix(paint, paint * vec3(1.45, 1.15, 0.85) * (UV.x < -2.0 ? 0.95 + 0.75 * up_ * out_ : 1.55 + 1.25 * up_) * own_, green);
+		if (fall > 0.0) {
+			// Autumn: every tree on its way to yellow or rust, some leaves later than others.
+			float late_ = fract(sin(dot(floor(VERTEX * 7.0), vec3(17.1, 41.7, 29.3))) * 213.7);
+			float which = fract(sin(dot(own, vec2(12.99, 78.23))) * 437.5);
+			vec3 leaf_ = dot(paint, vec3(0.35, 0.55, 0.10)) * mix(vec3(2.5, 1.35, 0.16), vec3(2.5, 0.80, 0.14), smoothstep(0.35, 0.65, which + 0.35 * (late_ - 0.5)));
+			paint = mix(paint, leaf_, fall * green * (0.62 + 0.38 * late_));
+		}
 		if (snow > 0.0) {
 			// Winter: no leaves and no apples, but twigs under snow.
 			float leafy = max(green, step(paint.g * 1.9, paint.r));
