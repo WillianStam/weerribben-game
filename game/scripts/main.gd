@@ -99,6 +99,9 @@ var plank := "plank"
 var tow_where := "belt"
 const TOWS := [["belt", "Open water"], ["kalenberg", "Door Kalenberg"], ["giethoorn", "Door Giethoorn"]]
 var tow_node: Node3D
+const Strijd = preload("res://scripts/strijd.gd")
+var strijd := Strijd.new()
+var lamp := preload("res://scripts/vaarlicht.gd").new()
 var rope: MeshInstance3D
 var crew: Node3D
 var tow_crew: Node3D
@@ -315,6 +318,10 @@ func _ready() -> void:
 	life = Life.new()
 	life.main = self
 	add_child(life)
+	add_child(lamp)
+	add_child(strijd)
+	strijd.setup(self)
+	lamp.setup(self)
 	life.setup(world)
 	_build_boat()
 	cam = Camera3D.new()
@@ -1267,9 +1274,10 @@ func _page(page: String) -> void:
 			m.wall("jachten", "Achtervolging", "jacht_", Pursuit.LEVELS.keys().map(func(k): return [k, Pursuit.LEVELS[k].name, Pursuit.CARDS[k][0] if _chase_open(k) else "Haal eerst twee sterren bij de vorige", Pursuit.CARDS[k][1], jacht_medals.get(k, 0), _chase_open(k)]))
 		"races":
 			_today()
+			var cups := Strijd.cups()
 			m.wall("races", "Tijdrace", "baan_", TRACKS.keys().map(func(k):
 				var top := _top_time(k)
-				return [k, TRACKS[k].name, RACE_CARDS[k][0] if top[0] <= 0.0 else "%s met de %s" % [Hud.clock(top[0]), Boat.TYPES[top[1]].name.to_lower()], RACE_CARDS[k][1], top[2], true]))
+				return [k, TRACKS[k].name, RACE_CARDS[k][0] if top[0] <= 0.0 else "%s met de %s" % [Hud.clock(top[0]), Boat.TYPES[top[1]].name.to_lower()] + (", beker" if cups.has(k) else ""), RACE_CARDS[k][1], top[2], true]))
 		"nieuw":
 			Nieuws.seen()
 			m.news(Nieuws.LIST)
@@ -1278,7 +1286,7 @@ func _page(page: String) -> void:
 			var all_: bool = story.done.has(i)
 			m.home({"line": "Alles gehaald. Speel ze nog eens" if all_ else "Begin hier: een zomer met je vrienden" if story.done.is_empty() else "Weekend %d: %s" % [Story.JOBS[i].week + 1, Story.JOBS[i].name], "row": _streak(), "fresh": Nieuws.fresh(), "on": Verder.line(self), "job": i, "job_name": Story.JOBS[i].name, "part": Story.PARTS[Story.JOBS[i].part], "stars": story.total(), "rank": story.rank(), "chores": chores_now(), "chase": "%d van de %d sterren" % [_chase_stars(), Pursuit.LEVELS.size() * 3] if _chase_stars() > 0 else "Kun jij ze afschudden?"})
 		"race":
-			m.ready_page("race", {"title": "Tijdrace", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "levels": TRACKS.keys().map(func(k): return [k, TRACKS[k].name]), "level": lap, "medals": _race_stars(best), "goal": TRACKS[lap].say + (((" Al %d dagen op rij." % _streak() if _streak() > 1 else "") if lap == "dag" else " Je snelste race vaart als geest met je mee.") + ("\nTwee sterren onder %s, drie onder %s." % [Hud.clock(_race_goal(2)), Hud.clock(_race_goal(3))])), "record": "Record " + _best_text() if best > 0.0 else "", "start": "Start", "begin": "race", "paste": _paste_dare}.merged(_own(), true))
+			m.ready_page("race", {"title": "Tijdrace", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "levels": TRACKS.keys().map(func(k): return [k, TRACKS[k].name]), "level": lap, "medals": _race_stars(best), "goal": TRACKS[lap].say + (((" Al %d dagen op rij." % _streak() if _streak() > 1 else "") if lap == "dag" else " Je snelste race vaart als geest met je mee.") + ("\nTwee sterren onder %s, drie onder %s." % [Hud.clock(_race_goal(2)), Hud.clock(_race_goal(3))])), "record": "Record " + _best_text() if best > 0.0 else "", "start": "Start", "begin": "race", "paste": _paste_dare}.merged({"second": ["Tegen vrienden", "strijd"]} if lap != "eigen" or TRACKS.eigen.has("pts") else {}).merged(_own(), true))
 		"vrij":
 			waters = begin_at
 			if not _mood_open(mood): mood = "dag"
@@ -1492,6 +1500,13 @@ func _news(what: String) -> void:
 		day.asked = what if what != "leuning" else "brug"
 		_begin("dag")
 		return
+	if what in ["nacht", "herfst"]:
+		# A taste of it, also for who does not have it yet.
+		var usual := mood
+		mood = what
+		play(false)
+		if not _mood_open(what): mood = usual
+		return
 	if what == "schip":
 		mode = "boat"
 		waters = "zwartsluis"
@@ -1622,7 +1637,10 @@ func _own() -> Dictionary:
 func _begin(what: String) -> void:
 	match what:
 		"naam": _write_name()
-		"race": play(true) if lap != "eigen" or TRACKS.eigen.has("pts") else play_lay()
+		"race", "strijd":
+			Strijd.wanted = what == "strijd"
+			if lap != "eigen" or TRACKS.eigen.has("pts"): play(true)
+			else: play_lay()
 		"run":
 			if players > 1: turns.begin(self, players)
 			# The first time on a board: ten seconds on how it goes. Whoever has a record knows.
@@ -1668,6 +1686,8 @@ func play_job(i: int, talk := true) -> void:
 	story.prepare(i)
 	j = story.job
 	held.clear()
+	# September in the seventh weekend, October after that.
+	world.late = {6: 0.45}.get(j.week, 1.0 if j.week > 6 else 0.0) if j.has("week") else 0.0
 	world.mood(j.get("mood", "dag"))
 	if world.winter.visible: world.winter.show_up(true)
 	if j.has("lights"): world.lights(0.0)
@@ -2131,6 +2151,7 @@ func to_start() -> void:
 	order.reset()
 	jury.reset()
 	course.stop()
+	strijd.stop()
 	way_at = 0
 	var today: bool = not Map.course.is_empty() and mode == "boat" and (game == "race" or menu_open and hud.menus.page != "home")
 	route_at = Map.nearest_route(Map.way[0]) if today else posmod(Map.gates[TRACKS[track].from % Map.gates.size()].i - 8, Map.route.size())
@@ -2225,6 +2246,9 @@ func play(race: bool) -> void:
 	to_start()
 	_off()
 	countdown = 3.0 if race else 0.0
+	if game == "race" and Strijd.wanted and not foe and not turns.on:
+		ghost.hide()
+		strijd.begin()
 	if game == "vrij":
 		# First a moment to feel the boat, then the rest of the world.
 		life.nature.rest = 8.0
@@ -2521,7 +2545,7 @@ const OUTING_CARDS := {
 	"bak": ["Goudbruin, en niet voor de eend", Color(0.60, 0.20, 0.12), "bak"],
 	"steek": ["Stoot ze van hun plank", Color(0.12, 0.42, 0.40), "steek"],
 	"kamp": ["Met zijn allen op één telefoon", Color(0.16, 0.28, 0.58), "kamp"]}
-const MOODS := [["dag", "Overdag", 0], ["avond", "Avondzon", 3], ["mist", "Mist", 7], ["nacht", "Nacht", 12], ["storm", "Storm", 18], ["winter", "Winter", 25], ["kerstnacht", "Kerstnacht", 32], ["oudjaar", "Oudejaarsnacht", 40]]
+const MOODS := [["dag", "Overdag", 0], ["avond", "Avondzon", 3], ["mist", "Mist", 7], ["nacht", "Nacht", 12], ["storm", "Storm", 18], ["herfst", "Herfst", 22], ["winter", "Winter", 25], ["kerstnacht", "Kerstnacht", 32], ["oudjaar", "Oudejaarsnacht", 40]]
 
 
 func _mood_open(which: String) -> bool:
@@ -2905,6 +2929,7 @@ func _physics_process(dt: float) -> void:
 	if _to_lock():
 		if not course.on: course.begin(life.Sluis.at(Map.LOCK_LONG * 0.5, 0.0))
 		course.step(dt, boat.pos)
+	strijd.step(dt)
 	if game == "story":
 		story.step(dt)
 		if course.on: course.step(dt, boat.pos)
@@ -3117,6 +3142,8 @@ func _show(dt: float) -> void:
 	crate.update(dt, clampf(turn_rate * boat.speed * 0.30, -14.0, 14.0) - 9.8 * sin(clampf(body.rotation.z, -0.6, 0.6)) if boat.trick == "" else 0.0, boat.vy, boat.airborne)
 	if board:
 		_place_tow()
+	lamp.update(dt)
+	strijd.update(dt, boat.time, Vector3(boat.pos.x, boat.y + 1.0, boat.pos.y))
 	if workshop.on and not menu_open: workshop.leave()
 	workshop.update(dt)
 	ready_.work(dt)
@@ -3441,11 +3468,11 @@ func _show(dt: float) -> void:
 	hud.update(dt, {
 		"way": slalom.way(boat) if board and game == "run" else Map.way if racing or countdown > 0.0 else course.line if course.on else PackedVector2Array(), "boat": boat, "speed": boat.tow_speed if board else boat.speed, "score": score + int(pursuit.points) + (duty.points if duty.on else 0), "pending": pending, "combo": combo, "clock": clock,
 		"cones": pursuit.cones() if pursuit.on else life.cones(), "still": vissen.title, "anchor": ("Je ligt stil en ze zoeken je. Tik om te varen" if pursuit.on else vissen.line if vissen.on() else "Je ligt stil. Tik om te varen, of pak je hengel" if vissen.may(self) else "Je ligt stil. Tik om te varen") if mode == "boat" and boat.anchored else "",
-		"record": turns.line() if turns.on else foe.name + (" %d" % foe.score if foe.has("score") else " " + Hud.clock(foe.time)) if foe and game in ["race", "run"] else "Record " + _best_text() if racing and best > 0.0 and not loose else "", "strain": sjouw.strain if sjouw.on else 0.0, "show_next": (racing or arrow.visible or beam.visible) and not board, "goal": story.line() if game == "story" else order.line() if order.state in ["haal", "breng"] else _hanging().line() if _hanging() else nat.line() if nat.on else "Aangehouden %d" % duty.count if duty.on else "Bezorgd %d" % pursuit.dropped if not pursuit.drop.is_empty() else "Afgeschud %d van %d" % [pursuit.shakes, Pursuit.NEED] if game == "jacht" and pursuit.on else " · ".join([day.line()] if day.on and life.guests._wish < 0 else [life.guests.line(), life.mate.line()].filter(func(q): return q != "")), "heat": [pursuit.stars, pursuit.grip, pursuit.wouter.swing, pursuit.wouter.left / 9.0] if pursuit.on and pursuit.wouter.aboard() else [pursuit.stars, pursuit.grip] if pursuit.on else [-1, duty.grip] if duty.on else [], "pin": pin if started and not menu_open else {}, "danger": smoothstep(0.30, 1.0, pursuit.grip) if pursuit.on and calm_eyes() else 0.0, "chase": [pursuit.rising(), pursuit.shakes, Pursuit.NEED], "hiding": pursuit.hiding(), "zone": [pursuit.known, 16.0 + minf(pursuit.unseen, 9.0) * 5.0] if pursuit.on and pursuit.hiding()[0] == 1 else [], "item": "vuurpijl" if _rockets() else "hengel" if vissen.on() or vissen.may(self) else pursuit.item if pursuit.on else "", "touches": controls.touches.values(),
+		"record": turns.line() if turns.on else "Plek %d van 5" % strijd.place if strijd.on else foe.name + (" %d" % foe.score if foe.has("score") else " " + Hud.clock(foe.time)) if foe and game in ["race", "run"] else "Record " + _best_text() if racing and best > 0.0 and not loose else "", "strain": sjouw.strain if sjouw.on else 0.0, "show_next": (racing or arrow.visible or beam.visible) and not board, "goal": story.line() if game == "story" else order.line() if order.state in ["haal", "breng"] else _hanging().line() if _hanging() else nat.line() if nat.on else "Aangehouden %d" % duty.count if duty.on else "Bezorgd %d" % pursuit.dropped if not pursuit.drop.is_empty() else "Afgeschud %d van %d" % [pursuit.shakes, Pursuit.NEED] if game == "jacht" and pursuit.on else " · ".join([day.line()] if day.on and life.guests._wish < 0 else [life.guests.line(), life.mate.line()].filter(func(q): return q != "")), "heat": [pursuit.stars, pursuit.grip, pursuit.wouter.swing, pursuit.wouter.left / 9.0] if pursuit.on and pursuit.wouter.aboard() else [pursuit.stars, pursuit.grip] if pursuit.on else [-1, duty.grip] if duty.on else [], "pin": pin if started and not menu_open else {}, "danger": smoothstep(0.30, 1.0, pursuit.grip) if pursuit.on and calm_eyes() else 0.0, "chase": [pursuit.rising(), pursuit.shakes, Pursuit.NEED], "hiding": pursuit.hiding(), "zone": [pursuit.known, 16.0 + minf(pursuit.unseen, 9.0) * 5.0] if pursuit.on and pursuit.hiding()[0] == 1 else [], "item": "vuurpijl" if _rockets() else "hengel" if vissen.on() or vissen.may(self) else pursuit.item if pursuit.on else "", "touches": controls.touches.values(),
 		"blur": 0.0 if board or step_ >= 2 or menu_open else clampf(smoothstep(0.35, 1.0, fast) * 0.7 + 0.35 * punch + 0.25 * graze + 0.3 * roof * fast, 0.0, 1.0) * minf(options.schudden, 1.0) * (1.0 - 0.85 * towing),
 		"rush": clampf(smoothstep(0.40, 1.0, fast) * 0.75 + 0.3 * punch + (0.45 if boat.boost > 0.0 else 0.0), 0.0, 1.0) if started else 0.0,
 		"split": split if racing else NAN, "ghost": Vector2(ghost.position.x, ghost.position.z) if ghost.visible else null,
-		"dots": (slalom.dots(boat) + double.dots(boat.pos) if board and game == "run" else []) + (glij.dots(boat.pos) if board and glij.on else []) + life.dots() + banaan.dots() + nat.dots() + sjouw.dots(), "alarm": life.alarm(), "count": str(ceili(countdown)) if countdown > 0.0 else "", "target": _spot() if _spot() != null else Map.marks()[next_gate].p,
+		"dots": (slalom.dots(boat) + double.dots(boat.pos) if board and game == "run" else []) + (glij.dots(boat.pos) if board and glij.on else []) + life.dots() + banaan.dots() + nat.dots() + sjouw.dots() + strijd.dots(), "alarm": life.alarm(), "count": str(ceili(countdown)) if countdown > 0.0 else "", "target": _spot() if _spot() != null else Map.marks()[next_gate].p,
 		"progress": 0.0 if not racing else float(posmod(next_gate - 1 - TRACKS[track].from, Map.marks().size())) / _legs(),
 	})
 	lesson.update(dt)
@@ -4116,7 +4143,8 @@ func _race(dt: float) -> void:
 		if next_gate != TRACKS[track].from: return
 		if Boat.dir(boat.vel_yaw).dot(g.d) < 0.3:
 			return
-		hud.say("Tijdrace!", "Volg de pijl")
+		if strijd.on: hud.say("Race!", "Wie het eerst over de lijn is")
+		else: hud.say("Tijdrace!", "Volg de pijl")
 		racing = true
 		race_time = 0.0
 		lost.begin()
@@ -4297,6 +4325,8 @@ func _result(value: float, better: bool) -> void:
 		turns.came(int(value))
 		return
 	var rows := []
+	var came: Array = strijd.over() if strijd.on else []
+	if came: rows.append(came[2])
 	if best > 0.0:
 		rows.append((("%+.1f s ten opzichte van je record" if mode == "boat" else "%+d punten ten opzichte van je record") % (value - best)).replace(".", ","))
 	if mode == "boat":
@@ -4332,7 +4362,7 @@ func _result(value: float, better: bool) -> void:
 			Book.keep()
 		rows.append("%d %s op rij de dagrace gevaren" % [row, "dag" if row == 1 else "dagen"])
 	hud.menu_open(true)
-	var card := {"title": ("Gewonnen!" if (value > foe.score if foe.has("score") else value < foe.time) else "Net niet!") if foe else "Lekker gevaren!" if loose and mode == "board" else "Nieuw record!" if better and value > 0.0 else "Gehaald!", "value": Hud.clock(value) if mode == "boat" else "%d punten" % value, "rows": rows, "stars": _race_stars(value) if mode == "boat" else -1, "radio": _to_radio(), "buttons": [["Nog een keer", true, play.bind(true)]] + ([["Stuur terug" if foe else "Daag vriend uit", false, _dare]] if mode == "boat" or score >= 10 and not loose else []) + [["Andere baan" if mode == "boat" else "Ander plankje", false, _elsewhere], ["Menu", false, _main_menu]]}
+	var card := {"title": ("Gewonnen!" if (value > foe.score if foe.has("score") else value < foe.time) else "Net niet!") if foe else ("Gewonnen van alle vier!" if came[0] == 1 else "%s van de vijf" % ["Tweede", "Derde", "Vierde", "Vijfde"][came[0] - 2]) if came else "Lekker gevaren!" if loose and mode == "board" else "Nieuw record!" if better and value > 0.0 else "Gehaald!", "value": Hud.clock(value) if mode == "boat" else "%d punten" % value, "rows": rows, "stars": _race_stars(value) if mode == "boat" else -1, "radio": _to_radio(), "buttons": [["Nog een keer", true, play.bind(true)]] + ([["Stuur terug" if foe else "Daag vriend uit", false, _dare]] if mode == "boat" or score >= 10 and not loose else []) + [["Andere baan" if mode == "boat" else "Ander plankje", false, _elsewhere], ["Menu", false, _main_menu]]}
 	if again.ready() and film.can(): card["film"] = func(): _film(card)
 	var page: Callable = hud.menus.result.bind(card)
 	if mode != "board" or not again.ready():

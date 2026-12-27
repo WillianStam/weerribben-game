@@ -9,11 +9,14 @@ const VIEW := [108.0, 44.0, 58.0, 62.0]
 const REED_NEAR := 40.0
 
 ## Sway in the wind, and are pushed aside by the boat and its recent track. Colour alpha 1 = petals: those keep their colour.
+const Lamp = preload("res://scripts/vaarlicht.gd")
 const PLANT := "
 shader_type spatial;
 render_mode cull_disabled, world_vertex_coords;
+" + Lamp.BEAM + "
 global uniform float snow;
 global uniform float wet;
+global uniform float fall;
 uniform float t = 0.0;
 uniform vec4 track[6];
 uniform float height = 2.4;
@@ -22,6 +25,7 @@ uniform vec4 rink = vec4(0.0);   // where the ice of the rink lies: middle and l
 uniform vec3 young : source_color = vec3(0.80, 1.0, 0.62);
 uniform vec3 ripe : source_color = vec3(1.0, 0.93, 0.74);
 varying vec3 tint;
+varying float shone;
 varying float cold;
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
@@ -46,6 +50,7 @@ void vertex() {
 	float own = fract(sin(dot(floor(root.xz * 8.0), vec2(12.99, 78.23))) * 437.5);
 	tint = mix(young, ripe, clamp(patch_ * 0.7 + own * 0.4, 0.0, 1.0)) * (0.80 + 0.38 * own) * (1.0 + 0.10 * gust * h);
 	tint = mix(tint, vec3(1.0), COLOR.a);
+	shone = beam_on(VERTEX);
 	cold = snow * smoothstep(0.30, 1.0, h + 0.35 * own) * 0.85;
 	if (dot(rink.zw, rink.zw) > 0.5) {
 		vec2 r = root.xz - rink.xy;
@@ -57,7 +62,9 @@ void fragment() {
 	// In winter the stems are straw, with snow on the plumes.
 	vec3 c = COLOR.rgb * tint;
 	c = mix(c, vec3(dot(c, vec3(0.5, 0.6, 0.1))) * vec3(1.12, 0.92, 0.66), snow * 0.75);
+	c = mix(c, vec3(dot(c, vec3(0.5, 0.55, 0.1))) * vec3(1.42, 1.0, 0.44), fall * 0.6);
 	ALBEDO = mix(c, vec3(0.60, 0.65, 0.74), cold);
+	EMISSION = ALBEDO * LAMP * shone * 2.4;
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.1;
 	BACKLIGHT = ALBEDO * 0.55;

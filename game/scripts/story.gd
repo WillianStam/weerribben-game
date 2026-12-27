@@ -404,6 +404,7 @@ func part() -> int:
 
 func clear() -> void:
 	now = -1
+	if main and main.world: main.world.late = 0.0
 	if main and main.life and main.life.surfers: main.life.surfers.board(false)
 	if job.has("lights"): main.world.lights(1.0)
 	job = {}

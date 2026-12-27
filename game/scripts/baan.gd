@@ -207,7 +207,7 @@ func update() -> void:
 	var view: Vector2 = main.hud.play_ui.size
 	var edge: Vector2 = main.hud.menus.edge
 	_tap.size = Vector2(236, 78)
-	_tap.position = Vector2(view.x - 236.0 - maxf(edge.x, 24.0), 300.0 if main.hud.tall else 178.0)
+	_tap.position = Vector2(view.x - 236.0 - maxf(edge.x, 24.0), 384.0 if main.hud.tall else 214.0)
 	_line.size = Vector2(236, 30)
 	_line.position = _tap.position + Vector2(0, 82)
 	var ready_ := _pts.size() > RUNUP if not running else far >= LEAST

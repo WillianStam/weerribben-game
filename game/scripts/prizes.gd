@@ -44,6 +44,8 @@ const MEDALS := [
 	["paling", 5, "Gladde aal", "Laat 5 politieboten uitglijden over paling"],
 	["heli", 1, "Onder de radar", "Raak de helikopter kwijt"],
 	["spuit", 5, "Kameleon", "Vaar 5 keer ongezien door Siems spuiterij"],
+	["bekers", 1, "Kampioen van de sloot", "Win een race van je vier vrienden"],
+	["bekers", 10, "Prijzenkast vol", "Win van je vrienden op 10 banen"],
 	["jacht", 9, "Wouters nachtmerrie", "Haal 9 sterren bij de achtervolgingen"],
 	["pop", 20, "Dooi", "Vaar 20 sneeuwpoppen omver in de winter"],
 	["golf", 1, "Golfslagbad", "Haal de puntgolf bij het vlot"],

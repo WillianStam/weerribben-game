@@ -500,10 +500,21 @@ func ready_page(what: String, d: Dictionary) -> void:
 	var room := Control.new()
 	room.size_flags_vertical = SIZE_EXPAND_FILL
 	v.add_child(room)
+	var last := HBoxContainer.new()
+	last.add_theme_constant_override("separation", 12)
+	v.add_child(last)
 	var b := Look.button(d.start, Look.ORANGE, 36)
 	b.custom_minimum_size.y = 84
+	b.size_flags_horizontal = SIZE_EXPAND_FILL
 	_press(b, begin.emit.bind(d.begin))
-	v.add_child(b)
+	last.add_child(b)
+	if d.has("second"):
+		# Another way to do the same: [text, what].
+		var two := Look.button(d.second[0], Look.TEAL, 26)
+		two.custom_minimum_size.y = 84
+		two.size_flags_horizontal = SIZE_EXPAND_FILL
+		_press(two, begin.emit.bind(d.second[1]))
+		last.add_child(two)
 
 
 ## The shed. One picture of the boat, or of you, and beside it one thing at a time. Turn it with your finger; tap one of
@@ -1253,7 +1264,11 @@ func result(s: Dictionary) -> void:
 	await get_tree().process_frame
 	if is_instance_valid(hold):
 		hold.size = Vector2(w, 0)
-		hold.position = Vector2((view.x - w) * 0.5, maxf((view.y - hold.get_combined_minimum_size().y) * 0.5, 10.0))
+		var need: float = hold.get_combined_minimum_size().y
+		# A long story on a low screen: a little smaller, or the buttons fall off.
+		var k := minf(1.0, (view.y - 24.0) / need)
+		hold.scale = Vector2.ONE * k
+		hold.position = Vector2((view.x - w * k) * 0.5, (view.y - need * k) * 0.5)
 		if tall and is_instance_valid(film): film.position.y = minf(hold.position.y + hold.get_combined_minimum_size().y + 26, view.y - 90.0)
 
 

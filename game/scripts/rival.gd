@@ -17,6 +17,8 @@ var _over := 0.0
 var name_ := ""
 ## Its own way, a point every four metres, instead of the lap.
 var path := PackedVector2Array()
+## True: a fair race, without staying close in front of you until the last part.
+var even := false
 
 
 ## Turns boat and skipper into something you can see through.
@@ -116,13 +118,16 @@ func race(dt: float, mine: float) -> void:
 	var want := pace * (1.0 - 0.38 * clampf(bend / 1.3, 0.0, 1.0))
 	# They wait for whoever is behind, but only push a little when you lead: a good lap has to pay.
 	# On open water you want to see them: just in front most of the way, and there to be caught in the last part.
-	var aim := lerpf(22.0, -9.0, smoothstep(0.55, 0.95, at / goal)) if not path.is_empty() else 0.0
+	var aim := lerpf(22.0, -9.0, smoothstep(0.55, 0.95, at / goal)) if not path.is_empty() and not even else 0.0
 	want += clampf((mine - at + _from + aim) * _pull, -6.0, _hard)
 	speed = move_toward(speed, want, 9.0 * dt)
 	at += speed * dt
 	if not path.is_empty(): offset = move_toward(offset, _keep, 0.8 * dt)
 	for l in Map.near(pos, "log"):
 		if lift <= 0.0 and Vector2(l[0], l[1]).distance_to(_spot(at + 5.0)) < 3.5: _v = 5.2
+	if even and lift <= 0.0:
+		for r in Map.near(pos, "ramp"):
+			if r.p.distance_to(_spot(at + 4.0)) < 3.2: _v = 6.5
 	lift = maxf(0.0, lift + _v * dt)
 	_v = _v - 14.0 * dt if lift > 0.0 else maxf(_v, 0.0)
 	_place(dt)

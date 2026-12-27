@@ -129,7 +129,7 @@ void sky() {
 
 const WATER := "
 shader_type spatial;
-" + LOOKUP + "
+" + LOOKUP + Lamp.BEAM + "
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform sampler2D ripples : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform vec3 low; uniform vec3 middle; uniform vec3 high; uniform vec3 glow; uniform vec3 bank; uniform vec3 sun; uniform float flash = 0.0; uniform float dusk = 0.0;
@@ -195,6 +195,7 @@ void fragment() {
 	sky = mix(sky, vec3(0.04, 0.44, 0.48), 0.85 * dusk * smoothstep(0.04, 0.45, h));
 	EMISSION = vec3(0.0, 0.20, 0.215) * dusk * (0.75 + 0.5 * foam_n) * (1.0 - 0.7 * far) + deep * vec3(1.0, 0.55, 1.0) * open * far * 0.8 * (1.0 - dusk) * clamp(low.r, 0.0, 1.0) + sky * fres * (1.0 - foam) * 0.85 * (1.0 + 0.6 * flash);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	EMISSION += LAMP * beam_on(vec3(w.x, 0.0, w.z)) * vec3(0.78, 0.92, 0.88) * (0.07 + 0.20 * foam_n + 0.50 * fres);
 	ROUGHNESS = 0.16 + 0.25 * far;
 	SPECULAR = 0.30 * (1.0 - 0.92 * max(dusk, calm)) * (1.0 - 0.75 * far);
 }
@@ -202,7 +203,8 @@ void fragment() {
 
 const GROUND := "
 shader_type spatial;
-" + LOOKUP + "
+" + LOOKUP + Lamp.BEAM + "
+global uniform float fall;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform sampler2D photo : source_color, filter_linear, repeat_disable;
 uniform sampler2D cover : filter_linear, repeat_disable;
@@ -250,6 +252,12 @@ void fragment() {
 	// Daisies and dandelions, only close by.
 	float dot_ = texture(noise, w.xz * 2.3 + 0.37).r;
 	grass = mix(grass, mix(vec3(0.75, 0.74, 0.66), vec3(0.72, 0.56, 0.05), step(0.5, big)), smoothstep(0.80, 0.86, dot_) * close * lawn * step(0.45, mid));
+	if (fall > 0.0) {
+		// Autumn: yellower grass, with leaves on it.
+		grass = mix(grass, vec3(dot(grass, vec3(0.45, 0.50, 0.05))) * vec3(1.35, 1.02, 0.42), 0.55 * fall);
+		float lies = smoothstep(0.66, 0.74, texture(noise, w.xz * 1.9 + 0.13).r) * close * smoothstep(0.35, 0.60, big * 0.5 + mid * 0.5) * (1.0 - mass);
+		grass = mix(grass, mix(vec3(0.42, 0.20, 0.03), vec3(0.34, 0.10, 0.03), tiny), lies * 0.85 * fall);
+	}
 	vec3 mud = vec3(0.13, 0.092, 0.050) * (0.6 + 0.8 * fine) * (0.7 + 0.6 * tiny);
 	vec3 c = mix(mud, grass, max(mass, smoothstep(0.1, 0.9, d + (mid - 0.5) * 1.2 + firm(q) * 1.9)));
 	vec3 asphalt = vec3(0.115, 0.113, 0.112) * (0.75 + 0.5 * fine);
@@ -267,6 +275,7 @@ void fragment() {
 	float puddle = wet * max(path, 1.0 - smoothstep(-0.35, -0.05, road)) * step(0.0, d) * smoothstep(0.46, 0.56, texture(noise, w.xz * 0.23).r);
 	c = mix(c, vec3(0.10, 0.125, 0.15), puddle * 0.75);
 	ALBEDO = c;
+	EMISSION = c * LAMP * beam_on(w) * 2.2;
 	ROUGHNESS = mix(0.95, 0.12, puddle);
 	SPECULAR = 0.12 + 0.4 * puddle;
 }
@@ -278,6 +287,7 @@ const TREES := 80.0      # up to here trees have leaves
 const FAR := "
 shader_type spatial;
 global uniform float snow;
+global uniform float fall;
 uniform vec3 paint : source_color;
 uniform vec3 paint_willow : source_color;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
@@ -290,6 +300,8 @@ void vertex() {
 	up = NORMAL.y;
 	at = vec2(VERTEX.x + VERTEX.z * 0.8, VERTEX.y + VERTEX.z * 0.45 - VERTEX.x * 0.3) * 0.085 + INSTANCE_CUSTOM.xy * 0.37;
 	own = mix(paint, paint_willow, INSTANCE_CUSTOM.z);
+	float r = fract(sin(dot(floor(INSTANCE_CUSTOM.xy * 4.0), vec2(12.99, 78.23))) * 437.5);
+	own = mix(own, dot(own, vec3(0.4, 0.5, 0.1)) * (r < 0.5 ? mix(vec3(1.9, 1.15, 0.25), vec3(1.9, 0.62, 0.16), r * 2.0) : mix(vec3(1.5, 0.95, 0.35), vec3(0.9, 1.05, 0.40), r * 2.0 - 1.0)), fall * 0.85);
 	if (distance(CAMERA_POSITION_WORLD, vec3(INSTANCE_CUSTOM.x, 6.0, INSTANCE_CUSTOM.y)) < TREES) VERTEX = vec3(0.0);
 	tone = COLOR.rgb * COLOR.rgb;
 }
@@ -306,16 +318,20 @@ void fragment() {
 const LEAF := "
 shader_type spatial;
 render_mode cull_disabled;
+" + Lamp.BEAM + "
 global uniform float snow;
 global uniform float wet;
+global uniform float fall;
 uniform sampler2D leaves : source_color, filter_linear_mipmap, repeat_disable;
 uniform float t = 0.0;
 varying float own;
+varying float shone;
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
 	own = 0.86 + 0.28 * fract(sin(dot(root.xz, vec2(12.99, 78.23))) * 437.5);
 	float gust = sin(t * 1.1 + root.x * 0.2 + VERTEX.y) + 0.5 * sin(t * 2.7 + VERTEX.x * 2.0 + VERTEX.z * 1.7);
 	VERTEX += vec3(0.035, 0.012, 0.025) * (1.0 + 2.6 * wet) * gust * smoothstep(1.5, 4.0, VERTEX.y);
+	shone = beam_on((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 }
 void fragment() {
 	vec4 c = texture(leaves, UV);
@@ -325,7 +341,14 @@ void fragment() {
 	if (snow > 0.0 && c.a < 0.38 + 0.30 * snow) discard;
 	vec3 bare = mix(c.rgb * own, vec3(dot(c.rgb, vec3(0.45, 0.45, 0.1))) * vec3(1.0, 0.82, 0.66), snow * 0.8);
 	bare = mix(bare, vec3(0.60, 0.65, 0.74), snow * smoothstep(-0.1, 0.6, up + c.g * 0.6));
+	// Autumn: every tree its own colour, and some stay green a while longer.
+	if (fall > 0.0) {
+		float r = fract(own * 37.7);
+		vec3 turned = r < 0.5 ? mix(vec3(2.1, 1.20, 0.22), vec3(2.0, 0.62, 0.14), r * 2.0) : mix(vec3(1.6, 0.95, 0.30), vec3(0.95, 1.05, 0.36), r * 2.0 - 1.0);
+		bare = mix(bare, dot(bare, vec3(0.4, 0.5, 0.1)) * turned * (0.85 + 0.3 * c.g), fall * 0.9);
+	}
 	ALBEDO = bare;
+	EMISSION = bare * LAMP * shone * 2.2;
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.12;
 	BACKLIGHT = bare * 0.45;
@@ -336,6 +359,7 @@ void fragment() {
 const VILLAGE := "
 shader_type spatial;
 render_mode cull_disabled;
+" + Lamp.BEAM + "
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform float lit = 0.0;
 global uniform float snow;
@@ -510,6 +534,7 @@ void fragment() {
 		shine = mix(shine, 0.1, bed * snow);
 	}
 	ALBEDO = c;
+	EMISSION += c * LAMP * beam_on(place) * 2.0;
 	ROUGHNESS = rough;
 	SPECULAR = shine;
 }
@@ -568,6 +593,8 @@ void fragment() {
 	deep = mix(deep * light, mix(low, middle, 0.6) * 0.72, 0.05 + 0.30 * out_ + 0.32 * smoothstep(0.46, 0.70, small));
 	// Peat: churned up it is as brown as tea.
 	vec3 froth = mix(vec3(0.93, 0.92, 0.86), vec3(0.70, 0.56, 0.38), core * (0.06 + 0.34 * smoothstep(0.35, 0.80, big)));
+	// By night the peat does not show: it would look like mud.
+	froth = mix(vec3(0.80, 0.92, 1.05) * dot(froth, vec3(0.4, 0.45, 0.15)), froth, smoothstep(0.10, 0.35, dot(middle, vec3(0.33))));
 	froth *= clamp(0.30 + 1.3 * dot(middle, vec3(0.33)), 0.0, 1.0);
 	ALBEDO = mix(deep, froth, a / max(max(a, body), 0.001));
 	ALPHA = max(a, body);
@@ -575,10 +602,12 @@ void fragment() {
 "
 
 const People = preload("res://scripts/people.gd")
+const Lamp = preload("res://scripts/vaarlicht.gd")
 const Bridges = preload("res://scripts/bridges.gd")
 const Night = preload("res://scripts/night.gd")
 const Smoke = preload("res://scripts/smoke.gd")
 const Camping = preload("res://scripts/camping.gd")
+const Herfst = preload("res://scripts/herfst.gd")
 const Winter = preload("res://scripts/winter.gd")
 const Person = preload("res://scripts/person.gd")
 const Storm = preload("res://scripts/storm.gd")
@@ -605,6 +634,8 @@ const MOODS := {
 		"sun": Vector3(-52, -46, 0), "light": Color(0.76, 0.84, 0.92), "power": 0.45, "ambient": Color(0.62, 0.70, 0.78), "fill": 0.74, "fog": Color(0.46, 0.51, 0.53), "thick": 0.0070, "lamp": 0.0},
 	"kerstnacht": {"shine": 0.45, "low": Color(0.20, 0.24, 0.40), "middle": Color(0.07, 0.12, 0.27), "high": Color(0.02, 0.04, 0.13), "cloud": Color(0.22, 0.27, 0.40), "glow": Color(0.70, 0.80, 1.0), "bank": Color(0.07, 0.09, 0.14), "stars": 1.0, "lit": 2.4,
 		"sun": Vector3(-42, 150, 0), "light": Color(0.58, 0.70, 1.0), "power": 0.55, "ambient": Color(0.36, 0.46, 0.76), "fill": 0.50, "fog": Color(0.13, 0.18, 0.31), "thick": 0.0046, "lamp": 5.0},
+	"herfst": {"shine": 0.20, "low": Color(1.0, 0.80, 0.58), "middle": Color(0.62, 0.74, 0.86), "high": Color(0.22, 0.40, 0.66), "cloud": Color(1.0, 0.94, 0.88), "glow": Color(1.0, 0.72, 0.42), "bank": Color(0.14, 0.11, 0.04), "stars": 0.0, "lit": 0.35,
+		"sun": Vector3(-24, -52, 0), "light": Color(1.0, 0.82, 0.58), "power": 1.05, "ambient": Color(0.72, 0.72, 0.80), "fill": 0.82, "fog": Color(0.93, 0.80, 0.66), "thick": 0.0040, "lamp": 0.0},
 	"winter": {"shine": 0.10, "low": Color(0.98, 0.80, 0.70), "middle": Color(0.72, 0.78, 0.90), "high": Color(0.36, 0.52, 0.76), "cloud": Color(0.98, 0.94, 0.95), "glow": Color(1.0, 0.76, 0.52), "bank": Color(0.40, 0.43, 0.47), "stars": 0.0, "lit": 1.1,
 		"sun": Vector3(-21, -36, 0), "light": Color(1.0, 0.84, 0.70), "power": 0.98, "ambient": Color(0.62, 0.72, 0.96), "fill": 0.58, "fog": Color(0.80, 0.80, 0.90), "thick": 0.0034, "lamp": 0.0},
 }
@@ -615,6 +646,9 @@ signal thunder
 var now := ""
 var _between := false
 var winter: Node3D
+var herfst: Node3D
+## How far the year is in the story, 0 summer to 1 autumn: the trees turn, whatever the light.
+var late := 0.0
 var storm: Node3D
 var jaar: Node3D
 var ijs: Node3D
@@ -731,6 +765,7 @@ func update(boat, trail: Array[Vector4], gate: int) -> void:
 	bridges.update(boat.time)
 	_draw_wake(boat, trail)
 	night.update(boat.time, boat.pos)
+	herfst.update(boat)
 	winter.update(boat, get_process_delta_time())
 	baan.update(boat, boat.time, get_process_delta_time())
 	if storm.on:
@@ -1051,9 +1086,19 @@ func _sky() -> void:
 func still(k: float) -> void: _water.set_shader_parameter("calm", k)
 
 
+## Autumn or not: in the mood of that name, and in the last weekends of the story.
+func _turn() -> void:
+	var fall := 0.0 if SNOW.has(now) else 1.0 if now == "herfst" else late
+	RenderingServer.global_shader_parameter_set("fall", fall)
+	herfst.visible = fall > 0.6
+	if not SNOW.has(now): plants.winter(fall if fall > 0.6 else 0.0)
+
+
 ## Sets the time of the day: see MOODS.
 func mood(name: String) -> void:
-	if name == now and not _between: return
+	if name == now and not _between:
+		_turn()
+		return
 	_between = false
 	now = name
 	var m: Dictionary = MOODS[name]
@@ -1081,6 +1126,7 @@ func mood(name: String) -> void:
 	var white: float = SNOW.get(name, 0.0)
 	RenderingServer.global_shader_parameter_set("snow", white)
 	plants.winter(white)
+	_turn()
 	if Person.cold != (white > 0.0):
 		Person.cold = white > 0.0
 		if is_inside_tree(): get_tree().call_group("mensen", "season")
@@ -1361,6 +1407,9 @@ func _village() -> void:
 	_gardens(j.green, loose, m)
 	yard = {"paint": m, "laundry": loose.get("laundry"), "trampoline": loose.get("trampoline"), "terrace": loose.get("terrace")}
 	add_child(Camping.make(j.get("chalets", []), j.get("parks", [])))
+	herfst = Herfst.new()
+	add_child(herfst)
+	herfst.setup(self)
 	winter = Winter.new()
 	add_child(winter)
 	night = Night.new()

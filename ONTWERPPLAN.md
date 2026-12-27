@@ -993,3 +993,25 @@ Gevonden door alle tussenscènes na te kijken: van dichtbij waren het oranje pop
 - Op elke kaart staan je sterren. Bij de banen staat je beste tijd, met de boot waarmee je hem voer. Op slot is ook echt te zien, met wat je ervoor moet doen.
 - De plaatjes maakt het spel zelf: `tests/jacht_art.gd` en `tests/baan_art.gd`.
 
+## Ronde 118: licht om bij te varen
+
+- **Een lamp op je boeg** (`vaarlicht.gd`): bij nacht, kerstnacht en oudjaar schijnt een warme bundel over het water, langs het riet, de bomen, de kademuren en de bruggen. Bij storm brandt hij zachter. Wie de zoeklicht-boeg kocht, ziet verder.
+- **Rood, groen en wit** op alle boten in de buurt: je ziet in het donker welke kant ze op varen.
+- Met de politie achter je gaat je lamp uit. Zo moeilijk hoef je het jezelf niet te maken.
+- Het hekwater is 's nachts niet meer bruin.
+- Zonder echte lichtbron: één richting en plek die elke tekenaar kent. Overdag kost het niets (`tests/licht.gd`).
+
+## Ronde 119: racen tegen je vrienden
+
+- **Naast Start staat nu "Tegen vrienden"**, op elke baan, ook de dagrace en je eigen baan (`strijd.gd`). Sproet, Lange, Krullie en Slof staan met hun eigen boot aan de start, roepen iets als ze langskomen, wijken voor je uit en springen over boomstammen en schansen.
+- Je plek staat in beeld, en op de kaart na afloop zegt de winnaar er wat van. Je tijd telt gewoon mee voor je record en je sterren.
+- Hun snelheid hoort bij jouw boot. Wie foutloos vol gas vaart, wint; op 80 procent word je vierde. Na elke winst zijn ze op die baan iets sneller, tot vier keer.
+- Een beker per baan op de tegelwand, en twee medailles.
+- Kleine dingen: een lange uitslag past nu ook op een laag scherm, en de knop om een baan uit te zetten zat onder het kaartje.
+
+## Ronde 120: herfst
+
+- **Een nieuwe sfeer bij Vrij varen: Herfst** (`herfst.gd`, gedeelde waarde `fall`). Elke boom kiest zijn eigen kleur, van geel tot rood, en een paar blijven nog groen. Het riet en het gras worden geler, en er dwarrelen blaadjes die op het water blijven drijven.
+- **Het verhaal loopt mee met het jaar**: in weekend 7 (september) begint het te verkleuren, vanaf weekend 8 (oktober) is het volop herfst. De teksten zeiden dat al; nu zie je het.
+- Bloemen en waterlelies zijn dan weg, net als in de winter.
+

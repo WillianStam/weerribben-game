@@ -439,6 +439,9 @@ func set_radio(dt: float, station: int, text: Array, may: bool) -> void:
 	radio_words.visible = radio_name.visible
 	# Upright there is room to the right as long as the three chores are away; then it stays clear of the line with the goal.
 	if tall and radio_words.visible: radio_words.size.x = play_ui.size.x - 2.0 * radio_words.position.x - (388.0 if chores.visible else 0.0)
+	# Two lines: the goal comes right under it.
+	radio_words.max_lines_visible = 2 if tall and not chores.visible else -1
+	radio_words.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	for l in [radio_name, radio_words]: l.modulate.a = 1.0 if talks else clampf(_radio_show * 2.0, 0.0, 1.0)
 	radio_name.text = text[0]
 	radio_words.text = text[1]
