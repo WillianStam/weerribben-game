@@ -17,6 +17,7 @@ render_mode cull_disabled, world_vertex_coords;
 global uniform float snow;
 global uniform float wet;
 global uniform float fall;
+global uniform float bloom;
 uniform float t = 0.0;
 uniform vec4 track[6];
 uniform float height = 2.4;
@@ -63,6 +64,11 @@ void fragment() {
 	vec3 c = COLOR.rgb * tint;
 	c = mix(c, vec3(dot(c, vec3(0.5, 0.6, 0.1))) * vec3(1.12, 0.92, 0.66), snow * 0.75);
 	c = mix(c, vec3(dot(c, vec3(0.5, 0.55, 0.1))) * vec3(1.42, 1.0, 0.44), fall * 0.6);
+	if (bloom > 0.0) {
+		// Spring: last year's straw with new green between it, and marsh marigolds where the purple flowers will be.
+		c = mix(c, tint.r > 0.98 * tint.g ? vec3(dot(c, vec3(0.5, 0.55, 0.1))) * vec3(1.35, 1.12, 0.66) : c * vec3(1.05, 1.22, 0.80), bloom * 0.55);
+		if (c.r > c.g * 1.25 && c.b > c.g) c = vec3(0.88, 0.62, 0.03) * (0.6 + c.r * 0.6);
+	}
 	ALBEDO = mix(c, vec3(0.60, 0.65, 0.74), cold);
 	EMISSION = ALBEDO * LAMP * shone * 2.4;
 	ROUGHNESS = 0.9;

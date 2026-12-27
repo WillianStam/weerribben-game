@@ -205,6 +205,7 @@ const GROUND := "
 shader_type spatial;
 " + LOOKUP + Lamp.BEAM + "
 global uniform float fall;
+global uniform float bloom;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform sampler2D photo : source_color, filter_linear, repeat_disable;
 uniform sampler2D cover : filter_linear, repeat_disable;
@@ -252,6 +253,12 @@ void fragment() {
 	// Daisies and dandelions, only close by.
 	float dot_ = texture(noise, w.xz * 2.3 + 0.37).r;
 	grass = mix(grass, mix(vec3(0.75, 0.74, 0.66), vec3(0.72, 0.56, 0.05), step(0.5, big)), smoothstep(0.80, 0.86, dot_) * close * lawn * step(0.45, mid));
+	if (bloom > 0.0) {
+		// Spring: fresh grass, and meadows yellow with dandelions and buttercups.
+		grass = mix(grass, grass * vec3(1.10, 1.12, 0.85), bloom);
+		float many = smoothstep(0.36, 0.56, big * 0.6 + mid * 0.4) * (1.0 - mass) * bloom;
+		grass = mix(grass, vec3(0.62, 0.50, 0.04), many * mix(0.30, 0.95 * smoothstep(0.56, 0.62, texture(noise, w.xz * 2.1 + 0.71).r), close));
+	}
 	if (fall > 0.0) {
 		// Autumn: yellower grass, with leaves on it.
 		grass = mix(grass, vec3(dot(grass, vec3(0.45, 0.50, 0.05))) * vec3(1.35, 1.02, 0.42), 0.55 * fall);
@@ -288,6 +295,7 @@ const FAR := "
 shader_type spatial;
 global uniform float snow;
 global uniform float fall;
+global uniform float bloom;
 uniform vec3 paint : source_color;
 uniform vec3 paint_willow : source_color;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
@@ -301,6 +309,8 @@ void vertex() {
 	at = vec2(VERTEX.x + VERTEX.z * 0.8, VERTEX.y + VERTEX.z * 0.45 - VERTEX.x * 0.3) * 0.085 + INSTANCE_CUSTOM.xy * 0.37;
 	own = mix(paint, paint_willow, INSTANCE_CUSTOM.z);
 	float r = fract(sin(dot(floor(INSTANCE_CUSTOM.xy * 4.0), vec2(12.99, 78.23))) * 437.5);
+	// Spring: one tree in three in blossom, the others in their first green.
+	if (bloom > 0.0) own = mix(own, r < 0.24 ? vec3(0.78, 0.70, 0.68) : r < 0.46 ? vec3(0.80, 0.42, 0.50) : own * vec3(1.45, 1.35, 0.75), bloom * 0.9);
 	own = mix(own, dot(own, vec3(0.4, 0.5, 0.1)) * (r < 0.5 ? mix(vec3(1.9, 1.15, 0.25), vec3(1.9, 0.62, 0.16), r * 2.0) : mix(vec3(1.5, 0.95, 0.35), vec3(0.9, 1.05, 0.40), r * 2.0 - 1.0)), fall * 0.85);
 	if (distance(CAMERA_POSITION_WORLD, vec3(INSTANCE_CUSTOM.x, 6.0, INSTANCE_CUSTOM.y)) < TREES) VERTEX = vec3(0.0);
 	tone = COLOR.rgb * COLOR.rgb;
@@ -322,13 +332,17 @@ render_mode cull_disabled;
 global uniform float snow;
 global uniform float wet;
 global uniform float fall;
+global uniform float bloom;
 uniform sampler2D leaves : source_color, filter_linear_mipmap, repeat_disable;
 uniform float t = 0.0;
 varying float own;
+varying flat float kin;
 varying float shone;
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
 	own = 0.86 + 0.28 * fract(sin(dot(root.xz, vec2(12.99, 78.23))) * 437.5);
+	// The same number as its shape far away has, so that a tree keeps its colour when you come closer.
+	kin = fract(sin(dot(floor(root.xz * 4.0), vec2(12.99, 78.23))) * 437.5);
 	float gust = sin(t * 1.1 + root.x * 0.2 + VERTEX.y) + 0.5 * sin(t * 2.7 + VERTEX.x * 2.0 + VERTEX.z * 1.7);
 	VERTEX += vec3(0.035, 0.012, 0.025) * (1.0 + 2.6 * wet) * gust * smoothstep(1.5, 4.0, VERTEX.y);
 	shone = beam_on((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
@@ -343,9 +357,13 @@ void fragment() {
 	bare = mix(bare, vec3(0.60, 0.65, 0.74), snow * smoothstep(-0.1, 0.6, up + c.g * 0.6));
 	// Autumn: every tree its own colour, and some stay green a while longer.
 	if (fall > 0.0) {
-		float r = fract(own * 37.7);
+		float r = kin;
 		vec3 turned = r < 0.5 ? mix(vec3(2.1, 1.20, 0.22), vec3(2.0, 0.62, 0.14), r * 2.0) : mix(vec3(1.6, 0.95, 0.30), vec3(0.95, 1.05, 0.36), r * 2.0 - 1.0);
 		bare = mix(bare, dot(bare, vec3(0.4, 0.5, 0.1)) * turned * (0.85 + 0.3 * c.g), fall * 0.9);
+	}
+	if (bloom > 0.0) {
+		vec3 petals = kin < 0.24 ? vec3(0.95, 0.90, 0.88) : vec3(0.95, 0.58, 0.68);
+		bare = mix(bare, kin < 0.46 ? mix(bare * 1.2, petals * (0.50 + 0.55 * c.g), smoothstep(0.10, 0.32, c.g)) : bare * vec3(1.40, 1.28, 0.72), bloom * 0.95);
 	}
 	ALBEDO = bare;
 	EMISSION = bare * LAMP * shone * 2.2;
@@ -636,6 +654,8 @@ const MOODS := {
 		"sun": Vector3(-42, 150, 0), "light": Color(0.58, 0.70, 1.0), "power": 0.55, "ambient": Color(0.36, 0.46, 0.76), "fill": 0.50, "fog": Color(0.13, 0.18, 0.31), "thick": 0.0046, "lamp": 5.0},
 	"herfst": {"shine": 0.20, "low": Color(1.0, 0.80, 0.58), "middle": Color(0.62, 0.74, 0.86), "high": Color(0.22, 0.40, 0.66), "cloud": Color(1.0, 0.94, 0.88), "glow": Color(1.0, 0.72, 0.42), "bank": Color(0.14, 0.11, 0.04), "stars": 0.0, "lit": 0.35,
 		"sun": Vector3(-24, -52, 0), "light": Color(1.0, 0.82, 0.58), "power": 1.05, "ambient": Color(0.72, 0.72, 0.80), "fill": 0.82, "fog": Color(0.93, 0.80, 0.66), "thick": 0.0040, "lamp": 0.0},
+	"lente": {"shine": 0.25, "low": Color(1.0, 0.90, 0.80), "middle": Color(0.60, 0.79, 0.92), "high": Color(0.20, 0.48, 0.80), "cloud": Color(1.0, 0.98, 0.96), "glow": Color(1.0, 0.86, 0.62), "bank": Color(0.10, 0.17, 0.05), "stars": 0.0, "lit": 0.0,
+		"sun": Vector3(-33, -50, 0), "light": Color(1.0, 0.93, 0.80), "power": 1.0, "ambient": Color(0.74, 0.80, 0.90), "fill": 0.90, "fog": Color(0.88, 0.89, 0.88), "thick": 0.0028, "lamp": 0.0},
 	"winter": {"shine": 0.10, "low": Color(0.98, 0.80, 0.70), "middle": Color(0.72, 0.78, 0.90), "high": Color(0.36, 0.52, 0.76), "cloud": Color(0.98, 0.94, 0.95), "glow": Color(1.0, 0.76, 0.52), "bank": Color(0.40, 0.43, 0.47), "stars": 0.0, "lit": 1.1,
 		"sun": Vector3(-21, -36, 0), "light": Color(1.0, 0.84, 0.70), "power": 0.98, "ambient": Color(0.62, 0.72, 0.96), "fill": 0.58, "fog": Color(0.80, 0.80, 0.90), "thick": 0.0034, "lamp": 0.0},
 }
@@ -1090,7 +1110,8 @@ func still(k: float) -> void: _water.set_shader_parameter("calm", k)
 func _turn() -> void:
 	var fall := 0.0 if SNOW.has(now) or now == "oudjaar" else 1.0 if now == "herfst" else late
 	RenderingServer.global_shader_parameter_set("fall", fall)
-	herfst.visible = fall > 0.6
+	RenderingServer.global_shader_parameter_set("bloom", 1.0 if now == "lente" else 0.0)
+	herfst.visible = fall > 0.6 or now == "lente"
 	if not SNOW.has(now) and now != "oudjaar": plants.winter(fall if fall > 0.6 else 0.0)
 
 
@@ -1425,6 +1446,7 @@ func _village() -> void:
 	bridges = Bridges.new()
 	add_child(bridges)
 	bridges.setup(j.get("draws", []), loose, m)
+	bridges.shoulders(m)
 	# Only needed while building.
 	for k in ["bank", "edges", "nodes", "meshes", "blocks", "trees", "green", "chalets", "parks"]:
 		j.erase(k)

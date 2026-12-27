@@ -1039,3 +1039,23 @@ Weekend 13 van Het vlot, het laatste van het jaar (120 opdrachten in totaal). Dw
 - In het verhaal is oudejaarsnacht wit, bij vrij varen niet.
 - Daarmee zitten ijsbreken, de ijsbaan, het vuurwerk en de race tegen je vrienden ook in het verhaal.
 
+## Ronde 124: het hoofdscherm gaat met de seizoenen mee
+
+Achter het menu was het altijd een zomeravond. Nu gaat het weer daar mee met je verhaal: een zomeravond, dan herfst, dan een nacht met lampionnen. Is het jaar uit, dan volgt het de echte kalender. Het vlot heeft een eigen verf (`COAT` in `vlot.gd`): in de winter ligt er sneeuw op alles wat niet onder het dak staat, en 's nachts schijnt je eigen lamp erop. Met het podium erbij staat de camera verder weg, zodat het hele vlot in beeld is.
+
+## Ronde 125: je hoort ze komen
+
+Vrienden in een race en politie achter je aan hadden geen motorgeluid. Nu hoor je de boot die het dichtst bij je is: harder als hij nadert, en de toon zakt op het moment dat hij je voorbij is (`beside` in `sound.gd`).
+
+## Ronde 126: kleine dingen aan de start en bij de bruggen
+
+- De taluds van de verkeersbruggen eindigden in een harde punt. Ze lopen nu rond de hoek naar het landhoofd, met stenen langs het water (`shoulders` in `bridges.gd`).
+- Bij de start staat de opdracht niet meer dubbel boven de titel, "Beide duimen tegelijk" staat liggend boven de snelheid, en er vaart geen kano meer precies waar jij begint.
+
+## Ronde 127: lente
+
+- **Een nieuwe sfeer bij Vrij varen: Lente** (gedeelde waarde `bloom`). Bijna de helft van de bomen staat in bloesem, de rest in jong groen. Gele weilanden, dotterbloemen langs het riet en bloemblaadjes op het water (dezelfde blaadjes als in de herfst, met een andere kleur).
+- **Zes kuikens zoeken hun moeder** (`kuikens.gd`), alleen in de lente. Je vaart er rustig heen en dan zwemmen ze in een rij achter je boot aan. Ga je te hard, dan blijven ze piepend achter tot je ze ophaalt. Een medaille voor vijf gezinnen.
+- Een boom houdt nu van dichtbij dezelfde kleur als van ver, ook in de herfst.
+- Is het hele verhaal uit, dan is het achter het menu van maart tot en met mei lente.
+

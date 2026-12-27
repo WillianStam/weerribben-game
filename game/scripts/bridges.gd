@@ -59,6 +59,63 @@ func setup(draws: Array, loose: Dictionary, paint: Material) -> void:
 	_rng.randomize()
 
 
+## The grassy shoulders of the road bridges go round the corner to the abutment, with stones along the water.
+func shoulders(paint: Material) -> void:
+	var rng := RandomNumberGenerator.new()
+	for b in Map.bridges:
+		var top: float = b[5]
+		if not b[6] in ["road", "draw"] or top < 1.6: continue
+		rng.seed = int(b[0] * 10.0) * 7919 + int(b[1] * 10.0)
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var along := Vector3(sin(b[2]), 0, cos(b[2]))
+		var side := Vector3(cos(b[2]), 0, -sin(b[2]))
+		var out: float = minf(1.3, b[3] * 0.12)
+		for s in [-1.0, 1.0]:
+			for t in [-1.0, 1.0]:
+				var tip: Vector3 = along * s * b[3] * 0.5 + side * t * b[4] * 0.5 + Vector3.UP * top
+				var ring := func(k: float, i: int) -> Vector3:
+					var a := PI * 0.5 * i / 6.0
+					# A little hollow, like earth that has settled.
+					var bump := 1.0 + 0.10 * sin(i * 2.3 + b[0]) if i > 0 else 1.0
+					return tip + (side * t * cos(a) * top * 0.9 - along * s * sin(a) * out) * k * bump + Vector3.DOWN * (top + 0.35) * k
+				for r in [[0.0, 0.5], [0.5, 1.0]]:
+					for i in 6:
+						for q in [[r[0], i], [r[1], i], [r[1], i + 1], [r[0], i], [r[1], i + 1], [r[0], i + 1]]:
+							var p: Vector3 = ring.call(q[0], q[1])
+							var a: float = PI * 0.5 * q[1] / 6.0
+							st.set_color(Color(0.36, 0.50, 0.20, 10.0 / 25.5))
+							st.set_normal((side * t * cos(a) - along * s * sin(a) + Vector3.UP * 0.8).normalized())
+							st.set_uv(Vector2(a * 2.4, q[0] * 3.0))
+							st.add_vertex(p)
+				for i in 8:
+					var foot: Vector3 = ring.call(0.93, 0).lerp(ring.call(0.93, 6), 0.0) if i == 0 else ring.call(0.90 + rng.randf() * 0.08, mini(i, 6))
+					_stone(st, foot + side * t * rng.randf_range(-0.15, 0.25), rng.randf_range(0.20, 0.38), rng)
+		var node := World.add(self, st.commit(), paint, Vector3(b[0], 0, b[1]))
+		node.visibility_range_end = 170.0
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+const CORNERS := [Vector3.UP, Vector3.RIGHT, Vector3.BACK, Vector3.LEFT, Vector3.FORWARD, Vector3.DOWN]
+func _stone(st: SurfaceTool, at: Vector3, size: float, rng: RandomNumberGenerator) -> void:
+	var turn := Basis.from_euler(Vector3(rng.randf() * 0.6, rng.randf() * TAU, rng.randf() * 0.6)).scaled(Vector3(1.25, 0.75, 1.0) * size)
+	var grey := rng.randf_range(0.40, 0.56)
+	st.set_color(Color(grey, grey * 0.98, grey * 0.92, 0.0))
+	st.set_uv(Vector2.ZERO)
+	for i in 4:
+		for up in [0, 5]:
+			# Each side of the stone in four, so that it is a boulder and not a dice.
+			var a: Vector3 = CORNERS[up]
+			var b: Vector3 = CORNERS[1 + i]
+			var c: Vector3 = CORNERS[1 + (i + 1) % 4]
+			var ab := (a + b).normalized() * 0.92
+			var bc := (b + c).normalized() * 1.05
+			var ca := (c + a).normalized() * 0.92
+			for f in [[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]]:
+				st.set_normal((turn * (f[0] + f[1] + f[2])).normalized())
+				for v in f: st.add_vertex(at + turn * v)
+
+
 func reset() -> void:
 	for o in list:
 		o.goal = 0.0

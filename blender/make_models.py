@@ -2210,6 +2210,60 @@ def bouwsel():
     ball((X + 0.84, 1.42, Z + 0.10), (0.10, 0.012, 0.10), yel, 14, 7); [tube([(X + 0.84 + 0.125 * math.cos(a), 1.425, Z + 0.10 + 0.125 * math.sin(a)), (X + 0.84 + 0.165 * math.cos(a), 1.425, Z + 0.10 + 0.165 * math.sin(a))], [0.010] * 2, yel, 4) for a in [k * math.pi / 4 for k in range(8)]]
     box((X, 1.46, Z + 0.335), (2.14, 0.14, 0.06), sneeuw, 0.025)
 
+    # Spring: a house for the duck, a branch with eggs, a bathtub of tulips, and a bench that is still free.
+    part("eendhuis"); X, Y = -5.35, -3.35; stro = mat("stro", (0.78, 0.62, 0.30), 0.9); rr = random.Random(14)
+    for k in range(6): box((X, Y - 0.62 + 0.25 * k, 0.16), (1.75, 0.22, 0.07), beam, 0.01)
+    for s in (-0.6, 0.6): tube([(X + s, Y - 0.72, 0.02), (X + s, Y + 0.72, 0.02)], [0.13] * 2, blue, 12)
+    for sx in (-1, 1): box((X + sx * 0.42, Y + 0.12, 0.50), (0.05, 0.80, 0.62), red, 0.01)
+    box((X, Y + 0.50, 0.50), (0.86, 0.05, 0.62), red, 0.01)
+    for sx in (-1, 1): box((X + sx * 0.31, Y - 0.27, 0.50), (0.24, 0.05, 0.62), red, 0.01)
+    box((X, Y - 0.27, 0.74), (0.40, 0.05, 0.16), red, 0.01); box((X, Y - 0.20, 0.44), (0.40, 0.02, 0.46), dark, 0)
+    obj("gevel", [(X - 0.44, Y + d, 0.80) for d in (-0.30, 0.53)] + [(X + 0.44, Y + d, 0.80) for d in (-0.30, 0.53)] + [(X, Y + d, 1.16) for d in (-0.30, 0.53)], [(0, 2, 4), (1, 5, 3)], red)
+    for s in (-1, 1):
+        v = [(X, Y - 0.44, 1.24), (X, Y + 0.64, 1.24), (X + s * 0.62, Y + 0.64, 0.74), (X + s * 0.62, Y - 0.44, 0.74)]; v += [(a, b, c - 0.10) for a, b, c in v]
+        obj("rieten", v, [(0, 1, 2, 3), (7, 6, 5, 4), (0, 3, 7, 4), (1, 5, 6, 2), (3, 2, 6, 7), (0, 4, 5, 1)], stro)
+    tube([(X, Y - 0.46, 1.23), (X, Y + 0.66, 1.23)], [0.07] * 2, stro, 7)
+    for k in range(26): a = rr.uniform(0, 6.28); r = rr.uniform(0.10, 0.30); tube([(X + r * math.cos(a), Y - 0.45 + r * 0.7 * math.sin(a), 0.22), (X + r * 1.5 * math.cos(a + 0.5), Y - 0.45 + r * math.sin(a + 0.5), 0.24 + rr.uniform(0, 0.05))], [0.012, 0.006], stro, 3)
+    for k in range(3): ball((X - 0.10 + 0.10 * k, Y - 0.45 + 0.05 * (k % 2), 0.29), (0.055, 0.045, 0.065), mat("ei", (0.86, 0.90, 0.80), 0.5), 9, 7)
+    box((X + 0.55, Y - 0.98, 0.10), (0.26, 0.62, 0.03), new, 0.005, ("X", 0.30)); [box((X + 0.55, Y - 0.78 - 0.13 * k, 0.175 - 0.040 * k), (0.26, 0.025, 0.02), beam, 0) for k in range(4)]
+    tube([(X + 0.86, Y + 0.5, 0.2), (X + 1.3, Y + 0.9, 0.08), (X + 1.75, Y + 1.2, 0.42)], [0.015] * 3, rope, 5)
+    part("paastak"); x, y, z = 7.95, -3.25, 1.205; tak = mat("tak", (0.36, 0.24, 0.15), 0.85); knop = mat("bloesem", (0.97, 0.72, 0.80), 0.6); eitjes = [mat("paasei%d" % k, c, 0.35) for k, c in enumerate(((0.94, 0.28, 0.24), (0.98, 0.78, 0.20), (0.26, 0.60, 0.86), (0.42, 0.76, 0.36), (0.88, 0.50, 0.80), (0.96, 0.52, 0.16)))]
+    tube([(x, y, z), (x, y, z + 0.10), (x, y, z + 0.24), (x, y, z + 0.32), (x, y, z + 0.34)], [0.085, 0.14, 0.12, 0.065, 0.075], blue, 14, round_ends=False); tube([(x, y, z + 0.145), (x, y, z + 0.165)], [0.144] * 2, w, 14, round_ends=False)
+    n = 0
+    for k in range(7):
+        a = k * 0.898 + 0.3; q = 0.20 + 0.10 * (k % 3); top = z + 0.92 + 0.13 * ((k * 2) % 3); P = [(x, y, z + 0.28), (x + q * 0.45 * math.cos(a), y + q * 0.45 * math.sin(a), z + 0.60), (x + q * 1.25 * math.cos(a), y + q * 1.25 * math.sin(a), top)]
+        tube(P, [0.014, 0.011, 0.005], tak, 5)
+        for j in range(3): u = 0.35 + 0.28 * j; c = [P[1][i] + (P[2][i] - P[1][i]) * u for i in range(3)]; ball((c[0], c[1], c[2] + 0.015), 0.030, knop, 6, 4)
+        for u in (0.62, 1.0):
+            c = [P[1][i] + (P[2][i] - P[1][i]) * u for i in range(3)]; tube([c, (c[0], c[1], c[2] - 0.09)], [0.004] * 2, w, 3); ball((c[0], c[1], c[2] - 0.145), (0.046, 0.046, 0.062), eitjes[n % 6], 10, 7); n += 1
+    part("tulpen"); X, Y = -7.75, -3.15; email = mat("badkuip", (0.93, 0.93, 0.90), 0.2); aarde = mat("aarde", (0.20, 0.13, 0.08), 0.95); steel = mat("tulpsteel", (0.30, 0.55, 0.22), 0.7); kelk = [mat("tulp%d" % k, c, 0.5) for k, c in enumerate(((0.90, 0.12, 0.12), (0.99, 0.76, 0.10), (0.94, 0.42, 0.62), (0.98, 0.95, 0.90), (0.55, 0.18, 0.56)))]
+    for k in (-0.62, 0.62): tube([(X + k, Y - 0.62, 0.05), (X + k, Y + 0.62, 0.05)], [0.17] * 2, blue, 12)
+    for k in range(5): box((X, Y - 0.5 + 0.25 * k, 0.24), (1.95, 0.22, 0.06), beam, 0.01)
+    v = []; N = 20
+    for r, h in ((0.52, 0.30), (0.80, 0.42), (0.90, 0.72), (0.96, 0.76), (0.86, 0.74), (0.80, 0.62)):
+        for k in range(N): a = 2 * math.pi * k / N; c, s = math.cos(a), math.sin(a); v.append((X + r * math.copysign(abs(c) ** 0.75, c), Y + r * 0.52 * math.copysign(abs(s) ** 0.75, s), h))
+    obj("bad", v, [(i + N * r, (i + 1) % N + N * r, (i + 1) % N + N * (r + 1), i + N * (r + 1)) for r in range(5) for i in range(N)], email, smooth=50); obj("grond", [v[i + N * 5] for i in range(N)], [tuple(range(N))[::-1]], aarde)
+    for k in range(26):
+        a = k * 2.39996; q = math.sqrt((k + 0.5) / 26); px, py = X + 0.70 * q * math.cos(a), Y + 0.33 * q * math.sin(a); h = 1.06 + 0.12 * math.sin(k * 1.7) + 0.08 * (1 - q); dx, dy = 0.06 * math.cos(a), 0.05 * math.sin(a)
+        tube([(px, py, 0.62), (px + dx * 0.4, py + dy * 0.4, 0.84), (px + dx, py + dy, h)], [0.012, 0.011, 0.010], steel, 3); m = kelk[(k * 3 + k // 7) % 5]
+        tube([(px + dx, py + dy, h - 0.01), (px + dx, py + dy, h + 0.035), (px + dx, py + dy, h + 0.09), (px + dx, py + dy, h + 0.135)], [0.018, 0.056, 0.054, 0.030], m, 5)
+        if k % 2 == 0: tube([(px, py, 0.62), (px - dx * 1.3, py - dy * 1.3, 0.80), (px - dx * 2.6, py - dy * 2.6, 0.92)], [0.020, 0.030, 0.004], steel, 4)
+    tube([(X + 0.95, Y + 0.45, 0.25), (X + 1.2, Y + 0.9, 0.10), (X + 1.0, Y + 1.35, 0.42)], [0.015] * 3, rope, 5)
+    part("bankje"); X, Y = 11.35, -4.05
+    for sx in (-0.85, 0.85): tube([(X + sx, Y - 0.60, 0.06), (X + sx, Y + 0.60, 0.06)], [0.20] * 2, blue, 14)
+    for k in range(6): box((X, Y - 0.60 + 0.24 * k, 0.30), (2.50, 0.215, 0.06), beam, 0.01)
+    for sx in (-0.78, 0.78):
+        for dy in (-0.16, 0.20): box((X + sx, Y + dy, 0.53), (0.07, 0.07, 0.42), new, 0.01)
+        box((X + sx, Y - 0.24, 0.98), (0.07, 0.06, 0.62), new, 0.01, ("X", 0.12)); box((X + sx, Y + 0.02, 0.97), (0.08, 0.50, 0.05), new, 0.01); box((X + sx, Y + 0.23, 0.85), (0.06, 0.06, 0.24), new, 0.01)
+    for k in range(3): box((X, Y - 0.11 + 0.16 * k, 0.76), (1.78, 0.14, 0.045), new, 0.01)
+    for k in range(3): box((X, Y - 0.275 - 0.020 * k, 0.94 + 0.155 * k), (1.78, 0.045, 0.135), new, 0.01)
+    LT.update({"V": "101101101101010", "R": "110101110101101", "I": "111010010010111", "J": "001001001101010"})
+    box((X, Y - 0.355, 1.09), (1.02, 0.03, 0.34), mat("krijtbord", (0.12, 0.20, 0.17), 0.9), 0.005)
+    for i, c in enumerate("VRIJ"):
+        for n_, b in enumerate(LT[c]):
+            if b == "1": box((X - 0.375 + i * 0.208 + (n_ % 3) * 0.052, Y - 0.374, 1.195 - (n_ // 3) * 0.052), (0.053, 0.010, 0.053), w, 0)
+    tube([(X - 1.2, Y + 0.3, 0.34), (X - 1.5, Y + 0.45, 0.24), (X - 1.8, Y + 0.6, 0.44)], [0.018] * 3, rope, 5)
+
 def _taart(at, k, base=True):
     """The cake of eighty: five layers, each a group of its own when it stands alone."""
     pink = mat("glazuur", (0.94, 0.52, 0.60), 0.45); cream = mat("room", (0.97, 0.93, 0.83), 0.6); cake = mat("cake", (0.80, 0.56, 0.28), 0.9); kers = mat("kers", (0.74, 0.05, 0.08), 0.25); wax = mat("kaars", (0.55, 0.80, 0.86), 0.6); vlam = mat("vlammetje", (1.0, 0.72, 0.22), 0.5); plate = mat("schaal", (0.86, 0.88, 0.88), 0.25)

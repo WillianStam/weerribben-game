@@ -402,6 +402,7 @@ func arrive() -> void:
 		g.look = 0.0
 	nature.reset()
 	stil.reset()
+	traffic.make_room(main.boat.pos, clock)
 	traffic.step(0.0, clock, main.boat.pos)
 	_choose_post()
 

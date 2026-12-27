@@ -15,6 +15,41 @@ var _mouth: Array[AudioStreamPlayer] = []
 var _loud := [0.0, 0.0]
 ## Loops from outside, like the siren: name -> loudness.
 var extra := {}
+## The motor of whoever sails close by: how loud, and how high. It drops the moment they have passed you.
+var _other: AudioStreamPlayer
+var _far := INF
+var _near := 0.0
+var _tone := 1.0
+var _whose: Object
+
+
+## Of all these boats, the one you hear best. Each has a pos and a speed.
+func beside(dt: float, me: Vector2, boats: Array) -> void:
+	var best = null
+	var least := 46.0
+	for b in boats:
+		var d: float = b.pos.distance_to(me)
+		# Stay with the same one, unless another is clearly closer.
+		if b == _whose: d -= 3.0
+		if b.speed > 3.0 and d < least:
+			least = d
+			best = b
+	var goal := 0.0
+	if best != null:
+		var d: float = best.pos.distance_to(me)
+		var k := clampf(1.0 - d / 46.0, 0.0, 1.0)
+		goal = 0.40 * k * k * clampf(0.4 + best.speed / 30.0, 0.4, 1.1)
+		var closing := clampf((_far - d) / maxf(dt, 0.001), -24.0, 24.0) if best == _whose else 0.0
+		_far = d
+		_tone = lerpf(_tone, (0.74 + 0.36 * best.speed / 24.0) * (1.0 + closing * 0.0085), 1.0 - exp(-9.0 * dt))
+	_whose = best
+	_near = lerpf(_near, goal if on else 0.0, 1.0 - exp(-8.0 * dt))
+	if _near < 0.004:
+		if _other.playing: _other.stop()
+		return
+	_other.volume_db = linear_to_db(_near)
+	_other.pitch_scale = clampf(_tone, 0.4, 1.8)
+	if not _other.playing: _other.play()
 
 
 func _ready() -> void:
@@ -32,6 +67,9 @@ func _ready() -> void:
 		p.stream = s
 		add_child(p)
 		players[n] = p
+	_other = AudioStreamPlayer.new()
+	_other.stream = players.motor_console.stream
+	add_child(_other)
 
 
 ## What stays of a line in the name of its file.
@@ -80,6 +118,8 @@ func switch(new_on: bool) -> void:
 ## Silence at once, without waiting for a next frame.
 func hush() -> void:
 	for p in _mouth: p.stop()
+	_near = 0.0
+	if _other: _other.stop()
 	for n in players:
 		players[n].stop()
 		if level.has(n):

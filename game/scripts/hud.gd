@@ -412,7 +412,8 @@ func _draw_thumbs() -> void:
 				for i in 2:
 					thumbs.draw_string_outline(_font, Vector2(box.position.x, box.get_center().y + i * 30 - 4), words[i], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 25, 8, Color(INK, 0.7 * a))
 					thumbs.draw_string(_font, Vector2(box.position.x, box.get_center().y + i * 30 - 4), words[i], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 25, Color(CREAM, a))
-		var y: float = labels.message.position.y + 130.0 if tall else s.y * (0.13 if labels.best.text.length() < 16 else 0.20)
+		# Lying down it sits between the thumbs, just above the speed: the top is full of words already.
+		var y: float = labels.message.position.y + 130.0 if tall else dial.position.y - 22.0
 		var line := "Beide duimen tegelijk: springen" if not heat.visible and not praise.busy() else ""
 		thumbs.draw_string_outline(_font, Vector2(0, y), line, HORIZONTAL_ALIGNMENT_CENTER, s.x, 28, 9, Color(INK, 0.75 * a))
 		thumbs.draw_string(_font, Vector2(0, y), line, HORIZONTAL_ALIGNMENT_CENTER, s.x, 28, Color(1.0, 0.76, 0.32, a))
@@ -517,6 +518,8 @@ func update(dt: float, s: Dictionary) -> void:
 	heat.visible = not _heat.is_empty()
 	heat.queue_redraw()
 	goal.text = s.goal
+	# At the start the title says it already.
+	goal.visible = not labels.message.visible or labels.sub.text == "" or not s.get("wait", false)
 	# Upright the stars of a chase and the line of what you are doing stand where the little jobs are: those can wait.
 	if tall and chores.visible and (heat.visible or goal.text != ""): chores.hide_now()
 	# White, orange, red: what lies on the barge has a hard time.

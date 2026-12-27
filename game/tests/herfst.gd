@@ -9,7 +9,7 @@ func _run() -> void:
 	var kept: Array = w.MOODS.keys()
 	for m in kept:
 		w.mood(m)
-		check(w.herfst.visible == (m == "herfst"), "blaadjes bij %s: %s" % [m, w.herfst.visible])
+		check(w.herfst.visible == (m in ["herfst", "lente"]), "blaadjes bij %s: %s" % [m, w.herfst.visible])
 	w.late = 1.0
 	for m in ["dag", "avond", "winter", "nacht"]:
 		w.mood(m)
@@ -27,5 +27,13 @@ func _run() -> void:
 	for i in 120:
 		main._physics_process(DT)
 		main._process(DT)
+	# The weather behind the menu goes along with the story.
+	var month: int = Time.get_date_dict_from_system().month
+	var real: String = "winter" if main.World.december() else "herfst" if month in [10, 11] else "lente" if month in [3, 4, 5] else "avond"
+	for q in [[0, "avond"], [4, "avond"], [28, "avond"], [32, "herfst"], [44, "herfst"], [48, "nacht"], [52, real]]:
+		main.story.done = {}
+		for k in q[0]: main.story.done[main.story.FIRST + k] = 1
+		main._main_menu()
+		check(main.world.now == q[1], "na %d opdrachten: %s achter het menu" % [q[0], main.world.now])
 	print("KLAAR herfst, fouten: ", bad)
 	quit()

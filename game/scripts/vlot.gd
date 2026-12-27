@@ -13,6 +13,36 @@ const DECK := 0.45
 const PLAYER := Vector3(-1.02, 1.05, 0.30)
 const FAR := 260.0
 const NEAR := 95.0
+## The paint of the raft: its own colours, the lamp on your bow, and in winter snow on whatever is not under the roof.
+const COAT := "
+shader_type spatial;
+" + preload("res://scripts/vaarlicht.gd").BEAM + "
+global uniform float snow;
+varying vec3 at;
+varying float up;
+varying float shone;
+void vertex() {
+	at = VERTEX;
+	up = NORMAL.y;
+	shone = beam_on((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
+}
+void fragment() {
+	vec3 c = COLOR.rgb;
+	ROUGHNESS = 0.6;
+	if (snow > 0.0) {
+		float under = step(abs(at.x), 2.2) * step(-3.3, at.z) * step(at.z, 0.25) * step(at.y, 2.3);
+		float patchy = sin(at.x * 3.1 + sin(at.z * 2.3)) * sin(at.z * 3.7 + sin(at.x * 1.9));
+		// On the deck they have walked it thin; higher up it lies thick.
+		float lies = smoothstep(0.55, 0.85, up) * (1.0 - under) * snow * mix(smoothstep(-0.5, 0.5, patchy) * 0.85, 1.0, smoothstep(0.55, 0.9, at.y));
+		c = mix(c, vec3(0.82, 0.87, 0.94), lies);
+		ROUGHNESS = mix(0.6, 0.95, lies);
+	}
+	ALBEDO = c;
+	EMISSION = c * LAMP * shone * 0.9;
+}
+"
+static var _coat: ShaderMaterial
+
 ## In the order of the jobs of the summer: the part of the model, and what they call it.
 const PIECES := [
 	["koffer", "Een koffer als tafel"], ["kratten", "Twee kratten om op te zitten"], ["vaten", "Zes vaten en een springplank"], ["naam", "Een vlag, met de koffer erop"],
@@ -173,7 +203,6 @@ func build(list: Array) -> void:
 	_dressed = dressed
 	var all := SurfaceTool.new()
 	all.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var mat: Material
 	var whole := list.duplicate()
 	if flag != "" and "naam" in whole: whole[whole.find("naam")] = "naam_" + flag
 	# Not while a new piece arrives: it would lie between you and the raft.
@@ -181,9 +210,12 @@ func build(list: Array) -> void:
 	for what in whole:
 		if not _all.has(what): continue
 		all.append_from(_all[what], 0, Transform3D.IDENTITY)
-		mat = _all[what].surface_get_material(0)
 	_whole.mesh = all.commit()
-	_whole.mesh.surface_set_material(0, mat)
+	if not _coat:
+		_coat = ShaderMaterial.new()
+		_coat.shader = Shader.new()
+		_coat.shader.code = COAT
+	_whole.mesh.surface_set_material(0, _coat)
 
 
 func people(n: Dictionary) -> void:
@@ -231,11 +263,11 @@ func look(cam: Camera3D, portrait: bool, turn: float) -> void:
 	var x := MID.x - (1.8 if shown.has("bijvlot") else 0.0)
 	if shown.has("bijvlot"): far *= 1.12
 	if shown.has("podium"):
-		x += 1.6
-		far *= 1.08
+		x += 2.6
+		far *= 1.30
 	cam.position = Vector3(x + sin(a) * far, 5.4 if portrait else 3.6, MID.y + cos(a) * far)
 	cam.look_at(Vector3(x, 1.2, MID.y))
-	cam.h_offset = 0.0 if portrait else 4.6
+	cam.h_offset = 0.0 if portrait else 4.6 if not shown.has("podium") else 6.2
 	cam.v_offset = -1.9 if portrait else 1.5
 
 

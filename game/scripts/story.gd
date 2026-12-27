@@ -341,6 +341,10 @@ func summer() -> Dictionary:
 	return out
 
 
+## How many weekends there are on the raft.
+static var WEEKENDS := (JOBS.size() - FIRST) / 4
+
+
 ## Is the raft itself finished? The last weekend is an encore.
 func summer_over() -> bool: return range(Zomer.SUMMER).all(func(k): return done.has(FIRST + k))
 

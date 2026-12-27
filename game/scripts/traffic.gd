@@ -135,6 +135,16 @@ func step(dt: float, clock: float, me: Vector2) -> void:
 		b.last += dt
 
 
+## Whoever is sailing right where you are about to start, or in front of your nose, goes somewhere else on their stretch.
+func make_room(me: Vector2, clock: float) -> void:
+	for b in boats:
+		var old: float = b.phase
+		for i in 6:
+			if spot(b, clock)[0].distance_to(me) > 17.0: break
+			b.phase = fposmod(b.phase + 0.11, 1.0)
+		if b.phase != old: b.push = Vector2.ZERO
+
+
 func near(me: Vector2, reach: float) -> Array:
 	return boats.filter(func(b): return b.pos.distance_squared_to(me) < reach * reach)
 

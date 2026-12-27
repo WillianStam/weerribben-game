@@ -1,8 +1,9 @@
 extends Node3D
 ## Autumn: leaves that come down over the ditches and drift on the water. The colour of the trees and the reed is in their own
-## shaders, by the shared value "fall".
+## shaders, by the shared value "fall". In spring the same leaves are petals of the blossom ("bloom").
 
 const LEAVES := "
+global uniform float bloom;
 uniform vec3 me;
 uniform vec3 speed;
 varying vec3 paint;
@@ -20,7 +21,7 @@ void vertex() {
 	if (lies) p.y = water + 0.035;
 	float a = lies ? h.w * 6.28 : turn * 1.7;
 	float lean = lies ? 0.0 : 1.2 * sin(turn * 1.3);
-	float size = 0.10 + 0.07 * h.w;
+	float size = (0.10 + 0.07 * h.w) * (1.0 - 0.25 * bloom);
 	vec2 q = VERTEX.xy * size;
 	vec3 v = vec3(q.x * cos(a) - q.y * sin(a), q.x * sin(lean), q.x * sin(a) + q.y * cos(a));
 	float far = distance(p, CAMERA_POSITION_WORLD);
@@ -29,6 +30,7 @@ void vertex() {
 	if (lies && (d > -0.5 || h.w * 12.0 < -d - 2.0)) shine = 0.0;
 	if (!lies && p.y < max(water, d > 0.0 ? 0.4 : -1.0)) shine = 0.0;
 	paint = mix(mix(vec3(0.72, 0.42, 0.06), vec3(0.62, 0.17, 0.04), h.x), vec3(0.40, 0.20, 0.07), step(0.75, h.z)) * (lies ? 0.8 : 1.0);
+	if (bloom > 0.0) paint = mix(vec3(0.95, 0.88, 0.86), vec3(0.92, 0.55, 0.66), step(0.55, h.x));
 	VERTEX = p + v * step(0.01, shine);
 	NORMAL = vec3(0.0, 1.0, 0.0);
 }
