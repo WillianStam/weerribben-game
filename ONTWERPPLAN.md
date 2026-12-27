@@ -1136,3 +1136,15 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - Een hele dag: kwam je vroeg thuis (het dier van de dag zat dan vlak bij huis), dan zat iedereen op klaarlichte dag bij het vuur. Nu stappen ze pas uit als de zon zakt, en die haast zich een beetje.
 - Nieuwe test `geheugen`: alle spelletjes worden steeds opnieuw gestart en gestopt, en er mag niets blijven groeien. Er bleek geen lek te zijn.
 
+## Ronde 139: leesbaar
+
+- Liggend werden de onderschriften op de tegels van Vrij varen afgekapt ("Hoor je dat? Iemand giec"). Ze lopen nu over twee regels.
+- Fierljeppen: de aanloop zie je nu van achteren, over de planken naar de stok toe. Bij de stok draait de camera naar opzij. Per dorp gekozen aan welke kant, zodat er geen boom of waslijn voor hangt.
+
+## Ronde 140: SLOOT
+
+- Achter de boot kun je nu een potje SLOOT spelen tegen een vriend (`sloot.gd`, bouwt voort op `naast.gd`). Om de beurt doet iemand een truc voor. Lukt het de ander niet, dan krijgt die een letter. Wie het hele woord heeft, is de sloot en verliest.
+- Elke truc mag maar één keer. In het begin zijn het de makkelijke, later ook dubbele. Zelf vallen bij het voordoen kost je alleen de beurt.
+- Je speelt eerst tegen Slof, dan Lange, Bolle, Sproet en Krullie. Iedereen wordt moe, dus een potje duurt twee tot drie minuten.
+- Twee medailles, en een plek op de lijst met nieuws.
+

@@ -89,6 +89,8 @@ const MEDALS := [
 	["gitaar_ster", 5, "Straatmuzikant", "Haal drie sterren op alle vijf de liedjes"],
 	["bak", 60, "Voor de hele camping", "Bak 60 worsten, burgers en maïskolven"],
 	["bak_ster", 95, "Meester van de tang", "Haal 95 punten bij de barbecue"],
+	["sloot", 1, "Droog gebleven", "Win een potje SLOOT achter de boot"],
+	["sloot_alle", 5, "Meester van de sloot", "Versla al je vijf vrienden met SLOOT"],
 	["spelen", 1, "Kampioen van de waterspelen", "Win de waterspelen in je eentje van je vier vrienden"],
 	["fierljep", 130, "Fries bloed", "Haal 130 punten met één sprong bij het fierljeppen"],
 	["fierljep_droog", 5, "Droge sokken", "Kom 5 keer droog aan de overkant bij het fierljeppen"],

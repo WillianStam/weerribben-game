@@ -2291,6 +2291,50 @@ def bouwsel():
         for n_, b in enumerate(LT[c]):
             if b == "1": box((X - 0.375 + i * 0.208 + (n_ % 3) * 0.052, Y - 0.374, 1.195 - (n_ // 3) * 0.052), (0.053, 0.010, 0.053), w, 0)
     tube([(X - 1.2, Y + 0.3, 0.34), (X - 1.5, Y + 0.45, 0.24), (X - 1.8, Y + 0.6, 0.44)], [0.018] * 3, rope, 5)
+    # The weekend of the policeman: his pole, the calendar, a deck chair, and five letters on a line.
+    part("springstok"); X, Y = 12.42, -4.50
+    for k in range(9): tube([(X, Y, 0.30 + 0.44 * k), (X, Y, 0.30 + 0.44 * (k + 1))], [0.042, 0.042], red if k % 2 else w, 10, round_ends=False)
+    tube([(X, Y, 0.28), (X, Y, 0.34)], [0.16, 0.16], dark, 12); ball((X, Y, 4.30), (0.075, 0.075, 0.075), gold, 12, 8)
+    box((X, Y - 0.06, 1.30), (0.30, 0.02, 0.20), mat("bordblauw", (0.10, 0.26, 0.62), 0.5), 0.004)
+    for dz in (-0.045, 0.0, 0.045): box((X, Y - 0.073, 1.30 + dz), (0.20, 0.006, 0.016), w, 0)
+    part("kalender"); X, Y = 10.28, -4.52
+    tube([(X, Y, 0.30), (X, Y, 2.95)], [0.045, 0.036], beam, 8)
+    box((X, Y - 0.06, 1.62), (0.84, 0.035, 1.08), old, 0.01); box((X, Y - 0.085, 1.62), (0.78, 0.012, 1.02), w, 0.004)
+    box((X, Y - 0.094, 2.06), (0.74, 0.008, 0.10), red, 0)
+    for k, c in enumerate(((0.16, 0.44, 0.62), (0.34, 0.56, 0.20), (0.92, 0.62, 0.22), (0.20, 0.36, 0.50), (0.50, 0.66, 0.30), (0.80, 0.42, 0.30))):
+        x_, z_ = X - 0.18 + 0.36 * (k % 2), 1.83 - 0.30 * (k // 2); m = mat("kiekje%d" % k, c, 0.8)
+        box((x_, Y - 0.094, z_), (0.32, 0.008, 0.25), m, 0); box((x_, Y - 0.099, z_ - 0.075), (0.32, 0.006, 0.10), teal, 0)
+        ball((x_ + 0.03 * (-1) ** k, Y - 0.103, z_ - 0.02), (0.060, 0.010, 0.036), [w, dark, beam][k % 3], 10, 6); ball((x_ + 0.075 * (-1) ** k, Y - 0.105, z_ + 0.030), (0.026, 0.010, 0.026), [w, dark, beam][k % 3], 8, 5)
+    part("ligstoel"); X, Y = 14.25, -3.85; doek1 = mat("ligdoek", (0.10, 0.24, 0.56), 0.8)
+    for sx in (-0.80, 0.80): tube([(X + sx, Y - 0.72, 0.06), (X + sx, Y + 0.72, 0.06)], [0.20] * 2, blue, 14)
+    for k in range(7): box((X, Y - 0.72 + 0.24 * k, 0.30), (2.30, 0.215, 0.06), beam, 0.01)
+    tube([(X - 1.10, Y - 0.2, 0.33), (X - 1.4, Y - 0.2, 0.24), (X - 1.75, Y - 0.2, 0.36)], [0.018] * 3, rope, 5)
+    for sx in (-0.33, 0.33):
+        tube([(X - 0.35 + sx, Y - 0.55, 1.22), (X - 0.35 + sx, Y + 0.50, 0.40)], [0.026] * 2, new, 7); tube([(X - 0.35 + sx, Y - 0.42, 0.34), (X - 0.35 + sx, Y + 0.30, 0.92)], [0.026] * 2, new, 7)
+    for y_, z_ in ((-0.55, 1.22), (0.50, 0.62)): tube([(X - 0.70, Y + y_, z_), (X, Y + y_, z_)], [0.026] * 2, new, 7)
+    n_ = 9; st = 7
+    for q in range(st):
+        v = []
+        for i in range(n_ + 1):
+            u = i / n_; y_ = -0.55 + 1.05 * u; z_ = 1.22 - 0.60 * u - 0.27 * math.sin(math.pi * u); v += [(X - 0.66 + 0.62 * q / st, Y + y_, z_), (X - 0.66 + 0.62 * (q + 1) / st, Y + y_, z_)]
+        f = [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n_)]; obj("doek%d" % q, v + [(a_, b_, c_ - 0.012) for a_, b_, c_ in v], f + [tuple(k + len(v) for k in g[::-1]) for g in f], doek1 if q % 2 else w)
+    tube([(X + 0.55, Y - 0.25, 0.33), (X + 0.55, Y - 0.25, 2.45)], [0.030, 0.024], new, 8); ball((X + 0.55, Y - 0.25, 2.50), (0.05, 0.05, 0.05), gold, 10, 6)
+    v = [(X + 0.55, Y - 0.25, 2.46)]; N = 16
+    for r_, h_ in ((0.55, 2.32), (1.02, 2.06)): v += [(X + 0.55 + r_ * math.cos(2 * math.pi * k / N), Y - 0.25 + r_ * math.sin(2 * math.pi * k / N), h_) for k in range(N)]
+    for j, m in enumerate((doek1, w)):
+        f = []
+        for k in range(N):
+            if (k // 2) % 2 == j: k2 = (k + 1) % N; f += [(0, 1 + k, 1 + k2), (1 + k, 1 + N + k, 1 + N + k2, 1 + k2)]
+        obj("parasol%d" % j, v + [(a_, b_, c_ - 0.014) for a_, b_, c_ in v], f + [tuple(k + len(v) for k in g[::-1]) for g in f], m)
+    box((X + 0.55, Y + 0.35, 0.50), (0.34, 0.34, 0.34), crate, 0.02); tube([(X + 0.55, Y + 0.35, 0.67), (X + 0.55, Y + 0.35, 0.84)], [0.045, 0.055], mat("limonade", (0.98, 0.55, 0.14), 0.3), 10)
+    ball((X + 0.30, Y + 0.62, 0.40), (0.14, 0.17, 0.05), mat("petblauw", (0.05, 0.09, 0.20), 0.7), 14, 7); ball((X + 0.30, Y + 0.62, 0.44), (0.12, 0.13, 0.07), mat("petblauw", (0.05, 0.09, 0.20), 0.7), 14, 7)
+    part("letterlijn"); LT = {"S": "111100111001111", "L": "100100100100111", "O": "111101101101111", "T": "111010010010010"}; tint = [red, yel, teal, blue, mat("oranjevlag", (0.95, 0.46, 0.10), 0.8)]
+    lijn = lambda u: (10.28 + 2.14 * u, -4.52 + 0.02 * u, 2.90 + 0.55 * u - 0.9 * u * (1 - u))
+    tube([lijn(k / 12) for k in range(13)], [0.012] * 13, rope, 5)
+    for i, c in enumerate("SLOOT"):
+        x_, y_, z_ = lijn((i + 0.62) / 5.24); box((x_, y_, z_ - 0.26), (0.36, 0.022, 0.46), tint[i], 0.004)
+        for q, b in enumerate(LT[c]):
+            if b == "1": box((x_ - 0.075 + 0.075 * (q % 3), y_ - 0.016, z_ - 0.12 - 0.070 * (q // 3)), (0.077, 0.012, 0.072), w, 0)
 
 def _taart(at, k, base=True):
     """The cake of eighty: five layers, each a group of its own when it stands alone."""

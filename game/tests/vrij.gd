@@ -60,5 +60,5 @@ func _run() -> void:
 				break
 			if i % 60 == 0: await process_frame
 	if n.kort == 0 or n.waarschuwing == 0 or dry > 30: bad += 1
-	print("%s %s: %s, langste %.0f s, Wouter voer %.0f m, %d keer te dicht op de kant, fouten %d" % ["OK   " if bad == 0 else "FOUT ", where, n, longest, moved, dry, bad])
+	print("KLAAR vrij %s %s: %s, langste %.0f s, Wouter voer %.0f m, %d keer te dicht op de kant, fouten %d" % ["OK   " if bad == 0 else "FOUT ", where, n, longest, moved, dry, bad])
 	quit()

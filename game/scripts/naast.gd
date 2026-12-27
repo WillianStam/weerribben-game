@@ -39,6 +39,9 @@ var _air_t := 0.0
 var _air_all := 1.0
 var _show := false
 var _good := 0.0
+## How many turns, and whether it goes wrong half way.
+var _times := 1
+var _fails := false
 var _pos := Vector2.ZERO
 var _was := Vector2.ZERO
 var _was_y := 0.0
@@ -102,6 +105,8 @@ func begin(friend := -1) -> void:
 	y = 0.0
 	_air = false
 	_good = 0.0
+	_times = 1
+	_fails = false
 	_place()
 	_was = _pos
 
@@ -157,6 +162,12 @@ func step(dt: float) -> void:
 				_your_turn()
 	elif s < y - 0.35: _hop(5.0)
 	else: y = s
+	_turn(dt)
+
+
+## Whose turn it is.
+func _turn(dt: float) -> void:
+	var b = main.boat
 	match state:
 		"wacht":
 			_rest -= dt
@@ -175,6 +186,10 @@ func _hop(up: float) -> void:
 	_air_all = 2.0 * up / Boat.GRAVITY
 	_vy = up
 	y += 0.03
+
+
+## Everybody starts in the water, and is pulled out of it.
+func _under() -> float: return main.down()
 
 
 ## First the simple ones; who can do those gets the rest.
@@ -242,16 +257,16 @@ func update(dt: float) -> void:
 	if _air and _show:
 		var q: Array = Rider.BOARDS[main.plank].tricks[key]
 		var axis: Vector3 = q[1]
-		if axis.length() > 0.1: turn = turn * Basis(axis.normalized(), TAU * smoothstep(0.08, 0.88, _air_t / _air_all))
+		if axis.length() > 0.1: turn = turn * Basis(axis.normalized(), TAU * _times * smoothstep(0.08, 0.88, _air_t / _air_all) * (0.6 if _fails else 1.0))
 		doing = key.get_slice("_", 0)
 	# You both start in the water.
-	var under: float = main.down() if not _air else 0.0
+	var under: float = _under() if not _air else 0.0
 	var w: Array = main.WAIT[main.plank]
 	turn = turn * Basis(Vector3.RIGHT, w[0] * under)
 	_hold.transform = Transform3D(turn, Vector3(p.x, high + 0.02 - w[1] * under, p.y))
 	_spray.emitting = not _air and b.tow_speed > 7.0
 	_spray.transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, high + 0.05, p.y))
-	_crew.ride_pose(dt, {"steer": -_lean, "edge": -_lean, "air": _air, "speed": clampf(b.tow_speed / 20.0, 0.0, 1.0), "trick": doing, "cheer": _good > 0.0, "down": main.down() if not _air else 0.0}, (_hold.transform.affine_inverse() * from).normalized())
+	_crew.ride_pose(dt, {"steer": -_lean, "edge": -_lean, "air": _air, "speed": clampf(b.tow_speed / 20.0, 0.0, 1.0), "trick": doing, "cheer": _good > 0.0, "down": under}, (_hold.transform.affine_inverse() * from).normalized())
 	Line.lay(_rope.mesh, from, _crew.global_transform * _crew.tie(), 0.10 + (0.25 if _air else 0.0))
 
 

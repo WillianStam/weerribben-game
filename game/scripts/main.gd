@@ -63,6 +63,7 @@ var players := 1
 var plan := "drie"
 ## Behind the boat without a clock: as long as you like, for nothing but the fun of it.
 var loose := false
+var sloot := false
 const COMBO_TIME := 2.5
 const Tijd = preload("res://scripts/tijd.gd")
 var lost := Tijd.new()
@@ -102,6 +103,7 @@ var tow_node: Node3D
 const Strijd = preload("res://scripts/strijd.gd")
 var strijd := Strijd.new()
 const Cup = preload("res://scripts/cup.gd")
+const Sloot = preload("res://scripts/sloot.gd")
 var cup := Cup.new()
 var cup_card := "sloten"
 var lamp := preload("res://scripts/vaarlicht.gd").new()
@@ -450,8 +452,9 @@ func _ready() -> void:
 		sound.one(tune[0], tune[1], tune[2]))
 	vissen.caught.connect(_fish)
 	ready_.setup(self)
-	beside.setup(self)
-	add_child(beside)
+	for p in pals:
+		p.setup(self)
+		add_child(p)
 	add_child(slalom)
 	add_child(glij)
 	add_child(gardens)
@@ -566,7 +569,12 @@ func _ready() -> void:
 			_page("race")
 			return
 		if m.page == "plank":
-			loose = k == "0"
+			loose = k in ["0", "s"]
+			sloot = k == "s"
+			if sloot:
+				tow_where = "belt"
+				if plank == "surf": plank = "plank"
+				mode = ""      # the page sets you on the board
 			players = maxi(int(k), 1)
 			_page("plank")
 			return
@@ -1121,7 +1129,9 @@ var show = Showoff.new()
 ## Made beforehand, so that nothing has to be made at full speed.
 var ready_ := preload("res://scripts/klaar.gd").new()
 ## The friend on the rope next to yours.
-var beside = preload("res://scripts/naast.gd").new()
+## Who rides along on the second rope: one who shows you things, or one you play SLOOT with.
+var pals := [preload("res://scripts/naast.gd").new(), Sloot.new()]
+var beside = pals[0]
 var slalom = preload("res://scripts/slalom.gd").new()
 var _glij_told := false
 var glij = preload("res://scripts/glij.gd").new()
@@ -1397,7 +1407,7 @@ func _page(page: String) -> void:
 				return
 			m.ready_page("jacht", {"levels": Pursuit.LEVELS.keys().map(func(k): return [k, Pursuit.LEVELS[k].name, not _chase_open(k)]), "level": pursuit.level, "title": "Achtervolging", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "goal": lv.goal + " Truc van deze boot (%s): %s." % [["nieuw", "geoefend", "goed", "meester"][_skill()], TRICK_OF[like()].to_lower()], "record": ("Record %d bezorgd" % int(had) if had > 0.0 else "Drie sterren: %d keer bezorgen" % lv.times[2]) if lv.has("drops") else "Ontsnapt in " + Hud.clock(jacht_free[pursuit.level]) if jacht_free.has(pursuit.level) else "Een ster per keer afschudden", "medals": jacht_medals.get(pursuit.level, 0), "start": "Wegwezen!", "begin": "jacht"})
 		"plank":
-			m.ready_page("plank", {"title": "Achter de boot", "levels": [["1", Beurt.WORDS[1]], ["0", "Zonder klok"]] + range(2, 5).map(func(n): return [str(n), Beurt.WORDS[n]]), "level": "0" if loose else str(players), "mode": "board", "boats": boats, "kind": kind, "boards": Rider.BOARDS.keys().map(func(k): return [k, Rider.BOARDS[k].name]), "board": plank, "places": TOWS, "place": tow_where, "info": Rider.BOARDS[plank].info + " Je maat vaart de " + type.name.to_lower() + ".", "bars": [], "goal": "Geen klok, geen record. Oefen je trucs, of hang lekker achter de boot tot de zon ondergaat. Klaar? Dan op pauze." if loose else ("Tussen de huizen door: over de kant, over een bootje, en pas op voor de bomen." if tow_where == "kalenberg" else "Een smalle gracht vol bruggetjes. Eronderdoor, of met een goede sprong eroverheen." if tow_where == "giethoorn" else Rider.BOARDS[plank].info + " Veeg ook eens op het water.") + Doelen.next(tow_where) if players == 1 else "Om de beurt op een telefoon: ieder een minuut, en de telefoon gaat rond. Wie de minste punten heeft, haalt de patat.", "record": "Record " + _best_text() if best > 0.0 and not loose else "", "start": "Aanhaken" if loose else "Trickrun" if players == 1 else "Kom maar op", "begin": "run"}.merged({"goals": "Doelen %d / %d" % [Doelen.count(tow_where), Doelen.many(tow_where)]} if players == 1 and not loose else {}))
+			m.ready_page("plank", {"title": "Achter de boot", "levels": [["1", Beurt.WORDS[1]], ["0", "Zonder klok"], ["s", "SLOOT"]] + range(2, 5).map(func(n): return [str(n), Beurt.WORDS[n]]), "level": "s" if letters() else "0" if loose else str(players), "mode": "board", "boats": boats, "kind": kind, "boards": Rider.BOARDS.keys().filter(func(k): return k != "surf" or not letters()).map(func(k): return [k, Rider.BOARDS[k].name]), "board": plank, "places": TOWS if not letters() else [["belt", "Open water"]], "place": tow_where, "info": Rider.BOARDS[plank].info + " Je maat vaart de " + type.name.to_lower() + ".", "bars": [], "goal": Sloot.ABOUT % Sloot.Mate.FRIENDS[Sloot.rival()].name if letters() else "Geen klok, geen record. Oefen je trucs, of hang lekker achter de boot tot de zon ondergaat. Klaar? Dan op pauze." if loose else ("Tussen de huizen door: over de kant, over een bootje, en pas op voor de bomen." if tow_where == "kalenberg" else "Een smalle gracht vol bruggetjes. Eronderdoor, of met een goede sprong eroverheen." if tow_where == "giethoorn" else Rider.BOARDS[plank].info + " Veeg ook eens op het water.") + Doelen.next(tow_where) if players == 1 else "Om de beurt op een telefoon: ieder een minuut, en de telefoon gaat rond. Wie de minste punten heeft, haalt de patat.", "record": "Record " + _best_text() if best > 0.0 and not loose else "", "start": "Kom maar op" if letters() else "Aanhaken" if loose else "Trickrun" if players == 1 else "Kom maar op", "begin": "run"}.merged({"goals": "Doelen %d / %d" % [Doelen.count(tow_where), Doelen.many(tow_where)]} if players == 1 and not loose else {}))
 		"schuur":
 			m.shed(_shed())
 		"trucs": _tricks()
@@ -1513,8 +1523,10 @@ func _news(what: String) -> void:
 	if what in ["deur", "surf"]:
 		plank = what
 		_keep("last", "board", plank)
-	if what in ["slalom", "dorp", "los", "deur", "surf", "film"]:
-		loose = what == "los"
+	if what in ["slalom", "dorp", "los", "sloot", "deur", "surf", "film"]:
+		loose = what in ["los", "sloot"]
+		sloot = what == "sloot"
+		if sloot and plank == "surf": plank = "plank"
 		mode = ""          # the page sets you on the board
 		tow_where = "kalenberg" if what == "dorp" else "belt"
 		_keep("last", "tow", tow_where)
@@ -2345,6 +2357,7 @@ func to_start() -> void:
 	day.stop()
 	baan.stop()
 	beside.stop()
+	beside = pals[0]
 	# On so short a rope you do not get out to the buoys.
 	slalom.show_up(mode == "board" and Map.home() and plank != "surf")
 	glij.show_up(slalom.on)
@@ -2466,7 +2479,9 @@ func play(race: bool) -> void:
 		# First a moment to feel the boat, then the rest of the world.
 		life.nature.rest = 8.0
 		life.mate._rest = 30.0
-	if race and mode == "board" and Map.home() and plank != "surf": beside.begin()
+	if race and mode == "board" and Map.home() and plank != "surf":
+		if letters(): beside = pals[1]
+		beside.begin()
 	if race:
 		sound.one("beep")
 
@@ -2640,7 +2655,7 @@ func _paused() -> void:
 	elif game == "vrij": rows = ["Klusjes"] + chores_now().map(func(c): return "%s   %d van %d" % c)
 	var extra := {"film": func(): _film(card_)} if again.ready() and film.can() else {}
 	if loose and game == "run":
-		card_ = {"title": "Pauze", "rows": ["%d punten in %s. Er zit geen klok op." % [score + pending * combo, Hud.clock(race_time)], HELP[mode]], "buttons": [["Verder", true, _resume], ["Klaar", false, _all_done], ["Foto", false, _photo], ["Opties", false, func(): hud.menus.options(options, "pauze")], ["Stoppen", false, _main_menu]]}
+		card_ = {"title": "Pauze", "rows": [Sloot.RULES if letters() else "%d punten in %s. Er zit geen klok op." % [score + pending * combo, Hud.clock(race_time)], HELP[mode]], "buttons": [["Verder", true, _resume], ["Klaar", false, _all_done], ["Foto", false, _photo], ["Opties", false, func(): hud.menus.options(options, "pauze")], ["Stoppen", false, _main_menu]]}
 		card_.merge(extra)
 		hud.menus.result(card_)
 		return
@@ -2657,6 +2672,19 @@ func chores_now() -> Array:
 
 
 ## No clock, so you say yourself when it was enough.
+## Behind the boat for the letters: no clock, but somebody wins.
+func letters() -> bool: return sloot and loose
+
+
+func over_sloot(card: Dictionary) -> void:
+	_bank()
+	racing = false
+	started = false
+	sound.one("finish", 0.9)
+	hud.menu_open(true)
+	hud.menus.result(card)
+
+
 func _all_done() -> void:
 	resting = false
 	_result(score, false)

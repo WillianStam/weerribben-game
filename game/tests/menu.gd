@@ -134,5 +134,11 @@ func _run() -> void:
 	var out_ := []
 	_outside(m, root.get_visible_rect(), out_)
 	check(out_.is_empty() and m.page == "verhaal", "en een lijst ook %s" % [out_])
+	# Cards: what is written below has to fit, in two lines if need be, on narrow ones too.
+	var Menus = load("res://scripts/menus.gd")
+	for q in main.OUTING_CARDS:
+		for w in [150.0, 170.0, 250.0]:
+			for s in Menus.lines(preload("res://scripts/look.gd").body(), main.OUTING_CARDS[q][0], w, 15):
+				check(preload("res://scripts/look.gd").body().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x <= w, "op de kaart van %s past: %s" % [q, s])
 	print("KLAAR menu, fouten: ", bad)
 	quit()

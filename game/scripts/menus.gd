@@ -375,6 +375,21 @@ static func short(font: Font, text: String, wide: float, size: int) -> String:
 	return text.trim_suffix(",") + "..."
 
 
+## Two lines when one is not enough, cut where they come out most alike.
+static func lines(font: Font, text: String, wide: float, size: int) -> Array:
+	if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= wide: return [text]
+	var words := text.split(" ")
+	var cut := ""
+	var least := INF
+	for i in range(1, words.size()):
+		var a := " ".join(words.slice(0, i))
+		var long := maxf(font.get_string_size(a, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x, font.get_string_size(" ".join(words.slice(i)), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+		if long < least:
+			least = long
+			cut = a
+	return [text] if cut == "" else [cut, text.substr(cut.length() + 1)]
+
+
 func _card(r: Rect2, picture: String, title: String, sub: String, colour: Color, action: Callable, main := false) -> Button:
 	var b := Look.button("", colour)
 	b.clip_contents = true
@@ -382,7 +397,8 @@ func _card(r: Rect2, picture: String, title: String, sub: String, colour: Color,
 	var img: Texture2D = load(file) if ResourceLoader.exists(file) else null
 	b.draw.connect(func():
 		var in_ := Rect2(5, 5, b.size.x - 10, b.size.y - 16)
-		var strip := 74.0 if main else 60.0
+		var says := [sub] if main else lines(Look.body(), sub, b.size.x - 30, 15)
+		var strip := 74.0 if main else 60.0 + 18.0 * (says.size() - 1)
 		if img:
 			var over := Rect2(in_.position, in_.size - Vector2(0, strip - 4))
 			var k: float = maxf(over.size.x / img.get_width(), over.size.y / img.get_height())
@@ -391,7 +407,9 @@ func _card(r: Rect2, picture: String, title: String, sub: String, colour: Color,
 		var low := Rect2(in_.position.x, in_.end.y - strip, in_.size.x, strip)
 		b.draw_rect(low, colour.darkened(0.30))
 		b.draw_string(Look.big(), low.position + Vector2(14, 36 if main else 29), title, HORIZONTAL_ALIGNMENT_LEFT, low.size.x - 20, fit(Look.big(), title, low.size.x - 20, 34 if main else 26), Look.CREAM)
-		b.draw_string(Look.body(), low.position + Vector2(14, 62 if main else 50), sub, HORIZONTAL_ALIGNMENT_LEFT, low.size.x - 20, fit(Look.body(), sub, low.size.x - (80 if main else 20), 20 if main else 17), Color(Look.CREAM, 0.92))
+		var size_ := 20 if main else 17
+		for s in says: size_ = mini(size_, fit(Look.body(), s, low.size.x - (80 if main else 20), size_))
+		for i in says.size(): b.draw_string(Look.body(), low.position + Vector2(14, (62 if main else 50) + 18 * i), says[i], HORIZONTAL_ALIGNMENT_LEFT, low.size.x - 20, size_, Color(Look.CREAM, 0.92))
 		if main: b.draw_colored_polygon(PackedVector2Array([low.end + Vector2(-46, -56), low.end + Vector2(-16, -37), low.end + Vector2(-46, -18)]), Look.CREAM))
 	_press(b, action)
 	panel.add_child(b)

@@ -40,6 +40,10 @@ var t := 0.0
 var turn := 0
 var side := -1             # which foot was last
 var run := 0.0             # speed on the planks
+var _back := 0.0
+## Behind the runner on the other side, and lower: there a tree or the laundry would be in the way.
+const OTHER := ["belt", "giethoorn", "beulaker"]
+var _close := 0.0          # upright, how near the camera is
 var at_ := -RUN            # where you are on them
 var angle := 0.0           # of the pole; zero is upright, forward is over the water
 var speed := 0.0
@@ -525,17 +529,27 @@ func update(dt: float) -> void:
 func view(cam: Camera3D, portrait: bool, dt: float) -> void:
 	# Along the ditch: the planks on one side, the sand on the other.
 	var to := Vector3(0, clampf(_at.y * 0.55 + 1.0, 1.7, 4.6), clampf(_at.x * 0.8 + 1.6, -5.0, wide + 1.0))
-	if portrait and state in ["sta", "ren"]: to.z = clampf(_at.x + 1.8, -7.0, 2.0)
+	if portrait and state in ["sta", "ren"]: to = Vector3(0, 1.9, clampf(_at.x + 2.2, -6.8, 2.0))
 	if state in ["nat", "klaar"]: to = Vector3(0, 1.6 if not portrait else 2.2, clampf(_at.x, 0.0, wide + 3.0))
 	if _eye == Vector3.ZERO: _eye = to
 	_eye = _eye.lerp(to, 1.0 - exp(-5.0 * dt))
 	_lens = lerpf(_lens, {"sta": 38.0, "ren": 40.0, "stok": 46.0, "lucht": 42.0}.get(state, 34.0), 1.0 - exp(-3.0 * dt))
 	cam.h_offset = 0.0
 	cam.v_offset = 0.0
-	cam.fov = _lens * (1.7 if portrait else 1.0)
+	# Upright there is little width: closer in on whoever has to run.
+	_close = lerpf(_close, 1.0 if portrait and state in ["sta", "ren"] else 0.0, 1.0 - exp(-3.0 * dt))
+	cam.fov = _lens * (1.7 - 0.25 * _close if portrait else 1.0)
 	cam.position = _frame * Vector3(15.0 * _seat, 2.6, wide * 0.5 + (_eye.z - wide * 0.5) * 0.35)
 	if state in ["nat"] and t < 0.35: cam.position += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.05
 	cam.look_at(_frame * _eye)
+	# Behind you, over the planks; from the pole on back to the side.
+	_back = move_toward(_back, 1.0 if state in ["sta", "ren"] else 0.0, dt / 0.7) if state != "sta" or _back > 0.0 or t > 0.1 else 1.0
+	if _back <= 0.0: return
+	var k := smoothstep(0.0, 1.0, _back)
+	var place := Vector3(-0.7, 2.5, -3.9) if Map.place in OTHER else Vector3(1.5, 3.5, -5.2)
+	cam.position = cam.position.lerp(_frame * Vector3(place.x * _seat, place.y, _at.x + place.z), k)
+	cam.look_at((_frame * _eye).lerp(_frame * Vector3(0, 1.7 + _at.y * 0.5, _at.x + 6.0 * k), maxf(k, minf(_back * 3.0, 1.0))))
+	cam.fov = lerpf(cam.fov, 74.0 if portrait else 52.0, smoothstep(0.0, 1.0, _back))
 
 
 func _paint() -> void:
