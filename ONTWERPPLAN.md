@@ -1155,3 +1155,18 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - Op het vlot: een springstok, de kalender, een ligstoel met een parasol en vijf letters aan een lijn. Wouter zit op het bankje.
 - Wie in een opdracht meevaart en wat die roept, staat nu bij de opdracht zelf (`rider` en `chat`).
 
+## Ronde 142: onder zeil
+
+- Een zeiljol in de schuur (9 sterren): geen motor, wel wind. Dwars op de wind gaat hij het hardst, er recht tegenin nauwelijks. De giek hangt naar lij, de wimpel wijst, en jij zit altijd aan de hoge kant.
+- Op open water komen vlagen. Stuur de wind in en je krijgt vaart, stuur eraf en je ligt plat. Tussen de huizen merk je er weinig van.
+- Bij elke brug en onder bomen gaat de mast vanzelf plat (`zeil.gd`), en daarna weer omhoog.
+- De zeilwedstrijd (`wedstrijd.gd`): twee rondes om drie boeien tegen Krullie, Lange en Slof, met een geleende jol. Zij zeilen op dezelfde wind en kruisen ook. Gemeten: recht op de boei af is laatste, om en om is tweede, en wie ook de vlagen pakt wint.
+- Twee medailles, een tegel en een nieuwsbericht.
+
+## Ronde 143: de barones, en een kampioen
+
+- Wie de zeilwedstrijd twee keer wint, krijgt de barones tegenover zich, op de plaats van Slof. Zij kruist niet. Zij vaart stug recht tegen de wind in, en niemand zegt het woord motor.
+- Bij de start liggen de anderen vóór je, zodat je ziet wat ze doen en er geen zeil voor de camera hangt. Rechtdoor de wind in varen verliest nu altijd (12 metingen).
+- SLOOT heeft een zesde tegenstander: Wouter, en vrij is hij beter in vorm dan in het verhaal. Na 14 beurten kost elke plons een letter, ook bij het voordoen: een potje bij Sproet kon anders negen minuten duren.
+- De regel bovenin (doel, plek, tijd over) staat op een donker strookje, zodat je hem ook over riet, wolken en zeilen kunt lezen.
+

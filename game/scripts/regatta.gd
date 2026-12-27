@@ -10,7 +10,7 @@ static var MID := Vector2(905, 405)
 const SIZE := Vector2(33, 72)
 const MANY := 8
 const FIRST := 920         # numbers for collisions: boats from here
-const WIND := Vector2(0.86, 0.50)
+const WIND := Map.WIND
 const SLALOM := 5
 const TIME := 45.0
 signal passed(count: int)

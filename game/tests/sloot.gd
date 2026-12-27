@@ -66,20 +66,20 @@ func _run() -> void:
 	await process_frame
 	check(main.letters() and _words().contains("Jij tegen Slof"), "op de kaart: eerst tegen Slof")
 	if look: await _shot("sl_kaart")
-	for board in (["kneeboard"] if look else ["kneeboard", "plank", "wakeboard", "band", "deur"]):
+	for board in (["kneeboard"] if look else ["kneeboard", "plank", "wakeboard", "band", "deur", "kneeboard"]):
 		main.plank = board
 		main.mode = "board"
 		main._set_player()
 		main.play(true)
 		var n = main.beside
 		var who: int = n.who
-		check(n == main.pals[1] and n.on and who == n.LADDER[["kneeboard", "plank", "wakeboard", "band", "deur"].find(board)], "%s: tegen %s" % [board, n.name_()])
+		check(n == main.pals[1] and n.on and who == n.LADDER[n.beaten().size()], "%s: tegen %s" % [board, n.name_()])
 		var seen := {}
 		var r: Dictionary = await _game(1.0, seen)
 		check(r.theirs == 5 and r.mine < 5 and _words().contains("is de sloot!"), "%s: gewonnen in %d s, %d beurten, zelf %d letters" % [board, r.sec, r.rounds, r.mine])
-		check(seen.has("jij") and seen.has("doe") and seen.has("hun"), "alles kwam voorbij: %s" % seen)
+		check(seen.has("toon") and seen.has("doe") and seen.has("hun"), "alles kwam voorbij: %s" % seen)
 		check(who in n.beaten(), "en opgeschreven")
-		check(r.sec < 420, "het duurt niet te lang")
+		check(r.sec < 300, "het duurt niet te lang")
 		if look:
 			await _shot("sl_eind")
 	if not look:

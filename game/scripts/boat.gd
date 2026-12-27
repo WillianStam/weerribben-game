@@ -21,6 +21,8 @@ const TYPES := {
 		"cruise": 13.6, "flow": 5.6, "accel": 8.0, "turn": 3.5, "quick": 12.0, "grip": 6.6, "lean": 0.20, "reeds": 0.97, "wake": 0.12, "quiet": 0.45, "tow": Vector3(0, 0.55, 2.6)},
 	"zwaan": {"name": "De Zwaan", "info": "Een waterfiets waar iemand een motor in heeft gehangen. Draait om zijn eigen snavel.", "bars": [0.15, 1.0, 0.70], "need": 8,
 		"cruise": 15.8, "flow": 7.0, "accel": 9.5, "turn": 4.4, "quick": 14.0, "grip": 4.0, "lean": 0.22, "reeds": 0.80, "wake": 0.36, "tow": Vector3(0, 0.95, 2.0)},
+	"jol": {"name": "Zeiljol", "info": "Geen motor, wel wind. Dwars erop gaat hij het hardst. De mast gaat vanzelf plat.", "bars": [0.45, 0.60, 0.25], "need": 9, "sail": true,
+		"cruise": 18.4, "flow": 8.0, "accel": 6.5, "turn": 3.2, "quick": 9.5, "grip": 6.8, "lean": 0.12, "reeds": 0.80, "wake": 0.30, "quiet": 0.5, "tow": Vector3(0, 0.75, 2.6)},
 	"visser": {"name": "Vissersschuit", "info": "Stoer staal van een palingvisser. Trekt zich van riet weinig aan.", "bars": [0.45, 0.70, 0.45], "need": 11,
 		"cruise": 18.6, "flow": 8.0, "accel": 8.0, "turn": 3.2, "quick": 9.0, "grip": 5.5, "lean": 0.22, "reeds": 0.90, "wake": 0.46, "tow": Vector3(0, 0.85, 2.75)},
 	"console": {"name": "Consoleboot", "info": "Zwaar en snel. Stuur op tijd in, want hij schuift lang door.", "bars": [1.0, 0.65, 0.55], "need": 14,
@@ -119,6 +121,19 @@ const STROKE := 5.4
 var _tap := 0.0
 var _tap_side := 0.0
 var _tap_t := 9.0
+## Under sail: what the wind gives you on this course, which side it comes from (1: right), how open the water is, how far
+## you heel, how long the gust still blows and how many you caught.
+var draw := 1.0
+var windward := 1.0
+var open := 0.0
+var heel := 0.0
+var gust := 0.0
+var caught := 0
+var _lull := 5.0
+var _held := 0.0
+const GUST := 2.6
+## Course against the wind, from dead into it to straight before it.
+const COURSE := [0.33, 1.00, 1.10, 1.08, 0.95]
 ## Boats with a name for shaking off the police get better at it: 0 to 3. See pursuit.gd.
 var skill := 0
 
@@ -148,6 +163,8 @@ func place(p: Vector2, heading: Vector2, start_speed := 0.0) -> void:
 	stroke = 0.0
 	beats = 0
 	_tap_t = 9.0
+	gust = 0.0
+	_lull = 5.0
 	slip = 0.0
 	bank = Map.water_distance(pos)
 	y = surface(pos, bank)
@@ -300,8 +317,47 @@ func _paddle(dt: float) -> void:
 	if _tap_t > 2.0 and int(was / (TAU * 4.0)) != int(oar / (TAU * 4.0)): side = -side
 
 
+## What the wind gives you: into is -1 straight against it, 1 straight before it.
+static func course(into: float) -> float:
+	var at := (clampf(into, -1.0, 1.0) + 1.0) * 2.0
+	var i := clampi(int(at), 0, 3)
+	return lerpf(COURSE[i], COURSE[i + 1], clampf(at - i, 0.0, 1.0))
+
+
+## The wind does the work: hardest straight across it, slowest against it, and between the houses it hardly matters.
+## On open water there are gusts. Turn the bow towards the wind and you ride it, turn away and it lays you flat.
+func _sail(dt: float) -> void:
+	var fwd := dir(yaw)
+	var over := Map.WIND.dot(Vector2(-fwd.y, fwd.x))
+	if absf(over) > 0.08: windward = -signf(over)
+	open = lerpf(open, smoothstep(-7.0, -14.0, bank), 1.0 - exp(-2.0 * dt))
+	# With way on you get through the wind.
+	draw = lerpf(draw, lerpf(0.93, course(Map.WIND.dot(fwd)), open), 1.0 - exp(-1.3 * dt))
+	if gust > 0.0:
+		gust -= dt
+		_held += dt * (1.0 if steer * windward > 0.18 else -1.0 if steer * windward < -0.3 else 0.0)
+		if _held > 0.35:
+			gust = 0.0
+			caught += 1
+			boost = maxf(boost, 2.8)
+			speed += 3.0
+			event.emit("Vlaag gepakt", 120)
+		elif _held < -0.8:
+			gust = 0.0
+			speed *= 0.72
+	elif open > 0.6 and draw > 0.72 and speed > 6.0 and not airborne and boost <= 0.0:
+		_lull -= dt
+		if _lull <= 0.0:
+			_lull = 10.0
+			_held = 0.0
+			gust = GUST
+	var lay := -over * (0.05 + 0.10 * open) + windward * 0.20 * (1.0 if gust > 0.0 else 0.5 if boost > 0.0 else 0.0)
+	heel = lerpf(heel, lay, 1.0 - exp(-4.0 * dt))
+
+
 func _drive(dt: float) -> void:
 	if type.has("oars"): _paddle(dt)
+	elif type.has("sail"): _sail(dt)
 	near_edge = bank > -3.2 and bank < -0.5
 	var rate := 0.085
 	if on_land:
@@ -326,6 +382,7 @@ func _drive(dt: float) -> void:
 	if in_reeds:
 		target *= type.reeds
 	target *= pace * tune * calm
+	if type.has("sail"): target *= draw
 	if crawl and boost <= 0.0: target = minf(target, CRAWL)
 	if brake: target *= 0.5 if _brake_t < 0.9 else 0.0
 	if speed < 0.8 and _brake_t > 0.9: anchored = true

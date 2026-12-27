@@ -485,6 +485,7 @@ func step(dt: float, playing: bool) -> void:
 	if police.visible and not police.busy and police.pos.distance_to(boat.pos) < 26.0: around.append([police.pos.x, police.pos.y, police.yaw, 2.2, 5.6, 1.9, 910])
 	around.append_array(feest.blocks(boat.pos))
 	around.append_array(main.nat.blocks(boat.pos))
+	around.append_array(main.wedstrijd.blocks(boat.pos))
 	around.append_array(main.vlot.blocks(boat.pos))
 	around.append_array(regatta.blocks(boat.pos))
 	around.append_array(surfers.blocks(boat.pos))

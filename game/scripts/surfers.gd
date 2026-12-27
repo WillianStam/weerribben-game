@@ -8,7 +8,7 @@ const Person = preload("res://scripts/person.gd")
 const World = preload("res://scripts/world.gd")
 const Traffic = preload("res://scripts/traffic.gd")
 const Mate = preload("res://scripts/mate.gd")
-const WIND := Vector2(0.86, 0.50)
+const WIND := Map.WIND
 const ACROSS := Vector2(-0.50, 0.86)
 ## Beside these points of the lap: [point, kind, colour].
 const WHERE := {

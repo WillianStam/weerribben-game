@@ -5,7 +5,7 @@ extends "res://scripts/naast.gd"
 const Book = preload("res://scripts/boek.gd")
 const WORD := "SLOOT"
 ## Who you play, the easiest first, and how often something works out for them.
-const LADDER := [4, 1, 3, 0, 2]
+const LADDER := [4, 1, 3, 0, 2, 5]
 const SKILL := {4: 0.46, 1: 0.56, 3: 0.62, 0: 0.72, 2: 0.82, 5: 0.60}
 const TIME := 15.0
 const ABOUT := "Jij tegen %s. Om de beurt doet iemand een truc voor. Lukt het nadoen niet, dan krijg je een letter. Wie SLOOT is, verliest."
@@ -102,9 +102,12 @@ func _turn(dt: float) -> void:
 				main.sound.one("beep", 1.3, 0.5)
 		"doe":
 			left -= dt
-			if fell: _next("Dat telt niet", "Zelf vallen kost geen letter")
+			if fell and _late(): _letter(true)
+			elif fell: _next("Dat telt niet", "Zelf vallen kost geen letter")
 			elif done_: _shown(done_)
-			elif left <= 0.0 and not b.airborne: _next("Te laat", "%s mag weer" % name_())
+			elif left <= 0.0 and not b.airborne:
+				if _late(): _letter(true)
+				else: _next("Te laat", "%s mag weer" % name_())
 		"jij":
 			left -= dt
 			if done_.any(func(k): return k.to_lower().ends_with(want.to_lower())):
@@ -118,9 +121,14 @@ func _turn(dt: float) -> void:
 			if _rest <= 0.0 and not _air: _try(want, _rng.randf() > _chance(want))
 
 
+## After so many turns every splash costs a letter, also your own when you show something. Otherwise it could go on till dark.
+const LATE := 14
+func _late() -> bool: return rounds >= LATE
+
+
 ## How likely it is that they can do this. Everybody gets tired: the longer it takes, the less.
 func _chance(kind: String) -> float:
-	return clampf(SKILL[who] - 0.07 * main.story.mild() + 0.16 - 0.03 * rounds - 0.24 * (_turns(kind) - 1) - 0.10 * clampf((_worth(kind) - 250.0) / 200.0, 0.0, 1.5), 0.08, 0.95)
+	return clampf((0.90 if who == 5 and main.game != "story" else SKILL[who]) - 0.07 * main.story.mild() + 0.16 - 0.03 * rounds - 0.24 * (_turns(kind) - 1) - 0.10 * clampf((_worth(kind) - 250.0) / 200.0, 0.0, 1.5), 0.08, 0.95)
 
 
 ## Their turn to show something: simple in the beginning, and when it gets close, twice round.
@@ -159,6 +167,9 @@ func _your_turn() -> void:
 		main.sound.one("splash", 1.1, 0.7)
 		main.life.shout.call_out(["Blub!", "Ai!", "Koud!", "Hé!"][_rng.randi() % 4], Vector3(_pos.x, 2.0, _pos.y))
 	if state == "toon":
+		if _fails and _late():
+			_letter(false)
+			return
 		if _fails:
 			_next("Mis!", "%s gaat zelf onderuit" % name_())
 			return
@@ -204,6 +215,9 @@ func _letter(you: bool) -> void:
 func _next(title: String, line: String) -> void:
 	main.hud.say(title, line)
 	main.hud._message = 2.2
+	if rounds + 1 == LATE:
+		used = {}
+		get_tree().create_timer(1.6, false).timeout.connect(func(): if on and state != "klaar": main.hud.say("Beslissing!", "Nu kost elke plons een letter"))
 	state = "wacht"
 	_rest = 1.9
 	rounds += 1
@@ -224,14 +238,15 @@ func _over(won: bool) -> void:
 			all = all + [who]
 			Book.open().set_value("race", "sloot", all)
 			Book.keep()
-			main.prizes.add("sloot_alle")
+			if who != 5: main.prizes.add("sloot_alle")
+			else: main.prizes.add("sloot_wouter")
 		main.prizes.save()
 	if main.game == "story":
 		main.story.spelled(won, WORD.length() - mine)
 		return
 	var rows := ["Jij: %s   %s: %s" % [WORD.left(mine) if mine else "geen letter", n, WORD.left(theirs) if theirs else "geen letter"], "%s: \"%s\"" % [n, (WON if won else LOST)[n]]]
-	if fresh and all.size() < LADDER.size(): rows.append("De volgende is %s." % Mate.FRIENDS[rival()].name)
-	elif fresh: rows.append("Nu heb je ze alle vijf gehad.")
+	if fresh and all.size() < LADDER.size(): rows.append("De volgende is %s." % "Wouter. Die was ooit kampioen" if rival() == 5 else Mate.FRIENDS[rival()].name)
+	elif fresh: rows.append("Nu heb je ze alle zes gehad. Zelfs de politie.")
 	main.over_sloot({"title": "%s is de sloot!" % n if won else "Jij bent de sloot!", "stars": 3 - mini(2, mine / 2) if won else 0, "rows": rows,
 		"buttons": [["Volgende" if fresh and all.size() < LADDER.size() else "Nog een keer" if won else "Revanche", true, main.play.bind(true)], ["Menu", false, main._main_menu]]})
 

@@ -108,6 +108,9 @@ var heat: Control
 var _hiding: Array = [0, 0.0]
 var _zone: Array = []
 var goal: Label
+var goal_back: Control
+var _goal_style: StyleBoxFlat
+var _goal_box := Rect2()
 ## Prints of what just happened.
 var album: Control
 var chores: Control
@@ -204,6 +207,12 @@ func build() -> void:
 	heat.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	heat.draw.connect(_draw_heat)
 	play_ui.add_child(heat)
+	# A dark strip behind it, as wide as the words: readable over reed, clouds and sails.
+	goal_back = Control.new()
+	goal_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	goal_back.draw.connect(func(): if _goal_box.size.x > 0.0: goal_back.draw_style_box(_goal_style, _goal_box))
+	play_ui.add_child(goal_back)
+	_goal_style = _style(Color(INK, 0.50), 16, 0)
 	goal = _label(24, 1)
 	play_ui.add_child(goal)
 	use_button = _round()
@@ -380,6 +389,7 @@ func layout(s: Vector2, is_tall: bool) -> void:
 	heat.size = Vector2(320, 74)
 	heat.position = Vector2(s.x * 0.5 - 160, my + (196.0 if tall else -4.0))
 	_place(goal, s.x * 0.5 - 300, my + (290.0 if tall else 90.0), 600)
+	_strip()
 	use_button.size = Vector2(112, 112)
 	use_button.position = Vector2(s.x * 0.5 - 56, dial.position.y - 128) if tall else Vector2(dial.position.x + dial.size.x + 18, s.y - my - 112)
 	gas_button.size = Vector2(104, 84)
@@ -463,6 +473,15 @@ func set_sound(is_on: bool) -> void:
 	sound_button.queue_redraw()
 
 
+func _strip() -> void:
+	var lines: PackedStringArray = goal.text.split("\n")
+	var wide := 0.0
+	for l in lines: wide = maxf(wide, goal.get_theme_font("font").get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, goal.get_theme_font_size("font_size")).x)
+	var high := goal.get_minimum_size().y
+	_goal_box = Rect2(goal.position.x + goal.size.x * 0.5 - minf(wide, goal.size.x) * 0.5 - 16, goal.position.y - 4, minf(wide, goal.size.x) + 32, high + 8) if goal.text != "" else Rect2()
+	goal_back.queue_redraw()
+
+
 ## s: everything the dials need this frame.
 var _split_ink := Color.BLACK
 var _dial_shows := []
@@ -517,7 +536,9 @@ func update(dt: float, s: Dictionary) -> void:
 	_chase = s.chase
 	heat.visible = not _heat.is_empty()
 	heat.queue_redraw()
-	goal.text = s.goal
+	if goal.text != s.goal:
+		goal.text = s.goal
+		_strip()
 	# At the start the title says it already.
 	goal.visible = not labels.message.visible or labels.sub.text == "" or not s.get("wait", false)
 	# Upright the stars of a chase and the line of what you are doing stand where the little jobs are: those can wait.
@@ -528,6 +549,8 @@ func update(dt: float, s: Dictionary) -> void:
 	goal.modulate = Color(tint, goal.modulate.a)
 	# The big card says the same thing.
 	goal.modulate.a = move_toward(goal.modulate.a, 0.0 if praise.busy() else 1.0, 5.0 * dt)
+	goal_back.visible = goal.visible
+	goal_back.modulate.a = goal.modulate.a
 	if _item != s.item:
 		_item = s.item
 		use_button.queue_redraw()

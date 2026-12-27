@@ -15,6 +15,8 @@ const TRUNK := [[[-1.0, 2.0], [-0.7, 2.42], [0.7, 2.42], [1.0, 2.0]], [[-1.0, 3.
 ## Bridges that stop most boats: whole metres of their middle -> height of the deck.
 static var low := {}
 const HEAD := 1.80        # how far whoever steers sticks out above the boat, ducking
+## Where the wind blows to, for everybody who sails.
+const WIND := Vector2(0.86, 0.50)
 const FIT_UNDER := 2.0   # a bridge with a lower deck stops the boat
 const GATE_STEP := 60
 
@@ -394,10 +396,10 @@ static func below(p: Vector2) -> float:
 
 
 ## The same for the low bridges that this boat just fits under: 1 is flat on your back.
-static func lying(p: Vector2, way: Vector2, high: float) -> float:
+static func lying(p: Vector2, way: Vector2, high: float, top := FIT_UNDER) -> float:
 	var most := 0.0
 	for b in near(p, "bridge"):
-		if b[5] >= FIT_UNDER or b[5] < high: continue
+		if b[5] >= top or b[5] < high: continue
 		var rel := Vector2(b[0], b[1]) - p
 		if absf(rel.cross(way)) < b[3] * 0.5: most = maxf(most, 1.0 - smoothstep(b[4] * 0.5 + 2.5, b[4] * 0.5 + 8.0, absf(rel.dot(way) - 0.5)))
 	return most

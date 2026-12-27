@@ -148,7 +148,7 @@ func update(dt: float, boat, kind: String, board: bool, driving: bool, waiting: 
 	var speed: float = boat.tow_speed if board else boat.speed
 	var rev: float = speed / boat.type.cruise
 	var pitch := 0.62
-	if waiting and boat.type.has("oars") and not board: pass
+	if waiting and (boat.type.has("oars") or boat.type.has("sail")) and not board: pass
 	elif waiting:
 		want["motor_" + kind] = 0.22
 	elif driving and boat.type.has("oars") and not board:
@@ -158,6 +158,12 @@ func update(dt: float, boat, kind: String, board: bool, driving: bool, waiting: 
 			if boat.speed > 1.0 and not boat.airborne: one("plop", randf_range(0.62, 0.78), 0.20 + 0.16 * boat.stroke)
 			_dipped = n
 		_oar = boat.oar
+	elif driving and boat.type.has("sail") and not board:
+		# The wind in the sail and the water along the planks.
+		var run := clampf(boat.speed / 26.0, 0.0, 1.2)
+		want["wind"] = 0.10 + 0.22 * boat.open + (0.45 if boat.gust > 0.0 else 0.0)
+		if not boat.airborne: want["water"] = 0.10 + 0.75 * run * run * (0.3 if boat.on_land else 1.0)
+		if boat.in_reeds: want["reeds"] = 0.9 * minf(run * 1.5, 1.0)
 	elif driving:
 		# Out of the water the propeller has nothing to push against and the motor races.
 		pitch = 0.62 + 0.42 * rev + (0.10 if boat.boost > 0.0 else 0.0) + (0.32 if boat.airborne and not board else 0.0)
@@ -172,7 +178,7 @@ func update(dt: float, boat, kind: String, board: bool, driving: bool, waiting: 
 	# In the quiet spot the motor drops away and the reed gets louder.
 	var still: float = extra.get("stil", 0.0)
 	if still > 0.0 and driving and not away:
-		want["motor_" + kind] *= 1.0 - 0.85 * still
+		if want.has("motor_" + kind): want["motor_" + kind] *= 1.0 - 0.85 * still
 		want["marsh"] = lerpf(want.marsh, 0.95, still)
 		want["reeds"] = maxf(want.get("reeds", 0.0), 0.22 * still)
 	# After sunset the birds make room for the frogs.

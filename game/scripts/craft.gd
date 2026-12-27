@@ -15,6 +15,8 @@ const BOATS := {
 		"mounts": {"motor": [Vector3(0, 0.56, 2.93), 0.92], "boeg": [Vector3(0, 0.80, -2.85), 0.8], "achter": [Vector3(0, 0.55, 2.55), 0.75], "dak": [Vector3(0, 0.05, -0.10), 0.95], "binnen": [Vector3(0, 0.04, 1.02), 0.62]}},
 	"kanadees": {"coat": Color(0.10, 0.34, 0.27), "duck": Vector3(0, 0.52, -1.90), "guest": Vector3(0, 0.06, 0.55), "room": 0.10, "place": "werk_schuur", "high": 1.0,
 		"mounts": {"boeg": [Vector3(0, 0.60, -2.30), 0.55], "achter": [Vector3(0, 0.40, 2.28), 0.50]}},
+	"jol": {"coat": Color(0.13, 0.36, 0.44), "duck": Vector3(0, 0.76, -1.95), "guest": Vector3(0, 0.44, -0.15), "room": 0.20, "place": "werk_schuur", "high": 1.0,
+		"mounts": {"boeg": [Vector3(0, 0.80, -2.25), 0.70], "achter": [Vector3(0, 0.62, 2.30), 0.70]}},
 	"zwaan": {"coat": Color(0.95, 0.94, 0.90), "duck": Vector3(0, 0.55, -1.05), "guest": Vector3(0, 0.12, -0.75), "room": 0.30, "place": "werk_gras", "high": 2.3, "outboard": true,
 		"mounts": {"motor": [Vector3(0, 0.56, 1.92), 0.72], "dak": [Vector3(0, 0.09, 0.45), 0.95], "binnen": [Vector3(0, 0.09, -0.80), 0.55]}},
 	"visser": {"coat": Color(0.20, 0.40, 0.30), "duck": Vector3(0, 0.62, -2.05), "guest": Vector3(0, 0.10, -0.3), "room": 0.30, "place": "werk_schuur", "high": 1.75, "outboard": true,
@@ -38,7 +40,7 @@ const BOATS := {
 }
 
 ## Which of the four first boats it is most like: for the sound of the engine and the trick in a chase.
-const LIKE := {"kanadees": "punter", "fluister": "punter", "zwaan": "boat", "visser": "boat", "sloep": "punter", "rubber": "boat", "ton": "boat", "koffer": "boat", "ski": "console", "speed": "console"}
+const LIKE := {"kanadees": "punter", "jol": "punter", "fluister": "punter", "zwaan": "boat", "visser": "boat", "sloep": "punter", "rubber": "boat", "ton": "boat", "koffer": "boat", "ski": "console", "speed": "console"}
 
 const SLOTS := {"motor": "Motor", "boeg": "Voorop", "achter": "Achterop", "dak": "Dak", "binnen": "Binnen", "verf": "Kleur", "naam": "Naam"}
 ## What goes where: name, what it does, stars you need, and what changes: speed, accel, turn, grip, wake as factors,

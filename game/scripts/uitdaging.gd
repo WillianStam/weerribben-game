@@ -10,7 +10,7 @@ const MARK := 1
 const FINE := 0.3          # metres per step of the way
 ## Only ever add at the end: old links point at these places.
 const TRACKS := ["dag", "rond", "dorp", "wijde", "riet", "giet", "gracht", "meer", "sluis", "petgat", "eigen"]
-const KINDS := ["boat", "fluister", "punter", "zwaan", "visser", "console", "sloep", "rubber", "ton", "koffer", "ski", "moeras", "speed", "kanadees"]
+const KINDS := ["boat", "fluister", "punter", "zwaan", "visser", "console", "sloep", "rubber", "ton", "koffer", "ski", "moeras", "speed", "kanadees", "jol"]
 const LONGEST := 420.0
 const RUN := 2             # the other kind: points behind the boat
 const OWN := 3             # a race on a course that somebody laid out, course and all

@@ -50,6 +50,8 @@ func _run() -> void:
 			await _measure("  banaan", 12.0)
 			main.play_fight()
 			await _measure("  watergevecht", 12.0)
+			main.play_sailing()
+			await _measure("  zeilwedstrijd", 12.0)
 			main._main_menu()
 			main.mode = "board"
 			main._set_player()

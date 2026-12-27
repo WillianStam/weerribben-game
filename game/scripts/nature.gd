@@ -159,7 +159,7 @@ func step(dt: float, boat, birds: Array) -> void:
 
 ## Too fast for a shy one: from near by it leaves, from further off you do not get to see it.
 func _flee(a: Dictionary, boat, ahead: Vector2) -> bool:
-	if not KINDS[a.kind].has("shy") or boat.speed <= QUIET * (0.75 if keen else 1.7 if boat.type.has("oars") else 1.0): return false
+	if not KINDS[a.kind].has("shy") or boat.speed <= QUIET * (0.75 if keen else 1.7 if boat.type.has("oars") or boat.type.has("sail") else 1.0): return false
 	var at := Vector2(a.node.position.x, a.node.position.z)
 	var far: float = KINDS[a.kind].far
 	if not _sees(boat, ahead, at, far): return false
