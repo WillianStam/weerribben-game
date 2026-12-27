@@ -134,6 +134,15 @@ func job(i: int) -> Dictionary:
 			if j.type == "ijs":
 				main.world.ijs.step(DT, boat)
 			if j.type == "draai": _pirouette()
+			if j.type in main.Story.SKY:
+				# Straight over the lake, and with a grandmother on a string at half speed.
+				var s = main.story.target()
+				if s != null:
+					_aim(s)
+					var d: Vector2 = s - boat.pos
+					var late: bool = absf(angle_difference(boat.vel_yaw, atan2(-d.x, -d.y))) > 0.75
+					boat.brake = late or boat.speed > (15.0 if j.type == "touw" and (main.sky.held or d.length() < 30.0) else 6.0 if j.type == "mand" and d.length() < 14.0 else 99.0)
+					if boat.speed < 5.0: boat.brake = false
 			if j.type == "kuik":
 				main.gear = 0 if main.chicks.state == "volgt" or boat.pos.distance_to(main.chicks.spot) < 26.0 else 2
 				boat.crawl = main.gear == 0

@@ -1229,3 +1229,13 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - Bij de opties staat nu "Vrienden": tik een vriend aan en geef een eigen naam. Vanaf dan heet Slof overal zo: in het verhaal, de films, de spelletjes, de race en op de foto's.
 - Alles gaat door de vertaler van Godot (`namen.gd`), dus het verhaal zelf weet van niets. Zonder eigen namen is er geen vertaler, en kost het niets. De namen staan alleen op de eigen telefoon, en gaan mee in de kopie van je spel.
 
+## Ronde 157: kijk eens omhoog
+- 's Avonds en in de herfst hangt er een zwerm spreeuwen boven het water (`lucht.gd`): 700 vogels in één tekenopdracht, bewogen door de videokaart. Vaar eronderdoor (300 punten) en ze strijken verderop neer.
+- Op de meren komt af en toe een luchtballon zakken tot de mand het water raakt. Ben je er op tijd bij, dan tik je hem aan (400 punten). Vaar je er vlak onder, dan trekken ze hun voeten op. Twee medailles erbij.
+
+## Ronde 158: weekend 19, oma wil omhoog
+- September. Oma is tachtig en wil het dorp een keer van boven zien, en de barones heeft een ballon uit de aanbieding. Vier klussen: zes drijvende gasflessen opvissen, oma haar vergeten spullen aangeven telkens als de mand even het water raakt, vijf keer onder de spreeuwen door om ze weg te krijgen, en 's avonds de weggewaaide ballon aan een touw naar huis slepen.
+- Aan het touw mag je niet te hard: rustig blijft het heel, vol gas en het glipt uit je handen. Dan waait oma een stukje verder.
+- Drie nieuwe soorten klus in `lucht.gd` (`mand`, `zwerm`, `touw`), zodat wat er in het vrije varen boven je hangt ook in het verhaal terugkomt.
+- Op het vlot: een mandstoel (daar zit oma nu), een verrekijker, een flat voor spreeuwen en een windzak. Niemand zit meer op twee plekken tegelijk.
+

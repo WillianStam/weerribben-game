@@ -180,6 +180,10 @@ const FILMS := {
 		{"sec": 4.4, "cam": [[40, 17, 4.4], [31, 14.5, 3.2]], "see": [[15, 2, 1.3], [15, 3, 1.3]], "fov": 46, "say": ["", "Augustus. Er komt een boer aan boord. Met een koffer."], "put": {"harm": [60, 26, 0.0]}},
 		{"sec": 4.4, "cam": [[30, 13.4, 1.8], [29, 13.0, 1.7]], "see": "harm", "fov": 44, "say": ["harm", "Dertig koeien. Twaalf schapen. Eén gans. Niet aankijken, die gans."], "put": {"harm": [20, 9.6, 1.0]}},
 		{"sec": 4.0, "cam": [[8, 13.6, 2.0], [9, 12.6, 1.9]], "see": [[11.3, 4, 1.0], [11.3, 4, 1.0]], "fov": 44, "say": ["krullie", "Heeft iemand hier ooit een plant in leven gehouden?"], "title": true}]},
+	34: {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "dag", "shots": [
+		{"sec": 4.6, "cam": [[42, 24, 3.0], [34, 21, 2.4]], "see": [[22, -14, 9.0], [22, -14, 10.0]], "fov": 56, "say": ["", "September. Achter het vlot staat iets wat er gisteren niet stond."], "stuff": [["ballon", 24, -20, 0.6]], "put": {"oma": [60, 26, 0.0], "barones": [64, 30, 0.0]}},
+		{"sec": 4.2, "cam": [[30, 13.4, 1.8], [29, 13.0, 1.7]], "see": "oma", "fov": 44, "say": ["oma", "Tachtig ben ik. En ik heb het dorp nog nooit van boven gezien."], "put": {"oma": [20, 9.6, 1.0]}},
+		{"sec": 4.2, "cam": [[36, 14.6, 1.9], [35, 14.0, 1.8]], "see": "barones", "fov": 44, "say": ["barones", "Ik heb hem nog nooit gebruikt. Hij was in de aanbieding."], "title": true, "put": {"barones": [27, 9.6, 1.0]}}]},
 	"jaar": {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "dag", "song": 6, "shots": [
 		{"sec": 3.81, "raft": 4, "late": 0.0, "mood": "dag", "cam": [[-10, 13, 3.4], [-7, 10.5, 2.6]], "see": [[0, 0, 1.2], [0, 0, 1.2]], "fov": 46, "say": ["", "Mei. Vier vaten, een plank en een vlag."]},
 		{"sec": 3.81, "raft": 19, "late": 0.0, "mood": "avond", "cam": [[9, 12.5, 3.2], [6, 10.5, 2.5]], "see": [[0, 0, 1.4], [0, 0, 1.4]], "fov": 46, "say": ["", "Juli. Er kwam een dak op. En een piano."]},

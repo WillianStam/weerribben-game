@@ -3,7 +3,7 @@ extends RefCounted
 ## The first three jobs of a weekend may be done in any order; the fourth is the evening on the raft.
 ## How a job is played stands in story.gd. raft: what they say about the new piece.
 
-const WEEKENDS := ["Drie vaten en een plank", "Het theeblad", "Hout van een ander", "Een dak erop", "De piano", "De laatste avond", "Nazomer", "Nummer 13", "Met vakantie", "Het optreden", "Oma wordt tachtig", "Elf november", "Het jaar uit", "Weer van voren af aan", "Wouter is vrij", "Motorvrij weekend", "Een hond van niemand", "Harm is weg"]
+const WEEKENDS := ["Drie vaten en een plank", "Het theeblad", "Hout van een ander", "Een dak erop", "De piano", "De laatste avond", "Nazomer", "Nummer 13", "Met vakantie", "Het optreden", "Oma wordt tachtig", "Elf november", "Het jaar uit", "Weer van voren af aan", "Wouter is vrij", "Motorvrij weekend", "Een hond van niemand", "Harm is weg", "Oma wil omhoog"]
 ## So many jobs until the raft is finished and the summer is over; what comes after that is an encore.
 const SUMMER := 24
 const JOBS := [
@@ -311,6 +311,22 @@ const JOBS := [
 		"before": [["krullie", "Het is elf uur. Ze zijn allemaal wakker. ALLEMAAL.", 2], ["slof", "Harm zingt ze in slaap."], ["jij", "Harm? Zingt?", 2], ["slof", "Nou ja. Hij doet ze na. Een voor een. Dan weten ze dat iedereen er is.", 0], ["sproet", "IK BEN DE EEND!", 1], ["lange", "Dan ben ik de koe. Zeg er niks van.", 0]],
 		"after": [["harm", "Hoorde ik daar mijn stal?", 1], ["jij", "Harm! Het is pas donderdag."], ["harm", "In Drenthe loeit niemand terug.", 0], ["krullie", "Hebt u ons gehoord?"], ["harm", "Tot aan de grote weg. De eend was wat hoog.", 1], ["sproet", "Ik was in vorm.", 1]],
 		"raft": [["harm", "Elf schapen. Ik had er twaalf."], ["slof", "Die ligt hier. Ze wil niet mee."], ["harm", "Dan heb ik er elf.", 1]]},
+	{"part": 34, "week": 18, "name": "Zes flessen gas", "goal": "Vis de zes gasflessen uit het meer", "type": "trip", "mode": "boat", "kind": "boat", "at": 414, "spots": [[944, 104], [1002, 128], [1012, 186], [958, 214], [900, 196], [872, 150]], "props": "gas", "mood": "dag", "limit": 75.0, "stars": [75, 31, 25], "unit": "tijd",
+		"before": [["oma", "Ik ga vandaag omhoog.", 1], ["barones", "De ballon is er. De gasflessen zijn gevallen.", 0], ["jij", "Gevallen? Waarin?"], ["barones", "In het meer. Ze drijven. Ze sissen een beetje.", 2], ["sproet", "MAG IK ER EEN?", 1], ["krullie", "Nee.", 0]],
+		"after": [["oma", "Zes flessen. Is dat genoeg om boven te komen?"], ["barones", "Boven komen is geen probleem."], ["slof", "En beneden?"], ["barones", "Er zal wel een boekje bij zitten.", 0]],
+		"raft": [["barones", "De reservemand. Met een kussen erin."], ["lange", "Waarom heeft een ballon een reservemand?"], ["barones", "Vraag maar niet.", 0]]},
+	{"part": 34, "week": 18, "name": "Oma vergeet iets", "goal": "Wees bij de mand zodra hij het water raakt", "type": "mand", "mode": "boat", "kind": "boat", "at": 418, "spots": [[948, 122], [1010, 176], [934, 222], [858, 178], [900, 118]], "gives": ["Haar bril", "Het stokbrood", "Een dikke trui", "Haar breiwerk", "Slof"], "mood": "dag", "stars": [2, 4, 5], "unit": "manden",
+		"before": [["krullie", "Ze hangt. Ze zwaait."], ["oma", "MIJN BRIL! IK ZIE NIKS!", 2], ["barones", "Ik kan even zakken. Meer dan even, en we zwemmen.", 0], ["oma", "EN HET STOKBROOD! EN MIJN TRUI!", 1], ["jij", "Is dat alles?"], ["slof", "Nee. Ik zou ook mee.", 0]],
+		"after": [["oma", "Nu zie ik het. Wat is alles klein.", 1], ["krullie", "En? Is het mooi?"], ["oma", "Net een vlaai waar iemand in heeft zitten prikken."], ["slof", "Ik heb hoogtevrees.", 2], ["jij", "En dat zeg je nu?"]],
+		"raft": [["krullie", "Een verrekijker. Dan zien we haar."], ["sproet", "Ik zie haar! Ze is heel ver weg!", 1], ["krullie", "Je houdt hem verkeerd om, Sproet."]]},
+	{"part": 34, "week": 18, "name": "Duizend spreeuwen", "goal": "Vaar vijf keer onder de spreeuwen door", "type": "zwerm", "mode": "boat", "kind": "boat", "at": 412, "spots": [[960, 116], [1010, 226], [900, 268], [836, 176], [950, 170]], "mood": "avond", "limit": 95.0, "stars": [95, 42, 33], "unit": "tijd",
+		"before": [["truus", "Duizend spreeuwen. Precies waar die ballon wil landen.", 0], ["lange", "Kunnen ze niet even opzij?"], ["truus", "Ze slapen waar ze willen. Maar van motoren houden ze niet."], ["jij", "Dus ik vaar eronderdoor."], ["truus", "Zachtjes. Nou ja. Wat jij zachtjes noemt.", 1]],
+		"after": [["truus", "Duizend en vier.", 1], ["jij", "Hebt u ze geteld?"], ["truus", "De pootjes. En dan delen door twee."], ["lange", "Er stond er een op één poot."], ["truus", "...Dan moet het over.", 2]],
+		"raft": [["truus", "Een spreeuwenflat. Acht deurtjes."], ["lange", "Acht? Het waren er duizend."], ["truus", "De rest staat op de wachtlijst.", 1]]},
+	{"part": 34, "week": 18, "eve": true, "name": "Oma aan een touwtje", "goal": "Pak het touw en sleep oma rustig naar het vlot", "type": "touw", "mode": "boat", "kind": "boat", "at": 436, "spots": [[1034, 214]], "mood": "avond", "limit": 120.0, "stars": [120, 40, 31], "unit": "tijd",
+		"before": [["sproet", "OMA WAAIT WEG!", 2], ["barones", "Het gas is op. De wind niet.", 0], ["oma", "IK ZIE ZWOLLE!", 1], ["jij", "Hangt er een touw aan?"], ["barones", "Ja. Daar hoort eigenlijk een mannetje aan vast."], ["jij", "Dat ben ik dan.", 1]],
+		"after": [["oma", "Nog een keer.", 1], ["barones", "Mevrouw. U hing drie uur boven een moeras.", 2], ["oma", "En?"], ["jij", "Wat zag u daarboven, oma?"], ["oma", "Jullie. Heel klein. En Sproet kon ik gewoon verstaan.", 1]],
+		"raft": [["barones", "Een windzak. Van het oude doek."], ["slof", "Dan zien we waar de wind heen gaat."], ["barones", "Dan zie ik waar jullie liggen.", 1]]},
 ]
 ## What each job teaches; told when it starts.
 const LEARN := {
@@ -373,10 +389,14 @@ const LEARN := {
 	"Het hek stond open": "Leg stil bij de sloot. Links, rechts, links is rennen en klimmen. Laat los als je over het midden bent",
 	"Berta heeft heimwee": "Een koe remt niet voor de bocht. Jij wel, dus snijd hem af",
 	"Slaap, schaapje": "Wacht tot ze klaar zijn, en tik ze dan aan in dezelfde volgorde. Eén keer mag het mis",
+	"Zes flessen gas": "Ze liggen in een kring. Scherpe bochten, dan hoef je niet om",
+	"Oma vergeet iets": "Vaar vast naar de volgende plek op je kaartje, en wacht daar tot de mand zakt",
+	"Duizend spreeuwen": "Zij vliegen in een rechte lijn. Jij hoeft alleen maar achter ze aan",
+	"Oma aan een touwtje": "Te hard, en het touw glipt weg. Zet je boot op rustig",
 	"De kampioen van 1994": "Om de beurt doet iemand een truc voor. Doe hem na, of je krijgt een letter",
 	"Zeven deuren": "Gas los voor de deur, en blijf liggen tot het liedje uit is",
 	"De lichtjesstoet": "Rustig aan is snel genoeg. Komt er een windvlaag, dan gas helemaal los",
 	"Het slaat los": "De wind duwt van opzij. Stuur flauw, en gebruik niet je volle gas",
 }
 ## What you can do in free roam from then on.
-const OPENS := {"De eerste nacht": "Bommetjes van je eigen vlot", "Lange valt lang": "Een hond op de kant", "Snoek voor vier": "Vissen", "De bak van Geert": "De schuur van Geert", "Vallen voor geld": "De banaan", "Wie at het bier op?": "De natuurkaart", "De piano van Sjaak": "De verhuizing", "Om de mooiste plek": "Het watergevecht", "Negen balen": "De gans van Harm. Niet aankijken", "Slaap, schaapje": "Het beestenkoor"}
+const OPENS := {"De eerste nacht": "Bommetjes van je eigen vlot", "Lange valt lang": "Een hond op de kant", "Snoek voor vier": "Vissen", "De bak van Geert": "De schuur van Geert", "Vallen voor geld": "De banaan", "Wie at het bier op?": "De natuurkaart", "De piano van Sjaak": "De verhuizing", "Om de mooiste plek": "Het watergevecht", "Negen balen": "De gans van Harm. Niet aankijken", "Slaap, schaapje": "Het beestenkoor", "Oma vergeet iets": "Een ballon boven het meer. Tik de mand aan", "Duizend spreeuwen": "'s Avonds een zwerm boven het water"}
