@@ -369,12 +369,17 @@ void fragment() {
 	c *= 1.0 - 0.34 * smoothstep(0.50, 0.66, texture(noise, w.xz * 0.0028 + vec2(TIME * 0.0035, TIME * 0.0015)).r);
 	// Wet: darker, and puddles on roads and paths.
 	c *= 1.0 - 0.30 * wet;
-	float puddle = wet * max(path, 1.0 - smoothstep(-0.35, -0.05, road)) * step(0.0, d) * smoothstep(0.46, 0.56, texture(noise, w.xz * 0.23).r);
-	c = mix(c, vec3(0.10, 0.125, 0.15), puddle * 0.75);
+	float puddle = wet * max(path, 1.0 - smoothstep(-0.35, -0.05, road)) * step(0.0, d);
+	// Only in the low spots, stretched along the ground, with a damp rim around them.
+	float dip = texture(noise, w.xz * 0.23).r * 0.75 + texture(noise, w.xz * 0.71 + 0.3).r * 0.25;
+	float damp_ = puddle * smoothstep(0.44, 0.60, dip);
+	puddle *= smoothstep(0.55, 0.66, dip);
+	c *= 1.0 - 0.22 * damp_;
+	c = mix(c, vec3(0.10, 0.125, 0.15), puddle * 0.70);
 	ALBEDO = c;
 	EMISSION = c * LAMP * beam_on(w) * 2.2;
-	ROUGHNESS = mix(0.95, 0.12, puddle);
-	SPECULAR = 0.12 + 0.4 * puddle;
+	ROUGHNESS = mix(mix(0.95, 0.62, damp_), 0.20, puddle);
+	SPECULAR = 0.12 + 0.10 * damp_ + 0.20 * puddle;
 }
 "
 
@@ -721,6 +726,15 @@ void fragment() {
 		//BLOSSOM
 		NORMAL = normalize(NORMAL + vec3(leaf - 0.5, 0.5 - leaf, 0.2) * near * mix(1.2, 0.5, pale));
 		shine = 0.08;
+	}
+	if (kind == 0 && paint.r < 0.05 && paint.r > paint.b * 1.6) {
+		// Beams and posts: old oak, weathered grey on the outside and green just above the water.
+		vec3 out_ = abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+		float along = out_.x > out_.z ? place.z : place.x;
+		float grain = texture(noise, vec2(along * 0.16, place.y * 2.3)).r * 0.6 + texture(noise, vec2(along * 0.45 + 0.3, place.y * 5.1)).r * 0.4;
+		c = mix(vec3(0.030, 0.021, 0.014), vec3(0.165, 0.135, 0.100), smoothstep(0.30, 0.70, grain));
+		c *= 0.75 + 0.5 * soft;
+		c = mix(c, vec3(0.050, 0.075, 0.026), 0.65 * smoothstep(0.75, 0.10, place.y + 0.35 * grain));
 	}
 	// Where a wall meets the grass less light comes in: it stands on the ground instead of on top of it.
 	if (kind < 9 || kind == 14) c *= mix(0.62, 1.0, smoothstep(0.25, 1.7, place.y + abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y) * 2.0));
@@ -1747,7 +1761,7 @@ const APPLE := "
 		float out_ = smoothstep(0.35, 1.25, length(VERTEX.xz) + 0.55 * max(VERTEX.y - 2.0, 0.0));
 		float up_ = smoothstep(1.3, 3.0, VERTEX.y);
 		float own_ = 0.80 + 0.45 * fract(sin(dot(floor(VERTEX * 8.0), vec3(21.7, 63.1, 9.3))) * 351.7);
-		paint = mix(paint, paint * vec3(1.45, 1.15, 0.85) * (1.0 + 1.5 * up_ * out_) * own_, green);
+		paint = mix(paint, paint * vec3(1.45, 1.15, 0.85) * (UV.x < -2.0 ? 0.95 + 0.75 * up_ * out_ : 1.55 + 1.25 * up_) * own_, green);
 	}
 	if (bloom > 0.0) {
 		vec3 petals = mix(vec3(0.95, 0.90, 0.88), vec3(0.95, 0.66, 0.74), fract(sin(dot(floor(VERTEX * 9.0), vec3(12.99, 78.23, 37.7))) * 437.5));

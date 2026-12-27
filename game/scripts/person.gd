@@ -329,6 +329,10 @@ func season() -> void:
 
 
 ## colours: slot number -> colour, for whatever differs from the standard ones.
+## Strangers do not all buy the same plain shirt: striped, checked, flowers, an open jacket, or plain after all.
+static func shirt(n: int) -> Array: return [[false, 0], [false, 5], [true, 0], [false, 3], [false, 7], [false, 0], [false, 5], [false, 11]][posmod(n, 8)]
+
+
 func wear(outfit: String, colours := {}, plaid := false, parts := [], pattern := 0) -> void:
 	if WHO.has(outfit):
 		var own: Array = WHO[outfit]

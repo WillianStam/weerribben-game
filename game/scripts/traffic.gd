@@ -166,8 +166,9 @@ func _build(b: Dictionary) -> void:
 		m.add_child(who)
 		var outfit: String = ["man", "woman", "tourist"][rng.randi() % 3]
 		if s[2] in ["paddle", "sup"]: outfit = "paddler" if s[2] == "paddle" else "swimmer"
-		if s[2] == "stand": outfit = "officer" if false else "man"
-		who.wear(outfit, {0: SKINS[rng.randi() % SKINS.size()], 1: TOPS[rng.randi() % TOPS.size()], 2: Color(0.62, 0.56, 0.44) if rng.randf() < 0.5 else Color(0.20, 0.28, 0.42), 3: Color(0.75, 0.74, 0.70), 4: HAIRS[rng.randi() % HAIRS.size()], 5: Color(0.86, 0.74, 0.46), 8: Color(0.90, 0.72, 0.10) if outfit == "paddler" else Color(0.62, 0.22, 0.18)})
+		if s[2] == "stand": outfit = "man"
+		var cloth: Array = Person.shirt(b.seed / 7 + b.crew.size() * 3) if outfit in ["man", "woman", "tourist"] else [false, 0]
+		who.wear(outfit, {0: SKINS[rng.randi() % SKINS.size()], 1: TOPS[rng.randi() % TOPS.size()], 2: Color(0.62, 0.56, 0.44) if rng.randf() < 0.5 else Color(0.20, 0.28, 0.42), 3: Color(0.75, 0.74, 0.70), 4: HAIRS[rng.randi() % HAIRS.size()], 5: Color(0.86, 0.74, 0.46), 8: Color(0.90, 0.72, 0.10) if outfit == "paddler" else Color(0.90, 0.87, 0.80)}, cloth[0], [], cloth[1])
 		var c := {"who": who, "seat": s[0], "yaw": s[1], "sort": s[2], "phase": rng.randf() * TAU, "phone": rng.randf() < 0.45, "tool": null}
 		if s[2] in ["paddle", "sup"]:
 			c.tool = Node3D.new()

@@ -139,7 +139,7 @@ func _build(b: Dictionary) -> void:
 	for k in 2:
 		var who := Person.new()
 		n.add_child(who)
-		who.wear(["man", "woman", "tourist"][rng.randi() % 3], {0: Traffic.SKINS[rng.randi() % Traffic.SKINS.size()], 1: Color(0.95, 0.45, 0.10) if k == 0 else Traffic.TOPS[rng.randi() % Traffic.TOPS.size()], 2: Color(0.20, 0.28, 0.42), 3: Color(0.75, 0.74, 0.70), 4: Traffic.HAIRS[rng.randi() % Traffic.HAIRS.size()], 5: Color(0.86, 0.74, 0.46)})
+		who.wear(["man", "woman", "tourist"][rng.randi() % 3], {0: Traffic.SKINS[rng.randi() % Traffic.SKINS.size()], 1: Color(0.95, 0.45, 0.10) if k == 0 else Traffic.TOPS[rng.randi() % Traffic.TOPS.size()], 2: Color(0.20, 0.28, 0.42), 3: Color(0.75, 0.74, 0.70), 4: Traffic.HAIRS[rng.randi() % Traffic.HAIRS.size()], 5: Color(0.86, 0.74, 0.46)}, false, [], 5 if k == 1 else 0)
 		b.crew.append({"who": who, "seat": Vector3(0.42, 0.47, 1.70) if k == 0 else Vector3(-0.35, 0.47, 0.30), "helm": k == 0, "phase": rng.randf() * TAU})
 
 

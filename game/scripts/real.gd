@@ -52,6 +52,7 @@ func setup() -> void:
 				add_child(n)
 				n.position = at
 				n.rotation.y = 0.75 + 0.3 * sin(p.x)
+				World.rough(n)
 				_far(n, 260.0)
 				var s := n.find_child("sails*", true, false) as Node3D
 				if s: mills.append({"node": s, "at": p, "speed": 2.1 + 0.6 * sin(p.y)})
@@ -63,6 +64,7 @@ func setup() -> void:
 				played = true
 				var n: Node3D = load("res://models/speeltuin.glb").instantiate()
 				add_child(n)
+				World.rough(n)
 				n.position = at
 				_far(n, 140.0)
 

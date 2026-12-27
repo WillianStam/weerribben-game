@@ -1352,3 +1352,9 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - In de winter ligt er sneeuw op vlotten, schansen en molens, en je boeglamp schijnt erop.
 - Appelbomen vangen licht in de kroon in plaats van bijna zwart te zijn.
 
+## Ronde 180: oude balken en echte plassen
+- Balken en palen onder bruggen en steigers zijn verweerd eiken met nerf, groen vlak boven het water; het waren zwarte vlakken.
+- Regenplassen liggen alleen nog in de lage plekken, met een vochtige rand. Eerst leek een pad in de storm op een koeienhuid.
+- De losse blaadjes van een appelboom zijn niet meer feller dan de boom zelf.
+- Onbekenden op andere boten, vissers en zeilers dragen strepen, ruiten en bloemen in plaats van allemaal een effen shirt (`Person.shirt`).
+

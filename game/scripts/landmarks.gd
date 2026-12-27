@@ -40,7 +40,7 @@ func setup() -> void:
 		if p == Vector2.INF or anglers.any(func(a): return a.p.distance_to(p) < 9.0): continue
 		var who := Person.new()
 		add_child(who)
-		who.wear(["fisher", "man", "tourist"][i % 3], {1: [Color(0.30, 0.36, 0.26), Color(0.62, 0.22, 0.16), Color(0.20, 0.34, 0.50)][i % 3], 2: Color(0.28, 0.27, 0.24), 4: [Color(0.62, 0.60, 0.57), Color(0.34, 0.20, 0.11), Color(0.60, 0.42, 0.20)][i % 3], 5: Color(0.70, 0.62, 0.42)})
+		who.wear(["fisher", "man", "tourist"][i % 3], {1: [Color(0.30, 0.36, 0.26), Color(0.62, 0.22, 0.16), Color(0.20, 0.34, 0.50)][i % 3], 2: Color(0.28, 0.27, 0.24), 4: [Color(0.62, 0.60, 0.57), Color(0.34, 0.20, 0.11), Color(0.60, 0.42, 0.20)][i % 3], 5: Color(0.70, 0.62, 0.42), 8: Color(0.82, 0.78, 0.68)}, i % 3 == 1, [], [7, 0, 5][i % 3])
 		var to: Vector2 = -Map.to_bank(p)
 		who.position = Vector3(p.x, maxf(Map.ground(p), 0.25), p.y)
 		who.rotation.y = atan2(-to.x, -to.y)
