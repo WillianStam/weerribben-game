@@ -92,7 +92,7 @@ func learn(text: String) -> void:
 
 
 func call_out(text: String, volume: float) -> bool:
-	if not on or volume < 0.06: return false
+	if not on or volume < 0.06 or not preload("res://scripts/namen.gd").dry(text): return false
 	var s := slug(text)
 	learn(text)
 	if _calls[s] == null: return false

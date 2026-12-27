@@ -105,7 +105,7 @@ func helm(new_kind: String, model: Node3D, outfit := "skipper", colours := {}, p
 					g.set_surface_override_material(i, m)
 					flags.append(m)
 	if kind == "boat":
-		bottle = World.add(self, World.cyl(0.036, 0.20, 0.030), World.material(Color(0.10, 0.36, 0.17)), Vector3.ZERO)
+		bottle = World.add(self, World.cyl(0.036, 0.20, 0.030), preload("res://scripts/namen.gd").glass(), Vector3.ZERO)
 		World.add(bottle, World.cyl(0.028, 0.10, 0.014), bottle.material_override, Vector3(0, 0.145, 0))
 		World.add(bottle, World.cyl(0.038, 0.08, 0.037), World.material(Color(0.92, 0.88, 0.74)), Vector3(0, 0.0, 0))
 	elif kind == "punter":

@@ -126,7 +126,14 @@ func tune(station: int) -> void:
 
 ## The button: next station, and off after the last one.
 func next() -> void:
-	tune(-1 if now + 1 >= open() else now + 1)
+	var to := now + 1
+	while to < open() and not fits(to): to += 1
+	tune(-1 if to >= open() else to)
+
+
+## A song about beer does not go with a crate of lemonade.
+func fits(station: int) -> bool:
+	return stations[station].words.all(func(w): return preload("res://scripts/namen.gd").dry(w[1]))
 
 
 ## may: sound is on and the game is in view.
@@ -135,6 +142,9 @@ func update(dt: float, may: bool) -> void:
 	if now < 0 or not may:
 		if _player.playing:
 			_player.stop()
+		return
+	if not fits(now):
+		next()
 		return
 	if not _player.playing:
 		# Song, presenter, song, advertisement, and so on. A station that you have just tuned in begins with its jingle.

@@ -44,11 +44,18 @@ func work(dt: float) -> void:
 		_speck.transform = Transform3D()
 		_speck = null
 	if _jobs.is_empty() or main.pursuit.on: return
-	if main.started and main.boat.speed > 2.5: return
+	if _busy() or main.started and main.boat.speed > 2.5: return
 	_rest -= dt
 	if _rest > 0.0: return
 	_rest = PAUSE
 	_jobs.pop_front().call()
+
+
+## Out of the boat, in the air or swinging: the boat lies still, but the picture moves and every hitch shows.
+func _busy() -> bool:
+	for g in [main.mand, main.bom, main.keil, main.slinger, main.fierljep, main.helling, main.bak, main.koor, main.steek, main.vlot, main.scene, main.again]:
+		if g.on: return true
+	return false
 
 
 ## Two of the five on a water scooter, as in the chase itself.

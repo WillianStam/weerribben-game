@@ -56,5 +56,35 @@ func _run() -> void:
 	check(main.hud.menus.find_children("*", "Button", true, false).all(func(b): return glass.grow(1.0).encloses(b.get_global_rect())), "met de breedste namen past het nog")
 	for w in Namen.WHO: Namen.give(w, w)
 	check(Namen._on == null and Namen.of("Slof") == "Slof", "leeg of de oude naam: alles weer gewoon")
+	# Lemonade in the crate: in what is said, in the bottle, and on the radio.
+	var radio = main.radio
+	radio.total = 999999
+	main._option("limonade", 1.0)
+	check(main.tr("Mijn bier!") == "Mijn limonade!" and main.tr("Wie at het bier op?") == "Wie at de limonade op?" and main.tr("Verschrikkelijk. Biertje?") == "Verschrikkelijk. Limonaadje?", "limonade in de krat")
+	check(main.tr("Bier") == "Bier" and main.tr("Bitterballen") == "Bitterballen", "de keuze zelf blijft leesbaar")
+	var left := {}
+	for f in DirAccess.get_files_at("res://scripts"):
+		if not f.ends_with(".gd"): continue
+		for hit in RegEx.create_from_string("\"((?:[^\"\\\\]|\\\\.)*)\"").search_all(FileAccess.get_file_as_string("res://scripts/" + f)):
+			var word := main.tr(hit.get_string(1))
+			if RegEx.create_from_string("(?i)\\b(bier|biertje|pils|wijn)\\b").search(word) and not f in ["namen.gd"]: left[word] = f
+	check(left.size() <= 4, "wat er nog van bier over is: %s" % [left])
+	check(Namen.glass().albedo_color.r > 0.5 and not Namen.dry("Mijn bier!") and Namen.dry("WOEHOE!"), "oranje flesjes, en niemand roept om bier")
+	var heard := []
+	radio.tune(-1)
+	for i in radio.stations.size() + 1:
+		radio.next()
+		if radio.now < 0: break
+		heard.append(radio.now)
+	check(heard.size() >= 3 and heard.size() < radio.stations.size() and heard.all(func(k): return radio.fits(k)), "%d van de %d zenders" % [heard.size(), radio.stations.size()])
+	main._page("opties")
+	if DisplayServer.get_name() != "headless":
+		for i in 20: await process_frame
+		await _shot("namen2")
+	Namen.give("Slof", "Bob")
+	check(main.tr("Slof: \"Mijn bier!\"") == "Bob: \"Mijn limonade!\"", "samen met eigen namen")
+	Namen.give("Slof", "")
+	main._option("limonade", 0.0)
+	check(Namen._on == null and main.tr("Mijn bier!") == "Mijn bier!" and Namen.glass().albedo_color.g > 0.3, "en weer terug")
 	print("KLAAR namen, fouten: ", bad)
 	quit()

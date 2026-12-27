@@ -1918,6 +1918,7 @@ func options(values: Dictionary, from := "home") -> void:
 		_put(crew, Rect2(view.x - m.x - (400 if tall else 426), m.y, 134 if tall else 158, 76))
 	var w := minf(view.x - 2 * m.x, 760.0)
 	var v := _paper(Rect2((view.x - w) * 0.5, m.y + 104, w, 100))
+	if not tall: v.add_theme_constant_override("separation", 5)
 	for d in [["geluid", "Geluid"], ["muziek", "Radio"], ["sturen", "Stuurkracht"], ["schudden", "Camera beweegt"]]:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 18)
@@ -1930,7 +1931,7 @@ func options(values: Dictionary, from := "home") -> void:
 		s.max_value = 1.0 if d[0] != "sturen" else 1.4
 		s.step = 0.05
 		s.value = values[d[0]]
-		s.custom_minimum_size = Vector2(w - 310, 56)
+		s.custom_minimum_size = Vector2(w - 310, 56 if tall else 50)
 		s.size_flags_horizontal = SIZE_EXPAND_FILL
 		var track := Look.plate(Color(Look.INK, 0.18), 9, 0)
 		track.content_margin_top = 9
@@ -1965,6 +1966,18 @@ func options(values: Dictionary, from := "home") -> void:
 		options(values, from), true)
 	_choice(hold, [["0", "Vanzelf"], ["1", "Mooi"], ["2", "Vlot"]], str(int(values.beeld)), func(k):
 		setting.emit("beeld", float(k))
+		options(values, from), true)
+	var line3 := HBoxContainer.new()
+	line3.add_theme_constant_override("separation", 18)
+	v.add_child(line3)
+	var name3 := Look.label("In de krat", 25, Look.INK)
+	name3.custom_minimum_size.x = 220
+	line3.add_child(name3)
+	var hold3 := VBoxContainer.new()
+	hold3.size_flags_horizontal = SIZE_EXPAND_FILL
+	line3.add_child(hold3)
+	_choice(hold3, [["0", "Bier"], ["1", "Limonade"]], str(int(values.limonade)), func(k):
+		setting.emit("limonade", float(k))
 		options(values, from), true)
 	v.add_child(Look.wrap(Look.label("Kaart: Kadaster, AHN en Beeldmateriaal Nederland via PDOK. Huizen: 3DBAG (tudelft3d, 3DGI). Letters: Lilita One en Nunito (OFL). Zangstemmen: Piper, CC0. Alle personen en bedrijven in het spel zijn verzonnen.", 17, Color(Look.INK, 0.8), false), w - 48))
 

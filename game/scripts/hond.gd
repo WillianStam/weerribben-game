@@ -98,7 +98,7 @@ func _build() -> void:
 	_head.add_child(_bottle)
 	_bottle.position = Vector3(0, 0.075, -0.245)
 	_bottle.rotation.z = PI * 0.5
-	var glass := World.material(Color(0.10, 0.36, 0.17))
+	var glass := preload("res://scripts/namen.gd").glass()
 	World.add(_bottle, World.cyl(0.035, 0.20, 0.030), glass, Vector3.ZERO)
 	World.add(_bottle, World.cyl(0.026, 0.10, 0.015), glass, Vector3(0, 0.145, 0))
 	_bottle.visible = false

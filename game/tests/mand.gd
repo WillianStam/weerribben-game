@@ -43,6 +43,10 @@ func _run() -> void:
 	b._key = true
 	await _fly(0.5)
 	check(b.state == "vaar", "vuur, en daar ga je")
+	# The boat lies still, but the picture does not: nothing may be made ready now, or the flight hitches.
+	var to_do: int = main.ready_.left()
+	for i in 200: main.ready_.work(DT)
+	check(to_do > 0 and main.ready_.left() == to_do, "er wordt onderweg niets klaargezet, %d dingen wachten" % to_do)
 	await _fly(6.0)
 	check(b.high > b.EVEN + 5.0 and b.drift > 2.0, "vuur: %.0f meter hoog, en naar rechts" % b.high)
 	b._key = false

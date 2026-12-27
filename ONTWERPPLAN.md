@@ -1323,3 +1323,8 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - Winter: de sneeuw was overal even wit. Nu ligt hij in duintjes met een zonkant en een blauwe kant, en vlakbij glinstert hij (`world.gd`, GROUND). IJsschotsen zijn troebel, met barsten en stuifsneeuw (`ijs.gd`, ICE), en sneeuwpoppen hebben deuken (`winter.gd`, PACKED). Een lampje vlak voor de camera verblindt niet meer.
 - De lampjes in de kerstbomen langs de vaart waren uit sinds de modellen tot één materiaal zijn samengevoegd. Ze branden weer, en `tests/ijs.gd` let daar nu op.
 
+## Ronde 176: limonade in de krat
+- Bij de opties staat "In de krat: Bier of Limonade". Met limonade zegt niemand meer bier, zijn de flesjes oranje, blijven de twee liedjes over bier van de radio en staan er geen bierige bootnamen in de lijst. Voor een school of het Nationaal Park gaat het vanzelf met `?limonade` achter het adres, zonder iets te bewaren (`namen.gd`, `SWEET`). De test zoekt alle teksten in het spel na op wat er nog over is.
+- Alle plaatjes op de tegels van het beginscherm, de banen en de achtervolgingen zijn opnieuw uit het spel gemaakt (`tests/ui_art.gd -- cards`, `baan_art.gd`, `jacht_art.gd`), met het water, het gras en de huizen van nu.
+- **Een hapering die er altijd al zat.** In de luchtballon was elke meting het onrustigst, steeds om de acht beelden. Je boot ligt dan stil, en het spel dacht dus dat niemand het zou merken als het stemmen en politieboten ging klaarzetten: tot 45 ms per keer op een drukke computer. Bij alle spelletjes waar je uit de boot bent, op het vlot en in een filmpje wacht dat nu. Het zwaarste beeld van een hele vlucht: 2,4 ms.
+

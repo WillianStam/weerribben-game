@@ -147,7 +147,7 @@ var _cut := {}
 var _cut_rest := 0.0
 var beam: MeshInstance3D
 ## Options: loudness of everything, of the radio, how strongly the thumbs steer, how much the camera moves.
-var options := {"geluid": 1.0, "muziek": 0.7, "sturen": 1.0, "schudden": 1.0, "beeld": 0.0, "kijk": 0.0}
+var options := {"geluid": 1.0, "muziek": 0.7, "sturen": 1.0, "schudden": 1.0, "beeld": 0.0, "kijk": 0.0, "limonade": 0.0}
 var cheer := 0.0
 ## Colourless versions of the painted textures, made once.
 var _greys := {}
@@ -799,6 +799,7 @@ func _option(key: String, value: float) -> void:
 	options[key] = value
 	_apply_options()
 	_keep("options", key, value)
+	if key == "limonade": Namen.start()
 
 
 func _apply_options() -> void:
@@ -1114,7 +1115,7 @@ func _shed() -> Dictionary:
 				d.colours = PAINTS.map(func(p): return [p.show, p.need - stars])
 				d.colour = paint
 			elif slot == "naam":
-				d.items = [["", "Geen naam", 0]] + (Naam.NAMES if boat_name in Naam.NAMES or boat_name == "" else [boat_name] + Naam.NAMES).map(func(n): return [n, n, 0])
+				d.items = [["", "Geen naam", 0]] + (Naam.NAMES if boat_name in Naam.NAMES or boat_name == "" else [boat_name] + Naam.NAMES).filter(func(n): return not Namen.sweet or not n in ["Plan Bier", "Zatte Zwaan"]).map(func(n): return [n, n, 0])
 				if OS.has_feature("web"): d.write = "Zelf verzinnen"
 				d.on = boat_name
 				d.info = "Achterop, links en rechts van de motor. Op elke boot die je vaart."

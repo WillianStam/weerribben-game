@@ -26,7 +26,7 @@ var _side := 1.0
 func setup() -> void:
 	_node = Node3D.new()
 	add_child(_node)
-	var glass := World.material(Color(0.10, 0.36, 0.17))
+	var glass := preload("res://scripts/namen.gd").glass()
 	World.add(_node, World.cyl(0.055, 0.30, 0.046), glass, Vector3.ZERO)
 	World.add(_node, World.cyl(0.042, 0.15, 0.022), glass, Vector3(0, 0.22, 0))
 	World.add(_node, World.cyl(0.058, 0.12, 0.056), World.material(Color(0.92, 0.88, 0.74)), Vector3.ZERO)
