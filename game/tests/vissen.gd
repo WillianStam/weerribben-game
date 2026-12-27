@@ -52,7 +52,7 @@ func _run() -> void:
 	check(main.boat.speed < 0.3, "de boot ligt stil")
 	var seen := {}
 	var points: int = main.score
-	for i in 400:
+	for i in 1000:
 		until("beet")
 		if f.state != "beet": break
 		main._use()

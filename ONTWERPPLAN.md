@@ -1261,3 +1261,7 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 
 ## Ronde 164: wie ligt daar beneden?
 - Boven de bootjes onder de ballon staat nu wie er wacht, en een broodje is bezorgd bij Slof in plaats van zomaar bezorgd. Heb je je vrienden een eigen naam gegeven, dan staat die er.
+
+## Ronde 165: de avondvlucht telt mee
+- Met de ballon door de spreeuwen telt nu ook voor de medaille "Onder de zwerm", en in het nieuws staat dat je soms 's avonds vliegt.
+- De visproef kreeg meer worpen: de zeldzame meerval beet eens in de honderd keer niet, en dan leek er iets stuk.

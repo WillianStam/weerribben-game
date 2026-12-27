@@ -414,6 +414,7 @@ func step(dt: float) -> void:
 		if state == "vaar" and b.i >= 0 and b.r.visible and turn > b.at.x + 30.0: _send(b)
 	if state == "vaar" and main.sky.through(spot()):
 		points += SWARM
+		main.prizes.add("spreeuw")
 		_tell("Dwars door de spreeuwen! +%d" % SWARM, true)
 	if state == "vaar" and not _shot and turn > long * 0.55:
 		_shot = true

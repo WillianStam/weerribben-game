@@ -133,13 +133,14 @@ func _run() -> void:
 	check(main.world.now == "avond" and main.sky.flock == "zwerm" and main.sky.visible, "'s avonds hangen de spreeuwen er ook")
 	var cloud: Vector2 = b._where(main.sky.over)
 	b.points = 0
+	var birds: float = main.prizes.counts.get("spreeuw", 0.0)
 	var near := [1e6]
 	b._key = true
 	await _fly(60.0, func():
 		b._key = b.state == "op" or b.high + b.climb * 1.2 < b.EVEN + clampf((cloud.y - b.off - b.drift * 1.6) * 1.4, -11.0, 14.0)
 		near[0] = minf(near[0], b.spot().distance_to(main.sky.over))
 		return main.sky.flock == "weg")
-	check(main.sky.flock == "weg" and b.points == b.SWARM, "dwars door de spreeuwen: +%d" % b.points)
+	check(main.sky.flock == "weg" and b.points == b.SWARM and main.prizes.counts.get("spreeuw", 0.0) == birds + 1.0, "dwars door de spreeuwen: +%d" % b.points)
 	await _see("mand6")
 	await _fly(12.0)
 	check(main.sky.flock == "weg" and b.points == b.SWARM and main.sky.over.distance_to(main.boat.pos) > 60.0, "en dat telt maar een keer")
