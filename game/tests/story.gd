@@ -125,6 +125,12 @@ func job(i: int) -> Dictionary:
 				if Map.water_distance(boat.pos + Boat.dir(boat.vel_yaw) * 22.0) > -8.0: _aim(Map.circuit[Map.circuit.size() / 2])
 				boat.brake = boat.speed > 14.0
 			if j.type in ["plons", "vis", "dier", "brug", "keil", "slinger", "tent", "helling", "optreden", "steek", "bak", "knal", "fierljep"]: _quietly(j, k)
+			if j.type in ["hond", "flesjes"]:
+				# Off the throttle near him, and wait until he is back.
+				var out: bool = main.hond.state in ["sprong", "zwem", "terug"]
+				var close: bool = main.hond.state == "kant" and boat.pos.distance_to(main.hond.pos) < 55.0
+				if close and boat.pos.distance_to(main.hond.pos) < 26.0: _aim(main.hond.pos + (Map.route[main.route_at] - main.hond.pos).normalized() * 5.0)
+				boat.brake = boat.speed > (11.0 if out else 13.0 if close else 99.0) or boat.brake
 			if j.type == "ijs":
 				main.world.ijs.step(DT, boat)
 			if j.type == "draai": _pirouette()
@@ -159,7 +165,8 @@ func job(i: int) -> Dictionary:
 				_aim(b.pos + way.orthogonal() * side * 7.5 + way * clampf(gap.dot(way) + 9.0, -14.0, 12.0))
 				boat.brake = gap.length() < 22.0 and boat.speed > 5.0
 			if j.type == "poles" and main.story.count < j.need: _seek(main.life.poles)
-		if end.is_empty() and k % 15 == 0: main._process(DT * 15)
+		if end.is_empty() and k % 15 == 0 and not j.has("dog"): main._process(DT * 15)
+		elif end.is_empty() and k % 2 == 0 and j.has("dog"): main._process(DT * 2)
 		main.life.step(DT, true)
 		if OS.has_environment("DUIM"): boat.steer = _slow_hand(boat.steer)
 		boat.step(DT)

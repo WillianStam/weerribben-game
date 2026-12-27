@@ -15,7 +15,7 @@ const Rival = preload("res://scripts/rival.gd")
 const Zomer = preload("res://scripts/zomer.gd")
 const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "sjaak": "Sjaak Fuik", "riet": "Riet", "loes": "Loes van de Gemeente", "barones": "Barones van Beulake", "schipper": "De bleke schipper", "harm": "Boer Harm", "berta": "Berta", "wim": "Weerman Wim", "gijs": "Gids Gijs", "oma": "Oma", "sproet": "Sproet", "lange": "Lange", "krullie": "Krullie", "slof": "Slof", "jij": "Jij"}
 const PARTS: Array = ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter", "De Grote Regatta", "De klok van Beulake", "De koe van Harm", "Code paars", "De geitenhoorn", "Het eten staat klaar", "Kom varen", "De klomp van Sjaak", "Eén laars", "De bonte was", "Links bij links"] + Zomer.WEEKENDS
-const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"], [118, "Hoornblazer van Giethoorn"], [133, "Kleinkind van Beulake"], [146, "Schipper van de zomer"], [158, "Schutpatroon van Zwartsluis"], [170, "Fluisteraar van het riet"], [182, "Drager van de vlag"], [194, "Verhuizer van de Wieden"], [225, "Vlotbouwer"], [258, "Kapitein van De Koffer"], [288, "Bewoner van nummer 13"], [302, "Kampeerder zonder haringen"], [318, "Zanger van het vlot"], [332, "Aan tafel bij oma"], [344, "Lichtje van de Wieden"], [356, "Schipper van twaalf maanden"], [368, "Blijver"], [380, "Vriend van de politie"], [392, "Kind van de wind"]]
+const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"], [118, "Hoornblazer van Giethoorn"], [133, "Kleinkind van Beulake"], [146, "Schipper van de zomer"], [158, "Schutpatroon van Zwartsluis"], [170, "Fluisteraar van het riet"], [182, "Drager van de vlag"], [194, "Verhuizer van de Wieden"], [225, "Vlotbouwer"], [258, "Kapitein van De Koffer"], [288, "Bewoner van nummer 13"], [302, "Kampeerder zonder haringen"], [318, "Zanger van het vlot"], [332, "Aan tafel bij oma"], [344, "Lichtje van de Wieden"], [356, "Schipper van twaalf maanden"], [368, "Blijver"], [380, "Vriend van de politie"], [392, "Kind van de wind"], [404, "Baasje van niemand"]]
 
 ## at: where on the lap you start. way: 1 along, -1 against. Everything with three numbers is for one, two and three stars.
 const VILLAGE := [
@@ -520,6 +520,7 @@ func comfort(why := "") -> String:
 		"kalender": return "Volgende keer is Truus sneller tevreden"
 		"zeil": return "Volgende keer waait het voor hen wat minder"
 		"buut": return "Volgende keer giechelen ze harder"
+		"hond", "flesjes": return "Volgende keer krijg je meer tijd"
 		"sloot": return "Volgende keer is Wouter sneller moe"
 		"optreden": return "Volgende keer zingen we wat harder mee"
 		"steek": return "Volgende keer hoeven er minder in het water"
@@ -957,6 +958,8 @@ func target():
 	if job.type == "tjalk": return main.life.surfers.barge.get("pos") if main.life.surfers.beside(main.boat.pos) > 9.0 else null
 	if job.type in ["plons", "vis"]: return main.vlot.MID + Vector2(-9, -3) if job.type == "plons" or count == 0 and main.boat.pos.distance_to(main.vlot.MID) > 45.0 else null
 	if job.type == "dier" and count >= _spots.size(): return _animal.get("at")
+	if job.type == "hond" and count >= _spots.size(): return main.hond.pos if main.hond.state == "kant" else null
+	if job.type == "flesjes": return _next_bottle()
 	if job.type == "poles": return _pole()
 	if job.type == "pass": return _boat_ahead()
 	if job.type == "arrest": return main.duty.target()
@@ -1236,7 +1239,12 @@ func step(dt: float) -> void:
 			if count >= job.need and main.vissen.state in ["", "uit", "wacht"] or count >= job.need and main.vissen._t > 2.0:
 				_win()
 				return
-		"trip", "sneak", "deliver", "cargo", "dier":
+		"flesjes":
+			_bottles_ahead(boat)
+		"trip", "sneak", "deliver", "cargo", "dier", "hond":
+			if job.type == "hond" and count >= _spots.size():
+				_find_him()
+				return
 			if job.type == "dier" and count >= _spots.size():
 				_follow_animal()
 				if running and time > job.limit: _lose("De tijd is om")
@@ -1250,7 +1258,7 @@ func step(dt: float) -> void:
 				if count >= _spots.size() and job.type == "dier":
 					_put_animal()
 					return
-				if count >= _spots.size():
+				if count >= _spots.size() and job.type != "hond":
 					# At the end of the trail: there they are.
 					if job.name == "Gepiep in de nacht": main.life.stil.calm = 1.0
 					_win()
@@ -1480,6 +1488,49 @@ func pictured(points: int) -> void:
 	_glad = points
 	if points >= job.stars[0]: _win()
 	else: _lose("%d van de %d punten" % [points, job.stars[0]])
+
+
+## At the end of the trail he sits on a bank. Sail past him, and he runs on to the next one.
+func _find_him() -> void:
+	var dog = main.hond
+	if dog.state == "weg": dog.wait_ahead()
+	if dog.aboard(): _win()
+	elif time > job.limit: _lose("De tijd is om")
+
+
+## The empties of Truus: close enough, and he is off. The one he went for counts when he is back aboard.
+func _bottles_ahead(boat) -> void:
+	if time > job.limit:
+		_lose("De tijd is om")
+		return
+	if not main.hond.aboard() or main.hond._bottle.visible: return
+	for i in _spots.size():
+		if _props[i].visible and boat.pos.distance_to(_spots[i]) < 13.0:
+			main.hond.fetch(Vector3(_spots[i].x, 0.0, _spots[i].y), _props[i])
+			return
+
+
+func _next_bottle():
+	if main.hond.state in ["sprong", "zwem", "terug"]: return main.hond.pos
+	var n := Map.route.size()
+	var best = null
+	var least := 9999
+	for i in _spots.size():
+		if not _props[i].visible: continue
+		var off := posmod(Map.nearest_route(_spots[i]) - main.route_at + 4, n)
+		if off < least:
+			least = off
+			best = _spots[i]
+	return best
+
+
+## He is back with a bottle: one of these, or one of your own.
+func fetched() -> void:
+	if not running or job.type != "flesjes": return
+	count += 1
+	main.hud.say("%d van %d" % [count, job.need], "Braaf!")
+	main.sound.one("gate", 1.0 + 0.08 * count, 0.8)
+	if count >= job.need: _win()
 
 
 ## Round the buoys. In the evening it is only about her.
@@ -1809,6 +1860,8 @@ func line() -> String:
 		"surf": return "Surfers %d / %d" % [mini(count, job.need), job.need]
 		"tjalk": return "Koffers %d / %d" % [count, job.need]
 		"vis": return "Vissen %d / %d" % [count, job.need]
+		"hond": return "Sporen %d / %d" % [count, _spots.size()] if count < _spots.size() else "Rustig naar Modder toe"
+		"flesjes": return "Flesjes %d / %d%s" % [count, job.need, "   gas los!" if main.hond.state == "terug" and main.boat.speed > 14.0 else ""]
 		"dier": return "Spoor %d / %d" % [count, _spots.size()] if count < _spots.size() else "Zachtjes naar de %s" % job.animal
 		"trip", "deliver": return "%s %d / %d" % [COUNTED.get(job.name, ""), count, _spots.size()] if _spots.size() > 1 else COUNTED.get(job.name, "")
 		"sneak": return "Niet geflitst worden"

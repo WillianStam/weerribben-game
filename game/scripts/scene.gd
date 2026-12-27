@@ -171,6 +171,10 @@ const FILMS := {
 		{"sec": 4.4, "cam": [[36, 17, 4.4], [27, 14.5, 3.2]], "see": [[12, 2, 1.3], [12, 3, 1.3]], "fov": 46, "say": ["", "Juni. Op het vlot hangt een briefje: MOTORVRIJ WEEKEND."], "put": {"loes": [44, 13, 0.0]}},
 		{"sec": 4.2, "cam": [[28, 13.4, 1.8], [27, 13.0, 1.7]], "see": "loes", "fov": 44, "say": ["loes", "Motoren uit. Allemaal. Ook die van de koelkast."], "put": {"loes": [18, 9.6, 1.0, "zwaai"]}},
 		{"sec": 4.0, "cam": [[8, 13.6, 2.0], [9, 12.6, 1.9]], "see": [[11.3, 4, 1.0], [11.3, 4, 1.0]], "fov": 44, "say": ["krullie", "En waar zit jij dan op, Loes?"], "title": true}]},
+	32: {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "dag", "shots": [
+		{"sec": 4.4, "cam": [[37, 17, 4.4], [28, 14.5, 3.2]], "see": [[13, 2, 1.3], [13, 3, 1.3]], "fov": 46, "say": ["", "Juli. Op het vlot missen ze een deurmat, zes worsten en een slipper."], "put": {"barones": [60, 26, 0.0]}},
+		{"sec": 4.2, "cam": [[9.4, 9.6, 1.9], [8.6, 9.0, 1.8]], "see": [[3, 1.5, 1.2], [3, 1.5, 1.2]], "fov": 44, "say": ["sproet", "Het was de hond! Die van de kant! Hij is zo LIEF!"]},
+		{"sec": 4.0, "cam": [[24, 12.6, 2.0], [25, 12.0, 1.9]], "see": [[17.8, 4, 1.0], [17.8, 4, 1.0]], "fov": 44, "say": ["krullie", "Van wie is hij eigenlijk?"], "title": true}]},
 	"jaar": {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "dag", "song": 6, "shots": [
 		{"sec": 3.81, "raft": 4, "late": 0.0, "mood": "dag", "cam": [[-10, 13, 3.4], [-7, 10.5, 2.6]], "see": [[0, 0, 1.2], [0, 0, 1.2]], "fov": 46, "say": ["", "Mei. Vier vaten, een plank en een vlag."]},
 		{"sec": 3.81, "raft": 19, "late": 0.0, "mood": "avond", "cam": [[9, 12.5, 3.2], [6, 10.5, 2.5]], "see": [[0, 0, 1.4], [0, 0, 1.4]], "fov": 46, "say": ["", "Juli. Er kwam een dak op. En een piano."]},

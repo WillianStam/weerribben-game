@@ -179,6 +179,10 @@ static func _icon(on: Pen, name: String, c: Vector2, k: float, ink: Color) -> vo
 			on.draw_line(c + Vector2(-18, 6) * k, c + Vector2(22, 6) * k, ink, 5.0 * k)
 		"vest":
 			for x in [-1, 1]: on.draw_colored_polygon(PackedVector2Array([c + Vector2(2 * x, -4) * k, c + Vector2(6 * x, -17) * k, c + Vector2(14 * x, -15) * k, c + Vector2(16 * x, 16) * k, c + Vector2(2 * x, 16) * k]), ink)
+		"hond":
+			on.draw_circle(c + Vector2(0, -1) * k, 11.0 * k, ink)
+			for x in [-1, 1]: on.draw_colored_polygon(PackedVector2Array([c + Vector2(6 * x, -12) * k, c + Vector2(15 * x, -11) * k, c + Vector2(19 * x, 6) * k, c + Vector2(13 * x, 9) * k]), ink)
+			on.draw_circle(c + Vector2(0, 9) * k, 7.0 * k, ink)
 		"kleren":
 			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-14, -14) * k, c + Vector2(14, -14) * k, c + Vector2(18, 15) * k, c + Vector2(3, 15) * k, c + Vector2(0, -2) * k, c + Vector2(-3, 15) * k, c + Vector2(-18, 15) * k]), ink)
 		"oog":

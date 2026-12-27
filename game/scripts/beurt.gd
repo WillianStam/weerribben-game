@@ -20,6 +20,7 @@ const PARTS := {
 	"touw": ["De touwslinger", "Drie keer zwaaien aan het touw. De beste zwaai telt."],
 	"helling": ["De trailerhelling", "Drie boten achteruit het water in. Alle punten samen tellen."],
 	"bak": ["De barbecue", "Een rooster vol voor de anderen. Wie het mooist bakt, wint."],
+	"koor": ["Het beestenkoor", "Tik de rij beesten na. De langste rij telt."],
 	"fierljep": ["Fierljeppen", "Drie keer over de sloot met de stok. De verste sprong telt."],
 	"steek": ["Het steekspel", "Stoot het dorp van de plank. Drie droge broeken, alle punten tellen."],
 	"race": ["De Wijde", "Een race over het grote water. De snelste tijd telt."],
@@ -31,7 +32,7 @@ const SEVEN := ["keil", "plank", "bom", "banaan", "touw", "nat", "race"]
 const PLANS := [["drie", "De driekamp"], ["lot", "Het lot kiest er drie"], ["zes", "De zevenkamp"]]
 const ABOUT := {
 	"drie": "Eerst trucs achter de boot, dan de anderen van de banaan gooien, en tot slot een race over De Wijde.",
-	"lot": "Trucs, banaan, race, keilen, bommetjes, het touw, de trailerhelling, de barbecue, het steekspel, fierljeppen of een watergevecht: drie van de elf, en elke keer andere.",
+	"lot": "Trucs, banaan, race, keilen, bommetjes, het touw, de trailerhelling, de barbecue, het beestenkoor, het steekspel, fierljeppen of een watergevecht: drie van de twaalf, en elke keer andere.",
 	"zes": "Keilen, trucs, bommetjes, de banaan, het touw, een watergevecht en een race. Reken op een hele avond.",
 }
 
@@ -50,12 +51,12 @@ var solo := false
 const YOU := -1
 ## How good they are at it, from 0 to 1: Sproet, Lange, Krullie, Bolle, Slof.
 const GOOD := {"keil": [0.45, 0.35, 0.50, 0.30, 0.85], "plank": [0.70, 0.45, 0.75, 0.25, 0.30], "bom": [0.80, 0.35, 0.40, 0.90, 0.45], "banaan": [0.55, 0.40, 0.80, 0.60, 0.25], "touw": [0.60, 0.85, 0.50, 0.20, 0.30],
-	"nat": [0.85, 0.40, 0.60, 0.50, 0.30], "race": [0.70, 0.55, 0.80, 0.40, 0.20], "helling": [0.25, 0.60, 0.45, 0.80, 0.50], "bak": [0.30, 0.55, 0.35, 0.90, 0.60], "steek": [0.50, 0.70, 0.65, 0.85, 0.30], "fierljep": [0.65, 0.90, 0.55, 0.20, 0.35]}
+	"nat": [0.85, 0.40, 0.60, 0.50, 0.30], "race": [0.70, 0.55, 0.80, 0.40, 0.20], "helling": [0.25, 0.60, 0.45, 0.80, 0.50], "bak": [0.30, 0.55, 0.35, 0.90, 0.60], "koor": [0.75, 0.60, 0.85, 0.50, 0.40], "steek": [0.50, 0.70, 0.65, 0.85, 0.30], "fierljep": [0.65, 0.90, 0.55, 0.20, 0.35]}
 ## What a bad, an ordinary and a very good one brings in.
 const WORTH := {"keil": [3, 7, 12], "plank": [1500, 7000, 20000], "bom": [18, 38, 60], "banaan": [1200, 5000, 13000], "touw": [80, 135, 195], "nat": [1200, 5000, 13000], "race": [-5700, -4800, -3950],
-	"helling": [90, 185, 265], "bak": [30, 62, 95], "steek": [40, 170, 420], "fierljep": [45, 95, 138]}
+	"helling": [90, 185, 265], "bak": [30, 62, 95], "koor": [3, 7, 12], "steek": [40, 170, 420], "fierljep": [45, 95, 138]}
 const BOAST := {"keil": [4, "Keilen kan ik liggend."], "plank": [2, "Kijk en leer."], "bom": [0, "Ik heb extra gegeten!"], "banaan": [2, "Jullie gaan er allemaal af."], "touw": [1, "Ik kan er bij zonder te springen. Sorry."], "nat": [0, "Ik heb twee emmers!"],
-	"race": [2, "Rijden jullie maar vast."], "helling": [4, "Achteruit is ook een kant op."], "bak": [1, "Ik hou van doorbakken. Is dat erg?"], "steek": [1, "Ik wil niemand pijn doen. Echt niet."], "fierljep": [1, "Bij mij raakt de stok de overkant al."]}
+	"race": [2, "Rijden jullie maar vast."], "helling": [4, "Achteruit is ook een kant op."], "bak": [1, "Ik hou van doorbakken. Is dat erg?"], "koor": [0, "Ik kan een eend verstaan."], "steek": [1, "Ik wil niemand pijn doen. Echt niet."], "fierljep": [1, "Bij mij raakt de stok de overkant al."]}
 const WORDS_WON := {"jij": "Ik heb getraind. Vooral bij de barbecue.", "Sproet": "Gewonnen? Ik was alleen maar aan het spelen!", "Lange": "Het was de stok. Echt. Ik deed niks.", "Krullie": "Volgend jaar doe ik het geblinddoekt.", "Slof": "Zijn we klaar? Dan ga ik weer liggen."}
 ## Three out of a hat, and other ones when you play again.
 var lot := false
@@ -64,7 +65,7 @@ var _was := {}
 
 ## Three out of the hat: a race is always last.
 static func draw() -> Array:
-	var hat := SEVEN + ["helling", "bak", "steek", "fierljep"]
+	var hat := SEVEN + ["helling", "bak", "koor", "steek", "fierljep"]
 	hat.shuffle()
 	hat = hat.slice(0, 3)
 	hat.sort_custom(func(a, b): return a != "race" and b == "race")
@@ -135,6 +136,7 @@ func total() -> Array:
 func _show(i: int) -> String:
 	if parts[at] == "bom": return ("%.1f meter" % (had[i] / 10.0)).replace(".", ",")
 	if parts[at] in ["touw", "helling", "bak", "steek", "fierljep"]: return "%d punten" % had[i]
+	if parts[at] == "koor": return "%d op een rij" % had[i]
 	if parts[at] == "keil": return "%d keer" % had[i]
 	if parts[at] != "race": return str(had[i])
 	return "niet gehaald" if had[i] <= -LONG * 100.0 else main.Hud.clock(-had[i] / 100.0)
@@ -176,6 +178,9 @@ func go() -> void:
 		return
 	if part == "bak":
 		main.play_grill()
+		return
+	if part == "koor":
+		main.play_choir()
 		return
 	if part in ["keil", "bom", "touw", "helling", "steek", "fierljep"]:
 		main.play_still(part)

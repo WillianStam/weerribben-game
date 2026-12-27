@@ -3,7 +3,7 @@ extends RefCounted
 ## The first three jobs of a weekend may be done in any order; the fourth is the evening on the raft.
 ## How a job is played stands in story.gd. raft: what they say about the new piece.
 
-const WEEKENDS := ["Drie vaten en een plank", "Het theeblad", "Hout van een ander", "Een dak erop", "De piano", "De laatste avond", "Nazomer", "Nummer 13", "Met vakantie", "Het optreden", "Oma wordt tachtig", "Elf november", "Het jaar uit", "Weer van voren af aan", "Wouter is vrij", "Motorvrij weekend"]
+const WEEKENDS := ["Drie vaten en een plank", "Het theeblad", "Hout van een ander", "Een dak erop", "De piano", "De laatste avond", "Nazomer", "Nummer 13", "Met vakantie", "Het optreden", "Oma wordt tachtig", "Elf november", "Het jaar uit", "Weer van voren af aan", "Wouter is vrij", "Motorvrij weekend", "Een hond van niemand"]
 ## So many jobs until the raft is finished and the summer is over; what comes after that is an encore.
 const SUMMER := 24
 const JOBS := [
@@ -27,7 +27,7 @@ const JOBS := [
 	{"part": 17, "week": 1, "name": "Lange valt lang", "goal": "Trek Lange 500 meter achter de boot", "type": "tow", "mode": "boat", "kind": "boat", "at": 402, "swim": 414, "who": 1, "need": 500, "limit": 120.0, "stars": [120, 56, 43], "unit": "tijd",
 		"before": [["sproet", "Lange is er. Hij ligt al in het water.", 1], ["lange", "Ik kreeg een kaart. Er stond: neem een koffer mee.", 0], ["jij", "En waar is die koffer?"], ["lange", "Die lag bovenop. Nu niet meer.", 1], ["geert", "Rustig erlangs, touw in zijn handen, en dan pas gas."]],
 		"after": [["lange", "Vijfhonderd meter. Ik voelde er wel twaalfhonderd.", 1], ["sproet", "Je viel in stukjes. Eerst je benen, toen de rest.", 1], ["lange", "Lange mensen vallen langer. Dat is natuurkunde."]],
-		"raft": [["lange", "Banden. Voor als ik weer moet aanleggen met mijn hoofd."]]},
+		"raft": [["lange", "Banden. Voor als ik weer moet aanleggen met mijn hoofd."], ["sproet", "Er zit een hond op de kant. Al de hele dag."], ["jij", "Van wie?"], ["sproet", "Van niemand. Daarom zit hij er."]]},
 	{"part": 17, "week": 1, "name": "Op een theeblad", "goal": "Haal punten achter de boot", "type": "score", "mode": "board", "kind": "boat", "plank": "plank", "at": 0, "limit": 65.0, "stars": [800, 2000, 3600], "unit": "punten",
 		"before": [["geert", "Nu jij. Erop. Ik vaar."], ["jij", "Hebben we geen echte plank?"], ["geert", "Je oma deed dit op een theeblad. Met thee erop.", 1], ["jij", "Waar is oma eigenlijk?"], ["geert", "...Hou je vast.", 0]],
 		"after": [["jij", "U gaf geen antwoord, oom."], ["geert", "Ik gaf gas. Dat is ook een antwoord."], ["sproet", "Ik vond dit onder zijn bank. Een theeblad. Met een deuk in de vorm van een voet.", 1]],
@@ -277,6 +277,24 @@ const JOBS := [
 		"before": [["barones", "Een Van Beulake vaart altijd motorvrij. Al honderd jaar.", 0], ["krullie", "En wat ronkt er dan onder uw dek?"], ["barones", "Dat is karakter.", 1], ["loes", "Ik hoor het ook. Het lekt olie.", 2], ["barones", "Eén wedstrijd. Wint u van mij, dan mag de agente onder mijn vloer kijken."], ["jij", "En als u wint?"], ["barones", "Dan was het de wind, jongeman.", 0]],
 		"after": [["loes", "Zes cilinders. Uit een tractor!", 2], ["barones", "Hij heeft nooit iemand kwaad gedaan.", 2], ["krullie", "Mogen wij hem hebben? Er passen precies zes bloemen in.", 1], ["barones", "Bloemen. En wie geeft ze water?"], ["slof", "Dat gaat hier vanzelf.", 1]],
 		"raft": [["barones", "Hij staat er netjes bij."], ["krullie", "U mag hem altijd komen opzoeken."], ["barones", "Dinsdag. Dan poets ik zijn koper."]]},
+	{"part": 32, "week": 16, "name": "Natte pootjes", "goal": "Volg het spoor, en vind Modder", "type": "hond", "dog": true, "mode": "boat", "kind": "boat", "at": 92, "spots": [118, 150, 184, 218], "mood": "dag", "limit": 120.0, "stars": [120, 46, 34], "unit": "tijd",
+		"hits": ["Natte pootjes: Over een steiger, en zo het water in", "Een halve slipper: Van Rinus. Er staan tanden in", "Een leeg bakje: Bitterballen van Truus. Schoongelikt", "WOEF!: Dat kwam van verderop"],
+		"before": [["sproet", "Hij is weg! De hond is WEG!", 2], ["lange", "Welke hond?"], ["sproet", "Die op de kant zat! Met dat rode doekje! Hij kwam hier elke dag eten.", 2], ["krullie", "Wat at hij dan?"], ["sproet", "Alles. Ook de deurmat.", 1], ["jij", "Dan is hij niet ver. Er liggen natte pootjes op de steiger."]],
+		"after": [["krullie", "Hij springt zo aan boord. Alsof hij dat altijd deed.", 1], ["jij", "Hoe heet hij eigenlijk?"], ["slof", "Kijk naar zijn poten."], ["jij", "Modder."], ["sproet", "MODDER! KIJK! HIJ LUISTERT!", 1]],
+		"raft": [["lange", "Een halve roeiboot. Rechtop. Dat is een hok."], ["krullie", "Waar is de andere helft?"], ["lange", "Daar zwemt Siem nu naar te zoeken.", 1]]},
+	{"part": 32, "week": 16, "name": "Statiegeld", "goal": "Laat Modder vijf flesjes ophalen", "type": "flesjes", "dog": true, "mode": "boat", "kind": "boat", "at": 200, "spots": [222, 248, 274, 300, 326], "need": 5, "props": "fles", "mood": "dag", "limit": 130.0, "stars": [130, 60, 42], "unit": "tijd",
+		"before": [["truus", "Wie heeft er mijn lege flessen in het water gegooid?", 2], ["slof", "De wind."], ["truus", "Alle vijf? Met een kurk erop?", 0], ["jij", "Wij halen ze terug. Of nou ja. Hij.", 1], ["krullie", "Kan hij dat?"], ["slof", "Hij kan niks anders. Gisteren bracht hij me drie keer mijn eigen schoen.", 1]],
+		"after": [["truus", "Vijf flessen. Dat is vijfenzeventig cent.", 0], ["jij", "Dat is van hem."], ["truus", "Wat moet een hond met vijfenzeventig cent?"], ["krullie", "Hij heeft het al opgegeten.", 2]],
+		"raft": [["krullie", "Een rek vol. Hij blijft ze brengen."], ["slof", "Dit zijn er meer dan we hebben gedronken."], ["lange", "Vannacht bracht hij er een met een brief erin.", 2]]},
+	{"part": 32, "week": 16, "name": "Aanlijnplicht", "goal": "Blijf 55 seconden uit handen van de politie", "type": "chase", "dog": true, "mode": "boat", "kind": "boat", "at": 300, "limit": 55.0, "force": [2, 3], "mood": "dag", "stars": [0, 2000, 5000], "unit": "punten",
+		"chat": ["Hij luistert altijd! Soms!", "Dat riempje ligt thuis!", "Het is een waterhond, Loes!", "Hij vindt jullie aardig!", "Niet terugblaffen, Wouter!"],
+		"before": [["loes", "Van wie is die hond?", 0], ["jij", "Van niemand."], ["loes", "Dan is hij van de gemeente. En van de gemeente moet hij aan de lijn.", 0], ["wouter", "Loes, hij doet niks."], ["loes", "Hij at mijn formulier op, Wouter.", 2], ["jij", "Modder! Boeg! GAS!", 1]],
+		"after": [["wouter", "Ik heb hem een riem gebracht. Een goede. Van de zaak.", 0], ["jij", "Hij hoeft hem niet om?"], ["wouter", "Er staat aanlijnplicht. Er staat niet waaraan.", 1], ["loes", "Wouter.", 2], ["wouter", "Dat heb ik van jullie geleerd.", 1]],
+		"raft": [["wouter", "De riem hangt aan de paal. De paal is dus aangelijnd."], ["sproet", "En de hond?"], ["wouter", "Die let erop.", 1]]},
+	{"part": 32, "week": 16, "eve": true, "name": "Frederik Willem", "goal": "Wees eerder bij het vlot dan de barones", "type": "race", "dog": true, "mode": "boat", "kind": "boat", "at": 434, "metres": 640, "rivals": [["barones", 24.1, 2.6]], "mood": "avond", "stars": [0, 1.0, 2.5], "unit": "voorsprong",
+		"before": [["barones", "Frederik Willem! Daar ben je!", 2], ["jij", "Wie?"], ["barones", "Mijn hond. Hij viel van boord tijdens de regatta. Drie jaar geleden.", 0], ["krullie", "Hij viel? Of hij sprong?", 2], ["barones", "...Dat hebben wij ons ook afgevraagd.", 0], ["jij", "Vraag het hem zelf. Wie het eerst bij het vlot is, daar slaapt hij vannacht."]],
+		"after": [["jij", "Hij zat de hele weg achterstevoren. Naar u te kijken."], ["barones", "Hij lachte. Dat deed hij bij mij nooit.", 0], ["krullie", "Bij u mocht hij zeker niet zwemmen."], ["barones", "Hij had een kussen. Met kwastjes.", 2], ["jij", "Komt u dinsdag? Dan gaan we met zijn drieën flesjes gooien."], ["barones", "Ik breng het kussen mee.", 1]],
+		"raft": [["barones", "Zijn portret. Olieverf. Dat hing bij ons boven de haard."], ["sproet", "Er zit een hapje uit de lijst."], ["barones", "Ja. Daar was hij dol op.", 1]]},
 ]
 ## What each job teaches; told when it starts.
 const LEARN := {
@@ -331,10 +349,14 @@ const LEARN := {
 	"Wie niet weg is": "Luister naar het gegiechel, en kijk bovenaan hoe warm je bent",
 	"Patat onder zeil": "Dwars op de wind ga je het hardst. Vlaag? Stuur de wind in",
 	"Karakter": "Zij vaart recht tegen de wind in. Niemand weet hoe",
+	"Natte pootjes": "Zie je hem zitten? Gas los, en vlak langs hem. Dan springt hij",
+	"Statiegeld": "Vlak langs een fles, dan springt hij. Gas los, en hij is zo terug",
+	"Aanlijnplicht": "Uit het zicht blijven telt. Modder blaft als hij ze ziet",
+	"Frederik Willem": "Haar karakter ligt op het vlot. Ze heeft een nieuw gekocht",
 	"De kampioen van 1994": "Om de beurt doet iemand een truc voor. Doe hem na, of je krijgt een letter",
 	"Zeven deuren": "Gas los voor de deur, en blijf liggen tot het liedje uit is",
 	"De lichtjesstoet": "Rustig aan is snel genoeg. Komt er een windvlaag, dan gas helemaal los",
 	"Het slaat los": "De wind duwt van opzij. Stuur flauw, en gebruik niet je volle gas",
 }
 ## What you can do in free roam from then on.
-const OPENS := {"De eerste nacht": "Bommetjes van je eigen vlot", "Snoek voor vier": "Vissen", "De bak van Geert": "De schuur van Geert", "Vallen voor geld": "De banaan", "Wie at het bier op?": "De natuurkaart", "De piano van Sjaak": "De verhuizing", "Om de mooiste plek": "Het watergevecht"}
+const OPENS := {"De eerste nacht": "Bommetjes van je eigen vlot", "Lange valt lang": "Een hond op de kant", "Snoek voor vier": "Vissen", "De bak van Geert": "De schuur van Geert", "Vallen voor geld": "De banaan", "Wie at het bier op?": "De natuurkaart", "De piano van Sjaak": "De verhuizing", "Om de mooiste plek": "Het watergevecht", "Tachtig kaarsjes": "Het beestenkoor"}

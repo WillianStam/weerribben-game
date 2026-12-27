@@ -140,5 +140,12 @@ func _run() -> void:
 		for w in [150.0, 170.0, 250.0]:
 			for s in Menus.lines(preload("res://scripts/look.gd").body(), main.OUTING_CARDS[q][0], w, 15):
 				check(preload("res://scripts/look.gd").body().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x <= w, "op de kaart van %s past: %s" % [q, s])
+	# Two sides, and everything is on one of them.
+	var there := []
+	for on in ["vrij", "bak"]:
+		main.outing = on
+		main._page("water")
+		there.append(main.hud.menus.panel.get_child_count())
+	check(there[0] + there[1] == main.OUTINGS.size() and there.max() <= 8, "varen en spelletjes: %s" % [there])
 	print("KLAAR menu, fouten: ", bad)
 	quit()

@@ -113,11 +113,11 @@ func _run() -> void:
 	main._main_menu()
 	check(not t.on and not main.keil.on and not main.bom.on and not main.slinger.on, "en dan is het klaar")
 	var seen := {}
-	for i in 80:
+	for i in 120:
 		var d: Array = t.draw()
 		for p in d: seen[p] = 1
 		if d.size() != 3 or "race" in d and d[-1] != "race": check(false, "raar lot: %s" % [d])
-	check(seen.size() == 11, "alles kan uit de hoed komen")
+	check(seen.size() == 12, "alles kan uit de hoed komen")
 	main.plan = "lot"
 	main._begin("kamp")
 	check(t.on and t.parts.size() == 3, "het lot kiest: %s" % [t.parts])

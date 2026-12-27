@@ -21,7 +21,7 @@ func _run() -> void:
 	root.add_child(main)
 	main.set_process(false)
 	main.set_physics_process(false)
-	for w in {"belt": [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, "vlot", "koffer", "jaar"], "zwartsluis": [12], "kalenberg": [13, 14], "giethoorn": [9], "beulaker": [10, "slot"]}[where]:
+	for w in {"belt": [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, "vlot", "koffer", "jaar"], "zwartsluis": [12], "kalenberg": [13, 14], "giethoorn": [9], "beulaker": [10, "slot"]}[where]:
 		var ended := [0]
 		main.game = "story"
 		main.menu_open = true
@@ -45,14 +45,14 @@ func _run() -> void:
 		await process_frame
 	if where == "belt":
 		# Once more from the list, and then back to the list, with the raft as it is now.
-		for k in 64: main.story.done[main.Story.FIRST + k] = 2
+		for k in 68: main.story.done[main.Story.FIRST + k] = 2
 		for q in [[17, 72], ["jaar", main.Story.FIRST + 52]]:
 			main._page("verhaal")
 			main.play_film(q[0], q[1])
 			var was: int = main.vlot.shown.size()
 			check(main.scene.on and main.hud.menus.page == "film" and was < 7, "de film van %s nog eens, met %d stukken op het vlot" % [q[0], was])
 			main.scene.skip()
-			check(main.hud.menus.page == "verhaal" and main.vlot.shown.size() == 64 and main.world.late == 0.0, "en dan terug naar de lijst")
+			check(main.hud.menus.page == "verhaal" and main.vlot.shown.size() == 68 and main.world.late == 0.0, "en dan terug naar de lijst")
 	# The whole way in: film, talk, lesson, job.
 	var i: int = {"belt": 0, "giethoorn": 38, "beulaker": 43, "zwartsluis": 52, "kalenberg": 56}[where]
 	while main.Story.JOBS[i].get("place", "belt") != where: i += 1

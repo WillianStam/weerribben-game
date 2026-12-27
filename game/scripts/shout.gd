@@ -39,7 +39,7 @@ func _ready() -> void:
 
 
 ## who: "kant", "boot" or "visser", or the text itself. follows: something with a place on the water that moves, or null.
-func call_out(who: String, at: Vector3, follows = null) -> void:
+func call_out(who: String, at: Vector3, follows = null, size := 1.0) -> void:
 	var p: Array = _pool[_turn % _pool.size()]
 	# One balloon per head.
 	for q in _pool:
@@ -56,6 +56,7 @@ func call_out(who: String, at: Vector3, follows = null) -> void:
 	if cam: voice.call_out(p[0].text, clampf(1.15 - cam.global_position.distance_to(at) / 48.0, 0.0, 0.9))
 	p[2] = at
 	p[3] = follows
+	p[0].set_meta("size", size)
 
 
 ## Right beside the camera somebody's "Mijn sokken!" would fill the whole screen: never wider than half of it.
@@ -99,6 +100,6 @@ func update(dt: float) -> void:
 		p[0].position = p[2] + Vector3(0.05 * sin(age * 40.0) * maxf(0.0, 0.5 - age), 0.5 * minf(age * 5.0, 1.0), 0)
 		var small := 1.0
 		if cam: small = fit(p[0].get_meta("wide", 1.0), -cam.to_local(p[0].global_position).z)
-		p[0].scale = Vector3.ONE * minf(1.0, age * 7.0) * small
+		p[0].scale = Vector3.ONE * minf(1.0, age * 7.0) * minf(small, p[0].get_meta("size", 1.0))
 		if cam: p[0].position += cam.global_basis.x * beside(p[0], p[0].get_meta("wide", 1.0) * p[0].scale.x)
 		p[0].modulate.a = clampf(p[1] * 3.0, 0.0, 1.0)

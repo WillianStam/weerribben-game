@@ -7,6 +7,7 @@ const Look = preload("res://scripts/look.gd")
 const Craft = preload("res://scripts/craft.gd")
 const Dress = preload("res://scripts/dress.gd")
 const Person = preload("res://scripts/person.gd")
+const Hond = preload("res://scripts/hond.gd")
 const PLACE_OF := {"plank": "werk_gras", "band": "werk_hok", "deur": "werk_hok", "kneeboard": "werk_winkel", "wakeboard": "werk_winkel", "surf": "werk_winkel", "ik": "werk_winkel"}
 const NAMES := {"werk_gras": "Het grasveldje", "werk_hok": "Het schuurtje", "werk_winkel": "Watersport De Hekgolf", "werk_schuur": "De botenschuur", "werk_zaak": "Jachtwerf De Wijde"}
 const NEED := [4, 12, 25, 45]
@@ -149,6 +150,12 @@ func show_up(what: String, file: String, stars: int, build: Callable, upright :=
 		_me.position = Vector3.ZERO
 		_me.rotation.y = -PI * 0.5
 		_me.snap({"hl": Vector3(-0.30, 1.0, -0.12), "hr": Vector3(0.30, 1.0, -0.12)})
+		if Hond.known() and not Hond.home():
+			var pal := Node3D.new()
+			stand.add_child(pal)
+			pal.position = Vector3(0.10, 0, 0.72)
+			pal.rotation.y = -PI * 0.5
+			Hond.dye(Hond.make(pal), Dress.CLOTH[Dress.me.hond[1]])
 		return
 	var m: Node3D = build.call(stand, file)
 	m.position = Vector3.ZERO

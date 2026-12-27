@@ -294,13 +294,25 @@ func _logo(c: Control) -> void:
 
 
 ## What there is to do on the water without a story: a picture for each. list: [key, name, what it is, colour, picture]
-func water(list: Array) -> void:
+## All fourteen on one page make small letters: the outings on one side, the games on the other. on: what you did last.
+const GAMES := ["banaan", "nat", "gitaar", "bak", "koor", "steek", "fierljep", "kamp"]
+
+func water(all: Array, on: String) -> void:
 	_open("water", 0.35)
 	_back("home")
 	_title("Vrij varen")
 	var m := margins()
 	var gap := 16.0
 	var top := m.y + 96.0
+	var games := on in GAMES
+	var list := all.filter(func(q): return (q[0] in GAMES) == games)
+	var wide := 190.0 if not tall else (view.x - 2 * m.x - gap) * 0.5
+	for i in 2:
+		var here := games == (i == 1)
+		var b := Look.button(["Varen", "Spelletjes"][i], Look.ORANGE if here else Look.WOOD, 26)
+		if not here: _press(b, water.bind(all, GAMES[0] if i == 1 else "vrij"))
+		_put(b, Rect2(view.x - m.x - (2 - i) * wide - (1 - i) * gap, m.y + (92.0 if tall else 2.0), wide, 72))
+	if tall: top += 84.0
 	var r := Rect2(m.x, top, view.x - 2 * m.x, view.y - top - maxf(m.y, 24.0) - (20.0 if tall else 0.0))
 	panel = Control.new()
 	panel.mouse_filter = MOUSE_FILTER_IGNORE
@@ -308,7 +320,7 @@ func water(list: Array) -> void:
 	for i in list.size():
 		var q: Array = list[i]
 		var at: Rect2
-		if tall and list.size() > 6:
+		if tall and list.size() > 5:
 			# Two by two: in a strip you cannot see what the picture is.
 			var rows := ceili(list.size() / 2.0)
 			var h := minf(300.0, (r.size.y - gap * (rows - 1)) / rows)

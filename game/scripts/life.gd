@@ -433,8 +433,8 @@ func _free() -> bool:
 func step(dt: float, playing: bool) -> void:
 	clock += dt
 	var boat = main.boat
-	# A tow boat with somebody on the rope takes up the whole canal.
-	if alone != (main.mode == "board" and not Map.home()):
+	# A tow boat with somebody on the rope takes up the whole canal. And whoever is learning to steer gets the water to themselves.
+	if alone != (main.lesson.on or main.mode == "board" and not Map.home()):
 		alone = not alone
 		traffic.visible = not alone
 	if not alone: traffic.step(dt, clock, boat.pos)

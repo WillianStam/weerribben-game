@@ -261,6 +261,8 @@ var under := 0.0
 var _moo := 0.0
 var _eye := 3.0            # how high the camera hung in the last picture
 var crate := Crate.new()
+## The dog on the bow.
+var hond = preload("res://scripts/hond.gd").new()
 var landing := Landing.new()
 var _drops: Array = []         # splashes for whoever skims over the water
 var _tumble := Vector3.ZERO    # what is left of a turn that went wrong
@@ -530,6 +532,8 @@ func _ready() -> void:
 	add_child(knal)
 	add_child(bak)
 	bak.setup(self)
+	add_child(koor)
+	koor.setup(self)
 	add_child(steek)
 	steek.setup(self)
 	add_child(doll)
@@ -549,6 +553,7 @@ func _ready() -> void:
 		prizes.add("fles")
 		_on_event(what, points))
 	toss.splash.connect(func(at):
+		hond.fetch(at)
 		life.shout.call_out(["Plons!", "Statiegeld!", "Zonde!"].pick_random(), at + Vector3(0, 1.2, 0))
 		sound.one("plop", 1.5, 0.7))
 	toss.hit.connect(func(u):
@@ -556,6 +561,9 @@ func _ready() -> void:
 		life.shout.call_out(["Au! Mijn pet!", "Dat is statiegeld!", "Wie gooit daar?"].pick_random(), Vector3(u.pos.x, 2.6, u.pos.y))
 		sound.one("thud", 1.6)
 		_on_event("Raak gegooid", Toss.HIT))
+	hond.main = self
+	add_child(hond)
+	hond.setup()
 	add_child(workshop)
 	workshop.setup(world.leaf())
 	m.choose_level.connect(func(k):
@@ -1111,11 +1119,11 @@ func _shed() -> Dictionary:
 		"ik":
 			d.place = "De spiegel"
 			d.coming = ""
-			d.slots = Dress.SLOTS.keys().map(func(k): return [k, Dress.SLOTS[k], k])
+			d.slots = Dress.SLOTS.keys().filter(func(k): return k != "hond" or hond.known()).map(func(k): return [k, Dress.SLOTS[k], k])
 			d.slot = body_slot
 			d.items = Dress.WHAT[body_slot].keys().map(func(k): return [k, Dress.WHAT[body_slot][k], 0])
 			d.on = Dress.me[body_slot][0]
-			d.info = {"haar": "Waait mee als je hard vaart.", "gezicht": "De kleur is die van je huid.", "hoed": "Blijft zitten. Meestal.", "vest": "Achter de boot heb je er altijd een aan.", "kleren": "Achter de boot gaat de tuinbroek uit."}[body_slot]
+			d.info = {"hond": "Haalt je flesjes terug. De doek mag een andere kleur.", "haar": "Waait mee als je hard vaart.", "gezicht": "De kleur is die van je huid.", "hoed": "Blijft zitten. Meestal.", "vest": "Achter de boot heb je er altijd een aan.", "kleren": "Achter de boot gaat de tuinbroek uit."}[body_slot]
 			if not (body_slot == "hoed" and d.on in ["bloot", "schipper"] or body_slot == "vest" and d.on == "geen" or body_slot == "haar" and d.on == "kaal"):
 				d.colours = Dress.COLOURS[body_slot].map(func(c): return [c, 0])
 				d.colour = Dress.me[body_slot][1]
@@ -1189,6 +1197,7 @@ var helling = preload("res://scripts/helling.gd").new()
 var band = preload("res://scripts/gitaar.gd").new()
 var knal = preload("res://scripts/knal.gd").new()
 var bak = preload("res://scripts/bakken.gd").new()
+var koor = preload("res://scripts/koor.gd").new()
 var steek = preload("res://scripts/steken.gd").new()
 var _before := []
 func _tricks() -> void:
@@ -1322,7 +1331,7 @@ func _page(page: String) -> void:
 		workshop.leave()
 		_return_parts()
 	match page:
-		"water": m.water(OUTINGS.map(func(q): return [q[0], q[1]] + OUTING_CARDS[q[0]]))
+		"water": m.water(OUTINGS.map(func(q): return [q[0], q[1]] + OUTING_CARDS[q[0]]), outing)
 		"jachten":
 			m.wall("jachten", "Achtervolging", "jacht_", Pursuit.LEVELS.keys().map(func(k): return [k, Pursuit.LEVELS[k].name, Pursuit.CARDS[k][0] if _chase_open(k) else "Haal eerst twee sterren bij de vorige", Pursuit.CARDS[k][1], jacht_medals.get(k, 0), _chase_open(k)]))
 		"races":
@@ -1399,6 +1408,10 @@ func _page(page: String) -> void:
 			if outing == "steek":
 				world.mood("dag")
 				m.ready_page("vrij", {"title": "Het steekspel", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": [], "kind": kind, "info": "", "bars": [], "goal": "Twee punters, twee stokken, één blijft er droog. Sleep je bal op de buik van de ander tot het klapt. Blijf daarna staan: druk op de kant waar je níét heen valt. Vijf man uit het dorp, drie droge broeken.", "record": "Beste: %d punten" % steek.record() if steek.record() > 0 else "", "start": "Op de plank", "begin": "steek"})
+				return
+			if outing == "koor":
+				world.mood("avond")
+				m.ready_page("vrij", {"title": "Het beestenkoor", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": [], "kind": kind, "info": "", "bars": [], "goal": "Vier vrienden bij het vuur, vier beesten. Ze doen een rij voor en jij tikt hem na. Gaat het goed, dan komt er eentje bij. En soms moet je je ogen dichtdoen.", "record": "Langste rij: %d" % koor.record() if koor.record() > 0 else "", "start": "Beginnen", "begin": "koor"})
 				return
 			if outing == "bak":
 				world.mood("avond")
@@ -1589,6 +1602,19 @@ func _news(what: String) -> void:
 		day.asked = what if what != "leuning" else "brug"
 		_begin("dag")
 		return
+	if what == "hond":
+		waters = "belt"
+		begin_at = "belt"
+		var same := Map.place == "belt"
+		play(false)
+		if same and not hond.known():
+			hond.update(0.0)
+			if hond.state == "kant":
+				# A little way back along the lap: he comes into sight by himself.
+				route_at = posmod(hond.near_at - 13, Map.route.size())
+				boat.place(Map.route[route_at], Map.route[(route_at + 2) % Map.route.size()] - Map.route[route_at], 0.0)
+				world.arrive(boat.pos)
+		return
 	if what == "cup":
 		_page("cup")
 		return
@@ -1673,7 +1699,7 @@ func _news(what: String) -> void:
 				world.arrive(boat.pos)
 				break
 		return
-	if what in ["banaan", "sjouw", "nat", "gitaar", "bak", "steek", "zoek", "kalender", "fierljep", "zeilen"]:
+	if what in ["banaan", "sjouw", "nat", "gitaar", "bak", "koor", "steek", "zoek", "kalender", "fierljep", "zeilen"]:
 		outing = what
 		_page("vrij")
 		return
@@ -1749,6 +1775,7 @@ func _begin(what: String) -> void:
 		"jacht": play_chase()
 		"gitaar": play_guitar()
 		"bak": play_grill()
+		"koor": play_choir()
 		"steek": play_still("steek")
 		"fierljep": play_still("fierljep")
 		_:
@@ -1830,7 +1857,7 @@ func play_job(i: int, talk := true) -> void:
 	else: start.call()
 
 
-static func _late(week: int) -> float: return {6: 0.45, 13: -1.0, 14: -1.0, 15: 0.0}.get(week, 1.0 if week > 6 else 0.0)
+static func _late(week: int) -> float: return {6: 0.45, 13: -1.0, 14: -1.0, 15: 0.0, 16: 0.0}.get(week, 1.0 if week > 6 else 0.0)
 
 
 ## A film you have had, once more; afterwards back to the list. which: a part of the story, or the name of an ending.
@@ -1959,9 +1986,16 @@ func play_guitar() -> void:
 
 
 ## The barbecue, with whoever sits at the fire. Between friends the tongs go round.
-func play_grill() -> void:
+func play_grill() -> void: _at_fire("bak", "play_grill")
+
+
+## The choir of beasts, at the same fire.
+func play_choir() -> void: _at_fire("koor", "play_choir")
+
+
+func _at_fire(what: String, by: String) -> void:
 	waters = "belt"
-	if _sail_to("belt", "play_grill", []): return
+	if _sail_to("belt", by, []): return
 	lesson.stop()
 	pursuit.stop()
 	duty.stop()
@@ -1978,10 +2012,10 @@ func play_grill() -> void:
 	boat.place(fire.moor, fire.out.orthogonal(), 0.0)
 	world.arrive(boat.pos)
 	world.between("avond", "nacht", 0.10)
-	bak.begin(func():
+	get(what).begin(func():
 		fire.stop()
 		_main_menu()
-		outing = "bak"
+		outing = what
 		_page("vrij"))
 
 
@@ -2429,6 +2463,7 @@ func _off() -> void:
 	fierljep.leave()
 	helling.leave()
 	bak.leave()
+	koor.leave()
 	steek.leave()
 	band.stop()
 	knal.stop()
@@ -2641,6 +2676,7 @@ func _main_menu() -> void:
 	fierljep.leave()
 	helling.leave()
 	bak.leave()
+	koor.leave()
 	steek.leave()
 	_no_foe()
 	TRACKS.eigen = Baan.mine()
@@ -2687,7 +2723,7 @@ func _season() -> String:
 		if World.december(): return "winter"
 		var month: int = Time.get_date_dict_from_system().month
 		return "herfst" if month in [10, 11] else "lente" if month in [3, 4, 5] else "avond"
-	return "avond" if last == 14 else "lente" if last in [12, 13] else "nacht" if last == 11 else "herfst" if last >= 7 else "avond"
+	return "avond" if last in [14, 15] else "lente" if last in [12, 13] else "nacht" if last == 11 else "herfst" if last >= 7 else "avond"
 
 
 ## Back to the page where you choose the race.
@@ -2736,6 +2772,7 @@ func _pause() -> void:
 	fierljep.leave()
 	helling.leave()
 	bak.leave()
+	koor.leave()
 	steek.leave()
 	if not started:
 		return
@@ -2935,7 +2972,7 @@ func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 
 
 ## Weather for sailing around, and the stars that bring it.
-const OUTINGS := [["dag", "Een hele dag"], ["vrij", "Vrij varen"], ["banaan", "De banaan"], ["nat", "Het watergevecht"], ["zoek", "Verstoppertje"], ["kalender", "De kalender"], ["zeilen", "De zeilwedstrijd"], ["sjouw", "De verhuizing"], ["gitaar", "Gitaar bij het vuur"], ["bak", "De barbecue"], ["steek", "Het steekspel"], ["fierljep", "Fierljeppen"], ["kamp", "De waterspelen"]]
+const OUTINGS := [["dag", "Een hele dag"], ["vrij", "Vrij varen"], ["banaan", "De banaan"], ["nat", "Het watergevecht"], ["zoek", "Verstoppertje"], ["kalender", "De kalender"], ["zeilen", "De zeilwedstrijd"], ["sjouw", "De verhuizing"], ["gitaar", "Gitaar bij het vuur"], ["bak", "De barbecue"], ["koor", "Het beestenkoor"], ["steek", "Het steekspel"], ["fierljep", "Fierljeppen"], ["kamp", "De waterspelen"]]
 ## The same on cards: a line about each, the colour and the picture.
 const OUTING_CARDS := {
 	"dag": ["Met je vrienden, tot het vuur", Color(0.62, 0.40, 0.12), "dag"],
@@ -2948,6 +2985,7 @@ const OUTING_CARDS := {
 	"sjouw": ["Een piano achter je boot", Color(0.62, 0.26, 0.20), "sjouw"],
 	"gitaar": ["Speel zo dat iedereen meezingt", Color(0.52, 0.26, 0.10), "gitaar"],
 	"bak": ["Goudbruin, en niet voor de eend", Color(0.60, 0.20, 0.12), "bak"],
+	"koor": ["Kwak, boe, woef, bè. En nu jij", Color(0.40, 0.24, 0.46), "koor"],
 	"fierljep": ["Over de sloot. Of erin", Color(0.30, 0.44, 0.14), "fierljep"],
 	"steek": ["Stoot ze van hun plank", Color(0.12, 0.42, 0.40), "steek"],
 	"kamp": ["Zeven spelletjes, één beker", Color(0.16, 0.28, 0.58), "kamp"]}
@@ -3258,6 +3296,7 @@ func _physics_process(dt: float) -> void:
 		band.step(dt)
 		knal.step(dt)
 		bak.step(dt)
+		koor.step(dt)
 		steek.step(dt)
 		day.idle(dt)
 		if game == "story" and day.tent.on: day.tent.step(dt)
@@ -3299,7 +3338,8 @@ func _physics_process(dt: float) -> void:
 	vissen.step(dt, self)
 	_throttle(dt)
 	shower.step(dt)
-	if game != "race" and mode == "boat" and not duty.aboard and not pursuit.on: life.nature.step(dt, boat, life.birds.groups)
+	# Not in a lesson: the message would stay unseen, and the first animal on the card deserves better.
+	if game != "race" and mode == "boat" and not duty.aboard and not pursuit.on and not lesson.on: life.nature.step(dt, boat, life.birds.groups)
 	boat.step(dt)
 	_still_wanted(dt)
 	if mode == "board":
@@ -3578,6 +3618,7 @@ func _show(dt: float) -> void:
 	ready_.work(dt)
 	Book.tick(dt, not started or absf(boat.speed) < 3.0 and mode == "boat")
 	life.update(dt)
+	hond.update(dt)
 	vissen.update(dt, boat.time, boat)
 	banaan.update(dt, boat)
 	nat.update(dt, boat)
@@ -3604,6 +3645,7 @@ func _show(dt: float) -> void:
 	band.update()
 	knal.update()
 	bak.update(dt)
+	koor.update(dt)
 	steek.update(dt)
 	day.other.update(dt, boat.time, Vector3(boat.pos.x, boat.y + 1.0, boat.pos.y))
 	bom.offer(dt)
@@ -3685,6 +3727,9 @@ func _show(dt: float) -> void:
 		arrow.visible = false
 	elif steek.on:
 		steek.view(cam, portrait, dt)
+		arrow.visible = false
+	elif koor.on:
+		koor.view(cam, portrait, dt)
 		arrow.visible = false
 	elif bak.on:
 		bak.view(cam, portrait, dt)
@@ -4431,6 +4476,7 @@ func _fish(what: String, cm: int, best: bool) -> void:
 
 
 func _on_crash(reason: String) -> void:
+	hond.saw(-1.0)
 	toss.reset()
 	goals.fell()
 	if racing: lost.hit(reason)
@@ -4479,6 +4525,7 @@ func _measure() -> void:
 
 func _on_landed(air: float) -> void:
 	_measure()
+	hond.saw(air)
 	if game == "run" and mode == "board" or _filmed(): again.landed(air)
 	toss.landed()
 	var power := clampf((air - 0.3) / 0.9, 0.0, 1.0)

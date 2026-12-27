@@ -1187,3 +1187,28 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - Foto maken met de telefoon rechtop: verschijnt de balk van de browser, dan schuiven de knoppen mee in plaats van onder de rand te vallen. En het aftelcijfer staat niet meer over de tekst.
 - `tests/tijd.gd` meet nu ook de zeilwedstrijd. Die meting vond een fout: begon je meteen na het watergevecht aan iets anders, dan bleef het gevecht half doorlopen. Elk uitje ruimt nu alles op wat er nog liep (`_drop`).
 
+## Ronde 147: Modder, en de eerste minuut
+
+- In een les is het water van jou: geen koeienpont of toerist die dwars door je eerste bochten vaart, en geen vondst op de natuurkaart waarvan de melding achter het leskaartje verdwijnt. Eerst stond er na twee seconden "1000 punten" zonder dat iemand wist waarom.
+- **Een hond aan boord** (`hond.gd`, model `hond`): Modder, een kooikerhondje. De eerste keer zit hij in het vrije varen ergens op de kant; vaar je rustig langs, dan springt hij op je boeg en blijft hij. Vaar je hem voorbij, dan rent hij vooruit naar de volgende kant. Oren in de wind, meekijken en blaffen naar wie er langs vaart.
+- Gooi je een flesje, dan springt hij erachteraan en zwemt hij terug langs je eigen spoor, dus door de sloten en niet dwars door de tuinen. Medaille "Braaf!".
+- Niet in het verhaal, daar is de boeg voor de spullen. In de schuur (Ik, Hond) blijft hij thuis of krijgt hij een andere halsdoek. Is hij niet mee, dan zit hij op het vlot. Proef: `tests/hond.gd`.
+
+## Ronde 148: hij kijkt achterom
+- Hang je zelf achter de boot, dan zit Modder op de boeg van de sleepboot, met zijn rug naar het water en zijn ogen op jou. Een hoge sprong of een val is een "WOEF!" waard (`hond.saw`).
+
+## Ronde 149: weekend 17, een hond van niemand
+- Juli op het vlot. Vier klussen met Modder: zijn natte pootjes volgen tot je hem op de kant vindt, hem vijf lege flessen van Truus laten ophalen, samen vluchten omdat hij niet is aangelijnd, en 's avonds een wedstrijd tegen de barones. Van haar viel hij drie jaar geleden van boord. Of hij sprong.
+- Op het vlot: een hok van een halve roeiboot (daar zit hij als hij niet mee is), een rek vol statiegeld, een riem zonder hond, en zijn portret in olieverf.
+- Nieuwe soorten klus in `story.gd`: `hond` (spoor en dan zoeken) en `flesjes` (`_bottles_ahead`). In klussen met `dog` zit hij altijd op de boeg.
+
+## Ronde 150: hij ruikt iets
+- Modder ruikt dieren die nog niet op je natuurkaart staan, van zo'n tachtig meter ver (`hond._nose`). Dan houdt hij zijn mond, kijkt die kant op, en zie je in beeld links of rechts en hoe ver. Alleen in het vrije varen, en met rust ertussen.
+
+## Ronde 151: het beestenkoor
+- Een nieuw spelletje bij het vuur (`koor.gd`): vier vrienden zijn een eend, een koe, een hond en een schaap. Ze doen een rij voor, jij tikt hem na, en elke keer komt er eentje bij. Rij vijf, acht en elf doe je met je ogen dicht: dan zie je alleen het woord. Omdat het woord er altijd staat, kan het ook met het geluid uit.
+- Eén fout mag, daarna is het klaar. Ook om de beurt op één telefoon, en in de hoed van de driekamp. In het verhaal wijst "Tachtig kaarsjes" ernaar. Proef: `tests/koor.gd`.
+
+## Ronde 152: Varen en Spelletjes
+- Veertien kaarten op één pagina gaf heel kleine letters met de telefoon liggend. Vrij varen heeft nu twee kanten: Varen (zes) en Spelletjes (acht). Kom je terug, dan sta je weer aan de kant waar je was.
+

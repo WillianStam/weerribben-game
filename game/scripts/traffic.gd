@@ -146,6 +146,7 @@ func make_room(me: Vector2, clock: float) -> void:
 
 
 func near(me: Vector2, reach: float) -> Array:
+	if not visible: return []
 	return boats.filter(func(b): return b.pos.distance_squared_to(me) < reach * reach)
 
 

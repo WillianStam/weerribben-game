@@ -25,6 +25,7 @@ func _run() -> void:
 		"kalender": func(): main.play_calendar("belt"),
 		"gitaar": func(): main.play_guitar(),
 		"bak": func(): main.play_grill(),
+		"koor": func(): main.play_choir(),
 		"keil": func(): main.play_still("keil"),
 		"bom": func(): main.play_still("bom"),
 		"touw": func(): main.play_still("touw"),

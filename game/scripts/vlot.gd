@@ -2,6 +2,8 @@ extends Node3D
 ## Your own raft. It starts as four drums and some old planks, and every job of the summer adds a piece that you can see.
 ## Your friends sit on it, and after a job you get to watch the new piece arrive.
 
+const Hond = preload("res://scripts/hond.gd")
+const Dress = preload("res://scripts/dress.gd")
 const Map = preload("res://scripts/map.gd")
 const Person = preload("res://scripts/person.gd")
 const World = preload("res://scripts/world.gd")
@@ -60,7 +62,8 @@ const PIECES := [
 	["pegels", "IJspegels aan het dak"], ["schaatsen", "Zes paar schaatsen aan de lijn"], ["schots", "Een schots met een sneeuwpop"], ["teller", "Een bord dat aftelt"],
 	["eendhuis", "Een huisje voor de eend"], ["paastak", "Een tak met eieren"], ["tulpen", "Een bad vol tulpen"], ["bankje", "Een bankje waar nog plek is"],
 	["springstok", "Een springstok, volgens voorschrift"], ["kalender", "De kalender van Truus"], ["ligstoel", "Een ligstoel met een parasol"], ["letterlijn", "Vijf letters aan een lijn"],
-	["windwijzer", "Een windwijzer van een koekenpan"], ["buutpaal", "Een paal om buut te roepen"], ["zeilmat", "Een hangmat van een oud zeil"], ["motorbak", "Een motor met zes bloemen"]]
+	["windwijzer", "Een windwijzer van een koekenpan"], ["buutpaal", "Een paal om buut te roepen"], ["zeilmat", "Een hangmat van een oud zeil"], ["motorbak", "Een motor met zes bloemen"],
+	["hok", "Een hok van een halve boot"], ["flessenrek", "Een rek vol statiegeld"], ["riem", "Een riem, zonder hond"], ["portret", "Een portret van Frederik Willem"]]
 ## The storm takes the raft apart; until everybody brings back what they found, this is what is left.
 const STORM := 19
 ## Pieces that would land out of sight: first the camera goes there. What it looks at, and from where.
@@ -71,9 +74,10 @@ const CLOSE := {24: [Vector3(3.7, 0.8, -0.2), Vector3(8.6, 2.0, -4.6)], 25: [Vec
 	48: [Vector3(0.0, 2.2, 0.2), Vector3(-1.6, 1.8, 6.4)], 49: [Vector3(6.5, 2.1, 1.6), Vector3(5.4, 2.0, 6.6)], 50: [Vector3(11.3, 0.9, 1.2), Vector3(9.4, 2.1, 7.4)], 51: [Vector3(6.6, 3.6, -1.5), Vector3(5.8, 3.0, 6.0)],
 	52: [Vector3(-5.3, 0.7, 3.4), Vector3(-6.6, 2.0, 8.6)], 53: [Vector3(7.95, 1.9, 3.25), Vector3(6.9, 2.4, 6.6)], 54: [Vector3(-7.7, 0.8, 3.1), Vector3(-6.4, 2.2, 7.6)], 55: [Vector3(11.3, 0.9, 4.0), Vector3(8.6, 2.2, 9.0)],
 	56: [Vector3(12.2, 1.9, 4.4), Vector3(9.8, 2.2, 11.4)], 57: [Vector3(10.6, 1.4, 4.4), Vector3(9.6, 2.0, 8.6)], 58: [Vector3(14.1, 1.2, 3.9), Vector3(12.2, 2.4, 9.4)], 59: [Vector3(11.5, 2.1, 4.4), Vector3(11.0, 2.2, 10.2)],
-	60: [Vector3(16.7, 2.4, 3.6), Vector3(15.0, 2.6, 11.0)], 61: [Vector3(19.1, 1.5, 3.4), Vector3(17.6, 2.2, 8.4)], 62: [Vector3(17.7, 1.0, 3.5), Vector3(16.6, 2.4, 8.2)], 63: [Vector3(17.9, 0.9, 4.2), Vector3(17.0, 1.9, 8.6)]}
+	60: [Vector3(16.7, 2.4, 3.6), Vector3(15.0, 2.6, 11.0)], 61: [Vector3(19.1, 1.5, 3.4), Vector3(17.6, 2.2, 8.4)], 62: [Vector3(17.7, 1.0, 3.5), Vector3(16.6, 2.4, 8.2)], 63: [Vector3(17.9, 0.9, 4.2), Vector3(17.0, 1.9, 8.6)],
+	64: [Vector3(21.3, 1.1, 3.9), Vector3(20.0, 2.2, 8.8)], 65: [Vector3(20.6, 1.0, 4.0), Vector3(20.2, 1.9, 7.4)], 66: [Vector3(22.3, 0.9, 4.3), Vector3(21.4, 1.9, 7.8)], 67: [Vector3(22.4, 1.3, 3.6), Vector3(21.7, 1.8, 6.6)]}
 ## The picture for the album at the end of every weekend.
-const PHOTO := {3: "Weekend 1. Het vlot heeft een vlag.", 7: "Weekend 2. De snoek zat op de bank.", 11: "Weekend 3. De motor doet het niet.", 15: "Weekend 4. Er wonen ook otters.", 19: "Weekend 5. Wat er nog van over was.", 23: "Weekend 6. Zes borden, twaalf mensen.", 27: "Weekend 7. Iedereen ging naar huis. Hier.", 31: "Weekend 8. Bij Slof thuis. De deur is dicht.", 35: "Weekend 9. Met vakantie. Naar huis.", 39: "Weekend 10. Vlotfest. Uitverkocht.", 43: "Weekend 11. Oma is tachtig. De taart leeft nog.", 47: "Weekend 12. Elf lampionnen, en een maan.", 51: "Weekend 13. Nog 171 dagen.", 55: "Weekend 14. Eén jaar. Er is nog plek.", 59: "Weekend 15. Wouter is vrij.", 63: "Weekend 16. Zes cilinders, zes bloemen."}
+const PHOTO := {3: "Weekend 1. Het vlot heeft een vlag.", 7: "Weekend 2. De snoek zat op de bank.", 11: "Weekend 3. De motor doet het niet.", 15: "Weekend 4. Er wonen ook otters.", 19: "Weekend 5. Wat er nog van over was.", 23: "Weekend 6. Zes borden, twaalf mensen.", 27: "Weekend 7. Iedereen ging naar huis. Hier.", 31: "Weekend 8. Bij Slof thuis. De deur is dicht.", 35: "Weekend 9. Met vakantie. Naar huis.", 39: "Weekend 10. Vlotfest. Uitverkocht.", 43: "Weekend 11. Oma is tachtig. De taart leeft nog.", 47: "Weekend 12. Elf lampionnen, en een maan.", 51: "Weekend 13. Nog 171 dagen.", 55: "Weekend 14. Eén jaar. Er is nog plek.", 59: "Weekend 15. Wouter is vrij.", 63: "Weekend 16. Zes cilinders, zes bloemen.", 67: "Weekend 17. Modder. Of Frederik Willem."}
 ## What you may change yourself while you sit there: [key, name, number of jobs it takes, whose weekend that is].
 const FLAGS := [["", "De koffer", 4], ["piraat", "Piraat", 4], ["kikker", "Kikker", 8], ["bier", "Een pul", 12], ["oranje", "Oranje", 16]]
 const BESIDE := [["", "Niks ernaast", 0], ["flamingo", "Een flamingo", 8], ["glijbaan", "Een glijbaan", 12], ["hottub", "Een hottub", 20]]
@@ -235,7 +239,7 @@ func build(list: Array) -> void:
 ## quarter of the work.
 const ROUGH := [0.0, 0.025, 0.07]
 ## The shadow comes from a rough raft without the small things: nobody counts the tulips in it.
-const SMALL := ["taart", "tulpen", "paastak", "pegels", "haringen", "lampjes", "bieten", "boxen", "tafel", "stenen", "beker", "sokken", "schaatsen", "bord", "deurmat", "kalender", "letterlijn", "motorbak", "zeilmat"]
+const SMALL := ["taart", "tulpen", "paastak", "pegels", "haringen", "lampjes", "bieten", "boxen", "tafel", "stenen", "beker", "sokken", "schaatsen", "bord", "deurmat", "kalender", "letterlijn", "motorbak", "zeilmat", "flessenrek", "riem"]
 var _points := []
 ## By name: the triangles, from fine to rough.
 var _tris := {}
@@ -324,6 +328,30 @@ func show_up(n: Dictionary) -> void:
 
 
 ## Is there something of your own to come home to?
+## Modder, when he is not out with you: he keeps an eye on the water.
+var _pal := {}
+func _dog(clock: float) -> void:
+	var here: bool = Hond.known() and not main.hond.visible and not main.scene.on and not main.hond.on_the_job()
+	if here and _pal.is_empty():
+		var seat := Node3D.new()
+		_whole.add_child(seat)
+		seat.position = Vector3(3.05, DECK, 0.55)
+		seat.rotation.y = PI + 0.5
+		_pal = Hond.make(seat)
+		_pal.seat = seat
+	if _pal.is_empty(): return
+	_pal.seat.visible = here
+	if not here: return
+	# In the first weekend there is not much raft to sit on.
+	if shown.has("hok"):
+		_pal.seat.position = Vector3(21.37, 0.36, 4.0)
+		_pal.seat.rotation.y = PI
+	else: _pal.seat.position = Vector3(3.05, DECK, 0.55) if done.size() > 2 else Vector3(0.15, DECK, 1.0)
+	Hond.dye(_pal, Dress.CLOTH[Dress.me.hond[1] if Dress.me.has("hond") else 0])
+	_pal.head.rotation = Vector3(-0.05 + 0.05 * sin(clock * 6.5), 0.7 * sin(clock * 0.31) * absf(sin(clock * 0.31)), 0)
+	_pal.tail.rotation.y = 0.5 * sin(clock * 9.0) * maxf(0.0, sin(clock * 0.7))
+
+
 func home() -> bool: return Map.place == "belt" and not done.is_empty()
 
 
@@ -354,6 +382,7 @@ func blocks(at: Vector2) -> Array:
 	if shown.has("bankje"): out.append([MID.x + 11.35, MID.y + 4.05, 0.0, 2.5, 1.4, 1.5, 965])
 	if shown.has("ligstoel"): out.append([MID.x + 14.25, MID.y + 3.85, 0.0, 2.4, 1.7, 1.5, 968])
 	if shown.has("windwijzer"): out.append([MID.x + 17.75, MID.y + 3.9, 0.0, 3.4, 1.9, 1.5, 969])
+	if shown.has("hok"): out.append([MID.x + 21.35, MID.y + 3.9, 0.0, 3.4, 1.9, 1.5, 970])
 	if shown.has("eendhuis"): out.append([MID.x - 5.35, MID.y + 3.35, 0.0, 1.8, 1.6, 1.5, 966])
 	if shown.has("tulpen"): out.append([MID.x - 7.75, MID.y + 3.15, 0.0, 2.0, 1.3, 1.5, 967])
 	if beside != "" and shown.has("naam"): out.append([MID.x + SPOT.x, MID.y + SPOT.y, 0.0, 2.6, 2.8, 1.5, 961])
@@ -440,6 +469,7 @@ func _process(dt: float) -> void:
 		_steam.visible = hot_
 	if far > NEAR: return
 	for i in _folk.size(): _act(_folk[i], i, clock, dt, eye - _whole.position)
+	_dog(clock)
 
 
 func _lamp() -> void:
@@ -832,7 +862,8 @@ func _show(dt: float) -> void:
 		else: main.sound.one("splash", 0.6, 0.8)
 	if _photo != "" and _turn > 2.6:
 		var two := 2.2 if shown.has("bijvlot") and not shown.has("podium") else 0.0
-		if shown.has("podium"): main.hud.album.take(Vector3(MID.x + 0.6, 3.2, MID.y + 12.6), Vector3(MID.x + 3.2, 1.6, MID.y), 44.0, _photo)
+		if shown.has("hok"): main.hud.album.take(Vector3(MID.x + 19.4, 2.4, MID.y + 9.2), Vector3(MID.x + 20.9, 1.25, MID.y + 3.9), 44.0, _photo)
+		elif shown.has("podium"): main.hud.album.take(Vector3(MID.x + 0.6, 3.2, MID.y + 12.6), Vector3(MID.x + 3.2, 1.6, MID.y), 44.0, _photo)
 		else: main.hud.album.take(Vector3(MID.x - 5.6 - two, 3.0 + 0.3 * two, MID.y + 10.4 + two), Vector3(MID.x + 0.2 - two, 1.5, MID.y), 44.0, _photo)
 		_photo = ""
 	if t > 4.6 and _landed: tap()
