@@ -925,7 +925,9 @@ func update(boat, trail: Array[Vector4], gate: int) -> void:
 			v = Vector4(trail[j].x, trail[j].y, minf(trail[j].w * 3.0, 1.0) * clampf(1.0 - (boat.time - trail[j].z) / 1.6, 0.0, 1.0), 0)
 		track.append(v)
 	plants.update(boat.time, track)
-	if _cow_mat: _cow_mat.set_shader_parameter("me", boat.pos)
+	if _cow_mat:
+		_cow_mat.set_shader_parameter("me", camp if camp != Vector2.INF else boat.pos)
+		_cow_mat.set_shader_parameter("wide", 130.0 if camp != Vector2.INF else 13.0)
 	for m in _leaf_mats:
 		m.set_shader_parameter("t", boat.time)
 	people.slider = boat.pos if boat.get("canal") and boat.on_land and boat.y < 1.8 else Vector2.INF
@@ -1633,11 +1635,13 @@ var yard := {}
 ## Where the cows stand. They step aside for a boat in their meadow, with a little hop: the shader moves them.
 var cows := PackedVector2Array()
 var _cow_mat: ShaderMaterial
+## Where people sit round a fire: the cows keep further away from it than from a boat.
+var camp := Vector2.INF
 const ASIDE := "
 	vec2 off = MODEL_MATRIX[3].xz - me;
 	float l = max(length(off), 0.05);
 	if (l < 16.0) {
-		float go = (mix(sqrt(l * l + 13.0), l, smoothstep(5.0, 16.0, l)) - l);
+		float go = (mix(sqrt(l * l + wide), l, smoothstep(5.0, 16.0, l)) - l);
 		vec3 to = vec3(off.x / l * go, 0.16 * abs(sin(l * 2.3)) * (1.0 - smoothstep(5.0, 9.0, l)), off.y / l * go);
 		VERTEX += inverse(mat3(MODEL_MATRIX)) * to;
 	}
@@ -1696,7 +1700,7 @@ func _gardens(green: Dictionary, loose: Dictionary, m: Material) -> void:
 			var y := 0.37 if Map._sample(p, 3) < 30.0 else Map.ground(p)
 			return Transform3D(Basis(Vector3.UP, g[2]).scaled(Vector3.ONE * g[3]), Vector3(p.x, y - 0.02, p.y)))
 		if kind.begins_with("cow"):
-			if _cow_mat == null: _cow_mat = _shader(VILLAGE.replace("void vertex()", "uniform vec2 me = vec2(99999.0);\nvoid vertex()").replace("\tplace =", ASIDE))
+			if _cow_mat == null: _cow_mat = _shader(VILLAGE.replace("void vertex()", "uniform vec2 me = vec2(99999.0);\nuniform float wide = 13.0;\nvoid vertex()").replace("\tplace =", ASIDE))
 			for x in list: cows.append(Vector2(x.origin.x, x.origin.z))
 		var mat: Material = _cow_mat if kind.begins_with("cow") else m
 		if kind == "apple":

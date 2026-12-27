@@ -1310,3 +1310,7 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - Wandelaars en toeristen zwaaien met een echte hand: palm, vier vingers en een duim in plaats van een bol (`mapdata/people.py`, `hand`). Hun jas heeft zachte plooien, een rits en een zoom, en in avondlicht houden ze vorm (`people.gd`).
 - Van bovenaf (luchtballon) zweefde de horizonlijn van ronde 172 als een ring boven het meer. Hij zakt nu weg terwijl je stijgt (`shore.gd`, `low_`).
 
+## Ronde 174: samen in de mand
+- In de luchtballon staan jij en Bolle in plaats van twee pionnen: jij aan de brander, Bolle gooit de broodjes, wijst en juicht. De mand is gevlochten en een broodje is een stokbrood met inkepingen (`mand.gd`, `ballon` in make_models.py).
+- Het erf bij de trailerhelling is grind met mos en wielsporen in plaats van een kale zandvlakte (`helling.gd`, YARD). Er stond een koe half in beeld bij de barbecue; koeien blijven nu twaalf meter van een vuur (`world.gd`, `camp`). De donkere rand om uitlegteksten verdwijnt samen met de tekst.
+

@@ -10,6 +10,38 @@ const Person = preload("res://scripts/person.gd")
 const Mate = preload("res://scripts/mate.gd")
 
 const SPOTS := Map.SLIP
+## The slab and everything on it as painted, only the yard is real gravel: stones, moss, and ruts of all those trailers.
+const YARD := "
+shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
+global uniform float snow;
+global uniform float fall;
+varying vec3 at;
+varying float flat_;
+void vertex() {
+	at = VERTEX;
+	flat_ = (MODEL_NORMAL_MATRIX * NORMAL).y;
+}
+void fragment() {
+	vec3 c = COLOR.rgb;
+	float fine = texture(noise, at.xz * 1.7).r;
+	float mid = texture(noise, at.zx * 0.31 + 0.4).r;
+	if (flat_ > 0.7 && c.r > c.g * 1.12 && c.g > c.b * 1.12 && at.z > 3.0) {
+		c = vec3(0.255, 0.230, 0.190) * (0.68 + 0.64 * fine) * (0.78 + 0.44 * mid);
+		// Moss and grass where nobody drives.
+		float edge = smoothstep(4.2, 7.4, abs(at.x)) + smoothstep(27.0, 32.0, at.z);
+		float moss = smoothstep(0.62, 0.80, mid * 0.6 + texture(noise, at.xz * 0.83).r * 0.4 + 0.26 * edge);
+		c = mix(c, mix(vec3(0.085, 0.120, 0.030), vec3(0.15, 0.12, 0.035), fall) * (0.5 + 1.1 * fine), moss);
+		float rut = exp(-pow((abs(at.x + 0.35 * sin(at.z * 0.21)) - 0.80) * 4.5, 2.0));
+		c *= 1.0 - 0.28 * rut * (0.6 + 0.8 * mid);
+	}
+	c *= 0.88 + 0.24 * fine;
+	ALBEDO = mix(c, vec3(0.56, 0.61, 0.70) * (0.75 + 0.4 * mid), snow * smoothstep(0.5, 0.8, flat_) * (0.55 + 0.45 * fine));
+	ROUGHNESS = 0.95;
+	SPECULAR = 0.15;
+}
+"
 const BASE := 2.7          # between the axles of the car
 const BALL := 1.31         # from the rear axle to the ball
 const BACK := 1.75         # m/s
@@ -85,6 +117,7 @@ func setup(new_main: Node) -> void:
 		park.setup(_parts)
 		_slip = _piece("helling", self)
 		_slip.transform = _frame
+		_slip.material_override = main.world._shader(YARD)
 		_slip.visibility_range_end = 300.0
 	_ask = Look.button("Trailer erin!", Look.ORANGE, 30, begin)
 	_ask.visible = false
@@ -524,7 +557,7 @@ func _paint() -> void:
 	var put := func(text: String, y: float, size: int, colour: Color, font: Font):
 		var wide := font.get_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		if wide > v.x - 40.0: size = int(size * (v.x - 40.0) / wide)
-		c.draw_string_outline(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, v.x, size, 12, Color(Look.INK, 0.85))
+		c.draw_string_outline(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, v.x, size, 12, Color(Look.INK, 0.85 * colour.a))
 		c.draw_string(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, v.x, size, colour)
 	if state != "klaar": put.call("%s%s   %d van %d" % [main.turns.name_(main.turns.now) + "   " if main.turns.on else "", JOBS[turn - 1][1], turn, JOBS.size()], top + 26, 24, Look.CREAM, f)
 	match state:

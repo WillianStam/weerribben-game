@@ -566,7 +566,7 @@ func _paint() -> void:
 	var put := func(text: String, y: float, size: int, colour: Color, font: Font):
 		var long := font.get_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		if long > view_.x - 40.0: size = int(size * (view_.x - 40.0) / long)
-		c.draw_string_outline(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, view_.x, size, 12, Color(Look.INK, 0.85))
+		c.draw_string_outline(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, view_.x, size, 12, Color(Look.INK, 0.85 * colour.a))
 		c.draw_string(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, view_.x, size, colour)
 	if state != "klaar": put.call("%s %d van %d" % ["Sprong" if not main.turns.on else main.turns.name_(main.turns.now) + "   sprong", turn, TURNS], top + 26, 24, Look.CREAM, f)
 	# Which thumb is next.

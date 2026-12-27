@@ -144,6 +144,7 @@ func begin(new_main: Node, near: Vector2, looks: Array, lines: Array, after: Cal
 	out = where[1]
 	_low = maxf(Map.ground(at), 0.12)
 	moor = pier(where)
+	main.world.camp = at - out * 2.0
 	_lines = lines
 	_after = after
 	on = true
@@ -226,6 +227,7 @@ func _many(code: String, n: int, where: Callable, size: Vector2, middle: Vector2
 func stop() -> void:
 	if not on: return
 	on = false
+	main.world.camp = Vector2.INF
 	visible = false
 	stays = false
 	for c in get_children(): c.queue_free()

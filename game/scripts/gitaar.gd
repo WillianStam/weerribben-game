@@ -534,7 +534,7 @@ func _paint() -> void:
 	var put := func(text: String, y: float, size: int, colour: Color, font: Font):
 		var wide := font.get_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		if wide > v.x - 30.0: size = int(size * (v.x - 30.0) / wide)
-		c.draw_string_outline(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, v.x, size, 10, Color(Look.INK, 0.85))
+		c.draw_string_outline(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, v.x, size, 10, Color(Look.INK, 0.85 * colour.a))
 		c.draw_string(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, v.x, size, colour)
 	var s: Dictionary = SONGS[song]
 	put.call(s.name, top + 30, 34, Look.CREAM, f)

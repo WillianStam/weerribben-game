@@ -190,6 +190,36 @@ func storm() -> void:
 		if i > 40: await _save()
 
 
+## Bread from the balloon, from beside the basket: you see their faces and the village below.
+func ballon() -> void:
+	where = "ballon"
+	n = 0
+	main.lesson.known = {"varen": 1, "ogen": 1, "standen": 1, "plank": 1}
+	main.play_air("belt")
+	main.world.mood("dag")
+	main.set_physics_process(false)
+	main._physics_process(DT)
+	main.mand.state = "vaar"
+	main.countdown = 0.0
+	var far := 1.35 if root.size.y > root.size.x else 1.0
+	for i in 860:
+		main.mand._key = main.mand.high < 15.0
+		if i in [772, 832]: main.mand.throw()
+		main._physics_process(DT)
+		main._process(DT)
+		for c in main.find_children("*", "CanvasLayer", true, false): c.visible = false
+		main.mand._ring.visible = false
+		if i % 8 == 0 and i < 750: await process_frame
+		if i < 750: continue
+		var b: Vector3 = main.mand._ball.position
+		var f: Vector2 = main.mand._way(main.mand.turn)
+		var go := Vector3(f.x, 0, f.y)
+		var side := Vector3(-f.y, 0, f.x)
+		_look(b + (go * 4.3 + side * 1.9) * far + Vector3(0, 2.9, 0), b + go * 0.4 + Vector3(0, 0.75, 0), 56.0)
+		await process_frame
+		if i > 754 and i % 2 == 0 or i > 772: await _save()
+
+
 ## The last picture: the sun goes down and the boat sails away.
 func weg() -> void:
 	_begin("weg", "avond", 210, 14.0)

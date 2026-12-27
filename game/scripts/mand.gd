@@ -21,6 +21,8 @@ const BREAD := 16
 const SWARM := 75        # right through the starlings, in the evening
 const MANY := 12
 const G := 9.8
+const Person = preload("res://scripts/person.gd")
+const Mate = preload("res://scripts/mate.gd")
 const CREW := [["sproet", "visser"], ["slof", "punter"], ["krullie", "fluister"], ["lange", "boat"], ["geert", "punter"]]
 const THANKS := ["OP SCHOOT!", "Met kaas?!", "Hebbes!", "NOG EEN!", "In mijn koffie!", "Dank je, wolk!"]
 const LAND := ["In de tuin van Truus", "Op het dak!", "De kippen zijn er blij mee", "Dat was het tuinpad"]
@@ -50,6 +52,7 @@ var _reload := 0.0
 var _boats: Array = []     # {r, i, done, glad}
 var _next := 0
 var _bread: Array = []     # {n, p, v, from}
+var _two: Array = []       # you and Bolle
 var _ball: Node3D
 var _flame: MeshInstance3D
 var _ring: MeshInstance3D
@@ -137,6 +140,16 @@ func _build() -> void:
 	_ball = load("res://models/ballon.glb").instantiate()
 	add_child(_ball)
 	for m in _ball.find_children("*", "MeshInstance3D", true, false): m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var dolls: Node = _ball.find_child("volk", true, false)
+	if dolls: dolls.visible = false
+	for i in 2:
+		var p := Person.new()
+		_ball.add_child(p)
+		if i == 0: p.like(main.crew.who)
+		else: Mate.dress(p, 3, true)
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		p.position = Vector3(-0.30 if i == 0 else 0.32, 0.12, 0.10 if i == 0 else -0.16)
+		_two.append(p)
 	var fire := SphereMesh.new()
 	fire.radius = 0.24
 	fire.height = 1.9
@@ -346,17 +359,30 @@ func _speed() -> Vector2:
 	return w * PACE + Vector2(-w.y, w.x) * drift
 
 
+## Over which rim the bread goes: the front one, a little to the side of Bolle.
+func _out() -> Vector3:
+	var w := _way(turn)
+	return Vector3(w.x - 0.3 * w.y, 0, w.y + 0.3 * w.x)
+
+
 func throw() -> void:
 	if state != "vaar" or left <= 0 or _reload > 0.0: return
 	left -= 1
 	_reload = 0.55
 	var n := Node3D.new()
 	add_child(n)
-	World.add(n, World.cyl(0.17, 1.15), World.material(Color(0.86, 0.60, 0.26)), Vector3.ZERO, Vector3(0, 0, PI * 0.5))
+	var loaf := CapsuleMesh.new()
+	loaf.radius = 0.20
+	loaf.height = 1.15
+	loaf.radial_segments = 10
+	loaf.rings = 3
+	World.add(n, loaf, World.material(Color(0.46, 0.25, 0.09)), Vector3.ZERO, Vector3(0, 0, PI * 0.5))
+	# Three cuts in the crust.
+	for x in [-0.28, 0.0, 0.28]: World.add(n, World.box(0.07, 0.03, 0.24), World.material(Color(0.66, 0.50, 0.30)), Vector3(x, 0.19, 0), Vector3(0, 0.6, 0))
 	World.add(n, World.box(0.95, 0.05, 0.40), World.material(Color(0.42, 0.70, 0.24)), Vector3.ZERO)
 	var at := spot()
 	var v := _speed()
-	_bread.append({"n": n, "p": Vector3(at.x, high, at.y), "v": Vector3(v.x, climb, v.y), "from": high})
+	_bread.append({"n": n, "p": Vector3(at.x, high, at.y), "v": Vector3(v.x, climb, v.y), "from": high, "age": 0.0, "out": _out()})
 	main.sound.one("whoosh", 1.5, 0.4)
 
 
@@ -428,7 +454,12 @@ func step(dt: float) -> void:
 func _fly(b: Dictionary, dt: float) -> void:
 	b.v.y -= G * dt
 	b.p += b.v * dt
-	b.n.position = b.p
+	# Reckoned from the middle of the basket, but seen it leaves the hand and goes over the rim.
+	b.age += dt
+	var k: float = 1.0 - smoothstep(0.35, 1.2, b.age)
+	b.n.position = b.p + b.out * (0.4 + 1.4 * smoothstep(0.0, 0.28, b.age)) * k + Vector3(0, 2.0 * k, 0)
+	# As long as an arm in the hand; further down it grows, or you would lose sight of it from up here.
+	b.n.scale = Vector3.ONE * lerpf(1.0, 0.48, k)
 	b.n.rotation += Vector3(3.0, 1.0, 5.0) * dt
 	var at := Vector2(b.p.x, b.p.z)
 	var land := Map.water_distance(at) > 0.0
@@ -507,6 +538,7 @@ func update(dt: float) -> void:
 	_ball.rotation = Vector3(0.02 * sin(clock * 0.8), atan2(-way.x, -way.y), 0.02 * sin(clock * 0.63) - 0.008 * drift)
 	_flame.visible = burn
 	_flame.scale = Vector3.ONE * (0.85 + 0.2 * sin(clock * 31.0))
+	_pose(dt, clock)
 	var goal := aim()
 	_ring.visible = state == "vaar" and left > 0
 	_ring.position = Vector3(goal.x, maxf(Map.ground(goal), 0.0) + 0.35, goal.y)
@@ -521,6 +553,28 @@ func update(dt: float) -> void:
 		b.sign.rotation.y = clock * 1.6
 		b.r.act = {"cheer": true} if b.glad > 0.0 or not b.done and b.r.pos.distance_to(goal) < 26.0 else {}
 		b.r.update(dt, clock, me, 260.0)
+
+
+## You at the burner, and Bolle with the bread: he throws, he waves, and he does not look down when it goes up fast.
+func _pose(dt: float, clock: float) -> void:
+	var glad := false
+	for b in _boats: glad = glad or b.glad > 0.0
+	var me := {"look": Vector3(-0.35 if burn else 0.12, 0.35 * sin(clock * 0.5), 0), "hl": Vector3(-0.36, 1.10, -0.34), "hr": Vector3(0.30, 1.86, -0.06) if burn else Vector3(0.30, 1.10, -0.38)}
+	var him := {"look": Vector3(0.40, 0.5 * sin(clock * 0.37 + 1.0), 0), "bend": Vector3(-0.16, 0, 0), "hl": Vector3(-0.30, 1.10, -0.36), "hr": Vector3(0.34, 1.10, -0.32)}
+	if _reload > 0.0:
+		var k := 1.0 - _reload / 0.55
+		him.hr = Vector3(0.42, 1.95, 0.20).lerp(Vector3(0.34, 1.30, -0.75), smoothstep(0.0, 0.45, k))
+		him.bend = Vector3(-0.34 * smoothstep(0.0, 0.5, k), 0, 0)
+	elif glad or state == "klaar":
+		for p in [me, him]:
+			p.hl = Vector3(-0.38, 1.88 + 0.10 * sin(clock * 9.0), -0.10)
+			p.hr = Vector3(0.38, 1.88 - 0.10 * sin(clock * 9.0), -0.10)
+	elif ripe_():
+		# There is somebody below: point.
+		him.hr = Vector3(0.40, 1.25, -0.72)
+	for i in 2:
+		_two[i].blow(0.25 + absf(drift) * 0.05, 0.0, dt)
+		_two[i].pose([me, him][i], dt, 14.0)
 
 
 ## Is there somebody in the ring?
@@ -558,7 +612,7 @@ func _paint() -> void:
 	var put := func(text: String, y: float, size: int, colour: Color, font: Font):
 		var long := font.get_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		if long > view_.x - 40.0: size = int(size * (view_.x - 40.0) / long)
-		c.draw_string_outline(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, view_.x, size, 12, Color(Look.INK, 0.85))
+		c.draw_string_outline(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, view_.x, size, 12, Color(Look.INK, 0.85 * colour.a))
 		c.draw_string(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, view_.x, size, colour)
 	match state:
 		"op":
