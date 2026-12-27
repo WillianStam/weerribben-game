@@ -1265,3 +1265,14 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 ## Ronde 165: de avondvlucht telt mee
 - Met de ballon door de spreeuwen telt nu ook voor de medaille "Onder de zwerm", en in het nieuws staat dat je soms 's avonds vliegt.
 - De visproef kreeg meer worpen: de zeldzame meerval beet eens in de honderd keer niet, en dan leek er iets stuk.
+
+## Ronde 166: de oever in het water
+- Het water spiegelt nu echt wat er op de kant staat: huizen, riet, bruggen, verlichte ramen en de lucht. De kaart weet hoe ver de oever is in de richting waarin het licht terugkaatst, en op dat punt wordt het beeld van het scherm gelezen (`world.gd`, MIRROR). Dat kost een kopie van het beeld. Daarom laat een tragere telefoon dit als eerste los (`main.STEPS`, `world.mirror`).
+
+## Ronde 167: zon en schaduw
+- De zon doet nu het meeste en de lucht de rest. Daken hebben een zonkant, bomen een schaduw, en schaduwkanten zijn koeler. In de sneeuw minder, anders brandt het uit.
+- Geteerd hout is verweerd: grijze strepen, een lichte rand per plank, groen onderaan. En muren worden bij de grond donkerder, zodat een huis op het gras staat.
+
+## Ronde 168: de oever loopt af
+- Langs het riet is het water helder: je ziet de bodem weglopen, bruin van het veen, zonder harde rand (`world.gd`, SHALLOW). Kattenstaarten zijn aren van bloemkransen in plaats van twee roze vlakken. Bomen hebben schors met groeven (`blender/schors.py`) in plaats van blokjes.
+- Wie de link doorstuurt ziet nu een plaatje met naam en omschrijving (`shell.html`, `start/delen.jpg`).

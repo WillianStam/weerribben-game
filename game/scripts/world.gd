@@ -138,6 +138,8 @@ uniform sampler2D ripples : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform vec3 low; uniform vec3 middle; uniform vec3 high; uniform vec3 glow; uniform vec3 bank; uniform vec3 sun; uniform float flash = 0.0; uniform float dusk = 0.0;
 // No wind: 1 is a mirror, with the banks and the clouds upside down in it.
 uniform float calm = 0.0; uniform vec3 cloud = vec3(1.0);
+//MIRROR uniform sampler2D seen : source_color, hint_screen_texture, repeat_disable, filter_linear;
+//MIRROR uniform float mirror = 1.0;
 // Rings of raindrops: a few layers of cells, each with its own moment.
 vec2 drops(vec2 p) {
 	vec2 id = floor(p); vec2 q = fract(p) - 0.5;
@@ -194,14 +196,52 @@ void fragment() {
 	float crest = wet * open * smoothstep(0.66, 0.80, texture(noise, w.xz * vec2(0.16, 0.05) + t * 0.035).r + 0.25 * wave(w.xz, d));
 	foam = max(foam, crest * 0.42);
 	sky = max(mix(vec3(dot(sky, vec3(0.3, 0.55, 0.15))), sky, 1.45), 0.0) * vec3(0.90, 1.0, 1.0);
+	float found = 0.0; vec3 image = vec3(0.0);
+	//MIRROR_BODY
 	// Under an orange sky the water would turn to mud: keep the teal of the drawings in it.
-	sky = mix(sky, vec3(0.04, 0.44, 0.48), 0.85 * dusk * smoothstep(0.04, 0.45, h));
-	EMISSION = vec3(0.0, 0.20, 0.215) * dusk * (0.75 + 0.5 * foam_n) * (1.0 - 0.7 * far) + deep * vec3(1.0, 0.55, 1.0) * open * far * 0.8 * (1.0 - dusk) * clamp(low.r, 0.0, 1.0) + sky * fres * (1.0 - foam) * 0.85 * (1.0 + 0.6 * flash);
+	sky = mix(sky, vec3(0.04, 0.44, 0.48), 0.80 * dusk * smoothstep(0.10, 0.62, h));
+	sky = mix(sky, image, found);
+	fres = max(fres, found * (0.24 + 0.70 * pow(1.0 - max(dot(view, n), 0.0), 2.0)));
+	EMISSION = mix(vec3(0.0, 0.20, 0.215), vec3(0.02, 0.05, 0.075), found) * dusk * (0.75 + 0.5 * foam_n) * (1.0 - 0.7 * far) + deep * vec3(1.0, 0.55, 1.0) * open * far * 0.8 * (1.0 - dusk) * clamp(low.r, 0.0, 1.0) + sky * fres * (1.0 - foam) * 0.85 * (1.0 + 0.6 * flash);
+	//SHALLOW
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	EMISSION += LAMP * beam_on(vec3(w.x, 0.0, w.z)) * vec3(0.78, 0.92, 0.88) * (0.07 + 0.20 * foam_n + 0.50 * fres);
 	ROUGHNESS = 0.16 + 0.25 * far;
 	SPECULAR = 0.30 * (1.0 - 0.92 * max(dusk, calm)) * (1.0 - 0.75 * far);
 }
+"
+
+## What stands on the banks, upside down in the water. The picture so far is the mirror: the map knows how far the bank is
+## in the direction the light bounces, and where that spot is on the screen. Only on phones that can keep up (see detail).
+const MIRROR := "
+	if (mirror > 0.0) {
+		// Ripples pull the image out lengthwise, hardly sideways.
+		vec3 m = reflect(-view, normalize(vec3(n.x * 0.30, 1.0, n.z * 0.30)));
+		m.y = max(m.y, 0.015);
+		float run = max(-d, 0.3);
+		for (int i = 0; i < 5; i++) run += clamp(-metres(tile(w.xz + m.xz * run).r), 0.0, 14.0);
+		run += 1.5;
+		vec3 spot = vec3(w.x, 0.0, w.z) + m * run;
+		vec4 c = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(spot, 1.0));
+		vec2 s = c.xy / c.w * 0.5 + 0.5;
+		// What is higher than the picture shows is sky, and that is what stands along the top of it (its first line is the top).
+		found = mirror * step(0.1, c.w) * smoothstep(-0.25, 0.10, s.x) * smoothstep(1.25, 0.90, s.x) * mix(0.55, 1.0, smoothstep(-0.7, 0.3, s.y)) * smoothstep(1.0, 0.95, s.y) * (1.0 - 0.5 * open);
+		s = vec2(clamp(s.x, 0.004, 0.996), max(s.y, 0.025));
+		// Drawn out up and down, as rippled water does, and that hides the hard edges close by.
+		vec2 pull = vec2(0.0015, 0.016) * (1.0 - far);
+		image = (textureLod(seen, s, 0.0).rgb * 2.0 + textureLod(seen, s + pull, 0.0).rgb + textureLod(seen, s - pull, 0.0).rgb) * 0.25;
+	}
+"
+
+## Along the bank the water is clear: the bottom slopes away under it, brown with peat, and there is no hard edge.
+const SHALLOW := "
+	if (mirror > 0.0 && d > -1.9) {
+		float clear_ = smoothstep(-1.7, -0.05, d + (foam_n - 0.5) * 0.5) * (1.0 - 0.8 * fres) * (1.0 - ice) * (1.0 - wet * 0.6) * mirror;
+		vec3 under = textureLod(seen, SCREEN_UV + n.xz * vec2(0.012, 0.018) * smoothstep(0.0, -0.8, d), 0.0).rgb;
+		under *= mix(vec3(0.42, 0.34, 0.16), vec3(0.92, 0.88, 0.78), smoothstep(-1.3, 0.05, d));
+		ALBEDO *= 1.0 - clear_;
+		EMISSION = mix(EMISSION, under, clear_);
+	}
 "
 
 const GROUND := "
@@ -471,7 +511,16 @@ void fragment() {
 	} else if (kind == 6) {
 		float show = clamp(1.4 - f.x * 8.0, 0.0, 1.0);
 		float board = floor(UV.x / 0.2);
-		c = paint * (0.75 + 0.5 * texture(noise, vec2(UV.x * 1.7, UV.y * 0.12)).r) * mix(1.0, (0.85 + 0.3 * fract(sin(board * 43.7) * 91.3)) * (0.55 + 0.45 * step(0.09, fract(UV.x / 0.2))), show);
+		float tone = fract(sin(board * 43.7) * 91.3);
+		float grain = texture(noise, vec2(UV.x * 1.7 + tone * 3.0, UV.y * 0.12)).r;
+		float at_ = fract(UV.x / 0.2);
+		c = paint * (0.75 + 0.5 * grain);
+		// Tar wears off: grey wood comes through in streaks, one board more than the other, and green creeps up from the ground.
+		float tarred = 1.0 - smoothstep(0.02, 0.10, paint.g);
+		float worn = smoothstep(0.30, 0.72, texture(noise, vec2(UV.x * 5.0, UV.y * 0.35 + tone * 7.0)).r * 0.55 + grain * 0.45) * (0.35 + 0.65 * tone);
+		c = mix(c, vec3(0.150, 0.128, 0.104), worn * 0.62 * tarred);
+		c = mix(c, vec3(0.050, 0.066, 0.026), tarred * 0.55 * smoothstep(1.5, 0.3, place.y + soft));
+		c *= mix(1.0, (0.78 + 0.44 * tone) * (0.30 + 0.70 * smoothstep(0.03, 0.12, at_)) * (1.0 + 0.45 * smoothstep(0.24, 0.12, at_)), show);
 	} else if (kind == 7) {
 		float show = clamp(1.4 - f.y * 9.0, 0.0, 1.0);
 		float board = floor(UV.y / 0.17);
@@ -556,6 +605,8 @@ void fragment() {
 		NORMAL = normalize(NORMAL + vec3(leaf - 0.5, 0.5 - leaf, 0.2) * near * 1.2);
 		shine = 0.08;
 	}
+	// Where a wall meets the grass less light comes in: it stands on the ground instead of on top of it.
+	if (kind < 9 || kind == 14) c *= mix(0.62, 1.0, smoothstep(0.25, 1.7, place.y + abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y) * 2.0));
 	if (wet > 0.0 && kind != 4) {
 		c *= 1.0 - 0.28 * wet;
 		float up = clamp((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, 0.0, 1.0);
@@ -1109,7 +1160,7 @@ func _sky() -> void:
 	sky.radiance_size = Sky.RADIANCE_SIZE_64
 	_env.background_mode = Environment.BG_SKY
 	_env.sky = sky
-	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	_env.tonemap_exposure = 1.1
 	_env.fog_enabled = true
@@ -1148,10 +1199,12 @@ func mood(name: String) -> void:
 	var m: Dictionary = MOODS[name]
 	_sun.rotation_degrees = m.sun
 	_sun.light_color = m.light
-	_sun.light_energy = m.power
+	# The sun does most of it and the sky the rest, so that a roof has a sunny side and a tree a shadow.
+	_sun.light_energy = m.power * lerpf(1.08 if SNOW.has(name) else 1.42, 1.0, m.stars)
 	_sun.light_specular = m.get("shine", 1.0)
 	_env.ambient_light_color = m.ambient
-	_env.ambient_light_energy = m.fill
+	_env.ambient_light_energy = m.fill * lerpf(0.75, 1.0, m.stars)
+	_env.ambient_light_sky_contribution = lerpf(0.6, 0.0, m.stars)
 	_env.fog_light_color = m.fog
 	_env.fog_density = m.thick
 	for k in ["low", "middle", "high", "cloud", "glow"]:
@@ -1275,6 +1328,18 @@ func detail(level: int) -> void:
 	get_viewport().msaa_3d = Viewport.MSAA_2X if level < 2 else Viewport.MSAA_DISABLED
 
 
+## Whether the banks show in the water. It costs a copy of the picture, so it is the first thing a slower phone goes without.
+func mirror(yes: bool) -> void:
+	if mirrors == yes: return
+	mirrors = yes
+	_water.shader.code = _water_code(yes)
+
+
+var mirrors := false
+static func _water_code(yes: bool) -> String:
+	return WATER.replace("//MIRROR_BODY", MIRROR).replace("//SHALLOW", SHALLOW).replace("//MIRROR ", "") if yes else WATER
+
+
 ## How much of the village has power: 0 nothing, 1 every lamp.
 func lights(part: float) -> void:
 	for h in _house_mats: h.set_shader_parameter("lit", MOODS[now].lit * part)
@@ -1318,6 +1383,8 @@ func _land_and_water() -> void:
 	var gm := _shader(GROUND)
 	gm.set_shader_parameter("photo", Map.picture("ground.jpg"))
 	_water = _shader(WATER)
+	_water.render_priority = -100
+	mirror(true)
 	var land := [[1.0, 36, 0], [3.0, 36, 10], [9.0, 34, 10], [36.0, 34, 7]]
 	var lake := [[2.5, 26, 0], [7.5, 24, 7], [60.0, 21, 2]]
 	for i in land.size():

@@ -1639,7 +1639,7 @@ func _news(what: String) -> void:
 	if what == "cup":
 		_page("cup")
 		return
-	if what in ["nacht", "herfst", "lente"]:
+	if what in ["nacht", "avond", "herfst", "lente"]:
 		# A taste of it, also for who does not have it yet.
 		var usual := mood
 		mood = what
@@ -3498,14 +3498,16 @@ func _physics_process(dt: float) -> void:
 			_bank()
 
 
-## Steps from beautiful to quick: [sharpness, detail].
-const STEPS := [[1.0, 0], [0.86, 0], [0.80, 1], [0.70, 1], [0.62, 2]]
+## Steps from beautiful to quick: [sharpness, detail, banks in the water].
+const STEPS := [[1.0, 0, true], [0.92, 0, false], [0.80, 1, false], [0.70, 1, false], [0.62, 2, false]]
 
 
 func _quality(n: int) -> void:
 	step_ = clampi(n, 0, STEPS.size() - 1)
 	sharp = STEPS[step_][0]
-	if world.plants: world.detail(STEPS[step_][1])
+	if world.plants:
+		world.detail(STEPS[step_][1])
+		world.mirror(STEPS[step_][2])
 	_layout()
 
 

@@ -68,8 +68,8 @@ def tex_denim():
     n = 128; return image("denim", tint((0.17, 0.27, 0.44), 0.8 + 0.25 * noise(n, 5) + 0.18 * rng.random((n, n))))
 
 def tex_bark():
-    n = 256; s = np.repeat(rng.random((16, 64)), 4, 1); s = np.repeat(s, 16, 0)
-    return image("bark", tint((0.40, 0.33, 0.25), 0.5 + 0.45 * s + 0.4 * noise(n, 8)))
+    import schors
+    return image("bark", schors.bark(256)[::-1])
 
 MATS = {}
 def mat(name, color=(1, 1, 1), rough=0.7, metal=0.0, tex=None, glow=0.0):

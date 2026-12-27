@@ -32,10 +32,10 @@ func _run() -> void:
 		main._quality(0)
 	reset.call()
 	for i in 600: main._keep_up(1.0 / 60.0)
-	check(main.step_ == 0, "op 60 beelden blijft alles mooi")
+	check(main.step_ == 0 and main.world.mirrors, "op 60 beelden blijft alles mooi, met de oever in het water")
 	# A slow phone that gets quicker with every step.
 	for i in 3000: main._keep_up([0.040, 0.034, 0.029, 0.021, 0.018][main.step_])
-	check(main.step_ == 3, "een trage telefoon zakt tot het soepel is: stap %d" % main.step_)
+	check(main.step_ == 3 and not main.world.mirrors, "een trage telefoon zakt tot het soepel is, en laat eerst de spiegeling los: stap %d" % main.step_)
 	reset.call()
 	for i in 3000: main._keep_up(1.0 / 30.0)
 	check(main.step_ == 0 and main._enough, "vast op 30 beelden (spaarstand): beeld blijft mooi")

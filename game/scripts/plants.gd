@@ -276,12 +276,19 @@ func _iris() -> ArrayMesh:
 ## Purple loosestrife: tall purple spikes.
 func _loosestrife() -> ArrayMesh:
 	var st := _start()
-	for i in 7:
+	for i in 6:
 		var a := i * 2.4
 		var dir := Vector3(cos(a), 0, sin(a))
 		var top := _blade(st, dir * 0.15, dir * randf_range(0.05, 0.25), randf_range(0.65, 0.95), 0.035, a, Color(0.22, 0.24, 0.08, 0), Color(0.36, 0.40, 0.16, 0), 1)
-		for k in 2:
-			_petal(st, top - Vector3(0, 0.12, 0), Vector3(dir.x * 0.1, 0.48, dir.z * 0.1), Vector3(cos(a + k * 1.57), 0, sin(a + k * 1.57)) * 0.055, Color(0.24, 0.06, 0.22, 1), Color(0.42, 0.13, 0.38, 1))
+		# The spike is made of whorls, small towards the tip, some of them already over.
+		var tall := randf_range(0.30, 0.46)
+		for k in 6:
+			var part := k / 6.0
+			var b := a + k * 1.1
+			var c := Color(0.30, 0.10, 0.27, 1).lerp(Color(0.40, 0.17, 0.38, 1), randf()) if randf() > 0.15 else Color(0.20, 0.15, 0.10, 1)
+			for side in 2:
+				var u := Vector3(cos(b + side * PI), 0.0, sin(b + side * PI))
+				_petal(st, top + Vector3(dir.x * 0.1, 1.0, dir.z * 0.1) * tall * (part - 0.25), u * 0.066 * (1.0 - 0.72 * part) + Vector3(0, 0.055, 0), Vector3(-u.z, 0.3, u.x) * 0.034 * (1.0 - 0.5 * part), c.darkened(0.45), c)
 		for k in 3:
 			var b := a + k * 2.1
 			_petal(st, dir * 0.15 + Vector3(0, 0.15 + 0.2 * k, 0), Vector3(cos(b) * 0.24, 0.14, sin(b) * 0.24), Vector3(-sin(b), 0, cos(b)) * 0.04, Color(0.17, 0.26, 0.08, 0), Color(0.32, 0.44, 0.16, 0))
