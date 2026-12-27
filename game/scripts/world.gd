@@ -1807,7 +1807,7 @@ func _gardens(green: Dictionary, loose: Dictionary, m: Material) -> void:
 		elif kind in ["hedge", "low", "apple"]:
 			# Loose leaves only where you can see them.
 			_scatter([fine[kind]], mat, list, 28.0, 0.0, 44.0, kind == "hedge" or kind == "apple")
-			_scatter([loose[kind]], mat, list, 28.0, 44.0, far[kind], kind == "hedge" or kind == "apple")
+			_scatter([loose[kind]], mat, list, 28.0, 44.0, far[kind])      # no shadow: that fades out at this distance, and it was a quarter of all shadow work
 		else:
 			_scatter([fine[kind]], m, list, 56.0, 0.0, far.get(kind, 50.0))
 		if kind == "picket":

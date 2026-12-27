@@ -135,26 +135,28 @@ func _plant() -> void:
 	all.transform = _frame
 	var wood := World.material(Color(0.48, 0.32, 0.18))
 	var dark := World.material(Color(0.40, 0.27, 0.16))
-	var sand := World.material(Color(0.60, 0.43, 0.24))
-	var parts := []
-	for i in 6: parts.append(World.add(all, World.box(1.34, 0.07, RUN / 6.0 - 0.05), wood if i % 2 else World.material(Color(0.56, 0.38, 0.22)), Vector3(0, DECK - 0.035, -RUN + (i + 0.5) * RUN / 6.0 + 0.2)))
+	var sand := World.material(Color(0.74, 0.65, 0.49))
+	for i in 6: World.add(all, World.box(1.34, 0.07, RUN / 6.0 - 0.05), wood if i % 2 else World.material(Color(0.56, 0.38, 0.22)), Vector3(0, DECK - 0.035, -RUN + (i + 0.5) * RUN / 6.0 + 0.2))
 	for z: float in [-8.4, -5.6, -2.8, -0.1]:
 		var low := _land(z) if z < -0.5 else -0.6
-		for x: float in [-0.55, 0.55]: parts.append(World.add(all, World.box(0.11, DECK - low, 0.11), dark, Vector3(x, (DECK + low) * 0.5 - 0.06, z)))
+		for x: float in [-0.55, 0.55]: World.add(all, World.box(0.11, DECK - low, 0.11), dark, Vector3(x, (DECK + low) * 0.5 - 0.06, z))
 	# A step up behind it.
-	parts.append(World.add(all, World.box(1.1, 0.5, 0.5), dark, Vector3(0, 0.45 + _land(-9.3) * 0.5, -RUN - 0.1)))
+	World.add(all, World.box(1.1, 0.5, 0.5), dark, Vector3(0, 0.45 + _land(-9.3) * 0.5, -RUN - 0.1))
 	var lift := _land(wide + 3.0)
-	parts.append(World.add(all, World.box(4.6, 0.30, 7.0), sand, Vector3(0, lift - 0.03, wide + 3.8)))
-	for x: float in [-2.35, 2.35]: parts.append(World.add(all, World.box(0.14, 0.42, 7.2), dark, Vector3(x, lift, wide + 3.8)))
-	for z: float in [wide + 0.25, wide + 7.35]: parts.append(World.add(all, World.box(4.8, 0.42, 0.14), dark, Vector3(0, lift, z)))
+	World.add(all, World.box(4.6, 0.30, 7.0), sand, Vector3(0, lift - 0.03, wide + 3.8))
+	for x: float in [-2.35, 2.35]: World.add(all, World.box(0.14, 0.42, 7.2), dark, Vector3(x, lift, wide + 3.8))
+	for z: float in [wide + 0.25, wide + 7.35]: World.add(all, World.box(4.8, 0.42, 0.14), dark, Vector3(0, lift, z))
 	# A flag to aim for.
-	parts.append(World.add(all, World.cyl(0.035, 2.4), wood, Vector3(-2.35, lift + 1.2, wide + 0.3)))
-	parts.append(World.add(all, World.box(0.75, 0.45, 0.02), World.material(Color(0.93, 0.46, 0.12)), Vector3(-1.95, lift + 2.15, wide + 0.3)))
+	World.add(all, World.cyl(0.035, 2.4), wood, Vector3(-2.35, lift + 1.2, wide + 0.3))
+	World.add(all, World.box(0.75, 0.45, 0.02), World.material(Color(0.93, 0.46, 0.12)), Vector3(-1.95, lift + 2.15, wide + 0.3))
 	_pole = Node3D.new()
 	add_child(_pole)
-	for i in 6: parts.append(World.add(_pole, World.cyl(0.055, LONG / 6.0), World.material(Color(0.95, 0.92, 0.84) if i % 2 else Color(0.86, 0.20, 0.14)), Vector3(0, (i + 0.5) * LONG / 6.0, 0)))
-	parts.append(World.add(_pole, World.cyl(0.24, 0.05), dark, Vector3(0, 0.25, 0)))
-	for m in parts: m.visibility_range_end = 220.0
+	for i in 6: World.add(_pole, World.cyl(0.055, LONG / 6.0), World.material(Color(0.95, 0.92, 0.84) if i % 2 else Color(0.86, 0.20, 0.14)), Vector3(0, (i + 0.5) * LONG / 6.0, 0))
+	World.add(_pole, World.cyl(0.24, 0.05), dark, Vector3(0, 0.25, 0))
+	# One piece for the planks and one for the pole: apart they took 58 draw calls.
+	for n in [all, _pole]:
+		World.melt(n)
+		for m in n.get_children(): m.visibility_range_end = 220.0
 	_rest()
 
 

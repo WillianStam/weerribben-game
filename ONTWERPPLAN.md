@@ -1358,3 +1358,9 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - De losse blaadjes van een appelboom zijn niet meer feller dan de boom zelf.
 - Onbekenden op andere boten, vissers en zeilers dragen strepen, ruiten en bloemen in plaats van allemaal een effen shirt (`Person.shirt`).
 
+## Ronde 181: minder werk voor de telefoon
+- De schaduw was de grootste kostenpost: 27% van de driehoeken en 38% van de tekenopdrachten in het dorp. Heggen en appelbomen verder dan 44 meter werpen er geen meer; daar vervaagt de schaduw al.
+- De polsstokspringbaan bestond uit 29 losse delen en is nu één stuk, plus de stok.
+- 37 modellen (snackbar, molens, schansen, tjalk) hebben nu versimpelde versies voor op afstand. De snackbar werd altijd met 26.648 driehoeken getekend, ook als stip aan de horizon.
+- Gemeten in het dorp: 468 naar 415 tekenopdrachten op de drukste plek, in totaal 4 tot 11% minder in Belt-Schutsloot.
+- De zeilvloot kwam in één beeld het water op, een hapering van ruim 22 ms (en op een telefoon een veelvoud). Nu één boot per beeld, en de modellen van andere boten, surfers en vliegers liggen klaar (`klaar.gd`): 5 ms.

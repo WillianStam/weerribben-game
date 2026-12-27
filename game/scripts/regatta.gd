@@ -147,12 +147,17 @@ func update(dt: float, t: float, me: Vector3) -> void:
 	var flat := Vector2(me.x, me.z)
 	var lens := get_viewport().get_camera_3d()
 	var eye := Vector2(lens.global_position.x, lens.global_position.z) if lens else Vector2.INF
+	# The whole fleet in one picture was a hitch: one boat a picture.
+	var room := 1
 	for b in boats:
 		var gap: float = b.pos.distance_to(flat)
 		if gap > 330.0:
 			if b.node: b.node.visible = false
 			continue
-		if not b.node: _build(b)
+		if not b.node:
+			if room == 0 and gap > 30.0: continue
+			room = 0
+			_build(b)
 		var n: Node3D = b.node
 		# With the camera right in the sail you would see nothing but white.
 		n.visible = b.pos.distance_squared_to(eye) > 15.0

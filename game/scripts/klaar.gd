@@ -26,10 +26,24 @@ func setup(new_main: Node) -> void:
 	for n in Mate.FRIENDS.size(): _jobs.append(func(): Person._dress("", Person.WHO.get(Mate.FRIENDS[n].name.to_lower(), [Mate.shirt(n)])[0]))
 	for l in Guests.LOOKS: _jobs.append(func(): Person._dress("", l))
 	for k in 5: _jobs.append(func(): _police(k))
+	_jobs.append(_others)
 	# Two voices at a time; everything that anybody can shout at you.
 	var words := []
 	for who in Shout.TEXT: words.append_array(Shout.TEXT[who])
 	for i in range(0, words.size(), 2): _jobs.append(func(): for w in words.slice(i, i + 2): main.sound.learn(w))
+
+
+## The boats that sail about here. A model nobody holds on to is read again for every boat that comes into sight.
+func _others() -> void:
+	var names := []
+	for b in main.life.traffic.boats:
+		if not b.kind in names: names.append(b.kind)
+	if not main.life.regatta.boats.is_empty(): names.append("zeilboot")
+	for r in main.life.surfers.riders:
+		for n in ["wakeboard", "vlieger_" + r.colour] if r.kind == "vlieger" else ["surf_" + r.colour]:
+			if not n in names: names.append(n)
+	for n in names: _jobs.push_front(func(): kept[n] = load("res://models/%s.glb" % n))
+	for o in ["man", "woman", "tourist"]: _jobs.push_front(func(): Person._dress(o, []))
 
 
 func left() -> int: return _jobs.size()
