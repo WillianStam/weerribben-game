@@ -1276,3 +1276,9 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 ## Ronde 168: de oever loopt af
 - Langs het riet is het water helder: je ziet de bodem weglopen, bruin van het veen, zonder harde rand (`world.gd`, SHALLOW). Kattenstaarten zijn aren van bloemkransen in plaats van twee roze vlakken. Bomen hebben schors met groeven (`blender/schors.py`) in plaats van blokjes.
 - Wie de link doorstuurt ziet nu een plaatje met naam en omschrijving (`shell.html`, `start/delen.jpg`).
+
+## Ronde 169: van dichtbij
+- Hagen, struiken en appelbomen hebben dichtbij echte blaadjes in twee lagen, elk blad met een eigen draai en tint (`world.gd`, `leaflet`). Verderop gaat dat over in de rustige kleur van eerst.
+- Het gras heeft pollen, ook de strook achter de beschoeiing. Het matje van de schipper bestaat uit vijftien lokken die uitwaaieren (`make_person.py`, `locks`).
+- Lichte kleuren lopen zacht uit in plaats van hard af te kappen (`tonemap_white`).
+- **Borden met een eigen naam:** `?bord=Naam` achter het adres zet langs de ronde borden met die naam (`bord.gd`). Bedoeld om een ondernemer te laten zien hoe die in het spel zou staan. Er wordt niets bewaard, en zonder die toevoeging staat er niets.

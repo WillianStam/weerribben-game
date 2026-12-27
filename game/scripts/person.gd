@@ -67,6 +67,8 @@ void fragment() {
 	} else if (slot == 4) {
 		float beard = step(rest.y, 1.64) * step(rest.z, -0.02);
 		c *= 0.92 + mix(0.12, 0.05, beard) * sin(atan(rest.x, -rest.z) * mix(34.0, 47.0, beard) + rest.y * 16.0 + beard * 3.0 * sin(rest.y * 60.0));
+		// A band of shine over the back of the head, and sun-bleached ends.
+		c *= 1.0 + (1.0 - beard) * (0.55 * exp(-pow((rest.y - 1.60 + 0.012 * sin(rest.x * 90.0)) * 22.0, 2.0)) + 0.50 * smoothstep(1.46, 1.32, rest.y));
 	}
 	// Swimming trunks and shirts: stripes, flowers, or flowers on the shirt.
 	if (print == 1 && slot == 2) c = mix(c, vec3(0.86, 0.84, 0.78), step(0.5, fract(rest.y * 19.0)));

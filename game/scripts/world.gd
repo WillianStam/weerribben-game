@@ -249,7 +249,7 @@ shader_type spatial;
 " + LOOKUP + Lamp.BEAM + "
 global uniform float fall;
 global uniform float bloom;
-uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
+uniform sampler2D noise : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D photo : source_color, filter_linear, repeat_disable;
 uniform sampler2D cover : filter_linear, repeat_disable;
 varying vec3 w;
@@ -292,6 +292,12 @@ void fragment() {
 	grass = mix(grass, stubble, grows.a * 0.85);
 	grass = mix(grass, vec3(0.115, 0.120, 0.045), grows.r * 0.8 * (1.0 - mass));
 	grass *= (0.62 + 0.76 * fine) * (0.60 + 0.80 * tiny);
+	// Right next to the bank you see tufts: dark between them, light tips.
+	float tufts = clamp(1.25 - length(VERTEX) * 0.055, 0.0, 1.0);
+	if (tufts > 0.0) {
+		float blades = texture(noise, w.xz * vec2(7.9, 10.3) + mid).r * 0.6 + texture(noise, w.zx * vec2(3.1, 14.0)).r * 0.4;
+		grass *= mix(vec3(1.0), mix(vec3(0.42, 0.50, 0.45), vec3(1.62, 1.55, 1.25), smoothstep(0.34, 0.66, blades)), tufts * (1.0 - mass));
+	}
 	grass = mix(grass, mix(vec3(0.17, 0.19, 0.065), vec3(0.33, 0.265, 0.15), smoothstep(0.35, 0.68, fine * 0.6 + mid * 0.4)), mass);
 	// Daisies and dandelions, only close by.
 	float dot_ = texture(noise, w.xz * 2.3 + 0.37).r;
@@ -441,15 +447,27 @@ const VILLAGE := "
 shader_type spatial;
 render_mode cull_disabled;
 " + Lamp.BEAM + "
-uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
+uniform sampler2D noise : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float lit = 0.0;
 global uniform float snow;
+global uniform float fall;
 global uniform float wet;
 varying flat int kind;
 varying vec3 paint;
 varying vec3 place;
 varying vec3 rest;
 varying flat vec2 own;
+// One leaf in every square, each turned its own way. x: how much leaf there is, y: how light it is.
+vec2 leaflet(vec2 q) {
+	vec2 id = floor(q);
+	float a = fract(sin(dot(id, vec2(12.99, 78.23))) * 437.5);
+	vec2 p = fract(q) - 0.5;
+	float s = sin(a * 6.28), k = cos(a * 6.28);
+	p = vec2(k * p.x - s * p.y, s * p.x + k * p.y);
+	float width = 0.27 * (1.0 - 1.1 * p.x * p.x - 0.35 * p.x);
+	float shape = smoothstep(0.05, -0.05, abs(p.y) - width * smoothstep(0.54, 0.25, abs(p.x)));
+	return vec2(shape, 0.72 + 0.50 * fract(a * 17.3) + 0.30 * sign(p.y) * smoothstep(0.0, 0.03, abs(p.y)) * 0.5);
+}
 void vertex() {
 	rest = VERTEX;
 	own = MODEL_MATRIX[3].xz;
@@ -531,6 +549,14 @@ void fragment() {
 		rough = 0.6;
 	} else if (kind == 9) {
 		c = paint * (0.72 + 0.56 * texture(noise, UV * 0.8).r);
+		if (paint.g > paint.r * 1.25 && paint.g > paint.b * 2.0) {
+			// The strip of grass behind the timber: the same tufts as on the land, see GROUND.
+			float tufts = clamp(1.25 - length(VERTEX) * 0.055, 0.0, 1.0);
+			float blades = texture(noise, place.xz * vec2(7.9, 10.3)).r * 0.6 + texture(noise, place.zx * vec2(3.1, 14.0)).r * 0.4;
+			c = c * mix(vec3(1.0), mix(vec3(0.45, 0.52, 0.48), vec3(1.50, 1.42, 1.25), smoothstep(0.34, 0.66, blades)), tufts);
+			c *= mix(vec3(1.0), vec3(1.05, 0.92, 1.0), smoothstep(0.35, 0.65, texture(noise, place.xz * 0.11).r));
+			c = mix(c, vec3(dot(c, vec3(0.45, 0.50, 0.05))) * vec3(1.35, 1.02, 0.42), 0.55 * fall);
+		}
 	} else if (kind == 11) {
 		// Paving bricks across the path, with a row on end along both edges; sand and moss between them.
 		float half_ = floor(UV.y / 8.0 + 0.5);
@@ -602,6 +628,19 @@ void fragment() {
 		float near = clamp(1.6 - length(VERTEX) * 0.03, 0.25, 1.0);
 		if (UV.x < -2.0) near = 0.0;
 		c = paint * mix(UV.x < -2.0 ? 1.25 : 1.0, smoothstep(0.28, 0.74, leaf) * 1.5 + 0.25, near);
+		float close = clamp(1.5 - length(VERTEX) * 0.060, 0.0, 1.0);
+		if (close > 0.0 && UV.x > -2.0) {
+			// Close by you see the leaves themselves: two layers, with the dark of the bush between them.
+			vec3 up_ = abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+			vec2 flat_ = up_.y > max(up_.x, up_.z) ? place.xz : (up_.x > up_.z ? place.zy : place.xy);
+			vec2 l0 = leaflet(flat_ * 9.0 + 0.37);
+			vec2 l1 = leaflet(flat_ * mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * 10.5);
+			float clump = 0.55 + 0.85 * smoothstep(0.30, 0.70, leaf);
+			vec3 detail = paint * 0.30;
+			detail = mix(detail, paint * vec3(0.90, 0.98, 0.95) * l0.y * 0.85, l0.x);
+			detail = mix(detail, paint * vec3(1.12, 1.10, 0.95) * l1.y * 1.25, l1.x);
+			c = mix(c, detail * clump, close);
+		}
 		NORMAL = normalize(NORMAL + vec3(leaf - 0.5, 0.5 - leaf, 0.2) * near * 1.2);
 		shine = 0.08;
 	}
@@ -621,7 +660,8 @@ void fragment() {
 		// Blown into soft ridges, with the rows of the tiles just showing.
 		float ridge = texture(noise, place.xz * vec2(0.55, 0.16)).r * 0.6 + texture(noise, place.xz * 1.6).r * 0.4;
 		float rows = kind == 3 ? 0.06 * smoothstep(0.0, 0.5, fract(UV.y / 0.34)) * clamp(1.5 - f.y * 7.0, 0.0, 1.0) : 0.0;
-		c = mix(c, vec3(0.56, 0.61, 0.70) * (0.76 + 0.34 * ridge + rows), bed * snow);
+		// A roof faces the sun: a little darker, or the ridges bleach.
+		c = mix(c, vec3(0.56, 0.61, 0.70) * (0.62 + 0.42 * ridge + rows) * mix(1.0, 0.72, smoothstep(0.98, 0.80, up)), bed * snow);
 		rough = mix(rough, 0.9, bed * snow);
 		shine = mix(shine, 0.1, bed * snow);
 	}
@@ -1162,7 +1202,8 @@ func _sky() -> void:
 	_env.sky = sky
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	_env.tonemap_exposure = 1.1
+	_env.tonemap_exposure = 1.35
+	_env.tonemap_white = 1.6  # light colours roll off instead of being cut
 	_env.fog_enabled = true
 	_env.fog_sky_affect = 0.0
 	var we := WorldEnvironment.new()

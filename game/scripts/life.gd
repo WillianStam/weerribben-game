@@ -26,6 +26,7 @@ var snack: Node3D
 var alone := false
 var beulake: Node3D
 const Landmarks = preload("res://scripts/landmarks.gd")
+const Bord = preload("res://scripts/bord.gd")
 const Real = preload("res://scripts/real.gd")
 const Passage = preload("res://scripts/passage.gd")
 const Shore = preload("res://scripts/shore.gd")
@@ -35,6 +36,7 @@ var nature: Node3D
 var real: Node3D
 var passage: Node3D
 var landmarks: Node3D
+var bord: Node3D
 const Shout = preload("res://scripts/shout.gd")
 var shout: Node3D
 const Regatta = preload("res://scripts/regatta.gd")
@@ -182,6 +184,9 @@ func setup(world: Node3D) -> void:
 	landmarks = Landmarks.new()
 	add_child(landmarks)
 	landmarks.setup()
+	bord = Bord.new()
+	add_child(bord)
+	bord.setup(landmarks)
 	real = Real.new()
 	add_child(real)
 	real.setup()

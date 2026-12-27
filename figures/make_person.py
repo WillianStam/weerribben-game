@@ -115,13 +115,19 @@ for k in range(7):
     x = -.078 + .024 * k; h = .012 * math.cos((x - .01) * 16)
     p.loft([(x * .8, 1.786 + h, .020), (x, 1.800 + h, -.045), (x + .016, 1.788 + h, -.098), (x + .034, 1.752 + h * .5, -.124 + .5 * abs(x + .034) ** 1.5)], [.012, .021, .019, .005], HAIR, HEAD, 6)
 p = Part("mullet")  # follows the head at the top and swings free lower down
-rows = [(1.70, 1.0, 0, 0), (1.63, 1.03, .008, .12), (1.56, 1.02, .020, .4), (1.49, .98, .036, .75), (1.42, .90, .052, 1), (1.35, .76, .064, 1), (1.29, .55, .070, 1)]
+rows = [(1.70, 1.0, 0, 0), (1.63, 1.02, .006, .12), (1.56, .98, .014, .4), (1.49, .88, .024, .75), (1.42, .70, .034, 1), (1.36, .42, .040, 1)]
 for lay in (0, 1):
-    R = []
-    for i, (y, w, z, b) in enumerate(rows):
-        R.append([V((.115 + .008 * lay) * w * math.cos(a) * (1 + .022 * i * math.sin(k * 2.4 + i * .4)), y - (.050 * (k % 2) + .022 * math.sin(k * 1.7) if i == 6 else .012 * math.sin(k * 2.4) * (i > 2)), .010 + z + (.115 + .012 * lay) * -math.sin(a) * (1 - .035 * i) * (1 + (.03 + .012 * i) * math.sin(k * 2.4 + i * .4))) for k, a in enumerate(np.linspace(math.pi * .97, math.pi * 2.03, 19))])
-    if lay == 0: R = [r[::-1] for r in R]
-    p.grid(R, HAIR, [(HEAD, TAIL, r[3]) for r in rows], False, (False, False))
+    R = [[V((.113 + .006 * lay) * w * math.cos(a), y, .010 + z + (.113 + .008 * lay) * -math.sin(a) * (1 - .035 * i)) for a in np.linspace(math.pi * .97, math.pi * 2.03, 13)] for i, (y, w, z, b) in enumerate(rows)]
+    p.grid([r[::-1] for r in R] if lay == 0 else R, HAIR, [(HEAD, TAIL, r[3]) for r in rows], False, (False, False))
+def locks(p, n, wide, tip, long_mid, flick, thick, seed, start=1.700):  # strands side by side, each with its own length and its own turn at the end
+    import random; q = random.Random(seed)
+    for k in range(n):
+        f = k / (n - 1) * 2 - 1; a = math.pi * 1.5 + f * wide; c, d = math.cos(a), -math.sin(a); low = tip - long_mid * (1 - f * f) - q.uniform(0, .045); out = flick * q.uniform(.5, 1.3); lean = q.uniform(-.020, .020) + f * .010
+        at_ = lambda y, r, u: V((.112 * r + out * u) * c + lean * u, y, .010 + (.114 * r + out * u) * d + .020 * u * (1 - f * f))
+        mid = (1.60 + low) / 2; t = thick * q.uniform(.85, 1.2)
+        P = [at_(start, 1.0, 0), at_(1.60, 1.10, 0), at_(mid + .04, 1.10, .25), at_(mid - .05, 1.00, .55), at_(low + .035, .94, .9), at_(low, .98, 1.5)]
+        p.loft(P, [(t * .85, .012), (t * 1.15, .020), (t * 1.15, .022), (t, .020), (t * .62, .013), (t * .12, .003)], HAIR, [HEAD, (HEAD, TAIL, .15), (HEAD, TAIL, .6), TAIL, TAIL, TAIL], 6, V(-d, 0, c), (False, False), (False, True))
+locks(p, 9, 1.42, 1.420, .115, .030, .026, 4); locks(p, 6, .95, 1.470, .080, .042, .024, 9)
 def long_(name, hat):
     p = Part(name); rows = [(1.75, 1.0, 0, 0), (1.68, 1.07, .008, .1), (1.60, 1.10, .016, .3), (1.51, 1.13, .026, .7), (1.42, 1.17, .034, 1), (1.34, 1.12, .038, 1), (1.27, .92, .040, 1)]; mane(p, .014, .062, .010, -.06, .010, hat); n = 2 if hat else 0
     for s in (-1, 1): p.loft([(s * .012, 1.792, -.060), (s * .062, 1.768, -.104), (s * .104, 1.690, -.080), (s * .121, 1.620, -.040), (s * .126, 1.520, -.018), (s * .112, 1.440, -.020)][n:], [.013, .020, .017, .019, .017, .005][n:], HAIR, [HEAD, HEAD, HEAD, (HEAD, TAIL, .2), (HEAD, TAIL, .5), (HEAD, TAIL, .8)][n:], 7)
