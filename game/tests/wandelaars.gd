@@ -14,7 +14,7 @@ func _run() -> void:
 	var p = main.world.people
 	var c := main.get_viewport().get_camera_3d() as Camera3D
 	var wrong := 0
-	var why := [0, 0, 0, 0]
+	var why := [0, 0, 0, 0, 0]
 	var most := 0
 	var least := 999
 	var ms := 0
@@ -37,7 +37,12 @@ func _run() -> void:
 				if f.i != i: why[1] += 1
 				if i < r[1] and DisplayServer.get_name() != "headless" and mm.get_instance_transform(i).origin.distance_to(f.form.origin) > 0.01: why[2] += 1
 				# Everybody close by and in front is there.
-				if i >= r[1] and f.edge >= 0 and c.is_position_in_frustum(f.at) and Vector2(f.at.x, f.at.z).distance_to(main.boat.pos) < 60.0: why[3] += 1
+		for f in p.folk:
+			var on: bool = f.i < p._rows[f.mm][1]
+			var off: bool = f.thin.i < p._rows[f.thin.mm][1]
+			if f.edge >= 0 and not on and not off and c.is_position_in_frustum(f.at) and Vector2(f.at.x, f.at.z).distance_to(main.boat.pos) < 60.0: why[3] += 1
+			# In one of the two lists, never in both.
+			if on and off: why[4] += 1
 		most = maxi(most, drawn)
 		least = mini(least, drawn)
 	for w in why: wrong += w

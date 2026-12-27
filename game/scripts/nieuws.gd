@@ -5,7 +5,7 @@ const Book = preload("res://scripts/boek.gd")
 const NO := 56
 ## icon, title, text, and what the button does: "" for nothing, or a word for main._news().
 const LIST := [
-	["zon", "Zelf de lucht in", "Met de ballon over Belt-Schutsloot. Hoger is naar rechts, lager naar links. En iedereen wil een broodje.", "Omhoog", "mand"],
+	["zon", "Zelf de lucht in", "Met de ballon over alle vijf dorpen. Hoger is naar rechts, lager naar links. En iedereen wil een broodje.", "Omhoog", "mand"],
 	["vlag", "Weekend 19: Oma wil omhoog", "Tachtig, en nog nooit van boven gezien waar ze woont. De ballon was in de aanbieding. Hou het touw vast.", "Verhaal", "vlot"],
 	["zon", "Kijk eens omhoog", "'s Avonds duizend spreeuwen boven het riet. En soms een ballon die net iets te laag hangt. Tik de mand aan.", "Varen", "lucht"],
 	["zon", "Je eigen vrienden", "Geef Sproet, Lange, Krullie, Bolle en Slof de namen van je eigen vrienden. In het hele spel.", "Namen", "vrienden"],

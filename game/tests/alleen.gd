@@ -24,8 +24,8 @@ func _all(mine: Dictionary) -> int:
 		_button("Klaar voor de start").pressed.emit()
 		_ticks(20)
 		var p: String = t.parts[part]
-		check(main.started or main.keil.on or main.bom.on or main.slinger.on or main.fierljep.on or main.helling.on or main.bak.on or main.koor.on or main.steek.on, "het begint")
-		for q in ["keil", "bom", "slinger", "helling", "bak", "koor", "steek", "fierljep"]:
+		check(main.started or main.keil.on or main.bom.on or main.slinger.on or main.fierljep.on or main.helling.on or main.bak.on or main.koor.on or main.steek.on or main.mand.on, "het begint")
+		for q in ["keil", "bom", "slinger", "helling", "bak", "koor", "steek", "fierljep", "mand"]:
 			var g = main.get(q)
 			if g.on:
 				g.state = ""

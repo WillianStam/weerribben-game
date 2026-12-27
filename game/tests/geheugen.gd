@@ -30,7 +30,7 @@ func _run() -> void:
 		"bom": func(): main.play_still("bom"),
 		"touw": func(): main.play_still("touw"),
 		"fierljep": func(): main.play_still("fierljep"),
-		"mand": func(): main.play_still("mand"),
+		"mand": func(): main.play_air("belt"),
 		"zeilen": func(): main.play_sailing(),
 		"steek": func(): main.play_still("steek"),
 		"helling": func(): main.play_still("helling"),

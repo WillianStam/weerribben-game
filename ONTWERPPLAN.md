@@ -1248,3 +1248,10 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 ## Ronde 160: draaien aan het eind
 - Draaide je je telefoon terwijl het eindscherm van een spelletje openstond, dan vielen "Nog eens" en "Weer varen" buiten beeld en zat je vast. Alle tien de spelletjes zetten hun knoppen nu opnieuw neer (`main._ends`).
 
+## Ronde 161: ook boven Giethoorn
+- De luchtballon vaart nu over alle vijf dorpen, telkens over de strook waar de meeste huizen aan het water staan (`mand.FROM`), met een eigen record per dorp. Instappen kan overal waar een ballon het water raakt.
+- De ballon zit ook in de hoed van de driekamp, om de beurt op één telefoon. Dan is de weg voor iedereen dezelfde.
+
+## Ronde 162: lichtere wandelaars
+- De mensen op de kant waren in Giethoorn een kwart van alles wat er getekend werd, want ze hadden op 180 meter nog al hun knoopjes. Voorbij de 40 meter krijgen ze nu een vorm met een kwart van de driehoeken, zonder schaduw (`figures/tourist_lods.gd`, `people._part`). Midden in Giethoorn scheelt dat 13 procent van het hele beeld.
+

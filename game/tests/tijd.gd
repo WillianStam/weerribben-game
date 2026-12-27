@@ -52,7 +52,7 @@ func _run() -> void:
 			await _measure("  watergevecht", 12.0)
 			main.play_sailing()
 			await _measure("  zeilwedstrijd", 12.0)
-			main.play_still("mand")
+			main.play_air("belt")
 			main.mand._key = true
 			main._physics_process(DT)
 			main.mand.state = "vaar"

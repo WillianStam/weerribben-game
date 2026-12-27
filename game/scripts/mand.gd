@@ -7,10 +7,11 @@ const Look = preload("res://scripts/look.gd")
 const Map = preload("res://scripts/map.gd")
 const World = preload("res://scripts/world.gd")
 const Rival = preload("res://scripts/rival.gd")
+const Book = preload("res://scripts/boek.gd")
 
-## Over the village, from the first houses to the last: the points of the lap where it begins and ends.
-const FROM := 56
-const TO := 212
+## Over the village, where most houses stand along the water: the point of the lap where it begins, and how many on it ends.
+const FROM := {"belt": 56, "giethoorn": 84, "beulaker": 996, "zwartsluis": 1044, "kalenberg": 860}
+const LAP := 156
 const SWAY := 13.0         # how far the way of the balloon wanders off the water
 const PACE := 8.6
 const LOW := 13.0
@@ -98,7 +99,7 @@ func setup(new_main: Node) -> void:
 func offer(dt: float) -> void:
 	if on: return
 	var sky = main.sky
-	var yes: bool = Map.place == "belt" and main.started and main.game == "vrij" and main.mode == "boat" and main.countdown <= 0.0 and sky.task == "" and sky.fly >= 0.0 and sky.touched and sky.high() < 9.0 and not main.pursuit.on and not main.day.on and main.astray.is_empty()
+	var yes: bool = main.started and main.game == "vrij" and main.mode == "boat" and main.countdown <= 0.0 and sky.task == "" and sky.fly >= 0.0 and sky.touched and sky.high() < 9.0 and not main.pursuit.on and not main.day.on and main.astray.is_empty()
 	_near = _near + dt if yes else 0.0
 	_ask.visible = _near > 0.3
 	if _ask.visible:
@@ -107,11 +108,11 @@ func offer(dt: float) -> void:
 		_ask.position = Vector2((view_.x - 290.0) * 0.5, view_.y - (330.0 if main.hud.tall else 214.0))
 
 
-func record() -> int: return int(main.prizes.counts.get("luchtvaart", 0))
+func record(where := Map.place) -> int: return int(Book.open().get_value("race", "mand_" + where, 0))
 
 
 func begin() -> void:
-	if on or Map.place != "belt": return
+	if on: return
 	on = true
 	_ask.visible = false
 	_back = [main.boat.pos, main.boat.dir(main.boat.yaw)]
@@ -209,6 +210,8 @@ func _start() -> void:
 	_shot = false
 	_next = 0
 	_eye = Vector3.ZERO
+	# The same wind for everybody who takes a turn.
+	if main.turns.on: _rng.seed = 7919 * (main.turns.at + 1) + Time.get_date_dict_from_system().day
 	_plan()
 	_spots = range(MANY).map(func(k): return _pick(46.0 + k * (long - 76.0) / (MANY - 1)))
 	for b in _boats: _send(b)
@@ -233,6 +236,9 @@ func leave() -> void:
 	main.hud.play_ui.visible = true
 	main.started = true
 	main.boat_node.visible = true
+	if main.turns.on:
+		if state == "klaar": main.still_over(points)
+		return
 	if points > 0:
 		main._on_event("Broodjes van boven", points)
 		main.boat.flow = 1.0
@@ -251,14 +257,17 @@ func _way(a: float) -> Vector2:
 	return (_path[i + 2] - _path[i - 2]).normalized().lerp((_path[i + 3] - _path[i - 1]).normalized(), fposmod(k, 1.0)).normalized()
 
 
+func _lap(i: int) -> Vector2: return Map.route[posmod(i, Map.route.size())]
+
+
 ## The way of today: along the water, but the wind has never seen a map. It sways from bank to bank, differently every time.
 func _plan() -> void:
 	var line_ := PackedVector2Array()
 	var phase := _rng.randf() * TAU
-	for i in range(FROM, TO):
+	for i in range(FROM[Map.place], FROM[Map.place] + LAP):
 		var p := Vector2.ZERO
-		for k in range(-14, 15): p += Map.route[i + k]
-		var w: Vector2 = (Map.route[i + 10] - Map.route[i - 10]).normalized()
+		for k in range(-14, 15): p += _lap(i + k)
+		var w := (_lap(i + 10) - _lap(i - 10)).normalized()
 		line_.append(p / 29.0 + Vector2(-w.y, w.x) * SWAY * sin(phase + i * 0.118))
 	_path = PackedVector2Array([line_[0]])
 	var rest := 4.0
@@ -309,14 +318,14 @@ func _pick(a: float) -> Array:
 	var best := i
 	var most := -99.0
 	for k in range(-5, 6):
-		var p: Vector2 = Map.route[i + k]
+		var p := _lap(i + k)
 		var good := minf(-Map.water_distance(p), 4.0) - absi(k) * 0.2 - (20.0 if not Map.bridge_at(p).is_empty() else 0.0)
 		for q in wood: if Vector2(q[0], q[1]).distance_squared_to(p) < 30.0: good -= 4.0
 		if good > most:
 			most = good
 			best = i + k
-	var out: Vector2 = (Map.route[best + 1] - Map.route[best - 1]).rotated(_rng.randf_range(-0.35, 0.35))
-	return [Map.route[best], atan2(-out.x, -out.y), _where(Map.route[best])]
+	var out: Vector2 = (_lap(best + 1) - _lap(best - 1)).rotated(_rng.randf_range(-0.35, 0.35))
+	return [_lap(best), atan2(-out.x, -out.y), _where(_lap(best))]
 
 
 ## Where it would land if you let go of it now.
@@ -446,12 +455,21 @@ func _finish() -> void:
 	t = 0.0
 	_down.clear()
 	_key = false
-	main.prizes.most("luchtvaart", points)
-	main.prizes.add("bezorgd", fed)
+	if not main.turns.on:
+		if points > _record:
+			Book.open().set_value("race", "mand_" + Map.place, points)
+			Book.keep()
+		main.prizes.add("bezorgd", fed)
 	main.sound.one("finish")
 	var view_: Vector2 = main.hud.play_ui.size
 	var w := minf(view_.x - 60.0, 560.0)
 	var y := view_.y * (0.60 if main.hud.tall else 0.70)
+	if main.turns.on:
+		var on_ := Look.button("Verder", Look.ORANGE, 28, leave)
+		on_.size = Vector2(w * 0.5, 80)
+		on_.position = Vector2((view_.x - w * 0.5) * 0.5, y)
+		_end.add_child(on_)
+		return
 	for d in [["Nog eens", Look.ORANGE, _start], ["Weer varen", Look.TEAL, leave]]:
 		var b := Look.button(d[0], d[1], 28, d[2])
 		b.size = Vector2(w * 0.5 - 8.0, 80)
@@ -530,6 +548,7 @@ func _paint() -> void:
 		c.draw_string(font, Vector2(0, y), tr(text), HORIZONTAL_ALIGNMENT_CENTER, view_.x, size, colour)
 	match state:
 		"op":
+			if main.turns.on: put.call(main.turns.name_(main.turns.now), top + 26, 26, Look.GOLD, f)
 			put.call("Hou vast: vuur, en je stijgt", top + 70, 42, Look.CREAM, f)
 			put.call("Laat los en je zakt. Hoog waait het naar rechts, laag naar links", top + 108, 23, Look.GOLD, small)
 			put.call("Je vrienden hebben honger. Mik met de ring", top + 138, 23, Look.CREAM, small)
@@ -543,7 +562,7 @@ func _paint() -> void:
 		"klaar":
 			put.call("%d broodjes bezorgd" % fed if fed != 1 else "1 broodje bezorgd", top + 60, 42, Look.CREAM, f)
 			put.call("%d punten" % points, top + 120, 56, Look.GOLD, f)
-			put.call("Je record!" if points > _record else "Je record is %d" % _record, top + 154, 24, Look.CREAM, small)
+			if not main.turns.on: put.call("Je record!" if points > _record else "Je record is %d" % _record, top + 154, 24, Look.CREAM, small)
 			put.call("Oma: \"%s\"" % ("En wat eet ik nu?" if fed > 8 else "Je gooit als je oom." if fed > 3 else "De eenden zwaaien wel."), top + 188, 24, Look.CREAM, small)
 
 

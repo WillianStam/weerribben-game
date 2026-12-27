@@ -1419,7 +1419,7 @@ func _page(page: String) -> void:
 				m.ready_page("vrij", {"title": "Fierljeppen", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": [], "kind": kind, "info": "", "bars": [], "goal": "Een sloot, een stok, en de overkant. Tik links en rechts om te rennen, spring in de stok en klim door. Veeg omhoog om los te laten. Drie sprongen, de verste telt. Droog aan de overkant is 30 punten extra.", "record": "Record: %d punten" % far_ if far_ > 0 else "", "start": "Aanloop nemen", "begin": "fierljep"})
 				return
 			if outing == "mand":
-				m.ready_page("vrij", {"title": "De luchtballon", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": [], "kind": kind, "info": "", "bars": [], "goal": "Een rondje boven de Wijde. Hou je duim erop en je stijgt, laat los en je zakt. Hoog waait het naar rechts, laag naar links: zo stuur je. Beneden wachten je vrienden op een broodje. Van hoog raak gooien geeft meer punten.", "record": "Record: %d punten" % mand.record() if mand.record() > 0 else "", "start": "Instappen", "begin": "mand"})
+				m.ready_page("vrij", {"title": "De luchtballon", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": [], "kind": kind, "info": "", "bars": [], "places": Map.PLACES.keys().map(func(q): return [q, Map.PLACES[q].name]), "place": begin_at, "goal": "Met de ballon over het dorp. Hou je duim erop en je stijgt, laat los en je zakt. Hoog waait het naar rechts, laag naar links: zo stuur je. Beneden wachten je vrienden op een broodje. Van hoog raak gooien geeft meer punten.", "record": "Record: %d punten" % mand.record(begin_at) if mand.record(begin_at) > 0 else "", "start": "Instappen", "begin": "mand"})
 				return
 			if outing == "steek":
 				world.mood("dag")
@@ -1814,7 +1814,7 @@ func _begin(what: String) -> void:
 		"koor": play_choir()
 		"steek": play_still("steek")
 		"fierljep": play_still("fierljep")
-		"mand": play_still("mand")
+		"mand": play_air(begin_at)
 		_:
 			# The first time out: how to sail, and what the police thinks of it.
 			var todo := ["varen", "ogen"].filter(func(k): return not lesson.known.has(k) and (k != "varen" or story.done.is_empty()))
@@ -2135,9 +2135,6 @@ func play_still(part: String) -> void:
 		world.arrive(boat.pos)
 		fierljep.begin()
 		return
-	if part == "mand":
-		mand.begin()
-		return
 	if part == "steek":
 		steek.begin()
 		return
@@ -2232,6 +2229,33 @@ func _fight_over() -> void:
 
 
 ## Hide and seek, in any of the villages.
+## Over a village in a balloon.
+func play_air(to: String) -> void:
+	lesson.stop()
+	if mode != "boat":
+		mode = "boat"
+		_set_player()
+	waters = to
+	if _sail_to(to, "play_air", [to]): return
+	pursuit.stop()
+	duty.stop()
+	if duty.aboard:
+		duty.aboard = false
+		_set_player()
+	game = "vrij"
+	story.clear()
+	# By day, and the next time with the lamps on behind the windows.
+	world.mood("dag" if turns.on else LIGHT[_rides % 2])
+	_rides += 1
+	racing = false
+	_drop()
+	to_start()
+	_off()
+	hud.chores.hide_now()
+	countdown = 0.0
+	mand.begin()
+
+
 func play_hide(to: String) -> void:
 	lesson.stop()
 	if mode != "boat":

@@ -92,28 +92,25 @@ func setup(j: Dictionary, meshes: Dictionary) -> void:
 	_mat = ShaderMaterial.new()
 	_mat.shader = sh
 	meshes = _bodies()
+	var light: Dictionary = bytes_to_var(FileAccess.get_file_as_bytes("res://figures/tourists_ver.bin").decompress_dynamic(-1, FileAccess.COMPRESSION_DEFLATE))
 	var crowd := [["walker0", 7], ["walker1", 5], ["walker2", 5], ["walker3", 5], ["walker4", 4], ["cyclist0", 6], ["cyclist1", 4]]
 	# Giethoorn is full of visitors, from everywhere.
 	if Map.place == "giethoorn":
 		crowd = [["walker0", 4], ["walker1", 3], ["walker2", 3], ["walker3", 3], ["walker4", 3], ["cyclist0", 4], ["cyclist1", 3], ["tour0", 20], ["tour1", 18], ["tour2", 13], ["tour3", 3]]
 	for kind in crowd:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true  # without this the colours of the mesh itself get lost
-		mm.use_custom_data = true
-		mm.mesh = meshes[kind[0]]
-		mm.instance_count = kind[1]
-		var node := MultiMeshInstance3D.new()
-		node.multimesh = mm
-		node.material_override = _mat
-		node.custom_aabb = AABB(Vector3(-3000, -5, -3000), Vector3(6000, 20, 6000))
-		add_child(node)
+		var mm := _crowd(meshes[kind[0]], kind[1], true)
+		var thin := _crowd(_small(light[kind[0]]), kind[1], false)
 		for i in kind[1]:
 			mm.set_instance_color(i, Color.WHITE)
+			thin.set_instance_color(i, Color.WHITE)
 			var bike: bool = kind[0].begins_with("cyclist")
 			folk.append({"mm": mm, "i": i, "bike": bike, "edge": -1, "s": 0.0, "way": 1.0, "yaw": 0.0, "phase": _rng.randf() * TAU,
 				"speed": _rng.randf_range(3.6, 5.2) if bike else _rng.randf_range(1.0, 1.5), "coat": COATS[_rng.randi() % COATS.size()], "size": _rng.randf_range(0.93, 1.06), "at": Vector3(1e6, 0, 0), "angry": 0.0, "dog": kind[0] == "walker4", "woof": 0.0, "guest": kind[0].begins_with("tour"), "form": Transform3D(), "look": Color()})
 		_rows[mm] = [folk.slice(-kind[1]), 0]
+		# The same people once more, for when they are far away.
+		_rows[thin] = [folk.slice(-kind[1]).map(func(f):
+			f.thin = {"mm": thin, "i": f.i}
+			return f.thin), 0]
 		mm.visible_instance_count = 0
 	# White trousers with a white coat: that is a ghost.
 	for f in folk: if f.mm.mesh == meshes.get("walker3") and f.coat == COATS[4]: f.coat = COATS[7]
@@ -127,6 +124,37 @@ func setup(j: Dictionary, meshes: Dictionary) -> void:
 			var f: Dictionary = free.pop_at((k * 7) % free.size())
 			f.lead = g
 			f.place = k
+
+
+func _crowd(mesh: Mesh, many: int, shade: bool) -> MultiMesh:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true  # without this the colours of the mesh itself get lost
+	mm.use_custom_data = true
+	mm.mesh = mesh
+	mm.instance_count = many
+	mm.visible_instance_count = 0
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = mm
+	node.material_override = _mat
+	node.custom_aabb = AABB(Vector3(-3000, -5, -3000), Vector3(6000, 20, 6000))
+	if not shade: node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	return mm
+
+
+## A quarter of the triangles: from figures/tourist_lods.gd.
+func _small(q: Array) -> ArrayMesh:
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = q[0]
+	arr[Mesh.ARRAY_NORMAL] = q[1]
+	arr[Mesh.ARRAY_TEX_UV] = q[2]
+	arr[Mesh.ARRAY_COLOR] = q[3]
+	arr[Mesh.ARRAY_INDEX] = q[4]
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
 
 
 ## Everybody on the bank, laid out like the village: from mapdata/people.py and tourists.py.
@@ -228,14 +256,14 @@ func update(around: Vector2, t: float, dt: float, speed := 0.0) -> void:
 		# Looking for a place to turn up is a lot of work: in turns as well.
 		if f.edge < 0 and dt > 0.0 and (_beat + n) % 10: continue
 		# Whoever is far away or out of the picture takes a step only every third picture, in turns: nobody sees that.
-		if f.edge >= 0 and (f.i >= _rows[f.mm][1] or around.distance_squared_to(Vector2(f.at.x, f.at.z)) > 3000.0):
+		if f.edge >= 0 and (not f.get("seen", false) or around.distance_squared_to(Vector2(f.at.x, f.at.z)) > 3000.0):
 			if (_beat + n) % 3: continue
 			dt *= 3.0
 		if f.has("lead") and _follow(f, around, speed, dt): continue
 		if f.edge < 0 or around.distance_to(Vector2(f.at.x, f.at.z)) > FAR:
 			if not _spawn(f, around, 95.0):
 				f.edge = -1
-				_draw(f, false)
+				_part(f, false)
 				continue
 		var e: Dictionary = edges[f.edge]
 		var last: int = e.p.size() - 1
@@ -324,7 +352,7 @@ func _show(f: Dictionary, around: Vector2, speed: float, dt: float, slope: float
 	var tilt := Basis(Vector3.RIGHT, slope)
 	f.form = Transform3D((Basis(Vector3.UP, f.yaw) * tilt).scaled(Vector3.ONE * f.size), f.at + move + Vector3(0, 0.05, 0))
 	f.look = Color(f.coat.r, f.coat.g, f.coat.b, f.phase + (100.0 if f.angry > 0.0 and not f.bike else 50.0 if near else 0.0))
-	_draw(f, _in_sight(f.at))
+	_part(f, _in_sight(f.at))
 
 
 ## Only who can be on the picture is drawn: they stand in front in the list of their kind, and the list is cut off there.
@@ -349,6 +377,19 @@ func _in_sight(at: Vector3) -> bool:
 	if _eye == Vector2.INF: return true
 	var to := Vector2(at.x, at.z) - _eye
 	return to.length_squared() < 900.0 or to.dot(_gaze) > to.length() * _gaze.length() * 0.25
+
+
+## Close by with everything on, further away the light one. In between it stays as it was, or it would flicker.
+const NEAR := 40.0
+func _part(f: Dictionary, yes: bool) -> void:
+	f.seen = yes
+	if yes:
+		var far: float = _eye.distance_to(Vector2(f.at.x, f.at.z)) if _eye != Vector2.INF else 0.0
+		f.away = far > NEAR + (-4.0 if f.get("away", false) else 0.0)
+		f.thin.form = f.form
+		f.thin.look = f.look
+	_draw(f, yes and not f.away)
+	_draw(f.thin, yes and f.away)
 
 
 func _draw(f: Dictionary, yes: bool) -> void:
