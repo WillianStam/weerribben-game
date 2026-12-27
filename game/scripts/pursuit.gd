@@ -41,13 +41,34 @@ const BEAM := "
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
 uniform float power = 1.0;
-void fragment() { ALBEDO = vec3(1.0, 0.95, 0.80); ALPHA = power * 0.16 * pow(UV.y, 0.6) * (0.4 + 0.6 * abs(NORMAL.z)); }
+// A beam, not a cone of glass: no edge, brightest at the lamp, and gone when you are in the middle of it yourself.
+varying vec3 axis;
+void vertex() { axis = (VIEW_MATRIX * MODEL_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz; }
+void fragment() {
+	float down = clamp(UV.y * 2.0, 0.0, 1.0);
+	// How deep you look through it: measured across the beam, or it vanishes when it comes straight at you.
+	vec3 a = normalize(axis); vec3 v = normalize(VIEW);
+	float rim = min(1.0, abs(dot(normalize(NORMAL), v)) / max(length(v - a * dot(v, a)), 0.08));
+	float dust = 0.80 + 0.20 * sin(down * 23.0 - TIME * 1.3 + sin(UV.x * 18.85 + TIME * 0.4) * 2.0) * down;
+	ALBEDO = vec3(1.0, 0.95, 0.80);
+	ALPHA = power * mix(0.46, 0.13, sqrt(down)) * rim * rim * dust * smoothstep(1.0, 0.86, down) * smoothstep(3.0, 14.0, -VERTEX.z);
+}
 "
 const POOL := "
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, shadows_disabled;
 uniform float power = 1.0;
-void fragment() { float r = length(UV * 2.0 - 1.0); ALBEDO = vec3(1.0, 0.95, 0.80); ALPHA = power * 0.42 * (1.0 - smoothstep(0.55, 1.0, r)); }
+uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
+varying vec2 at;
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; }
+// Light on ripples: threads that shimmer, not a grey cloth on the water.
+void fragment() {
+	float r = length(UV * 2.0 - 1.0);
+	float n = texture(noise, at * 0.11 + vec2(TIME * 0.05, 0.0)).r + texture(noise, at * 0.17 - vec2(0.02, TIME * 0.06)).r;
+	float thread = smoothstep(0.16, 0.0, abs(n - 1.0));
+	ALBEDO = vec3(0.92, 0.97, 0.86);
+	ALPHA = power * (1.0 - smoothstep(0.45, 1.0, r)) * (0.07 + 0.30 * thread * thread);
+}
 "
 const SLICK := "
 shader_type spatial;
@@ -161,7 +182,7 @@ func setup(new_main: Node, world: Node3D) -> void:
 	cone.height = 1.0
 	cone.cap_top = false
 	cone.cap_bottom = false
-	cone.radial_segments = 20
+	cone.radial_segments = 32
 	cone.rings = 1
 	_beam.mesh = cone
 	var flat := PlaneMesh.new()
@@ -1198,6 +1219,9 @@ func update(dt: float, t: float, me: Vector3) -> void:
 	var along := from - to
 	_beam.position = (from + to) * 0.5
 	_beam.basis = Basis(Quaternion(Vector3.UP, along.normalized())) * Basis.from_scale(Vector3(5.5, along.length(), 5.5))
+	# In the sun you hardly see it, in the dark it is the only thing you see.
+	var power: float = {"nacht": 1.5, "oudjaar": 1.5, "kerstnacht": 1.4, "avond": 0.8, "mist": 0.9, "storm": 1.0}.get(main.world.now, 0.32)
+	for m in [_beam, _pool_light]: m.material_override.set_shader_parameter("power", power)
 	_pool_light.position = to
 	_pool_light.scale = Vector3(5.6, 1, 5.6)
 

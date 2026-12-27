@@ -11,30 +11,30 @@ const Boat = preload("res://scripts/boat.gd")
 const Chase = preload("res://scripts/chase.gd")
 const Rival = preload("res://scripts/rival.gd")
 const World = preload("res://scripts/world.gd")
-## Boat, clothes, colours.
+## Boat, clothes (person.gd: WHO), colours.
 const Lampion = preload("res://scripts/lampion.gd")
 const CAST := {
-	"neef": ["fluister", "man", {0: Color(0.80, 0.57, 0.43), 1: Color(0.95, 0.52, 0.12), 2: Color(0.25, 0.30, 0.42), 4: Color(0.36, 0.21, 0.11)}],
+	"neef": ["fluister", "neef", {}],
 	"jij": ["boat", "skipper", {}],
-	"geert": ["boat", "skipper", {0: Color(0.72, 0.46, 0.34), 1: Color(0.20, 0.34, 0.24), 4: Color(0.72, 0.70, 0.66), 5: Color(0.16, 0.24, 0.42), 6: Color(0.80, 0.78, 0.70)}],
-	"truus": ["punter", "woman", {0: Color(0.86, 0.62, 0.50), 1: Color(0.78, 0.22, 0.20), 2: Color(0.92, 0.90, 0.84), 4: Color(0.78, 0.42, 0.14)}],
-	"rinus": ["console", "tourist", {0: Color(0.88, 0.52, 0.32), 1: Color(0.92, 0.35, 0.62), 2: Color(0.95, 0.94, 0.90), 4: Color(0.92, 0.76, 0.32), 5: Color(0.95, 0.93, 0.86), 6: Color(0.75, 0.20, 0.42)}],
-	"wouter": ["politie", "officer", {0: Color(0.80, 0.56, 0.44), 1: Color(0.08, 0.13, 0.26), 2: Color(0.07, 0.09, 0.15), 3: Color(0.06, 0.06, 0.07), 4: Color(0.42, 0.24, 0.12), 8: Color(0.90, 0.74, 0.20)}],
+	"geert": ["boat", "geert", {}],
+	"truus": ["punter", "truus", {}],
+	"rinus": ["console", "rinus", {}],
+	"wouter": ["politie", "wouter", {}],
 	"agent": ["politie", "officer", {0: Color(0.52, 0.34, 0.24), 1: Color(0.08, 0.13, 0.26), 2: Color(0.07, 0.09, 0.15), 3: Color(0.06, 0.06, 0.07), 8: Color(0.90, 0.74, 0.20)}],
-	"loes": ["politieski", "woman", {0: Color(0.74, 0.54, 0.44), 1: Color(0.14, 0.20, 0.36), 2: Color(0.20, 0.22, 0.28), 4: Color(0.30, 0.30, 0.33)}],
-	"siem": ["visser", "fisher", {0: Color(0.68, 0.45, 0.33), 1: Color(0.42, 0.44, 0.40), 2: Color(0.22, 0.30, 0.20), 4: Color(0.62, 0.60, 0.57), 5: Color(0.80, 0.68, 0.42)}],
-	"sjaak": ["visser", "fisher", {0: Color(0.68, 0.45, 0.33), 1: Color(0.42, 0.44, 0.40), 2: Color(0.10, 0.20, 0.52), 4: Color(0.62, 0.60, 0.57), 5: Color(0.80, 0.68, 0.42)}],
-	"riet": ["punter", "woman", {0: Color(0.76, 0.52, 0.40), 1: Color(0.14, 0.28, 0.18), 2: Color(0.40, 0.25, 0.14), 4: Color(0.66, 0.65, 0.62)}],
-	"barones": ["zeilboot", "woman", {0: Color(0.90, 0.72, 0.62), 1: Color(0.42, 0.16, 0.42), 2: Color(0.88, 0.86, 0.80), 4: Color(0.88, 0.86, 0.82)}],
+	"loes": ["politieski", "loes", {}],
+	"siem": ["visser", "siem", {}],
+	"sjaak": ["visser", "sjaak", {}],
+	"riet": ["punter", "riet", {}],
+	"barones": ["zeilboot", "barones", {}],
 	"schipper": ["punter", "man", {}],
 	"berta": ["berta", "koe", {}],
-	"gijs": ["fluister", "tourist", {0: Color(0.82, 0.58, 0.44), 1: Color(0.12, 0.48, 0.40), 2: Color(0.90, 0.88, 0.80), 4: Color(0.72, 0.36, 0.12), 5: Color(0.12, 0.48, 0.40), 6: Color(0.92, 0.80, 0.30)}],
-	"sproet": ["fluister", "tourist", {0: Color(0.88, 0.67, 0.54), 1: Color(0.85, 0.24, 0.18), 2: Color(0.94, 0.90, 0.80), 4: Color(0.70, 0.32, 0.12), 6: Color(0.92, 0.88, 0.70)}],
-	"lange": ["fluister", "man", {0: Color(0.80, 0.58, 0.45), 1: Color(0.24, 0.42, 0.66), 2: Color(0.90, 0.88, 0.80), 4: Color(0.78, 0.60, 0.30)}],
-	"krullie": ["fluister", "woman", {0: Color(0.58, 0.38, 0.26), 1: Color(0.94, 0.70, 0.14), 2: Color(0.16, 0.22, 0.38), 4: Color(0.12, 0.09, 0.07)}],
-	"slof": ["fluister", "man", {0: Color(0.82, 0.58, 0.42), 1: Color(0.40, 0.20, 0.46), 2: Color(0.40, 0.20, 0.46), 4: Color(0.60, 0.42, 0.22)}],
-	"harm": ["punter", "skipper", {0: Color(0.84, 0.56, 0.42), 1: Color(0.84, 0.58, 0.14), 2: Color(0.20, 0.30, 0.44), 4: Color(0.72, 0.30, 0.08), 5: Color(0.24, 0.36, 0.16), 6: Color(0.24, 0.36, 0.16)}],
-	"oma": ["boat", "woman", {0: Color(0.86, 0.66, 0.56), 1: Color(0.36, 0.30, 0.62), 2: Color(0.36, 0.30, 0.62), 4: Color(0.94, 0.94, 0.95)}],
+	"gijs": ["fluister", "gijs", {}],
+	"sproet": ["fluister", "sproet", {}],
+	"lange": ["fluister", "lange", {}],
+	"krullie": ["fluister", "krullie", {}],
+	"slof": ["fluister", "slof", {}],
+	"harm": ["punter", "harm", {}],
+	"oma": ["boat", "oma", {}],
 }
 ## By number of the part; "slot" comes after the last job.
 const FILMS := {

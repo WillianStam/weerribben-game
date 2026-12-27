@@ -78,7 +78,41 @@ void fragment() {
 	}
 	// Swimming trunks and shirts: stripes, flowers, or flowers on the shirt.
 	if (print == 1 && slot == 2) c = mix(c, vec3(0.86, 0.84, 0.78), step(0.5, fract(rest.y * 19.0)));
-	else if ((print == 2 && slot == 2) || (print == 3 && slot == 1)) {
+	else if (print == 4 && (slot == 1 || slot == 2)) {
+		// An apron: over the chest and down to the knees, with a band round the neck and a pocket.
+		float wide = mix(0.185, 0.095, smoothstep(1.02, 1.24, rest.y));
+		float on = step(rest.z, -0.02) * step(abs(rest.x), wide) * step(0.56, rest.y) * step(rest.y, 1.31);
+		on = max(on, step(abs(abs(rest.x) - 0.082), 0.011) * step(1.30, rest.y) * step(rest.y, 1.46));
+		float pocket = step(abs(rest.x), 0.085) * step(abs(rest.y - 0.94), 0.055) - step(abs(rest.x), 0.079) * step(abs(rest.y - 0.938), 0.049);
+		c = mix(c, paint[8] * (1.0 - 0.30 * pocket) * (0.94 + 0.06 * sin(rest.x * 60.0)), on);
+	}
+	else if (print == 5 && slot == 1) c = mix(c, vec3(0.88, 0.87, 0.82), step(0.5, fract(rest.y * 14.0)));
+	else if (print == 6 && slot == 1) c = mix(c, paint[8], step(abs(rest.y - 1.285), 0.028) * step(abs(rest.x), 0.20) + step(0.27, abs(rest.x)) * step(abs(rest.x), 0.30));
+	else if (print == 7 && slot == 1 && abs(rest.x) < 0.20) {
+		// An open jacket with another shirt under it, and its zip.
+		float gap = 0.045 + 0.05 * smoothstep(1.05, 1.42, rest.y);
+		c = mix(c, paint[8], step(rest.z, -0.02) * step(abs(rest.x), gap));
+		c *= 1.0 - 0.45 * step(rest.z, -0.02) * step(abs(abs(rest.x) - gap), 0.006);
+	}
+	else if (print == 8 && slot == 1) {
+		// A waistcoat over a white shirt, and a bow tie.
+		float white = max(step(0.185, abs(rest.x)), step(rest.z, -0.02) * step(abs(rest.x), 0.055 * smoothstep(1.22, 1.44, rest.y)));
+		c = mix(c, vec3(0.90, 0.88, 0.80), white);
+		vec2 b = vec2(abs(rest.x), rest.y - 1.425);
+		c = mix(c, paint[8], step(rest.z, -0.02) * step(b.x, 0.055) * step(abs(b.y), 0.006 + b.x * 0.42));
+	}
+	else if (print == 9 && slot == 1 && abs(rest.x) < 0.195) {
+		// A yellow-orange waistcoat with bands that shine.
+		c = mix(paint[8], vec3(0.80, 0.82, 0.80), step(abs(rest.y - 1.10), 0.016) + step(abs(rest.y - 1.20), 0.016));
+		c *= 1.0 - 0.5 * step(rest.z, -0.02) * step(abs(rest.x), 0.005);
+	}
+	else if (print == 10 && slot == 1) {
+		// Lace at the neck and two rows of gold buttons.
+		float front = step(rest.z, -0.02);
+		c = mix(c, vec3(0.92, 0.88, 0.80) * (0.86 + 0.14 * sin(rest.y * 150.0)), front * step(abs(rest.x), 0.052 * smoothstep(1.24, 1.44, rest.y)));
+		c = mix(c, paint[8], front * step(length(vec2(abs(rest.x) - 0.072, (fract(rest.y * 14.0) - 0.5) / 14.0)), 0.011) * step(1.0, rest.y) * step(rest.y, 1.40));
+	}
+	else if ((print == 2 && slot == 2) || (print == 3 && slot == 1) || (print == 11 && (slot == 1 || slot == 2))) {
 		vec2 q = vec2(rest.x * 1.3 + rest.z, rest.y) * 15.0;
 		q.x += 0.5 * mod(floor(q.y), 2.0);
 		vec2 f = fract(q) - 0.5;
@@ -135,6 +169,26 @@ const OUTFITS := {
 	"tourist": ["shades", "hair", "straw", "sleeves", "palms", "shorts", "calves", "sneakers"],
 	"swimmer": ["eyes", "crop", "bare", "palms", "shorts", "calves", "feet"],
 	"paddler": ["eyes", "long", "bare", "fists", "shorts", "calves", "feet", "vest"],
+}
+## Everybody with a name looks like their drawing: parts, colours, plaid, print. Dressed by that name: wear("geert").
+const WHO := {
+	"neef": [["eyes", "crop", "sleeves", "cuffs", "palms", "trousers", "sneakers"], {0: Color(0.84, 0.60, 0.45), 1: Color(0.95, 0.48, 0.08), 2: Color(0.25, 0.30, 0.42), 4: Color(0.36, 0.21, 0.11)}, false, 0],
+	"geert": [["belt", "shades", "beard", "mullet", "schipper", "sleeves", "fists", "trousers", "boots", "bib"], {0: Color(0.80, 0.52, 0.40), 1: Color(0.78, 0.26, 0.12), 2: Color(0.32, 0.42, 0.55), 4: Color(0.84, 0.82, 0.77), 5: Color(0.16, 0.24, 0.42), 6: Color(0.16, 0.24, 0.42)}, true, 0],
+	"truus": [["eyes", "krul", "sleeves", "palms", "trousers", "sneakers"], {0: Color(0.88, 0.63, 0.51), 1: Color(0.72, 0.18, 0.15), 2: Color(0.72, 0.18, 0.15), 4: Color(0.80, 0.30, 0.10), 8: Color(0.93, 0.89, 0.78)}, false, 4],
+	"rinus": [["shades", "hair", "straw", "sleeves", "palms", "shorts", "calves", "sneakers"], {0: Color(0.88, 0.52, 0.32), 1: Color(0.95, 0.28, 0.58), 2: Color(0.95, 0.94, 0.90), 4: Color(0.92, 0.76, 0.32), 5: Color(0.95, 0.93, 0.86), 6: Color(0.75, 0.20, 0.42)}, false, 0],
+	"wouter": [["belt", "eyes", "hair", "snor", "officer", "sleeves", "cuffs", "fists", "trousers", "boots", "stripes", "radio"], {0: Color(0.80, 0.56, 0.44), 1: Color(0.08, 0.13, 0.26), 2: Color(0.07, 0.09, 0.15), 3: Color(0.06, 0.06, 0.07), 4: Color(0.42, 0.24, 0.12), 8: Color(0.90, 0.74, 0.20)}, false, 0],
+	"loes": [["eyes", "long", "sleeves", "cuffs", "palms", "trousers", "boots"], {0: Color(0.86, 0.64, 0.52), 1: Color(0.22, 0.24, 0.32), 2: Color(0.20, 0.22, 0.28), 4: Color(0.10, 0.09, 0.10), 8: Color(0.95, 0.42, 0.06)}, false, 9],
+	"siem": [["eyes", "beard", "hair", "straw", "sleeves", "cuffs", "fists", "trousers", "boots", "bib"], {0: Color(0.72, 0.48, 0.36), 1: Color(0.46, 0.44, 0.38), 2: Color(0.46, 0.27, 0.14), 4: Color(0.70, 0.68, 0.63), 5: Color(0.84, 0.70, 0.42)}, false, 0],
+	"sjaak": [["eyes", "beard", "hair", "straw", "sleeves", "cuffs", "fists", "trousers", "boots", "bib"], {0: Color(0.72, 0.48, 0.36), 1: Color(0.46, 0.44, 0.38), 2: Color(0.14, 0.28, 0.62), 4: Color(0.70, 0.68, 0.63), 5: Color(0.84, 0.70, 0.42)}, false, 0],
+	"riet": [["eyes", "staart", "muts", "sleeves", "cuffs", "palms", "trousers", "boots", "bib"], {0: Color(0.80, 0.56, 0.44), 1: Color(0.18, 0.36, 0.20), 2: Color(0.48, 0.28, 0.15), 4: Color(0.74, 0.73, 0.70), 5: Color(0.78, 0.46, 0.38), 6: Color(0.78, 0.46, 0.38)}, false, 0],
+	"barones": [["eyes", "krul", "sleeves", "cuffs", "palms", "trousers", "sneakers"], {0: Color(0.92, 0.74, 0.64), 1: Color(0.48, 0.15, 0.40), 2: Color(0.48, 0.15, 0.40), 4: Color(0.94, 0.91, 0.84), 8: Color(0.90, 0.70, 0.24)}, false, 10],
+	"gijs": [["eyes", "hair", "straw", "sleeves", "cuffs", "palms", "trousers", "sneakers"], {0: Color(0.88, 0.64, 0.50), 1: Color(0.16, 0.46, 0.24), 2: Color(0.62, 0.56, 0.42), 4: Color(0.86, 0.40, 0.08), 5: Color(0.90, 0.74, 0.32), 6: Color(0.16, 0.46, 0.24), 8: Color(0.95, 0.45, 0.10)}, false, 8],
+	"sproet": [["eyes", "crop", "sleeves", "palms", "shorts", "calves", "sneakers"], {0: Color(0.90, 0.67, 0.54), 1: Color(0.86, 0.16, 0.13), 2: Color(0.94, 0.90, 0.80), 4: Color(0.80, 0.28, 0.08)}, false, 3],
+	"lange": [["eyes", "long", "sleeves", "palms", "shorts", "calves", "sneakers"], {0: Color(0.86, 0.64, 0.50), 1: Color(0.24, 0.42, 0.66), 2: Color(0.90, 0.88, 0.80), 4: Color(0.88, 0.68, 0.30)}, false, 5],
+	"krullie": [["eyes", "krul", "sleeves", "cuffs", "palms", "trousers", "sneakers"], {0: Color(0.62, 0.40, 0.27), 1: Color(0.95, 0.68, 0.08), 2: Color(0.18, 0.26, 0.42), 4: Color(0.14, 0.09, 0.07), 8: Color(0.14, 0.24, 0.42)}, false, 7],
+	"slof": [["eyes", "crop", "sleeves", "palms", "shorts", "calves", "sneakers"], {0: Color(0.86, 0.60, 0.44), 1: Color(0.46, 0.20, 0.52), 2: Color(0.40, 0.20, 0.46), 4: Color(0.74, 0.50, 0.22), 8: Color(0.95, 0.44, 0.10)}, false, 6],
+	"harm": [["belt", "eyes", "beard", "hair", "cap", "sleeves", "cuffs", "fists", "trousers", "boots", "bib"], {0: Color(0.88, 0.60, 0.46), 1: Color(0.90, 0.58, 0.10), 2: Color(0.26, 0.38, 0.54), 4: Color(0.74, 0.28, 0.07), 5: Color(0.24, 0.36, 0.16), 6: Color(0.24, 0.36, 0.16)}, false, 0],
+	"oma": [["eyes", "krul", "sleeves", "palms", "trousers", "sneakers", "vest"], {0: Color(0.90, 0.68, 0.58), 1: Color(0.38, 0.28, 0.62), 2: Color(0.38, 0.28, 0.62), 4: Color(0.94, 0.94, 0.95), 8: Color(0.95, 0.42, 0.06)}, false, 11],
 }
 const HATS := ["cap", "straw", "officer", "schipper", "muts"]
 const STAND := {"hip": Vector3(0, 0.93, 0), "turn": Vector3.ZERO, "bend": Vector3.ZERO, "look": Vector3.ZERO, "hl": Vector3(-0.30, 0.86, -0.08), "hr": Vector3(0.30, 0.86, -0.08),
@@ -276,6 +330,13 @@ func season() -> void:
 
 ## colours: slot number -> colour, for whatever differs from the standard ones.
 func wear(outfit: String, colours := {}, plaid := false, parts := [], pattern := 0) -> void:
+	if WHO.has(outfit):
+		var own: Array = WHO[outfit]
+		colours = own[1].merged(colours, true)
+		plaid = own[2]
+		if parts.is_empty(): parts = own[0]
+		pattern = own[3]
+		outfit = "feest"      # with parts of its own, and warm clothes in the snow
 	_worn = [outfit, colours, plaid, parts, pattern]
 	add_to_group("mensen")
 	# What you chose for yourself in the shed stays on.
@@ -283,7 +344,7 @@ func wear(outfit: String, colours := {}, plaid := false, parts := [], pattern :=
 		var w := _warm(parts if not parts.is_empty() else OUTFITS[outfit], colours)
 		parts = w[0]
 		colours = w[1]
-		pattern = 0
+		if pattern < 3: pattern = 0      # trunks are under the trousers; what is on a shirt stays
 	mesh = _dress(outfit, parts)
 	lod_bias = 0.55
 	custom_aabb = AABB(Vector3(-1.6, -1.0, -1.6), Vector3(3.2, 3.6, 3.2))

@@ -13,19 +13,18 @@ const TIME := 50.0
 ## The police boat: as fast as the console boat, but it turns in sooner.
 const CRAFT := {"name": "Politieboot", "info": "", "bars": [1.0, 0.8, 0.4],
 	"cruise": 24.0, "flow": 8.5, "accel": 10.5, "turn": 3.4, "quick": 9.0, "grip": 5.2, "lean": 0.36, "reeds": 0.76, "wake": 0.60, "tow": Vector3(0, 2.2, 1.6)}
-const FISHER := {1: Color(0.42, 0.44, 0.40), 2: Color(0.22, 0.30, 0.20), 4: Color(0.62, 0.60, 0.57), 5: Color(0.80, 0.68, 0.42)}
 ## who: name, what they did, boat, clothes, colours, what they say when they stop, seconds between throws, how tough.
 const CAST := {
-	"siem": ["Siem Fuik", "Te veel fuiken, te weinig vergunning", "visser", "fisher", FISHER, "\"IK STOND STIL!\"", 0.0, 1.0],
+	"siem": ["Siem Fuik", "Te veel fuiken, te weinig vergunning", "visser", "siem", {}, "\"IK STOND STIL!\"", 0.0, 1.0],
 	"gerrit": ["Gladde Gerrit", "Verkoopt groene zeep als paling", "punter", "man", {0: Color(0.80, 0.58, 0.42), 1: Color(0.30, 0.48, 0.26), 2: Color(0.26, 0.24, 0.22), 4: Color(0.20, 0.14, 0.10)}, "\"Hij glipte zelf in mijn emmer\"", 4.5, 1.0],
-	"rinus": ["Rinus Reuring", "Reclame maken met luidsprekers", "console", "man", {0: Color(0.86, 0.56, 0.38), 1: Color(0.92, 0.90, 0.86), 2: Color(0.75, 0.20, 0.42), 4: Color(0.86, 0.70, 0.32), 3: Color(0.95, 0.94, 0.92)}, "\"Ik ken de burgemeester. Van gezicht.\"", 0.0, 1.15],
+	"rinus": ["Rinus Reuring", "Reclame maken met luidsprekers", "console", "rinus", {}, "\"Ik ken de burgemeester. Van gezicht.\"", 0.0, 1.15],
 	"toerist": ["Verdwaalde toerist", "Huurboot drie jaar te laat terug", "boat", "man", {0: Color(0.90, 0.62, 0.52), 1: Color(0.92, 0.42, 0.16), 2: Color(0.76, 0.70, 0.55), 4: Color(0.62, 0.42, 0.20)}, "\"Is this Giethoorn?\"", 0.0, 0.8],
 	"tukker": ["Tinus de Tukker", "Sliep en voer toch 80", "boat", "man", {0: Color(0.76, 0.54, 0.40), 1: Color(0.18, 0.30, 0.52), 2: Color(0.20, 0.20, 0.24), 4: Color(0.40, 0.38, 0.36)}, "\"Huh? Zijn we er al?\"", 0.0, 1.0],
 	"bakker": ["Bakker Bram", "Oliebollen zonder keurmerk", "punter", "man", {0: Color(0.86, 0.64, 0.50), 1: Color(0.93, 0.92, 0.88), 2: Color(0.93, 0.92, 0.88), 4: Color(0.52, 0.34, 0.16)}, "\"Eentje proeven, agent?\"", 3.6, 1.1],
-	"loes": ["Loes van de Gemeente", "Tweehonderd badeendjes. Gestolen.", "politieski", "man", {0: Color(0.84, 0.62, 0.48), 1: Color(0.20, 0.42, 0.40), 2: Color(0.16, 0.18, 0.24), 4: Color(0.34, 0.18, 0.10)}, "\"Ze dreven zonder vergunning!\"", 3.4, 1.7],
+	"loes": ["Loes van de Gemeente", "Tweehonderd badeendjes. Gestolen.", "politieski", "loes", {}, "\"Ze dreven zonder vergunning!\"", 3.4, 1.7],
 	"berta": ["Berta", "Koe. Geen vaarbewijs, wel haast.", "berta", "koe", {}, "\"Boe.\"", 4.2, 0.75],
 	"schipper": ["De bleke schipper", "Vaart uit als de klok luidt", "punter", "man", {}, "\"Oeoe... au, mijn laken!\"", 0.0, 1.5],
-	"barones": ["Barones van Beulake", "Zeilboot met tractormotor. Doet 90.", "zeilboot", "man", {0: Color(0.88, 0.68, 0.58), 1: Color(0.42, 0.16, 0.42), 2: Color(0.88, 0.86, 0.80), 4: Color(0.86, 0.84, 0.80)}, "\"Weet u wel wie mijn overgrootvader was?\"", 3.2, 1.6],
+	"barones": ["Barones van Beulake", "Zeilboot met tractormotor. Doet 90.", "zeilboot", "barones", {}, "\"Weet u wel wie mijn overgrootvader was?\"", 3.2, 1.6],
 }
 
 signal arrested(n: int)

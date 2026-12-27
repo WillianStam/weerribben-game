@@ -103,17 +103,28 @@ void sky() {
 		vec2 p = EYEDIR.xz / (EYEDIR.y + 0.18) * 0.16 + own.xy;
 		float n = texture(noise, p).r * 0.62 + texture(noise, p * 2.7 + 0.3).r * 0.38;
 		float m = smoothstep(0.50 - 0.28 * wet + own.z, 0.70 - 0.16 * wet + own.z, n) * smoothstep(0.02, 0.16, h);
-		c = mix(c, mix(cloud * vec3(0.78, 0.715, 0.75), cloud, smoothstep(0.52, 0.72, n)), m * mix(0.85, 0.35, stars));
+		// Thin towards the sun and darker away from it, or the whole layer is one flat white.
+		float n2 = texture(noise, p + LIGHT0_DIRECTION.xz * 0.012).r * 0.62 + texture(noise, p * 2.7 + 0.3 + LIGHT0_DIRECTION.xz * 0.030).r * 0.38;
+		float side = clamp((n - n2) * 4.0, -0.40, 0.40) * (1.0 - wet);
+		c = mix(c, mix(cloud * vec3(0.78, 0.715, 0.75), cloud * 1.03, clamp(smoothstep(0.52, 0.72, n) * 0.75 + 0.25 + side, 0.0, 1.0)), m * mix(0.85, 0.35, stars));
 	}
 	// Heaped clouds along the horizon, flat underneath: that is what a sky over this land looks like.
 	if (h > 0.012 && h < 0.30 && wet < 0.5 && heaps > 0.0) {
 		float a = atan(EYEDIR.x, EYEDIR.z) / 6.283185;
 		float where = textureLod(noise, vec2(a * 1.0 + own.x, own.y * 3.0), 0.0).r * 0.7 + textureLod(noise, vec2(a * 3.0 + own.y, own.x), 0.0).r * 0.3;
 		float puff = textureLod(noise, vec2(a * 7.0 + own.y, h * 1.5 + own.x), 0.0).r * 0.65 + textureLod(noise, vec2(a * 16.0, h * 4.0 + own.y), 0.0).r * 0.35;
-		float top = 0.26 * smoothstep(0.42 + own.z, 0.68 + own.z, where) * (0.25 + 1.30 * puff);
+		// The outline comes from the way you look only, with the bulges added: with the height in it as well, loose scraps floated above.
+		float rise = textureLod(noise, vec2(a * 4.0 + own.y, own.x + 0.12), 0.0).r;
+		float body_ = smoothstep(0.40 + own.z, 0.74 + own.z, where + 0.10 * (puff - 0.5));
+		float top = body_ * (0.24 * (0.45 + 0.85 * rise) + 0.17 * (puff - 0.5));
 		float in_ = smoothstep(0.0, 0.022, top - h) * smoothstep(0.018, 0.040, h + 0.030 * (puff - 0.5));
-		float lit = smoothstep(0.05, 0.75, h / max(top, 0.01) + 1.5 * (puff - 0.5));
-		c = mix(c, mix(mix(cloud * vec3(0.72, 0.70, 0.78), middle, 0.25), cloud * 1.04, lit), in_ * mix(0.92, 0.30, stars) * heaps);
+		// Like a cauliflower: every bulge has a side in the sun and a fold beside it.
+		float sun_ = atan(LIGHT0_DIRECTION.x, LIGHT0_DIRECTION.z) / 6.283185;
+		float to = clamp(2.0 * sin(6.283185 * (sun_ - a)), -1.0, 1.0) * 0.0045;
+		float next = textureLod(noise, vec2((a + to) * 7.0 + own.y, (h + 0.016) * 1.5 + own.x), 0.0).r * 0.65 + textureLod(noise, vec2((a + to) * 16.0, (h + 0.016) * 4.0 + own.y), 0.0).r * 0.35;
+		float bulge = clamp((puff - next) * 3.4, -0.55, 0.45);
+		float lit = smoothstep(0.0, 1.05, 0.30 + 0.62 * h / max(top, 0.01) + 0.6 * (puff - 0.5) + bulge);
+		c = mix(c, mix(mix(cloud * vec3(0.72, 0.70, 0.78), middle, 0.25), cloud * 1.05, lit), in_ * mix(0.92, 0.30, stars) * heaps);
 	}
 	float s = max(dot(EYEDIR, LIGHT0_DIRECTION), 0.0);
 	c += glow * (smoothstep(0.9993, 0.9997, s) * 5.0 + pow(s, 900.0) * 2.0 + pow(s, 14.0) * 0.28) * (1.0 - wet);
@@ -430,8 +441,14 @@ uniform float t = 0.0;
 varying float own;
 varying flat float kin;
 varying float shone;
+varying float deep;
+varying vec3 dome;
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
+	// The light goes round the crown as a whole. With a side of its own every bunch was a loose splinter.
+	vec3 out_ = VERTEX - vec3(0.0, straight > 0.5 ? 3.0 : 3.4, 0.0);
+	deep = smoothstep(0.7, 2.7, length(out_ * vec3(1.0, 0.85, 1.0)));
+	dome = (MODELVIEW_MATRIX * vec4(normalize(out_ + vec3(0.0, 0.9, 0.0) + NORMAL * 0.9), 0.0)).xyz;
 	own = 0.86 + 0.28 * fract(sin(dot(root.xz, vec2(12.99, 78.23))) * 437.5);
 	// The same number as its shape far away has, so that a tree keeps its colour when you come closer.
 	kin = fract(sin(dot(floor(root.xz * 4.0), vec2(12.99, 78.23))) * 437.5);
@@ -443,8 +460,12 @@ void vertex() {
 	shone = beam_on((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 }
 void fragment() {
-	vec4 c = texture(leaves, UV);
-	vec3 bare = c.rgb * own;
+	// Twice as many leaves of half the size on every twig.
+	vec2 cell = floor(UV * 2.0) * 0.5;
+	vec4 c = textureGrad(leaves, cell + clamp(fract((UV - cell) * 4.0), 0.02, 0.98) * 0.5, dFdx(UV) * 2.0, dFdy(UV) * 2.0);
+	// In the heart of the crown it is dusk, at the tips the sun comes through.
+	vec3 bare = c.rgb * own * mix(vec3(0.40, 0.44, 0.42), vec3(0.86, 0.98, 0.84), deep);
+	if (snow < 0.5) NORMAL = normalize(dome);
 	if (snow > 0.5) {
 		// In winter every bunch of leaves is a bare twig with side shoots, and snow on top of them.
 		float wide = clamp(fwidth(UV.y) * 1.1, 0.0, 0.06);
@@ -478,7 +499,7 @@ void fragment() {
 	EMISSION = bare * LAMP * shone * 2.2;
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.12;
-	BACKLIGHT = bare * 0.45;
+	BACKLIGHT = bare * 0.30;
 }
 "
 

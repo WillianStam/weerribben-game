@@ -263,7 +263,6 @@ const TIPS := {
 	"Gepiep in de nacht": "De sloten zijn smal en donker. Volg het licht en stuur vroeg in",
 	"Iedereen wil wat": "Bovenin staat wat ze willen. Een drift is hard insturen en even vasthouden",
 }
-const OMA := {0: Color(0.86, 0.66, 0.56), 1: Color(0.36, 0.30, 0.62), 2: Color(0.36, 0.30, 0.62), 4: Color(0.94, 0.94, 0.95)}
 ## How much better Ome Geert has made the engine by then.
 const TUNES := [1.0, 1.04, 1.08, 1.11]
 var _lost := 0          # bitterballen overboard
@@ -589,24 +588,13 @@ func prepare(i: int) -> void:
 		for d in job.rivals:
 			var r := Rival.new()
 			add_child(r)
-			if d[0] == "barones": r.build("zeilboot", "man", main.duty.CAST.barones[4])
-			elif d[0] == "berta": r.build("berta", "koe", {})
-			elif d[0] == "gijs": r.build("fluister", "tourist", {0: Color(0.82, 0.58, 0.44), 1: Color(0.12, 0.48, 0.40), 2: Color(0.90, 0.88, 0.80), 4: Color(0.72, 0.36, 0.12), 5: Color(0.12, 0.48, 0.40), 6: Color(0.92, 0.80, 0.30)})
-			elif d[0] == "schipper":
+			if d[0] == "schipper":
 				r.build("punter", "man", {})
 				r.haunt()
-			elif d[0] == "oma":
-				r.build("boat", "woman", OMA)
-				Rival.tray(r)
-			elif d[0] == "geert":
-				var c: Array = main.scene.CAST.geert
-				r.build(c[0], c[1], c[2])
-			elif d[0] == "rinus": r.build("console", "man", {0: Color(0.86, 0.56, 0.38), 1: Color(0.92, 0.90, 0.86), 2: Color(0.75, 0.20, 0.42), 4: Color(0.86, 0.70, 0.32), 3: Color(0.95, 0.94, 0.92)})
-			elif d[0] == "sjaak": r.build("visser", "fisher", {1: Color(0.42, 0.44, 0.40), 2: Color(0.10, 0.20, 0.52), 4: Color(0.62, 0.60, 0.57), 5: Color(0.80, 0.68, 0.42)})
-			elif d[0] in ["sproet", "lange", "krullie", "slof"]:
+			else:
 				var c: Array = main.scene.CAST[d[0]]
-				r.build({"lange": "fluister", "krullie": "console", "slof": "punter"}.get(d[0], "boat"), c[1], c[2])
-			else: r.build("visser", "fisher", {1: Color(0.42, 0.44, 0.40), 2: Color(0.22, 0.30, 0.20), 4: Color(0.62, 0.60, 0.57), 5: Color(0.80, 0.68, 0.42)})
+				r.build({"krullie": "console", "slof": "punter", "sproet": "boat"}.get(d[0], c[0]), c[1], c[2])
+				if d[0] == "oma": Rival.tray(r)
 			r._wake.material_override = main.world._shader(World.WAKE)
 			r.name_ = NAMES[d[0]]
 			r.line_up(job.at, job.metres, d[1], d[2])
@@ -1618,7 +1606,7 @@ func _grill() -> void:
 	main.controls.clear()
 	main.hud.play_ui.visible = false
 	main.boat.speed = 0.0
-	var looks := [func(p): p.wear("woman", OMA)] if job.type == "bak" else [func(p): main.life.mate.dress(p, 3, true)]
+	var looks := [func(p): p.wear("oma")] if job.type == "bak" else [func(p): main.life.mate.dress(p, 3, true)]
 	for n in 3: looks.append(func(p): main.life.mate.dress(p, n, true))
 	if not main.fire.begin(main, Map.route[HEARTH], looks, [], Callable()):
 		_win()
