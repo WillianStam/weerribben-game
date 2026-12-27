@@ -28,9 +28,9 @@ func _run() -> void:
 	main.set_process(false)
 	main.set_physics_process(false)
 	var f: int = Story.FIRST
-	check(Story.JOBS.size() == f + 52 and main.vlot.PIECES.size() == 52, "52 opdrachten, 52 stukken")
+	check(Story.JOBS.size() == f + 56 and main.vlot.PIECES.size() == 56, "56 opdrachten, 56 stukken")
 	check(Story.JOBS.all(func(j): return Story.JOBS.filter(func(q): return q.name == j.name).size() == 1), "geen naam twee keer")
-	for k in 52:
+	for k in 56:
 		var j: Dictionary = Story.JOBS[f + k]
 		if j.part != 16 + k / 4 or j.has("eve") != (k % 4 == 3) or j.raft.is_empty(): check(false, "opdracht %d klopt niet" % (k + 1))
 	# In which order.
@@ -50,10 +50,12 @@ func _run() -> void:
 	check(main.story.next_job() == f and main.story.next_old() == f - 1 and main.story.after(f - 1) == -1, "wie alles al had begint aan het vlot")
 	main._main_menu()
 	check(not main.vlot.visible and not main.vlot.home(), "zonder opdracht nog geen vlot")
+	var odd := Story.JOBS.filter(func(j): return not j.unit in ["punten", "helling"] and Story.wish(j).ends_with(" punten") and j.unit != "zwaai")
+	check(odd.is_empty(), "bij drie sterren staat wat je moet doen, niet bij: %s" % [odd.map(func(j): return j.name)])
 	# The whole summer: win, look, on.
 	main.story.done = {}
 	var many := 1
-	for k in 52:
+	for k in 56:
 		var i: int = f + k
 		main.story.clear()
 		main.game = "story"
@@ -76,13 +78,13 @@ func _run() -> void:
 		for q in 200:
 			if not main.vlot.on: break
 			_see(0.1)
-		if k == 23:
+		if k in [23, 55]:
 			check(main.scene.on, "na de laatste opdracht de slotfilm")
 			main.scene.skip()
 		check(main.hud.menus.page == "uitslag" and not main.vlot.on, "%d %s: %d stukken, en de uitslag" % [k + 1, Story.JOBS[i].name, main.vlot.shown.size()])
 		many += 1
-	check(main.vlot.shown.size() == 52 and main.vlot._folk.size() > 7, "aan het eind is alles er: %d stukken, %d mensen" % [main.vlot.shown.size(), main.vlot._folk.size()])
-	check(main.story.after(f + 51) == -1, "daarna is het verhaal uit")
+	check(main.vlot.shown.size() == 56 and main.vlot._folk.size() > 7, "aan het eind is alles er: %d stukken, %d mensen" % [main.vlot.shown.size(), main.vlot._folk.size()])
+	check(main.story.after(f + 55) == -1, "daarna is het verhaal uit")
 	var off: Array = main.hud.menus.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree() and "Koffer" in b.text)
 	check(off.size() == 1, "en er is een knop om met De Koffer te varen")
 	if off:
@@ -122,7 +124,7 @@ func _run() -> void:
 	var plain: int = main.vlot._folk.size()
 	for d in main.vlot.BESIDE:
 		main.vlot._change("ernaast", d[0])
-		check((main.vlot.blocks(main.boat.pos).size() == 5) == (d[0] != "") and main.vlot._folk.size() == plain + int(main.vlot.GUEST.has(d[0])), "ernaast: %s" % d[1])
+		check((main.vlot.blocks(main.boat.pos).size() == 8) == (d[0] != "") and main.vlot._folk.size() == plain + int(main.vlot.GUEST.has(d[0])), "ernaast: %s" % d[1])
 	for d in main.vlot.BESIDE.slice(1):
 		main.vlot.beside = d[0]
 		var own: Array = main.vlot._talk()

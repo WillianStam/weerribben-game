@@ -71,6 +71,7 @@ const MEDALS := [
 	["kurk", 1, "Kurkdroog", "Overleef een watergevecht zonder één spetter"],
 	["bestel", 10, "Bezorgdienst", "Breng 10 keer eten naar je vlot"],
 	["kuiken", 5, "Moedereend", "Breng in de lente 5 keer kuikens naar hun moeder"],
+	["gevonden", 20, "Buut vrij", "Vind 20 keer een vriend bij verstoppertje"],
 	["jury", 1, "Bijna een tien", "Haal gemiddeld een 8,5 van de jury op je eigen vlot"],
 	["gast", 30, "Veerdienst", "Zet 30 vrienden af waar ze heen willen"],
 	["nadoen", 25, "Aap", "Doe achter de boot 25 trucs van je vriend na"],

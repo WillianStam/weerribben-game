@@ -17,6 +17,8 @@ var state := ""
 var spot := Vector2.ZERO
 var mother := Vector2.ZERO
 var wait := FIRST
+## In a job of the story: the pointer of the job shows the way, and nothing starts by itself.
+var led := false
 var _p: Array[Vector2] = []
 var _yaw: Array[float] = []
 var _trail: Array[Vector2] = []
@@ -54,15 +56,19 @@ func _bird(kind: String, n: int) -> MultiMesh:
 	return mm
 
 
+func _way(to: Vector2) -> void: if not led: main.course.begin(to)
+
+
 func reset() -> void:
-	if state != "": main.course.stop()
+	if state != "" and not led: main.course.stop()
+	led = false
 	state = ""
 	visible = false
 	wait = FIRST
 
 
 func _may() -> bool:
-	return main.world.now == "lente" and main.game == "vrij" and main.mode == "boat" and not main.day.on and not main.pursuit.on and not main.duty.on and main.order.state == ""
+	return led or main.world.now == "lente" and main.game == "vrij" and main.mode == "boat" and not main.day.on and not main.pursuit.on and not main.duty.on and main.order.state == ""
 
 
 ## Water wide enough to turn in, along the way you are going, about so many metres on. Not out on the lake: ducklings keep
@@ -82,6 +88,7 @@ func step(dt: float) -> void:
 		return
 	_t += dt
 	if state == "":
+		if led: return
 		if main.course.on or main.life.guests.state in ["in", "on"]: return
 		wait -= dt
 		if wait > 0.0: return
@@ -102,7 +109,7 @@ func step(dt: float) -> void:
 				_left = 4.0
 				main.hud.say("Rustig!", "Van zo'n golf schrikken ze")
 			_left -= dt
-			if not main.course.on and far > 30.0: main.course.begin(_p[0])
+			if not main.course.on and far > 30.0: _way(_p[0])
 		"volgt":
 			if _trail[-1].distance_to(me) > 0.5:
 				_trail.append(me)
@@ -110,10 +117,10 @@ func step(dt: float) -> void:
 			if me.distance_to(_p[0]) > LOST:
 				state = "wacht"
 				spot = _p[0]
-				main.course.begin(spot)
+				_way(spot)
 				main.hud.say("Piep! Piep!", "Ze kunnen niet zo hard. Ga ze even halen")
 			elif _p[0].distance_to(mother) < 9.0 or me.distance_to(mother) < 6.0: _home()
-			elif not main.course.on: main.course.begin(mother)
+			elif not main.course.on: _way(mother)
 		"thuis":
 			_left -= dt
 			if _left <= 0.0:
@@ -128,6 +135,18 @@ func _begin() -> void:
 	if b < 0 or Map.route[a].distance_to(Map.route[b]) < 60.0 or not main.course.begin(Map.route[a]):
 		wait = 20.0
 		return
+	_lay(a, b)
+	main.hud.say("Hoor je dat?", "Zes kuikens zijn hun moeder kwijt. Vaar er rustig heen")
+
+
+## For the story: from this spot on the way to that one.
+func lead(a: int, b: int) -> void:
+	reset()
+	led = true
+	_lay(a, b)
+
+
+func _lay(a: int, b: int) -> void:
 	spot = Map.route[a]
 	mother = Map.route[b]
 	# She lies beside the fairway, not in the middle of it.
@@ -140,13 +159,12 @@ func _begin() -> void:
 		_p.append(spot + Vector2(cos(k * 1.05), sin(k * 1.05)) * 0.9)
 		_yaw.append(k * 1.05)
 	visible = true
-	main.hud.say("Hoor je dat?", "Zes kuikens zijn hun moeder kwijt. Vaar er rustig heen")
 
 
 func _join() -> void:
 	state = "volgt"
 	_trail = [_p[0], main.boat.pos] as Array[Vector2]
-	main.course.begin(mother)
+	_way(mother)
 	main.sound.one("point", 1.4, 0.6)
 	main.gear = 0
 	main.hud.say("Ze denken dat jij het bent", "Breng ze stapvoets naar hun moeder")
@@ -155,7 +173,7 @@ func _join() -> void:
 func _home() -> void:
 	state = "thuis"
 	_left = 7.0
-	main.course.stop()
+	if not led: main.course.stop()
 	main.gear = 2
 	main.sound.one("quack", 1.0, 0.7)
 	main.prizes.add("kuiken")
@@ -215,6 +233,11 @@ func update(t: float) -> void:
 
 ## How far back the camera goes, so that you see them paddle behind you.
 func room() -> float: return 0.5 if state in ["volgt", "thuis"] else 0.0
+
+
+## Where to go now.
+func target() -> Variant:
+	return _p[0] if state in ["roept", "wacht"] else mother if state == "volgt" else null
 
 
 ## The line at the top of the screen.

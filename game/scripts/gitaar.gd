@@ -62,6 +62,15 @@ const SONGS := [
 		["A4:1 A4:1 G4:1 F4:1 E4:4", "dan doen wij hem aan", "F:4 C:4"],
 		["G4:1 G4:1 A4:1 G4:1 E4:1 F4:1 D4:2", "Ook al zie je ons niet meer", "C:4 G:4"],
 		["E4:1 E4:1 D4:1 D4:1 C4:4", "ie-der hoort ons wel", "C:2 G:2 C:4"]]},
+	{"key": "weekend", "name": "Eén weekend", "tune": "van niemand anders", "pace": 126.0, "bar": 4, "twice": true, "lines": [
+		["E4:1 G4:1 G4:1 A4:1 G4:2 E4:2", "Een week-end zou het zijn", "C:4 C:4"],
+		["E4:1 D4:1 D4:1 E4:1 F4:1 D4:1 D4:2", "een kof-fer en een zak chips", "G:4 G:4"],
+		["D4:1 F4:1 A4:1 A4:1 G4:1 F4:1 A4:2", "maar het vlot had nog een plek", "F:4 F:4"],
+		["G4:1 F4:1 E4:1 D4:1 E4:1 D4:1 C4:2", "en de soep was nog niet op", "G:4 C:4"],
+		["G4:1 C5:1 C5:1 C5:1 A4:1 A4:1 G4:2", "Schuif maar op, schuif maar weer op", "C:4 F:2 C:2"],
+		["G4:1 A4:1 G4:1 E4:1 F4:1 E4:1 D4:2", "er kan al-tijd ie-mand bij", "C:4 G:4"],
+		["G4:1 C5:1 C5:1 C5:1 A4:1 A4:1 G4:2", "Het jaar is om, wij nog niet", "C:4 F:2 C:2"],
+		["G4:1 A4:1 G4:1 F4:1 E4:1 D4:1 C4:2", "en mor-gen zijn we er nog", "C:2 G:4 C:2"]]},
 ]
 const CHORDS := {"C": [48, 55, 60, 64], "F": [41, 53, 57, 60], "G": [43, 50, 55, 59], "Dm": [50, 57, 62, 65]}
 const STEP := {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
@@ -348,13 +357,8 @@ func step(dt: float) -> void:
 		var at := -one * (k + 1)
 		if was < at and clock >= at: _play(2, "hout", 1.5, 0.5)
 	while _beat < _beats.size() and _beats[_beat][0] <= clock:
-		var b: Array = _beats[_beat]
+		_play_beat(_beats[_beat])
 		_beat += 1
-		match b[1]:
-			"bas": _play(2, "snaar", hz(b[2]) / 261.63, 0.42)
-			"slag": for k in 3: _play(2, "snaar", hz(b[2][k]) / 261.63, 0.13)
-			"hout": if warm >= 6.0: _play(2, "hout", 1.0, 0.30)
-			"klap": if warm >= 10.0: _play(2, "klap", randf_range(0.95, 1.05), 0.26)
 	for i in range(_next, notes.size()):
 		var n: Dictionary = notes[i]
 		if n.t > clock: break
@@ -409,6 +413,46 @@ func finish() -> void:
 
 
 ## Away with the guitar, and on with whatever came after it.
+## A song that plays itself, under a film: everybody knows it by now, so everybody joins in.
+var hums := false
+func hum(which: int) -> void:
+	_load()
+	read(which)
+	_beat = 0
+	_next = 0
+	clock = -0.05
+	hums = true
+
+
+func hush() -> void:
+	if not hums: return
+	hums = false
+	for p in _strings + _voices + _others: p.stop()
+
+
+func _process(dt: float) -> void:
+	if not hums or main.away: return
+	clock += minf(dt, 0.1)
+	# First one voice, and with every line more of them.
+	warm = 2.0 + clock * 0.9
+	while _beat < _beats.size() and _beats[_beat][0] <= clock:
+		_play_beat(_beats[_beat])
+		_beat += 1
+	while _next < notes.size() and notes[_next].t <= clock:
+		_pluck(notes[_next], 0.6)
+		_sing(notes[_next])
+		_next += 1
+	if clock > end + 1.0: hush()
+
+
+func _play_beat(b: Array) -> void:
+	match b[1]:
+		"bas": _play(2, "snaar", hz(b[2]) / 261.63, 0.42)
+		"slag": for k in 3: _play(2, "snaar", hz(b[2][k]) / 261.63, 0.13)
+		"hout": if warm >= 6.0: _play(2, "hout", 1.0, 0.30)
+		"klap": if warm >= 10.0: _play(2, "klap", randf_range(0.95, 1.05), 0.26)
+
+
 func done() -> void:
 	if not on: return
 	var after := _after

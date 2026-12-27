@@ -27,6 +27,7 @@ signal news_go(what: String)
 signal choose_place(k: String)
 signal begin(what: String)         # race, vrij, jacht, run
 signal play_job(index: int)
+signal film_again(which, job: int)
 signal lesson(id: String)
 signal station(index: int)
 signal setting(key: String, value: float)
@@ -318,7 +319,7 @@ func water(list: Array) -> void:
 			at = Rect2(0, r.size.y - (list.size() - i) * (h + gap) + gap, r.size.x, h)
 		else:
 			# The big ones above, the rest below.
-			var first := 2 if list.size() < 6 else 3 if list.size() < 8 else 4
+			var first := 2 if list.size() < 6 else 3 if list.size() < 8 else list.size() / 2
 			var row := 0 if i < first else 1
 			var many := first if row == 0 else list.size() - first
 			var w := (r.size.x - gap * (many - 1)) / many
@@ -927,10 +928,23 @@ func story(done: Dictionary, next: int, rank: String, stars: int, at := -1, old 
 				if Story.JOBS[k].part == part:
 					of += 3
 					got += done.get(k, 0)
-			var head := HBoxContainer.new()
-			head.add_theme_constant_override("separation", 14)
+			# On a narrow screen the buttons go to the next line.
+			var head := HFlowContainer.new()
+			head.add_theme_constant_override("h_separation", 14)
+			head.add_theme_constant_override("v_separation", 6)
 			head.add_child(Look.label("%s %d: %s" % ["Deel" if old else "Weekend", part + 1 if old else j.week + 1, Story.PARTS[part]], 32, Look.GOLD, true, 8))
 			head.add_child(Look.label("%d / %d" % [got, of], 22, Color(Look.CREAM, 0.75), true, 6))
+			# What you have seen once, you can see again.
+			if done.has(i):
+				var films := [["Film", part]]
+				for k in range(i, Story.JOBS.size()):
+					if Story.JOBS[k].part != part: break
+					if Story.JOBS[k].has("film") and done.has(k): films.append(["Slotfilm", Story.JOBS[k].film])
+				for q in films:
+					var f := Look.button(q[0], Look.TEAL, 20)
+					f.custom_minimum_size = Vector2(118 if q[0] == "Film" else 138, 50)
+					_press(f, film_again.emit.bind(q[1], i))
+					head.add_child(f)
 			v.add_child(head)
 			grid = GridContainer.new()
 			grid.columns = 1 if tall else 2
@@ -954,7 +968,8 @@ func story(done: Dictionary, next: int, rank: String, stars: int, at := -1, old 
 			var box := Rect2(10, 9, 76, 76)
 			b.draw_rect(box.grow(3), Look.WOOD if may else Color(0.12, 0.15, 0.15))
 			b.draw_texture_rect(face, box, false, Color.WHITE if may else Color(0.30, 0.36, 0.37))
-			b.draw_string(Look.big(), Vector2(104, 42), "%d  %s" % [i + 1 if old else i + 1 - Story.FIRST, j.name], HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 250, 27, ink)
+			var called := "%d  %s" % [i + 1 if old else i + 1 - Story.FIRST, j.name]
+			b.draw_string(Look.big(), Vector2(104, 42), called, HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 246, fit(Look.big(), called, b.size.x - 250, 27), ink)
 			# Under the stars there is room as well.
 			var wide := b.size.x - 116 - (10 if may else 60)
 			var goal: String = j.goal if may else "Eerst de andere drie van dit weekend" if j.has("eve") and Story.may(i - 1, done) else "Nog op slot"

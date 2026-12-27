@@ -3,7 +3,7 @@ extends RefCounted
 ## The first three jobs of a weekend may be done in any order; the fourth is the evening on the raft.
 ## How a job is played stands in story.gd. raft: what they say about the new piece.
 
-const WEEKENDS := ["Drie vaten en een plank", "Het theeblad", "Hout van een ander", "Een dak erop", "De piano", "De laatste avond", "Nazomer", "Nummer 13", "Met vakantie", "Het optreden", "Oma wordt tachtig", "Elf november", "Het jaar uit"]
+const WEEKENDS := ["Drie vaten en een plank", "Het theeblad", "Hout van een ander", "Een dak erop", "De piano", "De laatste avond", "Nazomer", "Nummer 13", "Met vakantie", "Het optreden", "Oma wordt tachtig", "Elf november", "Het jaar uit", "Weer van voren af aan"]
 ## So many jobs until the raft is finished and the summer is over; what comes after that is an encore.
 const SUMMER := 24
 const JOBS := [
@@ -226,6 +226,22 @@ const JOBS := [
 		"before": [["geert", "Hoe laat is het?"], ["lange", "Drie voor twaalf."], ["oma", "Vorig jaar zat ik hier alleen, met een radio.", 0], ["slof", "Was die goed?"], ["oma", "Nee, jongen.", 1], ["krullie", "Wie telt er af?"], ["slof", "Ik! Ik kan het heel goed.", 1]],
 		"after": [["wouter", "Gelukkig nieuwjaar. Namens de politie. En namens mij.", 1], ["oma", "En nu?"], ["jij", "Nu wordt het weer zomer, oma.", 1], ["geert", "Dat duurt nog wel even, neef."], ["oma", "Ik kom zo.", 1]],
 		"raft": [["lange", "Nog 171 dagen tot de zomer. Ik heb het uitgerekend."], ["sproet", "Zullen we er dan maar vast gaan zitten?"], ["jij", "Schuif eens op."]]},
+	{"part": 29, "week": 13, "name": "Zes kuikens", "goal": "Breng de zes kuikens stapvoets naar hun moeder", "type": "kuik", "mode": "boat", "kind": "boat", "at": 92, "from": 108, "to": 142, "mood": "lente", "limit": 130.0, "stars": [130, 68, 56], "unit": "tijd",
+		"before": [["krullie", "Er piept iets in de tent.", 0], ["lange", "Er heeft een eend zitten broeden. In jouw slaapzak, Slof.", 1], ["slof", "Ik vond het al zo warm.", 1], ["jij", "En waar is de moeder?"], ["geert", "Aan de andere kant van het dorp. Ze heeft ze vast niet geteld.", 0], ["krullie", "Zes stuks. En ze kijken allemaal naar jou.", 2]],
+		"after": [["sproet", "Ze keek je AAN!", 1], ["krullie", "Dat is eendentaal voor: je bent te laat.", 0], ["slof", "Eentje noemde me papa.", 1], ["lange", "Dat was piep, Slof."]],
+		"raft": [["lange", "Een huisje. Met een loopplank, voor de kleintjes."], ["slof", "En mijn slaapzak?"], ["lange", "Die ligt erin."]]},
+	{"part": 29, "week": 13, "name": "Warm of koud", "goal": "Zoek de zeven eieren van oma in de sloten", "type": "zoek", "mode": "boat", "kind": "boat", "at": 146, "spots": [[14, -122], [72, -95], [46, -22], [142, -148], [152, -106], [222, -114], [230, -74]], "mood": "lente", "limit": 170.0, "stars": [170, 120, 90], "unit": "tijd",
+		"before": [["oma", "Ik heb zeven eieren verstopt.", 1], ["sproet", "WAAR?", 1], ["oma", "Dat is nou net het spel, kind."], ["krullie", "Met Pasen? In de sloot?", 2], ["oma", "Ik kan niet meer bukken. Wel gooien.", 1], ["jij", "Zegt u dan warm of koud?"], ["oma", "Zo hard als ik kan.", 1]],
+		"after": [["sproet", "Zeven! Ik heb ze ALLE zeven!", 1], ["oma", "Knap. Het waren er acht.", 0], ["krullie", "Waar is de achtste dan?"], ["oma", "Dat merken jullie in augustus vanzelf.", 1]],
+		"raft": [["krullie", "Een tak in een vaas. Mooi, toch?"], ["lange", "Er zit bloesem aan. In mijn thee ook."]]},
+	{"part": 29, "week": 13, "name": "Een bos per deur", "goal": "Gooi bij acht huizen een bos tulpen op de kant", "type": "deliver", "mode": "boat", "kind": "boat", "at": 92, "spots": [106, 122, 138, 156, 172, 188, 206, 226], "bag": Color(0.92, 0.16, 0.16), "gift": "Tulpen!", "thanks": ["Voor mij? Waarom?", "Wat zijn ze MOOI!", "Mijn raam! O. Bloemen!", "Dat hoefde toch niet!", "Zijn jullie die van dat vlot?", "Ik hoorde jullie de hele zomer!", "En in november ook!", "Blijf nog maar een jaar!"], "blooms": true, "mood": "lente", "limit": 85.0, "stars": [85, 34, 28], "unit": "tijd",
+		"before": [["truus", "Er staat een kar tulpen bij de brug. Zonder kaartje.", 0], ["wouter", "Gevonden voorwerpen. Na een jaar zijn ze van de vinder."], ["krullie", "Dan zijn ze dood, Wouter."], ["wouter", "Dan mag het vandaag.", 1], ["jij", "Het dorp heeft een jaar lang naar ons geluisterd."], ["geert", "Geluisterd? Ze hadden geen keus.", 1], ["jij", "Precies. Ieder huis een bos.", 1]],
+		"after": [["truus", "Heel de sloot staat in bloei!", 1], ["wouter", "Ik heb er ook een gekregen. Van wie weet ik niet.", 0], ["krullie", "Er zat een kaartje bij, Wouter.", 1], ["wouter", "Er staat: van de wal en de sloot.", 0]],
+		"raft": [["truus", "Er waren er over. En ik had nog een bad."], ["krullie", "Wie heeft er nou een bad over?"]]},
+	{"part": 29, "week": 13, "eve": true, "name": "Eén weekend", "goal": "Leg stil naast het vlot en speel het laatste lied", "type": "optreden", "song": 6, "film": "jaar", "mode": "boat", "kind": "boat", "at": 374, "mood": "avond", "stars": [1, 2, 3], "unit": "sterren",
+		"before": [["lange", "Vandaag een jaar geleden lagen hier vier vaten.", 0], ["krullie", "Zes. Twee waren lek."], ["slof", "Ik heb post.", 1], ["jij", "Van wie?"], ["slof", "Van mij. Ik heb hem in mei verstuurd. Er staat: kom je ook?", 0], ["oma", "En?"], ["slof", "Ja.", 1]],
+		"after": [["geert", "Weet je nog wat je zei, toen je hier aankwam?", 0], ["jij", "Eén weekend."], ["geert", "Eén weekend.", 1], ["krullie", "Volgend weekend weer?"], ["lange", "Wat is er volgend weekend?"], ["oma", "Dit.", 1]],
+		"raft": [["jij", "Een bankje. Er staat VRIJ op."], ["sproet", "Voor wie?"], ["jij", "Voor wie er nog komt."]]},
 ]
 ## What each job teaches; told when it starts.
 const LEARN := {
@@ -269,6 +285,10 @@ const LEARN := {
 	"Kunstrijden": "Met vaart de wei op bij de lampjes. Op het ijs hou je je duim vast tot je rond bent",
 	"De laatste duikt eerst": "Het ijs remt je even af. Wie er vlak achter vaart, heeft er geen last van",
 	"Zeven, zeven, zes": "Tik als de ring om de stip sluit. De vuurpijl gaat vanzelf",
+	"Zes kuikens": "Stapvoets zwemmen ze mee. Te hard, en ze blijven piepend achter",
+	"Warm of koud": "Geen pijl vandaag. Oma roept het: hoe warmer, hoe dichterbij. Kijk ook in de zijsloten",
+	"Een bos per deur": "Gooien gaat vanzelf, als je dicht langs de kant vaart",
+	"Eén weekend": "Leg stil naast het vlot. De noten rollen naar je duimen: tik als ze er zijn",
 	"Zeven deuren": "Gas los voor de deur, en blijf liggen tot het liedje uit is",
 	"De lichtjesstoet": "Rustig aan is snel genoeg. Komt er een windvlaag, dan gas helemaal los",
 	"Het slaat los": "De wind duwt van opzij. Stuur flauw, en gebruik niet je volle gas",

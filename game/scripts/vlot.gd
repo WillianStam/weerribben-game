@@ -57,7 +57,8 @@ const PIECES := [
 	["podium", "Een podium, zonder band"], ["affiche", "Een affiche"], ["boxen", "Twee geluidsboxen uit een koelkast"], ["doek", "Een doek, met een ster"],
 	["langetafel", "Een lange tafel"], ["taart", "Een taart van vijf lagen"], ["stokken", "Twee stokken en een scorebord"], ["bbq", "Een halve ton om op te bakken"],
 	["bieten", "Drie bieten met een gezicht"], ["snoep", "Een emmer mandarijnen"], ["lampions", "Elf lampionnen"], ["maan", "Een maan van papier"],
-	["pegels", "IJspegels aan het dak"], ["schaatsen", "Zes paar schaatsen aan de lijn"], ["schots", "Een schots met een sneeuwpop"], ["teller", "Een bord dat aftelt"]]
+	["pegels", "IJspegels aan het dak"], ["schaatsen", "Zes paar schaatsen aan de lijn"], ["schots", "Een schots met een sneeuwpop"], ["teller", "Een bord dat aftelt"],
+	["eendhuis", "Een huisje voor de eend"], ["paastak", "Een tak met eieren"], ["tulpen", "Een bad vol tulpen"], ["bankje", "Een bankje waar nog plek is"]]
 ## The storm takes the raft apart; until everybody brings back what they found, this is what is left.
 const STORM := 19
 ## Pieces that would land out of sight: first the camera goes there. What it looks at, and from where.
@@ -65,9 +66,10 @@ const CLOSE := {24: [Vector3(3.7, 0.8, -0.2), Vector3(8.6, 2.0, -4.6)], 25: [Vec
 	36: [Vector3(6.4, 1.0, 0.0), Vector3(3.6, 3.2, 9.6)], 37: [Vector3(7.6, 1.3, 1.4), Vector3(6.2, 2.0, 6.0)], 38: [Vector3(6.5, 1.4, -0.6), Vector3(5.2, 2.2, 6.4)], 39: [Vector3(6.4, 1.6, 0.0), Vector3(3.8, 2.8, 9.4)],
 	40: [Vector3(6.9, 0.9, 3.0), Vector3(3.6, 3.2, 10.4)], 41: [Vector3(6.8, 1.5, 3.25), Vector3(5.6, 2.3, 7.0)], 42: [Vector3(9.2, 1.6, 3.2), Vector3(5.9, 2.4, 8.2)], 43: [Vector3(8.6, 1.0, 2.7), Vector3(7.9, 2.4, 6.2)],
 	44: [Vector3(5.4, 0.7, 1.5), Vector3(4.2, 1.7, 5.0)], 45: [Vector3(5.5, 1.4, 3.25), Vector3(4.4, 2.2, 6.4)], 46: [Vector3(7.0, 2.4, 4.3), Vector3(5.2, 2.6, 11.0)], 47: [Vector3(4.9, 3.6, -1.55), Vector3(3.4, 3.0, 5.0)],
-	48: [Vector3(0.0, 2.2, 0.2), Vector3(-1.6, 1.8, 6.4)], 49: [Vector3(6.5, 2.1, 1.6), Vector3(5.4, 2.0, 6.6)], 50: [Vector3(11.3, 0.9, 1.2), Vector3(9.4, 2.1, 7.4)], 51: [Vector3(6.6, 3.6, -1.5), Vector3(5.8, 3.0, 6.0)]}
+	48: [Vector3(0.0, 2.2, 0.2), Vector3(-1.6, 1.8, 6.4)], 49: [Vector3(6.5, 2.1, 1.6), Vector3(5.4, 2.0, 6.6)], 50: [Vector3(11.3, 0.9, 1.2), Vector3(9.4, 2.1, 7.4)], 51: [Vector3(6.6, 3.6, -1.5), Vector3(5.8, 3.0, 6.0)],
+	52: [Vector3(-5.3, 0.7, 3.4), Vector3(-6.6, 2.0, 8.6)], 53: [Vector3(7.95, 1.9, 3.25), Vector3(6.9, 2.4, 6.6)], 54: [Vector3(-7.7, 0.8, 3.1), Vector3(-6.4, 2.2, 7.6)], 55: [Vector3(11.3, 0.9, 4.0), Vector3(8.6, 2.2, 9.0)]}
 ## The picture for the album at the end of every weekend.
-const PHOTO := {3: "Weekend 1. Het vlot heeft een vlag.", 7: "Weekend 2. De snoek zat op de bank.", 11: "Weekend 3. De motor doet het niet.", 15: "Weekend 4. Er wonen ook otters.", 19: "Weekend 5. Wat er nog van over was.", 23: "Weekend 6. Zes borden, twaalf mensen.", 27: "Weekend 7. Iedereen ging naar huis. Hier.", 31: "Weekend 8. Bij Slof thuis. De deur is dicht.", 35: "Weekend 9. Met vakantie. Naar huis.", 39: "Weekend 10. Vlotfest. Uitverkocht.", 43: "Weekend 11. Oma is tachtig. De taart leeft nog.", 47: "Weekend 12. Elf lampionnen, en een maan.", 51: "Weekend 13. Nog 171 dagen."}
+const PHOTO := {3: "Weekend 1. Het vlot heeft een vlag.", 7: "Weekend 2. De snoek zat op de bank.", 11: "Weekend 3. De motor doet het niet.", 15: "Weekend 4. Er wonen ook otters.", 19: "Weekend 5. Wat er nog van over was.", 23: "Weekend 6. Zes borden, twaalf mensen.", 27: "Weekend 7. Iedereen ging naar huis. Hier.", 31: "Weekend 8. Bij Slof thuis. De deur is dicht.", 35: "Weekend 9. Met vakantie. Naar huis.", 39: "Weekend 10. Vlotfest. Uitverkocht.", 43: "Weekend 11. Oma is tachtig. De taart leeft nog.", 47: "Weekend 12. Elf lampionnen, en een maan.", 51: "Weekend 13. Nog 171 dagen.", 55: "Weekend 14. Eén jaar. Er is nog plek."}
 ## What you may change yourself while you sit there: [key, name, number of jobs it takes, whose weekend that is].
 const FLAGS := [["", "De koffer", 4], ["piraat", "Piraat", 4], ["kikker", "Kikker", 8], ["bier", "Een pul", 12], ["oranje", "Oranje", 16]]
 const BESIDE := [["", "Niks ernaast", 0], ["flamingo", "Een flamingo", 8], ["glijbaan", "Een glijbaan", 12], ["hottub", "Een hottub", 20]]
@@ -114,6 +116,7 @@ var on := false
 var t := 0.0
 var _all := {}
 var _whole: MeshInstance3D
+var _shade: MeshInstance3D
 var _folk: Array = []
 var _fresh: Node3D
 var _loose := false
@@ -126,6 +129,7 @@ var warm := 0.0
 var flag := ""
 var beside := ""
 var _dressed := ""
+var _cold := false
 var _after := Callable()
 var _turn := 0.0
 var _piece := -1
@@ -174,8 +178,13 @@ func _load() -> void:
 	var m: Node3D = load("res://models/bouwsel.glb").instantiate()
 	for g in m.find_children("*", "MeshInstance3D", true, false): _all[String(g.name)] = g.mesh
 	m.free()
+	_gather()
 	_whole = MeshInstance3D.new()
+	_whole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_whole)
+	_shade = MeshInstance3D.new()
+	_shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	_whole.add_child(_shade)
 	_fresh = Node3D.new()
 	add_child(_fresh)
 
@@ -197,25 +206,81 @@ static func have(n: Dictionary) -> Array:
 ## Puts the raft together out of what there is: one shape, one draw.
 func build(list: Array) -> void:
 	_load()
-	var dressed := flag + "/" + ("" if on else beside)
+	_cold = main.world.SNOW.has(main.world.now) or main.world.now == "oudjaar"
+	var dressed := flag + "/" + ("" if on else beside) + "/%s" % _cold
 	if shown == list and _whole.mesh and _dressed == dressed: return
 	shown = list.duplicate()
 	_dressed = dressed
-	var all := SurfaceTool.new()
-	all.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var whole := list.duplicate()
 	if flag != "" and "naam" in whole: whole[whole.find("naam")] = "naam_" + flag
 	# Not while a new piece arrives: it would lie between you and the raft.
 	if not on and beside != "" and "naam" in list: whole.append(beside)
-	for what in whole:
-		if not _all.has(what): continue
-		all.append_from(_all[what], 0, Transform3D.IDENTITY)
-	_whole.mesh = all.commit()
+	# Once it is spring the snowman and the icicles only come back with the snow.
+	_put_together(whole.filter(func(q): return _all.has(q) and not (q in ["schots", "pegels"] and "eendhuis" in list and not _cold)))
 	if not _coat:
 		_coat = ShaderMaterial.new()
 		_coat.shader = Shader.new()
 		_coat.shader.code = COAT
 	_whole.mesh.surface_set_material(0, _coat)
+
+
+## All pieces lie in one long list of points, once and for all; a raft is only a choice of which triangles take part.
+## So building it is quick, and it keeps the simpler versions every piece has of itself: far away the whole raft is a
+## quarter of the work.
+const ROUGH := [0.0, 0.025, 0.07]
+## The shadow comes from a rough raft without the small things: nobody counts the tulips in it.
+const SMALL := ["taart", "tulpen", "paastak", "pegels", "haringen", "lampjes", "bieten", "boxen", "tafel", "stenen", "beker", "sokken", "schaatsen", "bord", "deurmat"]
+var _points := []
+## By name: the triangles, from fine to rough.
+var _tris := {}
+func _gather() -> void:
+	var at := PackedVector3Array()
+	var up := PackedVector3Array()
+	var paint := PackedColorArray()
+	for what in _all:
+		var a: Array = _all[what].surface_get_arrays(0)
+		var from := at.size()
+		at.append_array(a[Mesh.ARRAY_VERTEX])
+		up.append_array(a[Mesh.ARRAY_NORMAL])
+		paint.append_array(a[Mesh.ARRAY_COLOR])
+		var full: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		for i in full.size(): full[i] += from
+		_tris[what] = [full]
+		var q: Dictionary = RenderingServer.mesh_get_surface(_all[what].get_rid(), 0)
+		var short: bool = q.get("vertex_count", 0) <= 65535
+		for rough in ROUGH.slice(1):
+			var best := PackedByteArray()
+			for l in q.get("lods", []): if l.edge_length <= rough: best = l.index_data
+			var less := PackedInt32Array()
+			less.resize(best.size() / (2 if short else 4))
+			for i in less.size(): less[i] = from + (best.decode_u16(i * 2) if short else best.decode_u32(i * 4))
+			_tris[what].append(_tris[what][-1] if less.is_empty() else less)
+	_points.resize(Mesh.ARRAY_MAX)
+	_points[Mesh.ARRAY_VERTEX] = at
+	_points[Mesh.ARRAY_NORMAL] = up
+	_points[Mesh.ARRAY_COLOR] = paint
+
+
+func _put_together(whole: Array) -> void:
+	var by := [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+	var dark := PackedInt32Array()
+	for what in whole:
+		for k in 3: by[k].append_array(_tris[what][k])
+		if not what in SMALL: dark.append_array(_tris[what][2])
+	var lods := {}
+	for k in [1, 2]: if by[k].size() < by[k - 1].size(): lods[ROUGH[k]] = by[k]
+	_points[Mesh.ARRAY_INDEX] = by[0]
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _points, [], lods)
+	_whole.mesh = m
+	# Only the places of the points, for the shadow.
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = _points[Mesh.ARRAY_VERTEX]
+	a[Mesh.ARRAY_INDEX] = dark
+	var d := ArrayMesh.new()
+	d.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	_shade.mesh = d
 
 
 func people(n: Dictionary) -> void:
@@ -278,6 +343,9 @@ func blocks(at: Vector2) -> Array:
 	if shown.has("bijvlot"): out.append([MID.x + NEXT.x, MID.y + NEXT.y, 0.0, 3.6, 3.8, 1.5, 962])
 	if shown.has("podium"): out.append([MID.x + STAGE.x, MID.y + STAGE.y, 0.0, 4.0, 3.9, 1.5, 963])
 	if shown.has("langetafel"): out.append([MID.x + TABLE.x, MID.y + TABLE.y, 0.0, 6.0, 2.8, 1.5, 964])
+	if shown.has("bankje"): out.append([MID.x + 11.35, MID.y + 4.05, 0.0, 2.5, 1.4, 1.5, 965])
+	if shown.has("eendhuis"): out.append([MID.x - 5.35, MID.y + 3.35, 0.0, 1.8, 1.6, 1.5, 966])
+	if shown.has("tulpen"): out.append([MID.x - 7.75, MID.y + 3.15, 0.0, 2.0, 1.3, 1.5, 967])
 	if beside != "" and shown.has("naam"): out.append([MID.x + SPOT.x, MID.y + SPOT.y, 0.0, 2.6, 2.8, 1.5, 961])
 	return out
 
@@ -292,6 +360,7 @@ func _process(dt: float) -> void:
 	t += dt
 	_glad = maxf(0.0, _glad - dt)
 	var clock: float = main.boat.time
+	if shown.has("eendhuis") and _cold != (main.world.SNOW.has(main.world.now) or main.world.now == "oudjaar"): build(shown.duplicate())
 	_whole.position = Vector3(MID.x, Map.wave(MID, clock) * 0.4, MID.y)
 	_whole.rotation = Vector3(0.008 * sin(clock * 0.8), 0, 0.009 * sin(clock * 0.95 + 1.0))
 	if on: _show(dt)

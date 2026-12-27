@@ -145,6 +145,10 @@ const FILMS := {
 		{"sec": 4.6, "cam": [[-38, 30, 8], [-21, 18, 3.6]], "see": [[2, 0, 1.6], [2, 0, 1.6]], "fov": 48, "say": ["", "De laatste dag van het jaar. Er ligt sneeuw op het vlot, en niemand is naar huis."], "put": {"truus": [30, 13, 0.0]}},
 		{"sec": 4.0, "cam": [[22, 13.6, 1.9], [21, 13.0, 1.8]], "see": "slof", "fov": 46, "say": ["slof", "Is het vlot nou korter geworden? Of ben ik gegroeid?"], "put": {"slof": [13, 9.8, 1.4, "zwaai"]}},
 		{"sec": 4.0, "cam": [[-6, 13.4, 1.9], [-5.2, 12.8, 1.8]], "see": [[1, 1.6, 1.4], [1, 1.6, 1.4]], "fov": 44, "say": ["krullie", "Het is min vier, Slof. Zelfs het vlot krimpt."], "title": true}]},
+	29: {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "lente", "shots": [
+		{"sec": 4.8, "cam": [[-38, 30, 9], [-20, 19, 3.8]], "see": [[2, 0, 1.6], [2, 0, 1.6]], "fov": 48, "say": ["", "April. Het ijs is weg, de eenden zijn terug, en het vlot ligt er nog."], "put": {"geert": [32, 14, 0.0]}},
+		{"sec": 4.0, "cam": [[22, 13.6, 1.9], [21, 13.0, 1.8]], "see": "slof", "fov": 46, "say": ["slof", "Zijn wij eigenlijk ook trekvogels?"], "put": {"slof": [13, 9.8, 1.4, "zwaai"]}},
+		{"sec": 4.0, "cam": [[-6, 13.4, 1.9], [-5.2, 12.8, 1.8]], "see": [[1, 1.6, 1.4], [1, 1.6, 1.4]], "fov": 44, "say": ["krullie", "Trekvogels gaan ook weer weg, Slof."], "title": true}]},
 	"koffer": {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "avond", "shots": [
 		{"sec": 4.8, "cam": [[-46, 40, 10], [-22, 20, 5]], "see": [[0, 0, 1.6], [0, 0, 1.6]], "fov": 48, "say": ["", "De laatste zaterdag van augustus. Een vlot voor zes, en iedereen is er."],
 			"put": {"rinus": [15, 6, 0.0, "juich"], "loes": [-16, 9, 0.0], "siem": [20, -9, 0.0], "sjaak": [13, 14, 0.0, "juich"], "riet": [-13, -7, 0.0], "gijs": [8, 20, 0.0], "barones": [-14, -26, 1.0], "berta": [28, 14, 0.4]}},
@@ -159,6 +163,14 @@ const FILMS := {
 		{"sec": 4.0, "cam": [[-1, 16.5, 1.9], [-2.2, 16.2, 1.8]], "see": [[-11, 13.8, 1.1], [-11, 13.8, 1.1]], "fov": 46, "say": ["geert", "En, neef? Morgen weer naar huis?"], "put": {"jij": [-11, 12.4, 0.0], "geert": [-11, 15.4, 0.0], "loes": [-30, 2, 0.0]}},
 		{"sec": 3.6, "cam": [[-3.4, 12.2, 1.7], [-4.2, 12.2, 1.7]], "see": "jij", "fov": 38, "say": ["jij", "Morgen? Dan moet ik weer een boomstam over, oom."]},
 		{"sec": 7.0, "cam": [[-16, 24, 4], [-34, 44, 16]], "see": [[0, 0, 2], [0, 0, 5]], "fov": 50, "mood": "nacht", "end": ["Einde", "Morgen weer. Zelfde tijd, zelfde water."]}]},
+	"jaar": {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "dag", "song": 6, "shots": [
+		{"sec": 3.81, "raft": 4, "late": 0.0, "mood": "dag", "cam": [[-10, 13, 3.4], [-7, 10.5, 2.6]], "see": [[0, 0, 1.2], [0, 0, 1.2]], "fov": 46, "say": ["", "Mei. Vier vaten, een plank en een vlag."]},
+		{"sec": 3.81, "raft": 19, "late": 0.0, "mood": "avond", "cam": [[9, 12.5, 3.2], [6, 10.5, 2.5]], "see": [[0, 0, 1.4], [0, 0, 1.4]], "fov": 46, "say": ["", "Juli. Er kwam een dak op. En een piano."]},
+		{"sec": 3.81, "raft": 40, "late": 1.0, "mood": "herfst", "cam": [[16, 14, 3.6], [12, 13, 2.9]], "see": [[2.5, 0, 1.5], [2.5, 0, 1.5]], "fov": 48, "say": ["", "Oktober. Alle tenten waren weg. Behalve wij."]},
+		{"sec": 3.81, "raft": 52, "late": 1.0, "mood": "winter", "cam": [[19, 13, 3.4], [16, 11, 2.7]], "see": [[7, 1, 1.4], [7, 1, 1.4]], "fov": 48, "say": ["", "December. Er lag ijs. Slof heeft het getest."]},
+		{"sec": 3.81, "raft": 56, "late": -1.0, "mood": "lente", "cam": [[-17, 14, 3.2], [-13, 11, 2.4]], "see": [[-4, 1, 1.2], [-4, 1, 1.2]], "fov": 46, "say": ["slof", "Maandag ga ik echt naar huis."]},
+		{"sec": 3.81, "raft": 56, "late": -1.0, "mood": "lente", "cam": [[9.4, 11.6, 2.3], [10.2, 10.4, 2.0]], "see": [[11.3, 4, 0.9], [11.3, 4, 0.9]], "fov": 44, "say": ["", "Slof ging die maandag niet naar huis."]},
+		{"sec": 9.0, "raft": 56, "late": -1.0, "mood": "avond", "cam": [[2, 17, 3.6], [-16, 46, 17]], "see": [[1.5, 0, 1.8], [1, 0, 5]], "fov": 48, "end": ["Eén jaar", ""]}]},
 	"slot": {"at": 488, "mood": "avond", "lamps": true, "shots": [
 		{"sec": 3.6, "cam": [[29, -4.2, 1.7], [28.2, -4.4, 1.6]], "see": "oma", "fov": 42, "ring": true, "say": ["oma", "ETEN!"],
 			"put": {"oma": [24, -6, 0.0, "juich"], "geert": [6, 2, 2.5], "truus": [17, 9, 1.0], "wouter": [-6, -7, 2.5, "zwaai"], "rinus": [-2, 12, 2.5, "juich"], "siem": [46, 2, 0.4], "berta": [38, 7, 0.6], "loes": [-10, 1, 2.5], "gijs": [6, 7, 1.5], "barones": [48, 16, 0.6]}},
@@ -169,6 +181,8 @@ const FILMS := {
 }
 
 signal over
+## Pictures of the last film change on the beat: this long is one line of the song.
+const LINE := 3.81
 
 var main: Node
 var on := false
@@ -214,6 +228,7 @@ func begin(which, then: Callable, made := {}) -> void:
 				_lamps.append(main.story._lantern(p))
 				_lamps[-1].set_meta("at", p)
 	shot = -1
+	if film.has("song"): main.band.hum(film.song)
 	_next()
 
 
@@ -230,6 +245,10 @@ func stop() -> void:
 		_paper.queue_free()
 		_paper = null
 	_lamps.clear()
+	main.band.hush()
+	if film.has("song"):
+		main.world.late = 0.0
+		main.vlot.show_up(main.story.summer())
 	main.boat_node.visible = true
 	for n in [main.life.traffic, main.life.police, main.life.fisher]: n.visible = true
 	main.life.beulake.show_up(_was.tower)
@@ -282,9 +301,24 @@ func _next() -> void:
 			_stuff.append([n, _flat([q[1], q[2], 0])])
 	if s.has("sound"): main.sound.one(s.sound[0], s.sound[1], 0.8)
 	if s.has("ring"): main.life.beulake.ring()
-	if s.has("mood"): main.world.mood(s.mood)
+	if s.has("late"): main.world.late = s.late
+	if s.has("mood"):
+		main.world.mood(s.mood)
+		if main.world.winter.visible: main.world.winter.show_up(true)
+	if s.has("raft"):
+		# The raft as it was then.
+		var before_ := {}
+		for k in s.raft: before_[k] = 1
+		main.vlot.show_up(before_)
 	if s.has("off"): main.world.lights(0.0)
-	main.hud.menus.film(s.get("say", []), _part if s.has("title") else -1, s.get("end", []), next, skip)
+	main.hud.menus.film(s.get("say", []), _part if s.has("title") else -1, _credits() if s.has("raft") and s.has("end") else s.get("end", []), next, skip)
+
+
+## Under the last picture: what you did yourself in that year.
+func _credits() -> Array:
+	var stars := 0
+	for k in main.story.done: if k >= main.Story.FIRST: stars += int(main.story.done[k])
+	return ["Eén jaar", "%d weekenden, %d sterren en %d kilometer water. En er is nog plek." % [main.Story.WEEKENDS, stars, int(main.prizes.counts.get("km", 0.0))]]
 
 
 func _put(id: String, p: Array) -> void:

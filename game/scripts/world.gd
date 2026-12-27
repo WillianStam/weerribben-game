@@ -1108,10 +1108,10 @@ func still(k: float) -> void: _water.set_shader_parameter("calm", k)
 
 ## Autumn or not: in the mood of that name, and in the last weekends of the story.
 func _turn() -> void:
-	var fall := 0.0 if SNOW.has(now) or now == "oudjaar" else 1.0 if now == "herfst" else late
+	var fall := 0.0 if SNOW.has(now) or now in ["oudjaar", "lente"] else 1.0 if now == "herfst" else maxf(late, 0.0)
 	RenderingServer.global_shader_parameter_set("fall", fall)
-	RenderingServer.global_shader_parameter_set("bloom", 1.0 if now == "lente" else 0.0)
-	herfst.visible = fall > 0.6 or now == "lente"
+	RenderingServer.global_shader_parameter_set("bloom", 1.0 if now == "lente" or late < 0.0 else 0.0)
+	herfst.visible = fall > 0.6 or now == "lente" or late < 0.0
 	if not SNOW.has(now) and now != "oudjaar": plants.winter(fall if fall > 0.6 else 0.0)
 
 
@@ -1495,6 +1495,17 @@ static func _fine() -> Dictionary:
 	return _finer
 
 
+## An apple tree in spring: the apples are gone, and the crown is mostly blossom.
+const APPLE := "
+	if (bloom > 0.0) {
+		vec3 petals = mix(vec3(0.95, 0.90, 0.88), vec3(0.95, 0.66, 0.74), fract(sin(dot(floor(VERTEX * 9.0), vec3(12.99, 78.23, 37.7))) * 437.5));
+		float fruit = step(paint.g * 1.9, paint.r);
+		float leaf = step(paint.r * 1.08, paint.g);
+		paint = mix(paint, petals * petals * 0.9, bloom * max(fruit, leaf * (0.55 + 0.4 * fract(sin(dot(floor(VERTEX * 6.0), vec3(39.3, 11.1, 71.7))) * 213.1))));
+	}
+"
+var _apple_mat: ShaderMaterial
+
 ## Gardens, hedges, cows and stacks of reed: small models, only drawn close by.
 func _gardens(green: Dictionary, loose: Dictionary, m: Material) -> void:
 	var far := {"hedge": 190.0, "low": 70.0, "picket": 40.0, "apple": 130.0, "cow0": 170.0, "cow1": 170.0, "bale": 200.0, "stack": 200.0, "terrace": 120.0, "flagpole": 200.0, "trampoline": 120.0}
@@ -1507,6 +1518,9 @@ func _gardens(green: Dictionary, loose: Dictionary, m: Material) -> void:
 			if _cow_mat == null: _cow_mat = _shader(VILLAGE.replace("void vertex()", "uniform vec2 me = vec2(99999.0);\nvoid vertex()").replace("\tplace =", ASIDE))
 			for x in list: cows.append(Vector2(x.origin.x, x.origin.z))
 		var mat: Material = _cow_mat if kind.begins_with("cow") else m
+		if kind == "apple":
+			if _apple_mat == null: _apple_mat = _shader(VILLAGE.replace("void vertex()", "global uniform float bloom;\nvoid vertex()").replace("\tpaint = pow(COLOR.rgb, vec3(2.2));", "\tpaint = pow(COLOR.rgb, vec3(2.2));" + APPLE))
+			mat = _apple_mat
 		var fine := _fine()
 		if not fine.has(kind):
 			_scatter([loose[kind]], mat, list, 56.0, 0.0, far.get(kind, 50.0), kind in ["terrace"])
@@ -1519,8 +1533,8 @@ func _gardens(green: Dictionary, loose: Dictionary, m: Material) -> void:
 			_scatter([fine.lamb], mat, flock.filter(func(x): return int(absf(x.origin.x) * 10.0) % 2 == 0).map(func(x): return x.translated_local(Vector3(0.9, 0, 0.5)).rotated_local(Vector3.UP, 0.7)), 56.0, 0.0, 80.0)
 		elif kind in ["hedge", "low", "apple"]:
 			# Loose leaves only where you can see them.
-			_scatter([fine[kind]], m, list, 28.0, 0.0, 44.0, kind == "hedge" or kind == "apple")
-			_scatter([loose[kind]], m, list, 28.0, 44.0, far[kind], kind == "hedge" or kind == "apple")
+			_scatter([fine[kind]], mat, list, 28.0, 0.0, 44.0, kind == "hedge" or kind == "apple")
+			_scatter([loose[kind]], mat, list, 28.0, 44.0, far[kind], kind == "hedge" or kind == "apple")
 		else:
 			_scatter([fine[kind]], m, list, 56.0, 0.0, far.get(kind, 50.0))
 		if kind == "picket":

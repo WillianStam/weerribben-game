@@ -115,6 +115,8 @@ func setup(j: Dictionary, meshes: Dictionary) -> void:
 				"speed": _rng.randf_range(3.6, 5.2) if bike else _rng.randf_range(1.0, 1.5), "coat": COATS[_rng.randi() % COATS.size()], "size": _rng.randf_range(0.93, 1.06), "at": Vector3(1e6, 0, 0), "angry": 0.0, "dog": kind[0] == "walker4", "woof": 0.0, "guest": kind[0].begins_with("tour"), "form": Transform3D(), "look": Color()})
 		_rows[mm] = [folk.slice(-kind[1]), 0]
 		mm.visible_instance_count = 0
+	# White trousers with a white coat: that is a ghost.
+	for f in folk: if f.mm.mesh == meshes.get("walker3") and f.coat == COATS[4]: f.coat = COATS[7]
 	# Behind every umbrella walks a group, two by two.
 	var guides := folk.filter(func(f): return f.mm.mesh == meshes.get("tour3"))
 	var free := folk.filter(func(f): return f.guest and not guides.has(f))

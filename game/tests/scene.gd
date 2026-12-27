@@ -21,7 +21,7 @@ func _run() -> void:
 	root.add_child(main)
 	main.set_process(false)
 	main.set_physics_process(false)
-	for w in {"belt": [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 15, 16, 17, 18, 19, 20, 21, "vlot", "koffer"], "zwartsluis": [12], "kalenberg": [13, 14], "giethoorn": [9], "beulaker": [10, "slot"]}[where]:
+	for w in {"belt": [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, "vlot", "koffer", "jaar"], "zwartsluis": [12], "kalenberg": [13, 14], "giethoorn": [9], "beulaker": [10, "slot"]}[where]:
 		var ended := [0]
 		main.game = "story"
 		main.menu_open = true
@@ -38,11 +38,21 @@ func _run() -> void:
 			for id in main.scene._actors:
 				if Map.water_distance(main.scene._actors[id].pos) > -0.3 and not id in dry: dry.append(id)
 		await process_frame
-		check(ended[0] == 1 and dry.is_empty() and low > 0.4 and main.scene.get_child_count() == 0 and sec < 26.0, "film %s: %.1f s, op het droge %s, laagste camera %.1f" % [w, sec, dry, low])
+		check(ended[0] == 1 and dry.is_empty() and low > 0.4 and main.scene.get_child_count() == 0 and sec < (34.0 if w is String and w == "jaar" else 26.0), "film %s: %.1f s, op het droge %s, laagste camera %.1f" % [w, sec, dry, low])
 		main.scene.begin(w, func(): ended[0] += 1)
 		main.scene.skip()
 		check(ended[0] == 2 and not main.scene.on and main.boat_node.visible and main.life.traffic.visible, "film %s overslaan" % w)
 		await process_frame
+	if where == "belt":
+		# Once more from the list, and then back to the list, with the raft as it is now.
+		for k in 56: main.story.done[main.Story.FIRST + k] = 2
+		for q in [[17, 72], ["jaar", main.Story.FIRST + 52]]:
+			main._page("verhaal")
+			main.play_film(q[0], q[1])
+			var was: int = main.vlot.shown.size()
+			check(main.scene.on and main.hud.menus.page == "film" and was < 7, "de film van %s nog eens, met %d stukken op het vlot" % [q[0], was])
+			main.scene.skip()
+			check(main.hud.menus.page == "verhaal" and main.vlot.shown.size() == 56 and main.world.late == 0.0, "en dan terug naar de lijst")
 	# The whole way in: film, talk, lesson, job.
 	var i: int = {"belt": 0, "giethoorn": 38, "beulaker": 43, "zwartsluis": 52, "kalenberg": 56}[where]
 	while main.Story.JOBS[i].get("place", "belt") != where: i += 1

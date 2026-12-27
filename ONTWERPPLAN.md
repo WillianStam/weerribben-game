@@ -1059,3 +1059,39 @@ Vrienden in een race en politie achter je aan hadden geen motorgeluid. Nu hoor j
 - Een boom houdt nu van dichtbij dezelfde kleur als van ver, ook in de herfst.
 - Is het hele verhaal uit, dan is het achter het menu van maart tot en met mei lente.
 
+## Ronde 128: weer van voren af aan
+
+Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
+
+- **Zes kuikens.** Een eend heeft in de slaapzak van Slof gebroed. Stapvoets breng je de kleintjes naar hun moeder.
+- **Warm of koud.** Oma heeft zeven eieren in de sloten gegooid. Er is geen pijl: ze roept hoe warm je bent.
+- **Een bos per deur.** Acht huizen krijgen tulpen, omdat het dorp een jaar lang naar ons heeft geluisterd. De bossen blijven bij de deur staan.
+- **Eén weekend.** Het laatste lied, en het gesprek dat teruggaat naar de eerste dag.
+- Vier nieuwe stukken op het vlot: een eendenhuis, een tak met eieren, een bad vol tulpen en een bankje waar VRIJ op staat.
+- De sneeuwpop en de ijspegels zijn in het voorjaar weg, en komen terug als het sneeuwt.
+
+## Ronde 129: het jaar in een halve minuut
+
+- Na het laatste lied komt een slotfilm: het vlot in mei, juli, oktober, december en april, zoals het er toen uitzag. De plaatjes wisselen op de maat van "Eén weekend", dat de vrienden zelf zingen, met bij elke regel een stem erbij.
+- Aan het eind staat wat je zelf hebt gedaan: weekenden, sterren en kilometers.
+- Bij de uitslag stond bij acht soorten opdrachten "Drie sterren: 3 punten". Daar staat nu wat je moet doen (`wish` in `story.gd`).
+
+## Ronde 130: het volle vlot is lichter
+
+- Het vlot met alle 56 stukken telde 95.000 driehoeken, ook van ver, en nog eens zoveel voor de schaduw. Alle punten liggen nu in één vaste lijst; een vlot is alleen nog een keuze van driehoeken. Daardoor blijven de vereenvoudigde versies van ieder stuk bestaan.
+- Op 80 meter is het vlot nu ruim een derde van wat het was, dichtbij scheelt het 60.000 driehoeken, en samenvoegen duurt 8 in plaats van 40 ms.
+- De schaduw komt van een grof vlot zonder de kleine spullen.
+
+## Ronde 131: filmpjes terugkijken
+
+- Bij elk weekend en elk deel dat je hebt gehad staat een knop "Film", en bij een einde ook "Slotfilm". Het vlot ligt er in die film zoals het toen was.
+- Appelbomen staan in de lente in bloesem in plaats van vol rode appels.
+- Een lange opdrachtnaam wordt kleiner in plaats van afgekapt.
+
+## Ronde 132: verstoppertje
+
+- Nieuwe tegel bij Vrij varen, in alle vijf de dorpen. Je vier vrienden liggen met hun bootjes in de sloten om je heen, achter een doos, een parasol, een struik en een hooiberg. Elke keer ergens anders.
+- Geen pijl. Ze giechelen harder naarmate je dichterbij komt, en bovenaan staat hoe warm je bent.
+- Wie je vindt vaart in een rijtje achter je aan, wijst even de volgende aan en roept of je warmer of kouder wordt. Duurt het lang, dan gaat iemand zwaaien.
+- Je snelste tijd wordt per dorp onthouden. Na vijf minuten houdt het vanzelf op, ook als er nog iemand weg is.
+

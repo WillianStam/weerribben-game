@@ -122,6 +122,20 @@ func job(i: int) -> Dictionary:
 			if j.type == "ijs":
 				main.world.ijs.step(DT, boat)
 			if j.type == "draai": _pirouette()
+			if j.type == "kuik":
+				main.gear = 0 if main.chicks.state == "volgt" or boat.pos.distance_to(main.chicks.spot) < 26.0 else 2
+				boat.crawl = main.gear == 0
+			if j.type == "zoek":
+				# Looks where it is warm: over the water to the nearest one.
+				var best := -1
+				for q in main.story._spots.size():
+					if main.story._props[q].visible and (best < 0 or main.story._spots[q].distance_to(boat.pos) < main.story._spots[best].distance_to(boat.pos)): best = q
+				if best >= 0:
+					if not main.course.on or main.course.goal.distance_to(main.story._spots[best]) > 9.0: main.course.begin(main.story._spots[best])
+					main.course.step(DT, boat.pos)
+					if boat.pos.distance_to(main.story._spots[best]) < 14.0: _aim(main.story._spots[best])
+					elif main.course.line.size() > 1: _aim(main.course.line[mini(3, main.course.line.size() - 1)])
+					boat.brake = boat.speed > 11.0
 			if j.type == "surf":
 				# Past them, not through them.
 				var s = main.story.target()
