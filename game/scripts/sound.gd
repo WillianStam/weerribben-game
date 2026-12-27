@@ -7,6 +7,8 @@ const SHORT := ["splash", "sis", "plop", "thud", "whoosh", "point", "bank", "gat
 const PITCH := {"geert": 0.72, "truus": 1.26, "rinus": 1.00, "wouter": 0.84, "siem": 0.78, "sjaak": 0.88, "riet": 1.34, "loes": 1.44, "barones": 1.18, "schipper": 0.60, "harm": 0.66, "wim": 0.95, "gijs": 1.08, "oma": 1.52, "sproet": 1.12, "lange": 0.80, "krullie": 1.30, "slof": 0.92, "jij": 1.03}
 
 var players := {}
+var _dipped := 0             # which stroke of the paddle has been heard
+var _oar := 0.0
 var level := {}
 var on := true
 ## What people shout, by the letters of the line. Made by sound/make_voices.py from the lines in the scripts.
@@ -146,8 +148,16 @@ func update(dt: float, boat, kind: String, board: bool, driving: bool, waiting: 
 	var speed: float = boat.tow_speed if board else boat.speed
 	var rev: float = speed / boat.type.cruise
 	var pitch := 0.62
-	if waiting:
+	if waiting and boat.type.has("oars") and not board: pass
+	elif waiting:
 		want["motor_" + kind] = 0.22
+	elif driving and boat.type.has("oars") and not board:
+		# Nothing but the paddle.
+		var n := int(boat.oar / TAU)
+		if n != _dipped or boat.oar < _oar:
+			if boat.speed > 1.0 and not boat.airborne: one("plop", randf_range(0.62, 0.78), 0.20 + 0.16 * boat.stroke)
+			_dipped = n
+		_oar = boat.oar
 	elif driving:
 		# Out of the water the propeller has nothing to push against and the motor races.
 		pitch = 0.62 + 0.42 * rev + (0.10 if boat.boost > 0.0 else 0.0) + (0.32 if boat.airborne and not board else 0.0)

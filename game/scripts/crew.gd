@@ -31,7 +31,7 @@ const WHEEL := {"console": [Vector3(0, 1.12, 0.03), Vector3(0, 0.92, -0.39), Vec
 	"sloep": [Vector3(0.32, 1.05, 1.52), Vector3(0, 1, 0), Vector3(0, 0, 1), 0.105, 0.20]}
 
 ## The floor to lie down on.
-const FLAT_ON := {"boat": 0.07, "ton": 0.36, "koffer": 0.36, "punter": 0.05, "console": 0.18, "ski": 0.62, "moeras": 0.05}
+const FLAT_ON := {"boat": 0.07, "ton": 0.36, "koffer": 0.36, "punter": 0.05, "console": 0.18, "ski": 0.62, "moeras": 0.05, "kanadees": 0.03}
 
 var who: Person
 var kind := ""
@@ -44,6 +44,7 @@ var rudders: Array = []
 var flags: Array[ShaderMaterial] = []
 var bottle: MeshInstance3D
 var pole: Node3D
+var oar: Node3D              # the paddle of the canoe
 var stick: MeshInstance3D
 var bar: MeshInstance3D
 var t := 0.0
@@ -60,6 +61,25 @@ func _figure(outfit: String, colours := {}, plaid := false) -> void:
 		who.wear(outfit, (mine[1] as Dictionary).merged(colours), mine[2], mine[0], mine[3])
 		return
 	who.wear(outfit, colours, plaid)
+
+
+## Hangs from the upper hand, straight down.
+static func paddle() -> Node3D:
+	var n := Node3D.new()
+	var wood := World.material(Color(0.60, 0.42, 0.24))
+	World.add(n, World.cyl(0.017, 1.30), wood, Vector3(0, -0.62, 0))
+	World.add(n, World.cyl(0.017, 0.16), wood, Vector3.ZERO, Vector3(0, 0, PI * 0.5))
+	World.add(n, World.box(0.19, 0.50, 0.022), World.material(Color(0.88, 0.60, 0.16)), Vector3(0, -1.48, 0))
+	World.add(n, World.box(0.192, 0.10, 0.024), World.material(Color(0.85, 0.20, 0.14)), Vector3(0, -1.62, 0))
+	World.melt(n)
+	return n
+
+
+## From the upper hand through the lower one.
+static func grab(n: Node3D, up: Vector3, low: Vector3) -> void:
+	var line := low - up
+	n.position = up - line.normalized() * 0.04
+	n.basis = Basis(Quaternion(Vector3.DOWN, line.normalized() if line.length() > 0.05 else Vector3.DOWN))
 
 
 ## model: the boat this person belongs to; the moving parts are looked up in there.
@@ -94,6 +114,9 @@ func helm(new_kind: String, model: Node3D, outfit := "skipper", colours := {}, p
 		var wood := World.material(Color(0.62, 0.45, 0.26))
 		World.add(pole, World.cyl(0.024, 3.9, 0.019), wood, Vector3.ZERO, Vector3(-PI * 0.5, 0, 0))
 		World.add(pole, World.cyl(0.032, 0.22, 0.05), World.material(Color(0.30, 0.30, 0.31)), Vector3(0, 0, 1.95), Vector3(PI * 0.5, 0, 0))
+	elif kind == "kanadees":
+		oar = paddle()
+		add_child(oar)
 	if kind == "punter":
 		stick = World.add(self, World.box(0.028, 0.028, 1.0), World.material(Color(0.50, 0.34, 0.20)), Vector3.ZERO)
 	helm_pose(0.0, {}, true)
@@ -226,6 +249,34 @@ func helm_pose(dt: float, s: Dictionary, at_once := false) -> void:
 			elif air > 0.0: p.hr = seat + Vector3(0.56, 0.86, -0.10)
 			elif fmod(t, 9.0) > 8.2: p.hr = Vector3(0.36, 1.10, -0.02)
 			p.pr = Vector3(-0.6, -0.6, -0.4)
+		"kanadees":
+			# On the woven seat at the back. The stroke goes from the knees to the hip, on the side you steer to.
+			var seat := Vector3(0, 0.30, 1.45)
+			var side: float = s.get("side", 1.0)
+			_side = lerpf(_side, side, 1.0 if at_once else 1.0 - exp(-9.0 * dt))
+			var beat: float = s.get("oar", 0.0)
+			# Steering hard the blade stays in the water behind you, as a rudder.
+			var pry := smoothstep(0.75, 1.0, hard) * (1.0 - clampf(s.get("stroke", 0.0) * 3.0, 0.0, 1.0))
+			var pull := lerpf(-cos(beat), 0.9, pry)
+			var deep := lerpf(sin(beat), 0.35, pry)
+			var top := seat + Vector3(_side * 0.16, 0.88 - 0.08 * deep, -0.42 + 0.16 * pull)
+			var low := seat + Vector3(_side * 0.50, 0.40 - 0.10 * deep, -0.40 + 0.34 * pull)
+			if boost or cheer or air > 0.0:
+				# Over your head with it, in both hands.
+				top = seat + Vector3(-0.42, 1.18 + 0.05 * sin(t * 13.0), -0.12)
+				low = seat + Vector3(0.42, 1.18 + 0.05 * sin(t * 13.0), -0.12)
+			p.hl = low if _side < 0.0 else top
+			p.hr = top if _side < 0.0 else low
+			if boost or cheer or air > 0.0:
+				p.hl = top
+				p.hr = low
+			p.hip = seat + Vector3(0.04 * _steer, 0.11 + 0.08 * air + maxf(dip, -0.06) * 0.7 + jig, 0)
+			p.turn = Vector3(-0.10 - 0.10 * pull * (1.0 - air) - 0.06 * fast, 0.16 * _side * pull, -0.16 * _steer - 0.12 * slip)
+			p.bend = Vector3(-0.08 + dip * 1.3, 0.14 * _side, -0.10 * _steer)
+			p.look = Vector3(0.12, -0.42 * _steer + back * 1.2, 0)
+			p.fl = seat + Vector3(-0.17, -0.19, -0.66)
+			p.fr = seat + Vector3(0.17, -0.19, -0.62)
+			p.knee = Vector3(0, 1, -0.3)
 		"politieski", "ski":
 			if wheel: wheel.rotation.y = -0.45 * _steer
 			var hop := 0.05 * fast * absf(sin(t * 9.0)) + 0.10 * air
@@ -317,6 +368,9 @@ func helm_pose(dt: float, s: Dictionary, at_once := false) -> void:
 		var way: Vector3 = pole.get_meta("way", Vector3.FORWARD)
 		pole.position = who.now.hr
 		pole.basis = Basis.looking_at(way, Vector3.UP if absf(way.y) < 0.95 else Vector3.RIGHT)
+	if oar:
+		var left: bool = (p.hr as Vector3).y <= (p.hl as Vector3).y + 0.02
+		grab(oar, who.now.hl if left else who.now.hr, who.now.hr if left else who.now.hl)
 	if bottle:
 		bottle.visible = not s.get("empty", false)
 		bottle.position = (who.now.hr as Vector3) + Vector3(0, 0.03, 0)

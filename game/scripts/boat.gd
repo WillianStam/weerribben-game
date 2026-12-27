@@ -17,6 +17,8 @@ const TYPES := {
 		"cruise": 15.5, "flow": 6.5, "accel": 6.5, "turn": 3.1, "quick": 9.5, "grip": 6.0, "lean": 0.14, "reeds": 0.80, "wake": 0.26, "quiet": 0.8, "tow": Vector3(0, 0.75, 2.5)},
 	"punter": {"name": "Punter", "info": "Lang en smal. Schuift nauwelijks en glijdt door het riet.", "bars": [0.5, 0.5, 0.1], "need": 4,
 		"cruise": 19.0, "flow": 8.5, "accel": 7.0, "turn": 2.5, "quick": 9.0, "grip": 10.0, "lean": 0.12, "reeds": 0.95, "wake": 0.34, "tow": Vector3(0, 0.75, 2.9)},
+	"kanadees": {"name": "Kano", "info": "Geen motor. Tik links en rechts om en om, op de maat. De dieren blijven zitten.", "bars": [0.05, 0.75, 0.20], "need": 6, "oars": true,
+		"cruise": 13.6, "flow": 5.6, "accel": 8.0, "turn": 3.5, "quick": 12.0, "grip": 6.6, "lean": 0.20, "reeds": 0.97, "wake": 0.12, "quiet": 0.45, "tow": Vector3(0, 0.55, 2.6)},
 	"zwaan": {"name": "De Zwaan", "info": "Een waterfiets waar iemand een motor in heeft gehangen. Draait om zijn eigen snavel.", "bars": [0.15, 1.0, 0.70], "need": 8,
 		"cruise": 15.8, "flow": 7.0, "accel": 9.5, "turn": 4.4, "quick": 14.0, "grip": 4.0, "lean": 0.22, "reeds": 0.80, "wake": 0.36, "tow": Vector3(0, 0.95, 2.0)},
 	"visser": {"name": "Vissersschuit", "info": "Stoer staal van een palingvisser. Trekt zich van riet weinig aan.", "bars": [0.45, 0.70, 0.45], "need": 11,
@@ -108,6 +110,15 @@ var _turn_slip := 0.0
 var _yaw_rate := 0.0
 var _bridge_done := []
 var _over: Array = []
+## The canoe: how well you keep time with it (0..1), where the paddle is in its stroke, on which side, and how many in a row.
+var stroke := 0.0
+var oar := 0.0
+var side := 1.0
+var beats := 0
+const STROKE := 5.4
+var _tap := 0.0
+var _tap_side := 0.0
+var _tap_t := 9.0
 ## Boats with a name for shaking off the police get better at it: 0 to 3. See pursuit.gd.
 var skill := 0
 
@@ -134,6 +145,9 @@ func place(p: Vector2, heading: Vector2, start_speed := 0.0) -> void:
 	launched = false
 	_turn = 0.0
 	_yaw_rate = 0.0
+	stroke = 0.0
+	beats = 0
+	_tap_t = 9.0
 	slip = 0.0
 	bank = Map.water_distance(pos)
 	y = surface(pos, bank)
@@ -261,7 +275,33 @@ func _shoved(dt: float) -> void:
 	speed = maxf(speed - up * 11.0 * dt, 0.0)
 
 
+## No engine: pressing left and right in turn is paddling. Keep it up and it goes like a train.
+func _paddle(dt: float) -> void:
+	_tap_t += dt
+	var now := signf(steer) if absf(steer) > 0.30 else 0.0
+	if now != 0.0 and now != _tap:
+		if _tap_side == -now and _tap_t > 0.15 and _tap_t < 1.0:
+			beats += 1
+			if beats > 1:
+				stroke = minf(1.0, stroke + 0.20)
+				speed += 0.35
+			if beats == 6 or beats > 6 and beats % 10 == 0: event.emit("Op de maat", 60)
+		else: beats = 0
+		_tap_side = now
+		_tap_t = 0.0
+		side = now
+		oar = 0.0
+	_tap = now
+	if _tap_t > 1.1: beats = 0
+	stroke = move_toward(stroke, 0.0, (0.10 if beats > 1 else 0.45) * dt)
+	var was := oar
+	if speed > 0.6: oar += dt * (2.6 + 0.16 * speed + 2.6 * stroke)
+	# By itself it changes sides now and then.
+	if _tap_t > 2.0 and int(was / (TAU * 4.0)) != int(oar / (TAU * 4.0)): side = -side
+
+
 func _drive(dt: float) -> void:
+	if type.has("oars"): _paddle(dt)
 	near_edge = bank > -3.2 and bank < -0.5
 	var rate := 0.085
 	if on_land:
@@ -275,10 +315,10 @@ func _drive(dt: float) -> void:
 	elif near_edge and absf(steer) > 0.2:
 		rate = 0.22
 	if hold >= 0.0 or anchored: rate = 0.0
-	flow = clampf(flow + rate * dt - 0.05 * absf(steer - _last_steer), 0.0, 1.0)
+	flow = clampf(flow + rate * dt - (0.0 if beats > 1 else 0.05 * absf(steer - _last_steer)), 0.0, 1.0)
 	_last_steer = steer
 
-	var target: float = type.cruise + type.flow * flow + (BOOST_SPEED if boost > 0.0 else 0.0)
+	var target: float = type.cruise + type.flow * flow + (BOOST_SPEED if boost > 0.0 else 0.0) + STROKE * stroke
 	if on_land:
 		target = type.get("land", LAND_SPEED)
 	# On the rink nothing holds you: not the engine, not the brake, not the rudder.

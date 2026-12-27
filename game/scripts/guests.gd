@@ -10,6 +10,7 @@ const Feest = preload("res://scripts/feest.gd")
 const Album = preload("res://scripts/album.gd")
 const Snack = preload("res://scripts/snack.gd")
 const Mate = preload("res://scripts/mate.gd")
+const Crew = preload("res://scripts/crew.gd")
 
 const NEAR := 6.5
 const STILL := 5.0
@@ -18,6 +19,7 @@ const SEATS := {
 	"boat": [[Vector3(-0.38, 0.39, -0.30), 0.0, 0.07], [Vector3(0.38, 0.39, -0.30), 0.0, 0.07], [Vector3(0, 0.58, -1.50), PI, 0.07]],
 	"fluister": [[Vector3(-0.48, 0.37, 0.0), -PI * 0.5, 0.06], [Vector3(0.48, 0.37, 0.35), PI * 0.5, 0.06], [Vector3(-0.48, 0.37, 0.95), -PI * 0.5, 0.06]],
 	"punter": [[Vector3(0, 0.56, -0.95), PI, 0.24], [Vector3(0, 0.53, -0.10), PI, 0.22]],
+	"kanadees": [[Vector3(0, 0.30, -1.10), 0.0, 0.03]],
 	"zwaan": [[Vector3(0, 0.47, -0.32), PI, 0.08]],
 	"visser": [[Vector3(-0.45, 0.36, -0.35), -PI * 0.5, 0.06], [Vector3(0.45, 0.42, 0.30), PI * 0.5, 0.06]],
 	"console": [[Vector3(-0.42, 0.63, -1.62), PI, 0.22], [Vector3(0.42, 0.63, -1.62), PI, 0.22], [Vector3(0, 0.42, -0.95), 0.0, 0.18]],
@@ -546,5 +548,23 @@ func _sit(who: Person, s: Array, i: int, t: float, dt: float, boat, fast: float)
 		p.hl = seat + b * Vector3(-0.42, 0.05, -0.05)
 	elif fmod(ph, 7.0) < 1.6:
 		p.hr = seat + b * Vector3(0.10, 0.70, -0.26)
+	if main.kind == "kanadees":
+		# In the bow you get a paddle too. In time with you, most of the time, and not always on the side that helps.
+		if not who.has_node("peddel"):
+			var n := Crew.paddle()
+			n.name = "peddel"
+			who.add_child(n)
+		var side: float = boat.side if fmod(t, 23.0) < 17.0 else -boat.side
+		var beat: float = boat.oar - 0.35 if fmod(t, 31.0) < 24.0 else boat.oar * 0.7
+		var up := seat + Vector3(-0.42, 1.18 + 0.05 * sin(t * 13.0), -0.12)
+		var low := seat + Vector3(0.42, 1.18 + 0.05 * sin(t * 12.0), -0.12)
+		if _up <= 0.0 and not boat.airborne:
+			up = seat + Vector3(side * 0.16, 0.88 - 0.08 * sin(beat), -0.42 - 0.16 * cos(beat))
+			low = seat + Vector3(side * 0.50, 0.40 - 0.10 * sin(beat), -0.40 - 0.34 * cos(beat))
+			p.turn += Vector3(0.10 * cos(beat) - 0.10, -0.16 * side * cos(beat), 0)
+		var left: bool = side < 0.0 and _up <= 0.0 and not boat.airborne
+		p.hl = low if left else up
+		p.hr = up if left else low
+		Crew.grab(who.get_node("peddel"), who.now.hr if left else who.now.hl, who.now.hl if left else who.now.hr)
 	who.pose(p, dt, 12.0)
 	who.blow(fast, 0.0, dt)

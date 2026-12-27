@@ -114,5 +114,25 @@ func _run() -> void:
 		main._main_menu()
 	if keep.is_empty(): DirAccess.remove_absolute(ProjectSettings.globalize_path("user://best.cfg"))
 	else: FileAccess.open("user://best.cfg", FileAccess.WRITE).store_buffer(keep)
+	# The bar of the browser comes and goes: the same way up, another size.
+	root.size = Vector2i(1266, 585)
+	for i in 4: await process_frame
+	main.play(false)
+	main.countdown = 0.0
+	main._paused()
+	for i in 4: await process_frame
+	for size in [Vector2i(1266, 480), Vector2i(1500, 640), Vector2i(1266, 585)]:
+		root.size = size
+		for i in 4: await process_frame
+		var out := []
+		_outside(m, root.get_visible_rect(), out)
+		check(out.is_empty() and m.page == "uitslag" and absf(m.panel.get_global_rect().get_center().x - root.get_visible_rect().size.x * 0.5) < 2.0, "pauze schuift mee naar %s %s" % [size, out])
+	main._main_menu()
+	main._page("verhaal")
+	root.size = Vector2i(1266, 480)
+	for i in 4: await process_frame
+	var out_ := []
+	_outside(m, root.get_visible_rect(), out_)
+	check(out_.is_empty() and m.page == "verhaal", "en een lijst ook %s" % [out_])
 	print("KLAAR menu, fouten: ", bad)
 	quit()

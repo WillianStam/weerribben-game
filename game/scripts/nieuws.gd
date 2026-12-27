@@ -2,9 +2,11 @@ extends RefCounted
 ## What came with the last updates, for whoever played before. NO goes up by one with every new list; the card on the
 ## home page stays until you have looked.
 const Book = preload("res://scripts/boek.gd")
-const NO := 45
+const NO := 46
 ## icon, title, text, and what the button does: "" for nothing, or a word for main._news().
 const LIST := [
+	["foto", "De kalender van Truus", "Zes dieren, twaalf foto's, en haar kano. Kom stil dichtbij. De kalender kun je rondsturen.", "Foto's", "kalender"],
+	["zon", "De kano", "Geen motor, wel een peddel. Tik links en rechts op de maat. En de otters blijven gewoon zitten.", "Kijken", "kano"],
 	["vlag", "Verstoppertje", "Vier vrienden in de sloten, achter een doos, een parasol, een struik en een hooiberg. Luister wie er giechelt.", "Zoeken", "zoek"],
 	["vlag", "Weekend 14: Weer van voren af aan", "Kuikens in de slaapzak, eieren in de sloot, tulpen voor heel het dorp. En het laatste lied.", "Verhaal", "vlot"],
 	["zon", "Het is lente", "Bloesem, gele weilanden, en zes kuikens die denken dat jij hun moeder bent. Vaar niet te hard.", "Varen", "lente"],

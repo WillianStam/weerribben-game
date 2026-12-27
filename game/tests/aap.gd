@@ -94,7 +94,8 @@ func _run() -> void:
 		if not main or not main.get("hud"): continue
 		if main.sound: main.sound.on = false
 		if turns % 4000 == 0:
-			root.size = Vector2i(585, 1266) if root.size.x > root.size.y else Vector2i(1266, 585)
+			# Turned over, or only the bar of the browser that comes and goes.
+			root.size = [Vector2i(1266, 585), Vector2i(1266, 505), Vector2i(585, 1266), Vector2i(585, 1090)][turns / 4000 % 4]
 			print("  scherm draait")
 		if OS.has_environment("KIJK") and turns % 10 == 5: _look(main)
 		if turns % 12 == 0:

@@ -1095,3 +1095,22 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - Wie je vindt vaart in een rijtje achter je aan, wijst even de volgende aan en roept of je warmer of kouder wordt. Duurt het lang, dan gaat iemand zwaaien.
 - Je snelste tijd wordt per dorp onthouden. Na vijf minuten houdt het vanzelf op, ook als er nog iemand weg is.
 
+## Ronde 133: de kano
+
+- Een kano in de schuur, vanaf 6 sterren: groen linnen over houten ribben, gevlochten bankjes, een rugzak met de naam van je boot erop.
+- Er zit geen motor in. Hij vaart rustig door, maar wie links en rechts om en om tikt peddelt mee en gaat een stuk harder. Je hoort alleen de peddel.
+- Dieren die anders wegvluchten blijven zitten, het riet houdt hem nauwelijks tegen en de politie hoort hem pas laat.
+- Er is plaats voor een vriend voorin. Een plank erachter kan niet.
+
+## Ronde 134: kleine dingen
+
+- Verschijnt of verdwijnt de balk van de browser terwijl een menu open staat, dan schuift het menu mee. Eerst konden knoppen onder de rand vallen.
+- Te lange doelen in het verhaal zijn korter gemaakt, zodat ze op het kaartje passen.
+
+## Ronde 135: de kalender van Truus
+
+- Nieuw uitstapje onder Vrij varen: "De kalender". Truus wil zes dieren uit het dorp op haar kalender. Je leent haar kano en hebt twaalf foto's.
+- Dichtbij en langzaam geeft de meeste punten. Een kader om het dier laat zien hoe goed de foto nu zou worden: wit, goud of groen. Een schuw dier dat schrikt, is weg.
+- De beste foto van elk dier komt op de kalender, met sterren en een record per dorp. De kalender kun je rondsturen.
+- Dieren van de natuurkaart staan niet meer verder van het vaarwater dan je kunt zien. In Belt-Schutsloot stond bijna de helft te ver weg.
+

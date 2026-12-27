@@ -31,6 +31,8 @@ var _hush := 0.0
 ## One thing at a time: seconds before the next animal gets your attention.
 var rest := 0.0
 var _winter := false
+## Somebody wants a picture: they are more on their guard.
+var keen := false
 
 
 func setup() -> void:
@@ -42,6 +44,8 @@ func setup() -> void:
 		for i in KINDS[kind].many:
 			k += 1
 			var s := _place(kind, posmod(int((i + randf()) * n / KINDS[kind].many) + k * 7, n))
+			# Rather far off than nowhere: you may sail everywhere.
+			if s.is_empty(): s = _place(kind, posmod(k * 61, n), 100)
 			if s.is_empty(): continue
 			var node: Node3D = file.instantiate()
 			add_child(node)
@@ -56,7 +60,7 @@ func setup() -> void:
 
 
 ## Somewhere this animal could be, near point i of the lap. Empty if there is no such place.
-func _place(kind: String, i: int) -> Dictionary:
+func _place(kind: String, i: int, most := 0) -> Dictionary:
 	for step in 150:
 		var at := posmod(i + step * 3, Map.route.size())
 		var r: Vector2 = Map.route[at]
@@ -65,7 +69,8 @@ func _place(kind: String, i: int) -> Dictionary:
 		if kind == "zeearend": return {"p": r, "yaw": 0.0, "y": 21.0}
 		for side in ([1.0, -1.0] if step % 2 else [-1.0, 1.0]):
 			var out: Vector2 = Vector2(-d.y, d.x) * side
-			for f in range(2, 100):
+			# Not further off than you can see from the middle of the water.
+			for f in range(2, most if most > 0 else mini(100, int(KINDS[kind].far * 1.5))):
 				var p: Vector2 = r + out * f * 0.5
 				var w := Map.water_distance(p)
 				if kind in ["otter", "ringslang"]:
@@ -122,8 +127,12 @@ func step(dt: float, boat, birds: Array) -> void:
 	_saved = 0.0
 	_hush = maxf(0.0, _hush - dt)
 	rest = maxf(0.0, rest - dt)
-	if rest > 0.0: return
 	var ahead := Vector2(-sin(boat.vel_yaw), -cos(boat.vel_yaw))
+	# With a camera, the one you have already seen can still take fright.
+	if keen:
+		for a in list:
+			if a.gone <= 0.0 and a.node.visible: _flee(a, boat, ahead)
+	if rest > 0.0: return
 	for g in birds:
 		if g.get("seen", false) or not g.has("at"): continue
 		var kind: String = BIRD[g.birds[0].kind]
@@ -139,19 +148,27 @@ func step(dt: float, boat, birds: Array) -> void:
 		var far: float = KINDS[a.kind].far
 		var at := Vector2(a.node.position.x, a.node.position.z)
 		if not _sees(boat, ahead, at, far): continue
-		if KINDS[a.kind].has("shy") and boat.speed > QUIET:
-			if at.distance_to(boat.pos) < far * 0.8:
-				a.gone = 0.01
-				if _hush <= 0.0:
-					_hush = 12.0
-					scared.emit(a.kind)
-			continue
+		if _flee(a, boat, ahead): continue
 		a.look += dt
 		if a.look > 0.35:
 			a.seen = true
 			rest = 4.0
 			spotted.emit(a.kind)
 			return
+
+
+## Too fast for a shy one: from near by it leaves, from further off you do not get to see it.
+func _flee(a: Dictionary, boat, ahead: Vector2) -> bool:
+	if not KINDS[a.kind].has("shy") or boat.speed <= QUIET * (0.75 if keen else 1.7 if boat.type.has("oars") else 1.0): return false
+	var at := Vector2(a.node.position.x, a.node.position.z)
+	var far: float = KINDS[a.kind].far
+	if not _sees(boat, ahead, at, far): return false
+	if at.distance_to(boat.pos) < far * 0.8:
+		a.gone = 0.01
+		if _hush <= 0.0:
+			_hush = 12.0
+			scared.emit(a.kind)
+	return true
 
 
 func _sees(boat, ahead: Vector2, at: Vector2, far: float) -> bool:

@@ -8,13 +8,14 @@ const NAMES := ["Geen Haast", "Zeven Zomers", "Dikke Dirk", "Natte Nel", "Blauwe
 ## Where the flat of the stern is: how far back, how high, from where to where to the side, and how tall a letter may be.
 const SPOTS := {
 	"boat": [2.0, 0.42, 0.14, 0.76, 0.24], "fluister": [2.45, 0.42, 0.13, 0.64, 0.24], "punter": [2.9, 0.42, 0.12, 0.47, 0.20],
+	"kanadees": [-0.075, 0.25, 0.01, 0.20, 0.11],      # on the canvas pack: a canoe has no stern
 	"zwaan": [1.9, 0.36, 0.11, 0.66, 0.22], "visser": [2.7, 0.38, 0.14, 0.75, 0.26], "console": [2.5, 0.48, 0.17, 0.97, 0.32],
 	"sloep": [3.0, 0.50, 0.05, 0.92, 0.34], "rubber": [2.0, 0.44, 0.13, 0.55, 0.18], "ton": [2.15, 0.35, 0.33, 0.98, 0.13], "koffer": [2.15, 0.35, 0.33, 0.98, 0.13],
 	"ski": [1.5, 0.26, 0.10, 0.42, 0.13], "moeras": [2.36, 0.27, 0.05, 0.94, 0.26],
 	"speed": [2.95, 0.38, 0.17, 1.0, 0.26],
 }
 ## Where the stern itself is light, whatever colour the boat has.
-const PALE := ["ski", "rubber"]
+const PALE := ["ski", "rubber", "kanadees"]
 ## What people on the bank and in other boats make of it.
 const CALLS := ["Daar heb je die %s weer!", "Hé, %s! Rustig!", "%s? Typisch.", "Kijk, de %s!"]
 

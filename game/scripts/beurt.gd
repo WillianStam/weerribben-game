@@ -151,7 +151,7 @@ func go() -> void:
 		return
 	var need := "board" if part == "plank" else "boat"
 	# Nobody can hang behind the air boat.
-	if need == "board" and main.kind == "moeras": main.kind = "boat"
+	if need == "board" and main.kind in ["moeras", "kanadees"]: main.kind = "boat"
 	if main.mode != need:
 		main.mode = need
 		main._set_player()

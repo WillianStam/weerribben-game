@@ -203,13 +203,15 @@ func setup(world: Node3D) -> void:
 		var name_: String = Nature.KINDS[kind].name
 		if fresh:
 			main.prizes.add("soort")
+			# With the camera it is about the picture; the card gets it all the same.
+			if main.game == "kalender": return
 			# In a job of the story it goes on the card quietly: there is something else to do, and it may not count for a goal in points.
 			if main.game == "story":
 				main.held.append(name_ + " gespot")
 				return
 			main._on_event(name_ + " gespot!", Nature.NEW)
 			main.hud.say("Nieuw op je natuurkaart", Nature.KINDS[kind].fact)
-		elif main.game == "story": return
+		elif main.game in ["story", "kalender"]: return
 		elif Nature.KINDS[kind].has("many"): main._on_event(name_, Nature.AGAIN))
 	nature.scared.connect(func(kind): if main.game != "story": main.hud.say("Weg is hij!", "%s: vaar rustiger" % Nature.KINDS[kind].name))
 	shout = Shout.new()

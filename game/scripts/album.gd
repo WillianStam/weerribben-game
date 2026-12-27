@@ -26,6 +26,8 @@ var _eye: Camera3D
 ## What is still in the camera, and for how many pictures.
 var _fresh := ""
 var _age := 0
+## Who gets it, when it is not for the album.
+var _whose := Callable()
 
 
 func _ready() -> void:
@@ -83,7 +85,7 @@ func _notification(what: int) -> void:
 
 ## One picture from this place, looking at that place. It shows at once; it goes into the album when there is time (settle).
 ## near: whatever is closer than this is left out, like the reeds that the photographer pushes aside.
-func take(from: Vector3, at: Vector3, fov: float, say: String, near := 0.05) -> void:
+func take(from: Vector3, at: Vector3, fov: float, say: String, near := 0.05, whose := Callable()) -> void:
 	if DisplayServer.get_name() == "headless": return
 	settle()
 	ready_up()
@@ -92,6 +94,7 @@ func take(from: Vector3, at: Vector3, fov: float, say: String, near := 0.05) -> 
 	_eye.look_at_from_position(from, at)
 	_room.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_fresh = say
+	_whose = whose
 	_age = 0
 	_print = _room.get_texture()
 	_say = say
@@ -108,7 +111,9 @@ func settle() -> void:
 	var img := _room.get_texture().get_image()
 	var say := _fresh
 	_fresh = ""
-	if img and not img.is_empty(): keep(img, say)
+	if not img or img.is_empty(): return
+	if _whose.is_valid(): _whose.call(img)
+	else: keep(img, say)
 
 
 ## Never on a photo: this and all that hangs under it.

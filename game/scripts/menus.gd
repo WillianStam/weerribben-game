@@ -1276,15 +1276,24 @@ func result(s: Dictionary) -> void:
 		_press(film, s.film)
 		_put(film, Rect2(view.x * 0.5 - 190, view.y - margins().y - 110, 380, 78) if tall else Rect2((view.x + w) * 0.5 + 22, view.y * 0.5 - 39, 190, 78))
 	# As tall as the contents, in the middle.
+	_card_film = film
 	await get_tree().process_frame
-	if is_instance_valid(hold):
-		hold.size = Vector2(w, 0)
-		var need: float = hold.get_combined_minimum_size().y
-		# A long story on a low screen: a little smaller, or the buttons fall off.
-		var k := minf(1.0, (view.y - 24.0) / need)
-		hold.scale = Vector2.ONE * k
-		hold.position = Vector2((view.x - w * k) * 0.5, (view.y - need * k) * 0.5)
-		if tall and is_instance_valid(film): film.position.y = minf(hold.position.y + hold.get_combined_minimum_size().y + 26, view.y - 90.0)
+	if is_instance_valid(hold) and hold == panel: fit_card()
+
+
+var _card_film: Button
+func fit_card() -> void:
+	if page != "uitslag" or not is_instance_valid(panel): return
+	var w := minf(view.x - 2 * margins().x, 640.0)
+	panel.size = Vector2(w, 0)
+	var need: float = panel.get_combined_minimum_size().y
+	# A long story on a low screen: a little smaller, or the buttons fall off.
+	var k := minf(1.0, (view.y - 24.0) / need)
+	panel.scale = Vector2.ONE * k
+	panel.position = Vector2((view.x - w * k) * 0.5, (view.y - need * k) * 0.5)
+	if is_instance_valid(_card_film):
+		if tall: _card_film.position.y = minf(panel.position.y + need + 26, view.y - 90.0)
+		else: _card_film.position = Vector2((view.x + w) * 0.5 + 22, view.y * 0.5 - 39)
 
 
 # --- Photo -------------------------------------------------------------------
@@ -1329,6 +1338,39 @@ func stamp() -> void:
 
 
 ## The album: prints on the wall, newest first.
+## What you have photographed for Truus, as it hangs in her kitchen.
+func calendar(k, better: bool, again: Callable, home: Callable, share: Callable) -> void:
+	_open("kalender", LIST)
+	var m := margins()
+	_title("De kalender van Truus", "%d punten%s" % [k.total(), ", een record" if better else ""])
+	var c := Control.new()
+	c.mouse_filter = MOUSE_FILTER_IGNORE
+	c.draw.connect(func(): k.draw_on(c, tall))
+	var top := m.y + 96.0
+	_put(c, Rect2(m.x, top, view.x - 2 * m.x, view.y - top - (300.0 if tall else 116.0)))
+	var s := Look.stars(k.stars(), 20)
+	s.mouse_filter = MOUSE_FILTER_IGNORE
+	_put(s, Rect2(view.x - m.x - s.get_combined_minimum_size().x, m.y + (56 if tall else 6), 0, 0))
+	_buttons_ = Control.new()
+	_buttons_.mouse_filter = MOUSE_FILTER_IGNORE
+	_put(_buttons_, Rect2(Vector2.ZERO, view))
+	var list := [["Delen", Look.ORANGE, share], ["Nog een keer", Look.TEAL, again], ["Menu", Look.WOOD, home]]
+	var gap := 14.0
+	var w := view.x - 2 * m.x if tall else minf((view.x - 2 * m.x - 2 * gap) / 3.0, 300.0)
+	for i in 3:
+		var b := Look.button(list[i][0], list[i][1], 28)
+		_press(b, list[i][2])
+		_buttons_.add_child(b)
+		b.size = Vector2(w, 78)
+		b.position = Vector2(m.x, view.y - 280.0 + i * 90.0) if tall else Vector2(view.x * 0.5 + (i - 1) * (w + gap) - w * 0.5, view.y - m.y - 84.0)
+
+
+## Without the buttons, for the picture that you send round.
+var _buttons_: Control
+func stamp_only(yes: bool) -> void:
+	if is_instance_valid(_buttons_): _buttons_.visible = not yes
+
+
 func album(a, share: Callable) -> void:
 	_open("album", LIST)
 	_back("home")
