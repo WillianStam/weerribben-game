@@ -4,6 +4,7 @@ extends Node3D
 const Look = preload("res://scripts/look.gd")
 const Cake = preload("res://scripts/taart.gd")
 const Feest = preload("res://scripts/feest.gd")
+const Lampion = preload("res://scripts/lampion.gd")
 ## Where on the lap the barbecue is lit.
 const HEARTH := 90
 const Map = preload("res://scripts/map.gd")
@@ -14,7 +15,7 @@ const Rival = preload("res://scripts/rival.gd")
 const Zomer = preload("res://scripts/zomer.gd")
 const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "sjaak": "Sjaak Fuik", "riet": "Riet", "loes": "Loes van de Gemeente", "barones": "Barones van Beulake", "schipper": "De bleke schipper", "harm": "Boer Harm", "berta": "Berta", "wim": "Weerman Wim", "gijs": "Gids Gijs", "oma": "Oma", "sproet": "Sproet", "lange": "Lange", "krullie": "Krullie", "slof": "Slof", "jij": "Jij"}
 const PARTS: Array = ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter", "De Grote Regatta", "De klok van Beulake", "De koe van Harm", "Code paars", "De geitenhoorn", "Het eten staat klaar", "Kom varen", "De klomp van Sjaak", "Eén laars", "De bonte was", "Links bij links"] + Zomer.WEEKENDS
-const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"], [118, "Hoornblazer van Giethoorn"], [133, "Kleinkind van Beulake"], [146, "Schipper van de zomer"], [158, "Schutpatroon van Zwartsluis"], [170, "Fluisteraar van het riet"], [182, "Drager van de vlag"], [194, "Verhuizer van de Wieden"], [225, "Vlotbouwer"], [258, "Kapitein van De Koffer"], [288, "Bewoner van nummer 13"], [302, "Kampeerder zonder haringen"], [318, "Zanger van het vlot"], [332, "Aan tafel bij oma"]]
+const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"], [118, "Hoornblazer van Giethoorn"], [133, "Kleinkind van Beulake"], [146, "Schipper van de zomer"], [158, "Schutpatroon van Zwartsluis"], [170, "Fluisteraar van het riet"], [182, "Drager van de vlag"], [194, "Verhuizer van de Wieden"], [225, "Vlotbouwer"], [258, "Kapitein van De Koffer"], [288, "Bewoner van nummer 13"], [302, "Kampeerder zonder haringen"], [318, "Zanger van het vlot"], [332, "Aan tafel bij oma"], [344, "Lichtje van de Wieden"], [356, "Schipper van twaalf maanden"]]
 
 ## at: where on the lap you start. way: 1 along, -1 against. Everything with three numbers is for one, two and three stars.
 const VILLAGE := [
@@ -288,6 +289,7 @@ var _ring: Node3D
 var _folk: Array = []
 var _cake: Node3D          # on the bow, see taart.gd
 var _hearth := Vector2.ZERO
+var _lights: Node3D        # the lanterns, see lampion.gd
 var _paper: Array = []     # the posters on the ramps
 var _throws: Array = []
 var _props: Array = []       # lanterns on the water
@@ -412,6 +414,10 @@ func clear() -> void:
 	if main and main.course: main.course.stop()
 	_ring.visible = false
 	for n in _folk: n.node.queue_free()
+	if _lights:
+		_lights.stop()
+		_lights.queue_free()
+		_lights = null
 	if _cake:
 		_cake.stop()
 		_cake.queue_free()
@@ -460,6 +466,7 @@ static func kinder(j: Dictionary, n: int) -> Dictionary:
 		out.stars = j.stars.map(func(s): return s - 20 * n)
 		out.goal = j.goal.replace(str(j.stars[0]), str(out.stars[0]))
 	if j.type == "plak": out.need = maxi(j.need - n / 2, 1)
+	if j.type == "stoet": out.limit = j.limit * (1.0 + 0.12 * n)
 	if j.type in ["glij", "steek"]:
 		out.need = maxi(j.need - (n + 1) / 2, 1)
 		if out.need != j.need: out.goal = j.goal.replace("drie", ["", "één", "twee"][out.need]) if j.need == 3 else j.goal.replace("twee glijbanen", "één glijbaan")
@@ -492,6 +499,11 @@ func comfort(why := "") -> String:
 		"slinger", "helling": return "Volgende keer hoef je minder te halen"
 		"optreden": return "Volgende keer zingen we wat harder mee"
 		"steek": return "Volgende keer hoeven er minder in het water"
+		"ijs": return "Volgende keer krijg je meer tijd"
+		"draai": return "Volgende keer krijg je meer tijd"
+		"knal": return "Volgende keer tellen ze duidelijker"
+		"stoet": return "Volgende keer waait het minder hard"
+		"zing": return "Volgende keer zingen we wat sneller"
 		"taart": return "Volgende keer plakken we hem vast"
 		"bak": return "Volgende keer eet Sproet mee. Die lust alles"
 		"tent": return "Volgende keer mag hij wat schever staan"
@@ -517,6 +529,10 @@ func prepare(i: int) -> void:
 	if job.type == "taart":
 		_cake = Cake.new()
 		_cake.begin(main)
+	if job.type in ["zing", "stoet"]:
+		_lights = Lampion.new()
+		add_child(_lights)
+		_lights.begin(main, job.type)
 	if job.type == "tent": main.day._find_field()
 	if main.life.surfers:
 		main.life.surfers.met.clear()
@@ -530,8 +546,8 @@ func prepare(i: int) -> void:
 	_far = 0.0
 	for s in job.get("spots", []): _spots.append(Vector2(s[0], s[1]) if s is Array else Map.route[s])
 	if job.has("props"):
-		for p in _spots: _props.append(_horn(p) if job.props is String and job.props == "hoorn" else _parasol(p) if job.props is String and job.props == "parasol" else _bottle(p) if job.props is String and job.props == "fles" else _vat(p) if job.props is String and job.props == "vat" else _wreck(p, _props.size()) if job.props is String and job.props == "wrak" else _krat(p) if job.props is String and job.props == "krat" else _shoe(p, job.props) if job.props is String and job.props in ["klomp", "laars"] else _haring(p) if job.props is String and job.props == "haring" else _camper(p) if job.props is String else _lantern(p))
-	if job.type == "deliver":
+		for p in _spots: _props.append(_horn(p) if job.props is String and job.props == "hoorn" else _parasol(p) if job.props is String and job.props == "parasol" else _bottle(p) if job.props is String and job.props == "fles" else _vat(p) if job.props is String and job.props == "vat" else _wreck(p, _props.size()) if job.props is String and job.props == "wrak" else _krat(p) if job.props is String and job.props == "krat" else _shoe(p, job.props) if job.props is String and job.props in ["klomp", "laars"] else _beet(p) if job.props is String and job.props == "biet" else _haring(p) if job.props is String and job.props == "haring" else _camper(p) if job.props is String else _lantern(p))
+	if job.type in ["deliver", "zing", "stoet"]:
 		for k in job.spots.size(): _folk.append(_customer(job.spots[k], k))
 	if job.type == "race":
 		for d in job.rivals:
@@ -551,10 +567,15 @@ func prepare(i: int) -> void:
 				r.build(c[0], c[1], c[2])
 			elif d[0] == "rinus": r.build("console", "man", {0: Color(0.86, 0.56, 0.38), 1: Color(0.92, 0.90, 0.86), 2: Color(0.75, 0.20, 0.42), 4: Color(0.86, 0.70, 0.32), 3: Color(0.95, 0.94, 0.92)})
 			elif d[0] == "sjaak": r.build("visser", "fisher", {1: Color(0.42, 0.44, 0.40), 2: Color(0.10, 0.20, 0.52), 4: Color(0.62, 0.60, 0.57), 5: Color(0.80, 0.68, 0.42)})
+			elif d[0] in ["sproet", "lange", "krullie", "slof"]:
+				var c: Array = main.scene.CAST[d[0]]
+				r.build({"lange": "fluister", "krullie": "console", "slof": "punter"}.get(d[0], "boat"), c[1], c[2])
 			else: r.build("visser", "fisher", {1: Color(0.42, 0.44, 0.40), 2: Color(0.22, 0.30, 0.20), 4: Color(0.62, 0.60, 0.57), 5: Color(0.80, 0.68, 0.42)})
 			r._wake.material_override = main.world._shader(World.WAKE)
 			r.name_ = NAMES[d[0]]
 			r.line_up(job.at, job.metres, d[1], d[2])
+			# Two rows of two.
+			if rivals.size() > 1: r.at -= 6.0
 			rivals.append(r)
 		_last = job.at
 
@@ -591,6 +612,21 @@ func _lantern(p: Vector2) -> Node3D:
 	for x in [-0.3, 0.3]:
 		for z in [-0.3, 0.3]: World.add(n, World.box(0.06, 0.80, 0.06), World.material(Color(0.20, 0.12, 0.08)), Vector3(x, 0.50, z))
 	World.add(n, World.cyl(0.52, 0.28, 0.08), World.material(Color(0.55, 0.12, 0.10)), Vector3(0, 1.02, 0))
+	return n
+
+
+## A sugar beet with its leaves still on, as big as a football.
+func _beet(p: Vector2) -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	n.position = Vector3(p.x, 0, p.y)
+	var skin := World.material(Color(0.84, 0.74, 0.56))
+	World.add(n, World.cyl(0.40, 0.42, 0.30), skin, Vector3(0, 0.10, 0))
+	World.add(n, World.cyl(0.05, 0.50, 0.40), skin, Vector3(0, -0.34, 0))
+	World.add(n, World.cyl(0.30, 0.16, 0.14), World.material(Color(0.62, 0.62, 0.36)), Vector3(0, 0.38, 0))
+	for k in 7:
+		var a := k * TAU / 7.0
+		World.add(n, World.box(0.17, 0.72, 0.03), World.material(Color(0.24, 0.46, 0.16) if k % 2 else Color(0.32, 0.54, 0.20)), Vector3(0.20 * cos(a), 0.74, 0.20 * sin(a)), Vector3(0.45 * sin(a), -a + PI * 0.5, -0.45 * cos(a)))
 	return n
 
 
@@ -841,7 +877,9 @@ func target():
 	if job.type == "keil": return Map.route[job.at] if main.boat.pos.distance_to(Map.route[job.at]) > 30.0 else null
 	if job.type == "slinger": return main.slinger.berth()[0] if main.boat.pos.distance_to(main.slinger._spot) > 19.0 else null
 	if job.type == "helling": return main.helling.berth()[0] if main.boat.pos.distance_to(main.helling._spot) > 22.0 else null
-	if job.type == "optreden": return main.vlot.MID + main.vlot.MOOR if main.boat.pos.distance_to(main.vlot.MID + main.vlot.MOOR) > 9.0 else null
+	if job.type == "ijs": return _floes()
+	if job.type == "draai": return main.world.baan.mid if not main.boat.on_land else null
+	if job.type in ["optreden", "knal"]: return main.vlot.MID + main.vlot.MOOR if main.boat.pos.distance_to(main.vlot.MID + main.vlot.MOOR) > 9.0 else null
 	if job.type == "plak": return _ramp()
 	if job.type == "steek": return Feest.MID + Vector2(-4.0, 17.0) if main.boat.pos.distance_to(Feest.MID) > 26.0 else null
 	if job.type == "bak": return _hearth if not main.fire.on else null
@@ -863,6 +901,22 @@ func target():
 		if mate.state in ["wait", "swim", "fly"]: return mate.pos
 		return guests.to if guests.state in ["in", "on"] and job.has("to") else null
 	return _spots[count] if count < _spots.size() else null
+
+
+## The next field of ice ahead that is still whole.
+func _floes():
+	if count >= job.need: return null
+	var n := Map.route.size()
+	var best = null
+	var least := 9999
+	for f in main.world.ijs.fields:
+		if f.done: continue
+		if not f.has("at"): f.at = Map.nearest_route(f.p)
+		var off := posmod(f.at - main.route_at + 2, n)
+		if off < least:
+			least = off
+			best = f.p
+	return best
 
 
 ## The first fyke pole ahead that still stands straight; the one closest to where you sail.
@@ -995,7 +1049,34 @@ func step(dt: float) -> void:
 			_mine = _mine + dt if boat.pos.distance_to(main.vlot.MID) < 17.0 and absf(boat.speed) < 7.5 and not boat.airborne else 0.0
 			if _mine > 0.4:
 				_mine = 0.0
-				main.vlot.gig(_played)
+				main.vlot.gig(_played, job.get("song", 2))
+		"zing":
+			var door: Vector2 = _spots[count]
+			if _lights.sing(dt, boat.pos.distance_to(door) < (12.0 if _lights.sung > 0.0 else 10.0) and absf(boat.speed) < (9.0 if _lights.sung > 0.0 else 7.5) and not boat.airborne, 1.0 + 0.3 * mild()):
+				_treat(_folk[count])
+				count += 1
+				if count >= _spots.size():
+					_win()
+					return
+		"stoet":
+			if not _lights.parade(dt):
+				_lose("Alle lampionnen zijn uit")
+				return
+			if boat.pos.distance_to(_spots[count]) < 7.5:
+				_folk[count].got = true
+				main.life.shout.call_out(["Kijk, mama! Lichtjes!", "Mooi!", "Ze varen!", "Zingen jullie niet?", "Nog een rondje!"][count % 5], _folk[count].node.position + Vector3(0, 2.2, 0))
+				count += 1
+				main.sound.one("gate", 1.0 + 0.08 * count, 0.8)
+				if count >= _spots.size():
+					_glad = _lights.lit()
+					_win()
+					return
+		"knal":
+			if main.knal.on: return
+			_mine = _mine + dt if boat.pos.distance_to(main.vlot.MID + main.vlot.MOOR) < 9.0 and absf(boat.speed) < 7.5 and not boat.airborne else 0.0
+			if _mine > 0.5:
+				_mine = 0.0
+				main.vlot.midnight(_fired, mild())
 		"steek":
 			if main.steek.on: return
 			_mine = _mine + dt if boat.pos.distance_to(Feest.MID) < 27.0 and absf(boat.speed) < 7.5 and not boat.airborne else 0.0
@@ -1149,7 +1230,7 @@ func step(dt: float) -> void:
 			if boat.surfed >= job.need:
 				_win()
 				return
-		"pass", "snow", "arrest", "sail", "yard", "surf", "bel":
+		"pass", "snow", "arrest", "sail", "yard", "surf", "bel", "ijs", "draai":
 			if count >= job.need:
 				_win()
 				return
@@ -1160,9 +1241,18 @@ func step(dt: float) -> void:
 func note(what: String) -> void:
 	if not running: return
 	if _cake and what == "klap": _cake.bump()
+	if _lights and what == "klap": _lights.bump()
 	if job.type == "glij" and (what.begins_with("Glijden over de ") or what.begins_with("Glijden over het ")):
 		count += 1
 		main.hud.say("Glijbaan %d van %d" % [mini(count, job.need), job.need], "\"%s\"" % ["Zo deed ik het ook!", "Rechtop! Thee morsen kost punten!", "Dát is mijn familie!"][clampi(count - 1, 0, 2)])
+		return
+	if what == "ijs" and job.type == "ijs" and count < job.need:
+		count += 1
+		main.hud.say("%d van %d" % [count, job.need], "\"%s\"" % ["KRAK! Mooi!", "Dat was mijn schaatsbaan!", "Eindelijk! Brood!", "Harder!", "Ik stond er nog op!", "De eend bedankt je!", "Nog eentje, ijsbeer!", "OLIEBOLLEN!"][(count - 1) % 8])
+		return
+	if what == "pirouette" and job.type == "draai" and count < job.need:
+		count += 1
+		main.hud.say("Pirouette %d van %d" % [count, job.need], "Sproet geeft een %s" % ["zes", "acht", "tien. Lange een half"][mini(count - 1, 2)])
 		return
 	if what == "flits" and job.type == "sneak": _lose("Geflitst!")
 	elif what == "paal" and job.type == "poles" and count < job.need:
@@ -1355,6 +1445,13 @@ func _affiche(r: Dictionary, over: bool) -> Node3D:
 
 
 ## The song is over. One star will do; the choir helps whoever has tried before.
+func _fired(hits: int) -> void:
+	if not running: return
+	_glad = hits
+	if hits >= job.stars[0]: _win()
+	else: _lose("%d van de 12 op de tel" % hits)
+
+
 func _played(stars: int) -> void:
 	if not running or job.type != "optreden": return
 	_glad = stars + (1 if mild() > 1 else 0)
@@ -1460,6 +1557,19 @@ func _throw(c: Dictionary, what := "", said: Array = []) -> void:
 	main.hud.say(what if what != "" else job.get("gift", "Krentenbrood!"), "\"%s\"" % words[(count if what == "" else main.pursuit.dropped) % words.size()])
 
 
+## The song is over: something comes flying from the bank.
+func _treat(c: Dictionary) -> void:
+	c.got = true
+	var q: Array = job.treats[count % job.treats.size()]
+	main.hud.praise.praise(q[0], "%d van %d" % [count + 1, _spots.size()], Color(0.90, 0.48, 0.10))
+	main.sound.one("bank", 1.25, 0.8)
+	main.cheer = 1.6
+	var n := World.add(self, World.cyl(0.10, 0.18, 0.12), World.material(q[2]), Vector3.ZERO)
+	n.scale = Vector3.ONE * 1.5
+	_throws.append({"node": n, "from": c.node.position + Vector3(0, 1.4, 0), "to": Vector3(main.boat.pos.x, main.boat.y + 1.0, main.boat.pos.y), "t": 0.0})
+	main.life.shout.call_out(q[1], c.node.position + Vector3(0, 2.2, 0))
+
+
 func _win() -> void:
 	running = false
 	var v := time
@@ -1467,7 +1577,7 @@ func _win() -> void:
 	if job.unit == "punten": v = main.score + (main.pursuit.points if job.type == "chase" else 0.0)
 	if job.unit == "ballen": v = left()
 	if job.unit == "stukken": v = main.sjouw.aboard()
-	if job.unit in ["plons", "stuiters", "zwaai", "sterren", "lagen", "nat", "gaar"]: v = _glad
+	if job.unit in ["plons", "stuiters", "zwaai", "sterren", "lagen", "nat", "gaar", "lichtjes", "pijlen"]: v = _glad
 	if job.unit in ["sfeer", "recht"]: v = roundf(_glad * 100.0)
 	if job.unit == "voorsprong":
 		v = 99.0
@@ -1487,7 +1597,7 @@ func _lose(why: String) -> void:
 ## One line for the screen: what is left to do.
 ## What you are counting there: "Vaten 2 / 6" says more than "2 / 6". One place to go to needs no counting at all.
 const COUNTED := {
-	"Aangespoeld": "Ringen", "Krentenbrood": "Broden", "Bewijs": "Bewijs", "Zwaailicht in de nacht": "Naar Wouter", "Zonder stroom": "Accu's", "Kerstpakketten": "Pakketten",
+	"Aangespoeld": "Ringen", "Negen bieten": "Bieten", "Krentenbrood": "Broden", "Bewijs": "Bewijs", "Zwaailicht in de nacht": "Naar Wouter", "Zonder stroom": "Accu's", "Kerstpakketten": "Pakketten",
 	"Het licht aan": "Lampjes", "Kwaak en wederkwaak": "Eendjes", "Gelui in de mist": "Gelui", "Lichtjes op het water": "Lantaarns", "De melkronde": "Flessen melk",
 	"Zand erover": "Zandzakken", "Het terras waait weg": "Parasols", "Glamping": "Kampeerders", "Vreemd water": "Bruggen", "Stroopwafeldiplomatie": "Stroopwafels",
 	"Omdraaien, neef": "Volg de klok", "Flessenpost": "Flessen", "Eén klomp": "Klompen", "Op de pof": "Rekeningen", "Allemaal links": "Laarzen", "Zes daken": "Bossen riet",
@@ -1515,6 +1625,11 @@ func line() -> String:
 		"optreden": return "Leg stil naast het vlot"
 		"glij": return "Glijbanen %d / %d" % [mini(count, job.need), job.need]
 		"steek": return "Leg stil naast het grote vlot"
+		"ijs": return "IJs %d / %d" % [count, job.need]
+		"draai": return "Pirouettes %d / %d" % [count, job.need]
+		"knal": return "Leg stil naast het vlot"
+		"zing": return "Zingen..." if _lights and _lights.sung > 0.0 else "Deuren %d / %d" % [count, _spots.size()]
+		"stoet": return ("Windvlaag! Gas los" if _lights and _lights.gust() else "Lampionnen %d van 5" % (_lights.lit() if _lights else 5)) + "   punt %d / %d" % [count, _spots.size()]
 		"bak": return "Leg aan bij het vuur"
 		"taart": return ("Hij hangt!  " if _cake and _cake.danger > 0.62 else "") + "Taart: %d lagen   punt %d / %d" % [_cake.left if _cake else 0, count, _spots.size()]
 		"plak": return "Affiches %d / %d" % [mini(count, job.need), job.need]
@@ -1562,6 +1677,8 @@ func text(v: float) -> String:
 		"sterren": return "Een liedje van %d %s" % [v, "ster" if v < 2.0 else "sterren"]
 		"lagen": return "%d van de 5 lagen heel" % v
 		"nat": return "%d van de 5 in het water" % v
+		"pijlen": return "%d van de 12 op de tel" % v
+		"lichtjes": return "%d van de 5 lampionnen aan" % v
 		"gaar": return "Een maal van %d %s" % [v, "ster" if v < 2.0 else "sterren"]
 		"recht": return "De tent stond %d%% recht" % v
 	return "%.1f s voor" % v
@@ -1572,6 +1689,7 @@ func update(dt: float, t: float, me: Vector3) -> void:
 	if friends(): _call_friends()
 	for r in rivals: r.update(dt, t, me, 220.0)
 	if _cake: _cake.sway(dt)
+	if _lights: _lights.update(dt, t, me)
 	for i in _props.size():
 		var n: Node3D = _props[i]
 		n.position.y = Map.wave(_spots[i], t)

@@ -12,6 +12,7 @@ const Chase = preload("res://scripts/chase.gd")
 const Rival = preload("res://scripts/rival.gd")
 const World = preload("res://scripts/world.gd")
 ## Boat, clothes, colours.
+const Lampion = preload("res://scripts/lampion.gd")
 const CAST := {
 	"neef": ["fluister", "man", {0: Color(0.80, 0.57, 0.43), 1: Color(0.95, 0.52, 0.12), 2: Color(0.25, 0.30, 0.42), 4: Color(0.36, 0.21, 0.11)}],
 	"jij": ["boat", "skipper", {}],
@@ -136,6 +137,14 @@ const FILMS := {
 		{"sec": 4.4, "cam": [[-30, 22, 7], [-17, 14, 3.4]], "see": [[1, 0, 1.4], [1, 0, 1.4]], "fov": 48, "say": ["", "Oma telt haar verjaardagen niet. Ze telt wie er te laat is."], "put": {"truus": [70, 9, 0.0]}},
 		{"sec": 3.8, "cam": [[25, 13.0, 1.9], [24.4, 12.6, 1.8]], "see": "truus", "fov": 46, "say": ["truus", "NIET KIJKEN! HET IS EEN VERRASSING!"], "put": {"truus": [17, 9, 0.8, "juich"]}, "stuff": [["taart", 0, 0, 0, "truus"]]},
 		{"sec": 3.8, "cam": [[5.4, 6.4, 1.8], [4.8, 6.0, 1.75]], "see": [[1.4, 2.0, 1.4], [1.4, 2.0, 1.4]], "fov": 40, "say": ["oma", "Vijf lagen. Ze overdrijft weer."], "title": true}]},
+	27: {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "nacht", "shots": [
+		{"sec": 4.6, "cam": [[-30, 24, 7], [-17, 15, 3.4]], "see": [[2, 0, 1.6], [2, 0, 1.6]], "fov": 48, "say": ["", "Elf november. Om vijf uur is het donker. Om zes uur komen er lichtjes over het water."], "put": {"krullie": [60, 10, 0.0], "slof": [66, 12, 0.0]}},
+		{"sec": 3.8, "cam": [[27, 13.4, 1.8], [25.6, 13.0, 1.7]], "see": "krullie", "fov": 46, "say": ["sproet", "KINDEREN! VERSTOP HET SNOEP!"], "put": {"krullie": [16, 9.6, 2.0, "juich"], "slof": [10, 11.4, 2.0]}, "stuff": [["lampion", 0, 0, 0, "krullie"], ["lampion", 0, 0, 0, "slof"]]},
+		{"sec": 4.0, "cam": [[-6, 13.4, 1.9], [-5.2, 12.8, 1.8]], "see": [[1, 1.6, 1.4], [1, 1.6, 1.4]], "fov": 44, "say": ["lange", "Dat zijn Krullie en Slof."], "title": true}]},
+	28: {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "winter", "shots": [
+		{"sec": 4.6, "cam": [[-38, 30, 8], [-21, 18, 3.6]], "see": [[2, 0, 1.6], [2, 0, 1.6]], "fov": 48, "say": ["", "De laatste dag van het jaar. Er ligt sneeuw op het vlot, en niemand is naar huis."], "put": {"truus": [30, 13, 0.0]}},
+		{"sec": 4.0, "cam": [[22, 13.6, 1.9], [21, 13.0, 1.8]], "see": "slof", "fov": 46, "say": ["slof", "Is het vlot nou korter geworden? Of ben ik gegroeid?"], "put": {"slof": [13, 9.8, 1.4, "zwaai"]}},
+		{"sec": 4.0, "cam": [[-6, 13.4, 1.9], [-5.2, 12.8, 1.8]], "see": [[1, 1.6, 1.4], [1, 1.6, 1.4]], "fov": 44, "say": ["krullie", "Het is min vier, Slof. Zelfs het vlot krimpt."], "title": true}]},
 	"koffer": {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "avond", "shots": [
 		{"sec": 4.8, "cam": [[-46, 40, 10], [-22, 20, 5]], "see": [[0, 0, 1.6], [0, 0, 1.6]], "fov": 48, "say": ["", "De laatste zaterdag van augustus. Een vlot voor zes, en iedereen is er."],
 			"put": {"rinus": [15, 6, 0.0, "juich"], "loes": [-16, 9, 0.0], "siem": [20, -9, 0.0], "sjaak": [13, 14, 0.0, "juich"], "riet": [-13, -7, 0.0], "gijs": [8, 20, 0.0], "barones": [-14, -26, 1.0], "berta": [28, 14, 0.4]}},
@@ -169,6 +178,7 @@ var t := 0.0
 var _part = 0
 var _actors := {}
 var _lamps: Array = []
+var _paper: Node3D            # paper lanterns that somebody holds
 var _stuff: Array = []       # [node, place or nothing]
 var _then := Callable()
 var _fov := 50.0
@@ -181,10 +191,10 @@ func setup(new_main: Node) -> void:
 
 
 ## which: a part of the story, or "slot". then: called when it is over or skipped.
-func begin(which, then: Callable) -> void:
+func begin(which, then: Callable, made := {}) -> void:
 	stop()
 	_part = which
-	film = FILMS[which]
+	film = made if made else FILMS[which]
 	_then = then
 	on = true
 	_was = {"tower": main.life.beulake.shown}
@@ -195,7 +205,7 @@ func begin(which, then: Callable) -> void:
 	main.world.arrive(main.boat.pos)
 	if film.has("tower"): main.life.beulake.show_up(true)
 	for n in [main.life.traffic, main.life.police, main.life.fisher]: n.visible = false
-	if _part is String or _part == 10: main.life.beulake.lamp(true)
+	if _part is String and not made or not _part is String and _part == 10: main.life.beulake.lamp(true)
 	if film.has("shut"): main.life.sluis.open = [0.0, 0.0]
 	if film.has("lamps"):
 		for i in 7:
@@ -215,6 +225,10 @@ func stop() -> void:
 	for l in _lamps: l.queue_free()
 	for q in _stuff: if is_instance_valid(q[0]): q[0].queue_free()
 	_stuff.clear()
+	if _paper:
+		_paper.stop()
+		_paper.queue_free()
+		_paper = null
 	_lamps.clear()
 	main.boat_node.visible = true
 	for n in [main.life.traffic, main.life.police, main.life.fisher]: n.visible = true
@@ -248,6 +262,13 @@ func _next() -> void:
 	var s: Dictionary = film.shots[shot]
 	for id in s.get("put", {}): _put(id, s.put[id])
 	for q in s.get("stuff", []):
+		if q[0] == "lampion":
+			if not _paper:
+				_paper = Lampion.new()
+				_paper.main = main
+				add_child(_paper)
+			_paper._stick(_actors[q[4]].body, Vector3(0.55, 0.55, -0.5), Lampion.PAPER[_paper._paper.size() % 5], 1.0)
+			continue
 		var n: Node3D = load("res://models/%s.glb" % q[0]).instantiate()
 		if q.size() > 4:
 			_actors[q[4]].body.add_child(n)
@@ -347,6 +368,7 @@ func update(dt: float, clock: float) -> void:
 			if u < 1.0:
 				a.body.position.y += 5.2 * u * (1.0 - u)
 				a.body.rotate_object_local(Vector3.RIGHT, 0.30 * (1.0 - 2.0 * u))
+	if _paper: _paper.update(dt, clock, me)
 	for q in _stuff: q[0].position = Vector3(q[1].x, Map.wave(q[1], clock) + 0.24, q[1].y)
 	for l in _lamps:
 		var p: Vector2 = l.get_meta("at")

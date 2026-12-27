@@ -1015,3 +1015,27 @@ Gevonden door alle tussenscènes na te kijken: van dichtbij waren het oranje pop
 - **Het verhaal loopt mee met het jaar**: in weekend 7 (september) begint het te verkleuren, vanaf weekend 8 (oktober) is het volop herfst. De teksten zeiden dat al; nu zie je het.
 - Bloemen en waterlelies zijn dan weg, net als in de winter.
 
+## Ronde 121: de cup
+
+- **Twee cups tegen je vrienden** (`cup.gd`): de Slotencup, vier korte races in Giethoorn en Belt-Schutsloot, en de Wiedencup, vijf lange races, in elk dorp een. Tien punten voor wie wint, dan 7, 5, 3 en 1. Na elke race een tussenstand.
+- Je mag tussendoor stoppen: de stand wordt bewaard, ook als het spel dicht gaat.
+- Aan het eind een prijsuitreiking: drie blokken op een ponton op de Wijde, confetti, een beker, en Ome Geert die niet aan discussie doet.
+- De cup is de twaalfde tegel op de wand van de banen; daarmee is er ook geen gat meer. Een medaille voor wie wint.
+- Win je een cup, dan zijn ze de volgende keer iets sneller.
+
+## Ronde 122: elf november
+
+Weekend 12 van Het vlot (vier opdrachten, het verhaal telt er nu 116). Negen suikerbieten uit het water vissen; langs zeven deuren en het liedje uitzingen; een lichtjesstoet van vijf boten door het dorp, waarbij hard varen en windvlagen de lampionnen uitblazen; en 's avonds een nieuw liedje op het podium. Op het vlot komen bieten met een gezicht, een emmer mandarijnen, elf lampionnen en een maan van papier, die in het donker licht geven.
+
+- `lampion.gd`: de lampionnen, de stoet die je spoor volgt, en het zingen. Bovenin zie je hoe de vijf branden, want de stoet vaart achter je.
+- `vaarlicht.gd`: `glows`, andere lichten in het donker, in dezelfde ene tekenopdracht.
+- Staand liepen lange tips van het scherm af. Ze gaan nu over twee regels.
+
+## Ronde 123: het jaar uit
+
+Weekend 13 van Het vlot, het laatste van het jaar (120 opdrachten in totaal). Dwars door het ijs om het dorp open te varen, drie pirouettes op de ijsbaan, een race tegen je vier vrienden om wie als eerste de nieuwjaarsduik moet doen, en om twaalf uur vuurpijlen vanaf het vlot. Dat laatste is een nieuw spel: iedereen telt af, bij elke tel tik je er een de lucht in, en Slof telt de zeven twee keer. Op het vlot komen ijspegels, zes paar schaatsen, een sneeuwpop die op een schots kwam aandrijven, en een bord dat aftelt naar de zomer.
+
+- `knal.gd`: het aftellen. `vlot.midnight` zet je ervoor aan het vlot, met de lucht erboven in beeld.
+- In het verhaal is oudejaarsnacht wit, bij vrij varen niet.
+- Daarmee zitten ijsbreken, de ijsbaan, het vuurwerk en de race tegen je vrienden ook in het verhaal.
+

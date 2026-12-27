@@ -1088,15 +1088,15 @@ func still(k: float) -> void: _water.set_shader_parameter("calm", k)
 
 ## Autumn or not: in the mood of that name, and in the last weekends of the story.
 func _turn() -> void:
-	var fall := 0.0 if SNOW.has(now) else 1.0 if now == "herfst" else late
+	var fall := 0.0 if SNOW.has(now) or now == "oudjaar" else 1.0 if now == "herfst" else late
 	RenderingServer.global_shader_parameter_set("fall", fall)
 	herfst.visible = fall > 0.6
-	if not SNOW.has(now): plants.winter(fall if fall > 0.6 else 0.0)
+	if not SNOW.has(now) and now != "oudjaar": plants.winter(fall if fall > 0.6 else 0.0)
 
 
 ## Sets the time of the day: see MOODS.
 func mood(name: String) -> void:
-	if name == now and not _between:
+	if name == now and not _between and (name != "oudjaar" or ijs.on == (late >= 1.0)):
 		_turn()
 		return
 	_between = false
@@ -1123,7 +1123,8 @@ func mood(name: String) -> void:
 	still(CALM.get(name, 0.0))
 	for h in _house_mats: h.set_shader_parameter("lit", m.lit)
 	night.set_dark({"nacht": 1.0, "oudjaar": 1.0, "avond": 0.6, "mist": 0.25, "winter": 0.45, "kerstnacht": 1.0, "storm": 0.55}.get(name, 0.0), name == "nacht")
-	var white: float = SNOW.get(name, 0.0)
+	# In the story the year ends white.
+	var white: float = SNOW.get(name, 1.0 if name == "oudjaar" and late >= 1.0 else 0.0)
 	RenderingServer.global_shader_parameter_set("snow", white)
 	plants.winter(white)
 	_turn()

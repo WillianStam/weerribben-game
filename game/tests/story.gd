@@ -92,6 +92,10 @@ func job(i: int) -> Dictionary:
 				if s != null and boat.pos.distance_to(s) < 45.0 and boat.pos.distance_to(s) > 3.0: _aim(s)
 			if j.type in ["friends", "tow", "wish"]: _with_friends(k)
 			if j.type == "taart": boat.brake = boat.speed > 13.0
+			if j.type == "stoet": boat.brake = boat.speed > (8.0 if main.story._lights.gust() else 14.5)
+			if j.type == "zing" and main.story.count < main.story._spots.size():
+				var door: float = boat.pos.distance_to(main.story._spots[main.story.count])
+				boat.brake = boat.brake or door < 26.0 and boat.speed > (5.5 if door > 8.0 else -1.0)
 			if j.type == "move":
 				var left: float = boat.pos.distance_to(main.sjouw.end())
 				boat.brake = boat.brake or boat.speed > (9.0 if left < 45.0 else 13.0)
@@ -114,7 +118,10 @@ func job(i: int) -> Dictionary:
 						_aim(f.r.pos + (way * 9.0 - way.orthogonal() * signf((f.r.pos - boat.pos).dot(way.orthogonal()) + 0.01) * 9.0 if far < 16.0 else Vector2.ZERO))
 				if Map.water_distance(boat.pos + Boat.dir(boat.vel_yaw) * 22.0) > -8.0: _aim(Map.circuit[Map.circuit.size() / 2])
 				boat.brake = boat.speed > 14.0
-			if j.type in ["plons", "vis", "dier", "brug", "keil", "slinger", "tent", "helling", "optreden", "steek", "bak"]: _quietly(j, k)
+			if j.type in ["plons", "vis", "dier", "brug", "keil", "slinger", "tent", "helling", "optreden", "steek", "bak", "knal"]: _quietly(j, k)
+			if j.type == "ijs":
+				main.world.ijs.step(DT, boat)
+			if j.type == "draai": _pirouette()
 			if j.type == "surf":
 				# Past them, not through them.
 				var s = main.story.target()
@@ -145,6 +152,8 @@ func job(i: int) -> Dictionary:
 		if main.slinger.on: main.slinger.step(DT)
 		if main.helling.on: main.helling.step(DT)
 		if main.band.on: main.band.step(DT)
+		if main.knal.on: main.knal.step(DT)
+		if j.type == "draai": main.world.baan.update(boat, boat.time, DT)
 		if main.bak.on: main.bak.step(DT)
 		if main.steek.on: main.steek.step(DT)
 		if main.day.tent.on: main.day.tent.step(DT)
@@ -246,6 +255,15 @@ func _with_friends(k: int) -> void:
 	else: boat.brake = d < 26.0 and boat.speed > 7.0 or d < (8.5 if g.state == "wait" else 22.0 if main.story.job.to in ["vlot", "ons"] else 14.0)
 
 
+## Up the bank at the rink, and round and round.
+func _pirouette() -> void:
+	var b = main.world.baan
+	var boat = main.boat
+	boat.brake = false
+	if Map.icy(boat.pos) and boat.on_land: boat.steer = 1.0
+	elif boat.pos.distance_to(b.mid) < 48.0: _aim(b.mid)
+
+
 ## The evenings on the raft: lie still beside it and jump, fish, or follow a trail without a sound.
 func _quietly(j: Dictionary, k: int) -> void:
 	var boat = main.boat
@@ -290,6 +308,11 @@ func _quietly(j: Dictionary, k: int) -> void:
 			"los": if slip.t > 0.4: slip.press(0)
 			"uit": if slip.t > 1.5: slip.press(0)
 			"klaar": slip.leave()
+		return
+	if main.knal.on:
+		# A hand that is a tenth of a second off now and then.
+		var i: int = main.knal._near()
+		if main.knal.state == "tel" and i >= 0 and main.knal.clock > main.knal.due(i) + (0.16 if i % 3 == 1 else 0.03): main.knal.press()
 		return
 	var s = main.steek
 	if s.on:

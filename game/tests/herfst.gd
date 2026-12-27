@@ -19,7 +19,7 @@ func _run() -> void:
 	for i in range(main.story.FIRST, main.story.JOBS.size(), 4):
 		var j: Dictionary = main.story.JOBS[i]
 		main.play_job(i, false)
-		check(w.late == (0.0 if j.week < 6 else 0.45 if j.week == 6 else 1.0) and w.herfst.visible == (j.week > 6), "weekend %d: herfst %.2f" % [j.week + 1, w.late])
+		check(w.late == (0.0 if j.week < 6 else 0.45 if j.week == 6 else 1.0) and w.herfst.visible == (j.week > 6 and j.week < 12), "weekend %d: herfst %.2f" % [j.week + 1, w.late])
 	main._main_menu()
 	check(w.late == 0.0 and not w.herfst.visible, "thuis is het weer gewoon zomer")
 	main._news("herfst")

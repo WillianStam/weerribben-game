@@ -101,6 +101,9 @@ const TOWS := [["belt", "Open water"], ["kalenberg", "Door Kalenberg"], ["gietho
 var tow_node: Node3D
 const Strijd = preload("res://scripts/strijd.gd")
 var strijd := Strijd.new()
+const Cup = preload("res://scripts/cup.gd")
+var cup := Cup.new()
+var cup_card := "sloten"
 var lamp := preload("res://scripts/vaarlicht.gd").new()
 var rope: MeshInstance3D
 var crew: Node3D
@@ -321,6 +324,8 @@ func _ready() -> void:
 	add_child(lamp)
 	add_child(strijd)
 	strijd.setup(self)
+	add_child(cup)
+	cup.setup(self)
 	lamp.setup(self)
 	life.setup(world)
 	_build_boat()
@@ -459,6 +464,7 @@ func _ready() -> void:
 		if not first: return
 		shake = maxf(shake, 0.18)
 		boat.speed *= 0.94
+		story.note("ijs")
 		if menu_open or not started: return
 		prizes.add("ijs")
 		_on_event("IJsbreker!", 80))
@@ -469,6 +475,7 @@ func _ready() -> void:
 	world.baan.turned.connect(func():
 		if menu_open or not started: return
 		prizes.add("kunstrijder")
+		story.note("pirouette")
 		_on_event("Pirouette!", 300))
 	world.baan.dodged.connect(func(at):
 		if menu_open or not started: return
@@ -504,6 +511,8 @@ func _ready() -> void:
 	helling.setup(self)
 	band.setup(self)
 	add_child(band)
+	knal.setup(self)
+	add_child(knal)
 	add_child(bak)
 	bak.setup(self)
 	add_child(steek)
@@ -535,6 +544,11 @@ func _ready() -> void:
 	add_child(workshop)
 	workshop.setup(world.leaf())
 	m.choose_level.connect(func(k):
+		if m.page == "cup" or k == "cup":
+			if k != "cup": cup_card = k
+			elif Cup.run(): cup_card = Cup.run().cup
+			_page("cup")
+			return
 		if m.page in ["race", "races"]:
 			lap = k
 			TRACKS.eigen = Baan.mine()
@@ -669,7 +683,9 @@ func _ready() -> void:
 	if Map.place != "belt" and mode == "board" and (Map.errand.is_empty() or Map.errand[0] != "play" or Map.place != tow_where):
 		mode = "boat"
 		_set_player()
+	var with_friends: bool = Strijd.wanted and not Map.errand.is_empty()
 	_main_menu()
+	Strijd.wanted = with_friends
 	var next: Array = Map.errand
 	Map.errand = []
 	if not next.is_empty(): callv(next[0], next[1])
@@ -1135,6 +1151,7 @@ var keil = preload("res://scripts/keilen.gd").new()
 var slinger = preload("res://scripts/slinger.gd").new()
 var helling = preload("res://scripts/helling.gd").new()
 var band = preload("res://scripts/gitaar.gd").new()
+var knal = preload("res://scripts/knal.gd").new()
 var bak = preload("res://scripts/bakken.gd").new()
 var steek = preload("res://scripts/steken.gd").new()
 var _before := []
@@ -1277,7 +1294,7 @@ func _page(page: String) -> void:
 			var cups := Strijd.cups()
 			m.wall("races", "Tijdrace", "baan_", TRACKS.keys().map(func(k):
 				var top := _top_time(k)
-				return [k, TRACKS[k].name, RACE_CARDS[k][0] if top[0] <= 0.0 else "%s met de %s" % [Hud.clock(top[0]), Boat.TYPES[top[1]].name.to_lower()] + (", beker" if cups.has(k) else ""), RACE_CARDS[k][1], top[2], true]))
+				return [k, TRACKS[k].name, RACE_CARDS[k][0] if top[0] <= 0.0 else "%s met de %s" % [Hud.clock(top[0]), Boat.TYPES[top[1]].name.to_lower()] + (", beker" if cups.has(k) else ""), RACE_CARDS[k][1], top[2], true]) + [["cup", "De cup", "Race %d van %d staat klaar" % [Cup.run().leg + 1, Cup.CUPS[Cup.run().cup].laps.size()] if Cup.run() else "Races, punten en een podium", Color(0.66, 0.38, 0.08), maxi(Cup.stars("sloten"), Cup.stars("wieden")), true]])
 		"nieuw":
 			Nieuws.seen()
 			m.news(Nieuws.LIST)
@@ -1287,6 +1304,12 @@ func _page(page: String) -> void:
 			m.home({"line": "Alles gehaald. Speel ze nog eens" if all_ else "Begin hier: een zomer met je vrienden" if story.done.is_empty() else "Weekend %d: %s" % [Story.JOBS[i].week + 1, Story.JOBS[i].name], "row": _streak(), "fresh": Nieuws.fresh(), "on": Verder.line(self), "job": i, "job_name": Story.JOBS[i].name, "part": Story.PARTS[Story.JOBS[i].part], "stars": story.total(), "rank": story.rank(), "chores": chores_now(), "chase": "%d van de %d sterren" % [_chase_stars(), Pursuit.LEVELS.size() * 3] if _chase_stars() > 0 else "Kun jij ze afschudden?"})
 		"race":
 			m.ready_page("race", {"title": "Tijdrace", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars, "levels": TRACKS.keys().map(func(k): return [k, TRACKS[k].name]), "level": lap, "medals": _race_stars(best), "goal": TRACKS[lap].say + (((" Al %d dagen op rij." % _streak() if _streak() > 1 else "") if lap == "dag" else " Je snelste race vaart als geest met je mee.") + ("\nTwee sterren onder %s, drie onder %s." % [Hud.clock(_race_goal(2)), Hud.clock(_race_goal(3))])), "record": "Record " + _best_text() if best > 0.0 else "", "start": "Start", "begin": "race", "paste": _paste_dare}.merged({"second": ["Tegen vrienden", "strijd"]} if lap != "eigen" or TRACKS.eigen.has("pts") else {}).merged(_own(), true))
+		"cup":
+			var c: Dictionary = Cup.CUPS[cup_card]
+			var going: bool = Cup.run().get("cup", "") == cup_card
+			var state := "\nTot nu toe: " + ", ".join(Cup.table().slice(0, 5).map(func(n): return "%s %d" % ["jij" if n == "jij" else n, Cup.run().pts[n]])) + "." if going and Cup.run().leg > 0 else ""
+			m.ready_page("cup", {"title": "De cup", "mode": "boat", "boats": boats, "kind": kind, "info": type.info, "bars": bars if state == "" else [], "levels": Cup.CUPS.keys().map(func(k): return [k, Cup.CUPS[k].name]), "level": cup_card, "medals": Cup.stars(cup_card),
+				"goal": "%s %s Tien punten voor wie wint, dan zeven, vijf, drie en een.%s" % [c.say, c.sec, state], "record": "Je beste" if Cup.stars(cup_card) else "", "start": "Race %d van %d" % [Cup.run().leg + 1, c.laps.size()] if state != "" else "Start", "begin": "cup"}.merged({"second": ["Opnieuw", "cup0"]} if state != "" else {}))
 		"vrij":
 			waters = begin_at
 			if not _mood_open(mood): mood = "dag"
@@ -1500,6 +1523,9 @@ func _news(what: String) -> void:
 		day.asked = what if what != "leuning" else "brug"
 		_begin("dag")
 		return
+	if what == "cup":
+		_page("cup")
+		return
 	if what in ["nacht", "herfst"]:
 		# A taste of it, also for who does not have it yet.
 		var usual := mood
@@ -1637,7 +1663,12 @@ func _own() -> Dictionary:
 func _begin(what: String) -> void:
 	match what:
 		"naam": _write_name()
+		"cup", "cup0":
+			if what == "cup0": Cup._write({})
+			cup.start(cup_card)
+			play_cup()
 		"race", "strijd":
+			cup.on = false
 			Strijd.wanted = what == "strijd"
 			if lap != "eigen" or TRACKS.eigen.has("pts"): play(true)
 			else: play_lay()
@@ -1755,7 +1786,7 @@ func _hitch() -> void:
 	nat.stop()
 	sjouw.stop()
 	match story.job.type:
-		"taart": gear = 1
+		"taart", "stoet": gear = 1
 		"move": sjouw.begin(boat)
 		"glij":
 			# Just before the pair after which the next pair comes soonest.
@@ -2112,6 +2143,7 @@ func _off() -> void:
 	bak.leave()
 	steek.leave()
 	band.stop()
+	knal.stop()
 	resting = false
 	shot = {}
 	hud.menus.close()
@@ -2258,6 +2290,28 @@ func play(race: bool) -> void:
 		sound.one("beep")
 
 
+## The next race of the cup, wherever that is.
+func play_cup() -> void:
+	mode = "boat"
+	lap = Cup.lap()
+	if _sail_to(_place_of(lap), "play_cup", []): return
+	Strijd.wanted = true
+	cup.on = true
+	_no_foe()
+	_set_player()
+	play(true)
+
+
+## The blocks lie on the Wijde, and every cup ends at home.
+func _podium() -> void:
+	strijd.stop()
+	cup.finish(func(card):
+		cup.on = false
+		hud.menu_open(true)
+		card["buttons"] = [["Nog een cup", true, _page.bind("cup")], ["Menu", false, _main_menu]]
+		hud.menus.result(card))
+
+
 ## From the first light to the last, always at home in Belt-Schutsloot.
 func play_day(kept := {}) -> void:
 	mode = "boat"
@@ -2276,6 +2330,8 @@ func go_on() -> void: Verder.go(self)
 
 
 func _main_menu() -> void:
+	cup.on = false
+	Strijd.wanted = false
 	slinger.leave()
 	helling.leave()
 	bak.leave()
@@ -2309,7 +2365,7 @@ func _main_menu() -> void:
 
 ## Back to the page where you choose the race.
 func _elsewhere() -> void:
-	var page := "race" if mode == "boat" else "plank"
+	var page := "cup" if cup.on else "race" if mode == "boat" else "plank"
 	_main_menu()
 	_page(page)
 
@@ -2849,6 +2905,7 @@ func _physics_process(dt: float) -> void:
 		slinger.step(dt)
 		helling.step(dt)
 		band.step(dt)
+		knal.step(dt)
 		bak.step(dt)
 		steek.step(dt)
 		day.idle(dt)
@@ -3143,6 +3200,7 @@ func _show(dt: float) -> void:
 	if board:
 		_place_tow()
 	lamp.update(dt)
+	cup.update(dt, boat.time)
 	strijd.update(dt, boat.time, Vector3(boat.pos.x, boat.y + 1.0, boat.pos.y))
 	if workshop.on and not menu_open: workshop.leave()
 	workshop.update(dt)
@@ -3163,6 +3221,7 @@ func _show(dt: float) -> void:
 	world.ijs.update(dt, boat.time, boat)
 	fire.update(dt)
 	band.update()
+	knal.update()
 	bak.update(dt)
 	steek.update(dt)
 	day.other.update(dt, boat.time, Vector3(boat.pos.x, boat.y + 1.0, boat.pos.y))
@@ -4362,6 +4421,12 @@ func _result(value: float, better: bool) -> void:
 			Book.keep()
 		rows.append("%d %s op rij de dagrace gevaren" % [row, "dag" if row == 1 else "dagen"])
 	hud.menu_open(true)
+	if cup.on and came:
+		var q: Array = cup.score(strijd.order())
+		# The last boats come in behind the card.
+		hud.menus.result({"title": q[0], "rows": [came[2]] + q[1], "buttons": [["Naar het podium", true, _podium]] if q[2] else [["Volgende race", true, play_cup], ["Later verder", false, _elsewhere]]})
+		_told = rows
+		return
 	var card := {"title": ("Gewonnen!" if (value > foe.score if foe.has("score") else value < foe.time) else "Net niet!") if foe else ("Gewonnen van alle vier!" if came[0] == 1 else "%s van de vijf" % ["Tweede", "Derde", "Vierde", "Vijfde"][came[0] - 2]) if came else "Lekker gevaren!" if loose and mode == "board" else "Nieuw record!" if better and value > 0.0 else "Gehaald!", "value": Hud.clock(value) if mode == "boat" else "%d punten" % value, "rows": rows, "stars": _race_stars(value) if mode == "boat" else -1, "radio": _to_radio(), "buttons": [["Nog een keer", true, play.bind(true)]] + ([["Stuur terug" if foe else "Daag vriend uit", false, _dare]] if mode == "boat" or score >= 10 and not loose else []) + [["Andere baan" if mode == "boat" else "Ander plankje", false, _elsewhere], ["Menu", false, _main_menu]]}
 	if again.ready() and film.can(): card["film"] = func(): _film(card)
 	var page: Callable = hud.menus.result.bind(card)

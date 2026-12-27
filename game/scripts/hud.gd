@@ -311,6 +311,16 @@ func _fit() -> void:
 	labels.message.add_theme_font_size_override("font_size", size)
 	# What stands under it may come under the buttons, but not under the chores.
 	var under: float = _font.get_string_size(labels.sub.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	# Upright a long hint goes over two lines, as even as it gets.
+	if tall and under > free and not "\n" in labels.sub.text:
+		var s: String = labels.sub.text
+		var cut := -1
+		for i in s.length(): if s[i] == " " and (cut < 0 or absi(i - s.length() / 2) < absi(cut - s.length() / 2)): cut = i
+		if cut > 0: labels.sub.text = s.substr(0, cut) + "\n" + s.substr(cut + 1)
+		size = 26
+		while size > 20 and _font.get_multiline_string_size(labels.sub.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > free: size -= 1
+		labels.sub.add_theme_font_size_override("font_size", size)
+	else: labels.sub.add_theme_font_size_override("font_size", 26)
 	_wide_words = not tall and wide * 0.5 + under * 0.5 + 10.0 > chores.position.x
 var _wide_words := false
 

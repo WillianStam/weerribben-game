@@ -232,7 +232,7 @@ func home(s: Dictionary) -> void:
 	_card(Rect2(half + gap, y, half, high), "dag", "Vandaag", "Dagrace en drie klussen" if s.row < 1 else "Al %d %s op rij" % [s.row, "dag" if s.row == 1 else "dagen"], Color(0.62, 0.40, 0.12), go.emit.bind("vandaag"))
 	y += high + gap
 	var third := (w - 2 * gap) / 3.0
-	_card(Rect2(0, y, third, high), "race", "Tijdrace", "Tien banen", Look.TEAL, go.emit.bind("races"))
+	_card(Rect2(0, y, third, high), "race", "Tijdrace", "Banen en een cup", Look.TEAL, go.emit.bind("races"))
 	_card(Rect2(third + gap, y, third, high), "jacht", "Achtervolging", s.chase, Color(0.16, 0.28, 0.58), go.emit.bind("jachten"))
 	_card(Rect2(2 * (third + gap), y, third, high), "plank", "Achter de boot", "Trucs en tuinen", Color(0.62, 0.26, 0.20), go.emit.bind("plank"))
 	y += high + gap
@@ -445,7 +445,7 @@ func _bars(into: Container, rows: Array, wide: float) -> void:
 ## The page before you start: which boat, what is the idea, what is your best.
 func ready_page(what: String, d: Dictionary) -> void:
 	_open(what, 0.0)
-	_back({"vrij": "water", "jacht": "jachten", "race": "races"}.get(what, "home"))
+	_back({"vrij": "water", "jacht": "jachten", "race": "races", "cup": "races"}.get(what, "home"))
 	_title(d.title)
 	var r := _side((720.0 if d.has("boards") else 640.0 if d.has("levels") or d.has("moods") else 560.0) if tall else 0.0)
 	var v := _paper(r)

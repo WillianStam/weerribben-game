@@ -31,7 +31,11 @@ func _run() -> void:
 	main._main_menu()
 	var m = main.hud.menus
 	main._page("races")
-	check(m.page == "races" and m.panel.get_child_count() == main.TRACKS.size(), "elf banen op de wand")
+	check(m.page == "races" and m.panel.get_child_count() == main.TRACKS.size() + 1, "elf banen en de cup op de wand")
+	check(ResourceLoader.exists("res://ui/baan_cup.jpg"), "de cup heeft een plaatje")
+	m.choose_level.emit("cup")
+	check(m.page == "cup", "een tik, en je staat bij de cup")
+	main._page("races")
 	m.choose_level.emit("wijde")
 	check(m.page == "race" and main.lap == "wijde", "een tik, en je staat bij de baan")
 	main._page("jachten")

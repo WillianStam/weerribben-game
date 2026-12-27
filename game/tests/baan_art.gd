@@ -10,6 +10,9 @@ const SHOTS := {"dag": ["belt", 190, "dag", "console", 1.0], "rond": ["belt", 0,
 
 func _run() -> void:
 	var k: String = OS.get_cmdline_user_args()[0]
+	if k == "cup":
+		await _podium()
+		return
 	var q: Array = SHOTS[k]
 	Map.go(q[0])
 	main = load("res://main.tscn").instantiate()
@@ -42,4 +45,29 @@ func _run() -> void:
 	var side := Vector3(-f.y, 0, f.x) * float(q[4])
 	_look(me - ahead * 6.2 + side * 3.0 + Vector3(0, 2.7, 0), me + ahead * 6.0 + Vector3(0, 0.7, 0), 54)
 	await _card("baan_" + k, Vector2i(448, 224))
+	quit()
+
+
+## The blocks, with you on the highest.
+func _podium() -> void:
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	main.sound.on = false
+	main.set_process(false)
+	main.set_physics_process(false)
+	main.play(false)
+	var c = main.cup
+	main.boat.place(c.LINE[0] + Vector2(0, 40), Vector2(0, -1), 0.0)
+	main.world.mood("avond")
+	main.world.arrive(main.boat.pos)
+	c._build(["jij", "Sproet", "Krullie", "Lange", "Slof"])
+	for i in 150:
+		main._process(DT)
+		await process_frame
+	main.hud.visible = false
+	main.boat_node.visible = false
+	main.life.traffic.visible = false
+	var at: Vector3 = c.position
+	_look(at + Vector3(-2.2, 2.3, 6.6), at + Vector3(0, 1.75, 0), 40)
+	await _card("baan_cup", Vector2i(448, 224))
 	quit()

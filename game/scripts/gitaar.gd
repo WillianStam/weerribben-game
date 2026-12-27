@@ -49,6 +49,19 @@ const SONGS := [
 		["D5:0.5 C5:0.5 C4:1 Bb4+E5:1 Bb4+E5:1", "_ _ _ _ _", "C:4"],
 		["D5:0.5 C5:0.5 C4:1 Bb4+E5:1 D4:1 Bb4+E5:1", "_ _ _ _ _ _", "C:3 G:2"],
 		["F4:1 A4+F5:1 A4+F5:1", "_ _ _", "F:3"]]},
+	{"key": "maarten", "name": "Lampion op stok", "tune": "zoals ze het zingen aan de deur", "pace": 138.0, "bar": 4, "up": 2, "lines": [
+		["G4:1 G4:1 A4:1 G4:1 E4:4", "Lam-pi-on op stok", "C:4 C:4"],
+		["G4:1 G4:1 A4:1 G4:1 E4:4", "wij staan in de boot", "C:4 C:4"],
+		["F4:1 F4:1 E4:1 F4:1 D4:1 D4:1 G4:2", "heb je snoep of heb je soep", "G:4 G:4"],
+		["E4:1 E4:1 D4:1 E4:1 C4:4", "zeg het dan maar vlug", "C:4 C:4"],
+		["A4:1 A4:1 B4:1 A4:1 G4:4", "Geef een man-da-rijn", "F:4 C:4"],
+		["F4:1 F4:1 A4:1 F4:1 E4:4", "liefst niet drie of vier", "F:4 C:4"],
+		["G4:1 G4:1 A4:1 G4:1 E4:1 F4:1 D4:2", "want mijn jas zit al zo vol", "C:4 G:4"],
+		["E4:1 E4:1 D4:1 D4:1 C4:4", "en we zijn pas hier", "C:2 G:2 C:4"],
+		["C5:1 C5:1 B4:1 A4:1 G4:4", "Waait het licht-je uit", "F:4 C:4"],
+		["A4:1 A4:1 G4:1 F4:1 E4:4", "dan doen wij hem aan", "F:4 C:4"],
+		["G4:1 G4:1 A4:1 G4:1 E4:1 F4:1 D4:2", "Ook al zie je ons niet meer", "C:4 G:4"],
+		["E4:1 E4:1 D4:1 D4:1 C4:4", "ie-der hoort ons wel", "C:2 G:2 C:4"]]},
 ]
 const CHORDS := {"C": [48, 55, 60, 64], "F": [41, 53, 57, 60], "G": [43, 50, 55, 59], "Dm": [50, 57, 62, 65]}
 const STEP := {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
@@ -265,6 +278,12 @@ func _play(which: int, what: String, high: float, loud: float) -> void:
 
 func _pluck(note: Dictionary, loud: float) -> void:
 	for p in note.pitch: _play(0, "snaar", hz(p) / 261.63, loud / sqrt(note.pitch.size()))
+
+
+## Your friends sing one syllable, without a guitar.
+func choir(pitch_: int, letter: String) -> void:
+	_load()
+	for c in CHOIR: _play(1, "zing_" + letter, hz(pitch_ + 12.0 * c[2] + c[3]) / 196.0, c[4] * 0.9)
 
 
 ## Everybody who feels like it sings the syllable, each at their own height.

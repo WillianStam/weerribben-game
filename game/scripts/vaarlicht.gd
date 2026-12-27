@@ -45,6 +45,9 @@ var power := 0.0
 var lamp := 0.0
 var _mat := ShaderMaterial.new()
 var _many := MultiMesh.new()
+## Other lights that shine in the dark, from whoever has them: name -> [[place, colour with the size in a], ...]
+var glows := {}
+const MORE := 48
 
 
 func setup(new_main: Node) -> void:
@@ -57,7 +60,7 @@ func setup(new_main: Node) -> void:
 	_many.transform_format = MultiMesh.TRANSFORM_3D
 	_many.use_custom_data = true
 	_many.mesh = quad
-	_many.instance_count = MOST * 3
+	_many.instance_count = MOST * 3 + MORE
 	_many.visible_instance_count = 0
 	var n := MultiMeshInstance3D.new()
 	n.multimesh = _many
@@ -107,4 +110,11 @@ func update(dt: float) -> void:
 			var half: Vector2 = main.life.traffic.KINDS[b.kind].half
 			_boat(many * 3, b.node.transform, half.x * 0.75, -half.y * 0.62, half.y * 0.85, 0.90)
 			many += 1
-	_many.visible_instance_count = many * 3
+	var i := many * 3
+	for list in glows.values():
+		for q in list:
+			if i >= _many.instance_count: break
+			_many.set_instance_transform(i, Transform3D(Basis.IDENTITY, q[0]))
+			_many.set_instance_custom_data(i, q[1])
+			i += 1
+	_many.visible_instance_count = i

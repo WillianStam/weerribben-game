@@ -25,15 +25,19 @@ const PIECES := [
 	["deurmat", "Een deurmat"], ["postbus", "Een brievenbus"], ["oudeplank", "De plank van Geert"], ["voordeur", "Een voordeur, zonder huis"],
 	["bijvlot", "Een tweede vlotje"], ["haringen", "Acht haringen aan de lijn"], ["piepers", "Drie zakken piepers"], ["tent", "De tent van Geert"],
 	["podium", "Een podium, zonder band"], ["affiche", "Een affiche"], ["boxen", "Twee geluidsboxen uit een koelkast"], ["doek", "Een doek, met een ster"],
-	["langetafel", "Een lange tafel"], ["taart", "Een taart van vijf lagen"], ["stokken", "Twee stokken en een scorebord"], ["bbq", "Een halve ton om op te bakken"]]
+	["langetafel", "Een lange tafel"], ["taart", "Een taart van vijf lagen"], ["stokken", "Twee stokken en een scorebord"], ["bbq", "Een halve ton om op te bakken"],
+	["bieten", "Drie bieten met een gezicht"], ["snoep", "Een emmer mandarijnen"], ["lampions", "Elf lampionnen"], ["maan", "Een maan van papier"],
+	["pegels", "IJspegels aan het dak"], ["schaatsen", "Zes paar schaatsen aan de lijn"], ["schots", "Een schots met een sneeuwpop"], ["teller", "Een bord dat aftelt"]]
 ## The storm takes the raft apart; until everybody brings back what they found, this is what is left.
 const STORM := 19
 ## Pieces that would land out of sight: first the camera goes there. What it looks at, and from where.
 const CLOSE := {24: [Vector3(3.7, 0.8, -0.2), Vector3(8.6, 2.0, -4.6)], 25: [Vector3(3.2, 0.8, -1.6), Vector3(6.6, 2.1, -5.4)], 26: [Vector3(-1.8, 4.4, 0.6), Vector3(-9.0, 2.0, 17.0)], 27: [Vector3(2.7, 0.9, -2.2), Vector3(5.6, 2.3, -7.0)], 28: [Vector3(2.9, 0.6, -0.15), Vector3(7.0, 2.3, 1.6)], 29: [Vector3(3.4, 1.3, 0.72), Vector3(7.4, 2.0, 3.0)], 30: [Vector3(-3.5, 1.6, -0.5), Vector3(-8.6, 2.2, -3.6)], 31: [Vector3(3.4, 1.5, -0.1), Vector3(8.6, 2.2, -1.7)], 32: [Vector3(-6.3, 0.6, 0.0), Vector3(-9.5, 3.6, 9.0)], 33: [Vector3(-6.3, 1.4, 1.2), Vector3(-7.4, 2.4, 7.2)], 34: [Vector3(-5.6, 0.8, 0.6), Vector3(-6.6, 2.4, 6.6)], 35: [Vector3(-6.2, 1.2, 0.0), Vector3(-9.0, 3.2, 8.6)],
 	36: [Vector3(6.4, 1.0, 0.0), Vector3(3.6, 3.2, 9.6)], 37: [Vector3(7.6, 1.3, 1.4), Vector3(6.2, 2.0, 6.0)], 38: [Vector3(6.5, 1.4, -0.6), Vector3(5.2, 2.2, 6.4)], 39: [Vector3(6.4, 1.6, 0.0), Vector3(3.8, 2.8, 9.4)],
-	40: [Vector3(6.9, 0.9, 3.0), Vector3(3.6, 3.2, 10.4)], 41: [Vector3(6.8, 1.5, 3.25), Vector3(5.6, 2.3, 7.0)], 42: [Vector3(9.2, 1.6, 3.2), Vector3(5.9, 2.4, 8.2)], 43: [Vector3(8.6, 1.0, 2.7), Vector3(7.9, 2.4, 6.2)]}
+	40: [Vector3(6.9, 0.9, 3.0), Vector3(3.6, 3.2, 10.4)], 41: [Vector3(6.8, 1.5, 3.25), Vector3(5.6, 2.3, 7.0)], 42: [Vector3(9.2, 1.6, 3.2), Vector3(5.9, 2.4, 8.2)], 43: [Vector3(8.6, 1.0, 2.7), Vector3(7.9, 2.4, 6.2)],
+	44: [Vector3(5.4, 0.7, 1.5), Vector3(4.2, 1.7, 5.0)], 45: [Vector3(5.5, 1.4, 3.25), Vector3(4.4, 2.2, 6.4)], 46: [Vector3(7.0, 2.4, 4.3), Vector3(5.2, 2.6, 11.0)], 47: [Vector3(4.9, 3.6, -1.55), Vector3(3.4, 3.0, 5.0)],
+	48: [Vector3(0.0, 2.2, 0.2), Vector3(-1.6, 1.8, 6.4)], 49: [Vector3(6.5, 2.1, 1.6), Vector3(5.4, 2.0, 6.6)], 50: [Vector3(11.3, 0.9, 1.2), Vector3(9.4, 2.1, 7.4)], 51: [Vector3(6.6, 3.6, -1.5), Vector3(5.8, 3.0, 6.0)]}
 ## The picture for the album at the end of every weekend.
-const PHOTO := {3: "Weekend 1. Het vlot heeft een vlag.", 7: "Weekend 2. De snoek zat op de bank.", 11: "Weekend 3. De motor doet het niet.", 15: "Weekend 4. Er wonen ook otters.", 19: "Weekend 5. Wat er nog van over was.", 23: "Weekend 6. Zes borden, twaalf mensen.", 27: "Weekend 7. Iedereen ging naar huis. Hier.", 31: "Weekend 8. Bij Slof thuis. De deur is dicht.", 35: "Weekend 9. Met vakantie. Naar huis.", 39: "Weekend 10. Vlotfest. Uitverkocht.", 43: "Weekend 11. Oma is tachtig. De taart leeft nog."}
+const PHOTO := {3: "Weekend 1. Het vlot heeft een vlag.", 7: "Weekend 2. De snoek zat op de bank.", 11: "Weekend 3. De motor doet het niet.", 15: "Weekend 4. Er wonen ook otters.", 19: "Weekend 5. Wat er nog van over was.", 23: "Weekend 6. Zes borden, twaalf mensen.", 27: "Weekend 7. Iedereen ging naar huis. Hier.", 31: "Weekend 8. Bij Slof thuis. De deur is dicht.", 35: "Weekend 9. Met vakantie. Naar huis.", 39: "Weekend 10. Vlotfest. Uitverkocht.", 43: "Weekend 11. Oma is tachtig. De taart leeft nog.", 47: "Weekend 12. Elf lampionnen, en een maan.", 51: "Weekend 13. Nog 171 dagen."}
 ## What you may change yourself while you sit there: [key, name, number of jobs it takes, whose weekend that is].
 const FLAGS := [["", "De koffer", 4], ["piraat", "Piraat", 4], ["kikker", "Kikker", 8], ["bier", "Een pul", 12], ["oranje", "Oranje", 16]]
 const BESIDE := [["", "Niks ernaast", 0], ["flamingo", "Een flamingo", 8], ["glijbaan", "Een glijbaan", 12], ["hottub", "Een hottub", 20]]
@@ -54,6 +58,18 @@ const FOLK := [
 	[43, "zit", Vector3(6.1, 0.95, 4.05), 0.0, "gijs"], [43, "zit", Vector3(7.5, 0.95, 4.05), 0.0, "riet"]]
 ## The long table, in front of the stage.
 const TABLE := Vector2(7.0, 3.25)
+
+## What shines in the dark: with which piece, where, and the colour with the size of it.
+static var GLOWS := _glows()
+static func _glows() -> Array:
+	var out := []
+	for k in 3: out.append(["bieten", Vector3(4.95 + 0.5 * k, 0.66, 1.62), Color(1.0, 0.55, 0.12, 1.0)])
+	for k in 11:
+		var u := (k + 0.5) / 11.0
+		out.append(["lampions", Vector3(4.30 + 5.35 * u, 2.80 - 1.6 * u * (1.0 - u) - 0.20, 4.72), Color([1.0, 1.0, 0.95, 0.35, 0.40][k % 5], [0.55, 0.25, 0.75, 0.75, 0.55][k % 5], [0.15, 0.12, 0.25, 0.45, 0.95][k % 5], 1.5)])
+	out.append(["maan", Vector3(4.82, 3.72, -1.55), Color(1.0, 0.90, 0.62, 4.2)])
+	return out
+
 
 ## Where your boat lies beside it.
 const MOOR := Vector2(-2.5, -6.6)
@@ -100,7 +116,7 @@ var _you: Person
 var _wood: Node3D
 var _gig := Callable()
 ## "En als het vlot": what else.
-const GIG := 2
+static var GIG := 2
 
 
 func setup(new_main: Node) -> void:
@@ -257,6 +273,13 @@ func _process(dt: float) -> void:
 	if _light:
 		_light.visible = lit or song
 		_light.position = Vector3(6.3, 2.7, 1.5) if song else Vector3(0.4, 2.5, 1.6)
+	# The paper lanterns, the beets and the moon shine by themselves.
+	if lit and shown.has("bieten"):
+		if not main.lamp.glows.has("vlot"):
+			var list := []
+			for q in GLOWS: if shown.has(q[0]): list.append([Vector3(MID.x, 0, MID.y) + q[1], q[2]])
+			main.lamp.glows["vlot"] = list
+	else: main.lamp.glows.erase("vlot")
 	# A fire in the basket from the evening on.
 	var burns: bool = shown.has("vuurkorf") and far < NEAR and main.world.now in ["avond", "nacht", "kerstnacht", "oudjaar"]
 	warm = 0.45 * clampf(1.0 - far / 34.0, 0.0, 1.0) if burns else 0.0
@@ -486,8 +509,9 @@ func _music_over() -> void:
 
 
 ## The performance: straight onto the stage, and afterwards back to the story with the number of stars.
-func gig(then: Callable) -> void:
+func gig(then: Callable, which := 2) -> void:
 	if sitting or on: return
+	GIG = which
 	_gig = then
 	sitting = true
 	_ask.visible = false
@@ -502,6 +526,35 @@ func gig(then: Callable) -> void:
 	music()
 
 
+## Midnight: everybody looks up, and afterwards back to the story with how many rockets went up in time.
+func midnight(then: Callable, help := 0) -> void:
+	if sitting or on: return
+	_gig = then
+	sitting = true
+	_ask.visible = false
+	main.controls.clear()
+	main.started = false
+	main.menu_open = true
+	main.hud.menu_open(true)
+	main.boat.speed = 0.0
+	main.boat.place(MID + MOOR, Vector2(1.0, -0.12), 0.0)
+	t = 0.0
+	_turn = 0.0
+	main.knal.begin(_midnight_over, help)
+
+
+func _midnight_over(hits: int) -> void:
+	var then := _gig
+	_gig = Callable()
+	sitting = false
+	main.hud.menus.close()
+	main.hud.menu_open(false)
+	main.menu_open = false
+	main.started = true
+	main.controls.clear()
+	then.call(hits)
+
+
 func _put_away() -> void:
 	if not _you: return
 	main.band.stop()
@@ -514,7 +567,7 @@ func _put_away() -> void:
 
 func _rest(dt: float) -> void:
 	_turn += dt * 0.6
-	if main.hud.menus.page == "vlot" or main.band.on: return
+	if main.hud.menus.page == "vlot" or main.band.on or main.knal.on: return
 	if t > 3.6: _say()
 
 
@@ -688,6 +741,11 @@ func view(cam: Camera3D, portrait: bool) -> void:
 		a = -0.42 + 0.10 * sin(_turn * 0.3)
 		far *= 0.62 if not two else 0.52
 		mid = _whole.position + Vector3(-0.2, 1.0 if portrait else 0.75, 0.0)
+	if sitting and main.knal.on:
+		# Low over the water, with the sky above the raft in it.
+		a = -0.10 + 0.10 * sin(_turn * 0.2)
+		far = 27.0 if portrait else 19.0
+		mid = _whole.position + Vector3(2.0, 6.4 if portrait else 4.6, 0.0)
 	if on and _piece >= 36:
 		mid.x += 1.8
 		far *= 1.06
@@ -702,7 +760,8 @@ func view(cam: Camera3D, portrait: bool) -> void:
 	cam.h_offset = 0.0
 	cam.v_offset = 0.0
 	cam.fov = 56.0 if portrait else 44.0
-	cam.position = mid + Vector3(sin(a) * far, (2.7 if not portrait else 4.4) * (1.0 if big else 0.8), cos(a) * far)
+	if sitting and main.knal.on: cam.fov = 66.0 if portrait else 56.0
+	cam.position = mid + Vector3(sin(a) * far, -mid.y + 1.9 if sitting and main.knal.on else (2.7 if not portrait else 4.4) * (1.0 if big else 0.8), cos(a) * far)
 	if _landed and not _loose and _turn < 1.5: cam.position.y += 0.05 * sin(_turn * 60.0) * (1.5 - _turn) * 3.0
 	var see := mid
 	if on and CLOSE.has(_piece):

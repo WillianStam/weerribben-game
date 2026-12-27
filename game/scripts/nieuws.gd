@@ -2,9 +2,12 @@ extends RefCounted
 ## What came with the last updates, for whoever played before. NO goes up by one with every new list; the card on the
 ## home page stays until you have looked.
 const Book = preload("res://scripts/boek.gd")
-const NO := 42
+const NO := 43
 ## icon, title, text, and what the button does: "" for nothing, or a word for main._news().
 const LIST := [
+	["vuurpijl", "Weekend 13: Het jaar uit", "IJsbreken, kunstrijden met een boot, en om twaalf uur vuurpijlen op de tel. Slof telt af.", "Verhaal", "vlot"],
+	["vlag", "Weekend 12: Elf november", "Met lampionnen langs de deuren, een stoet van licht door het dorp, en een nieuw liedje. Vier opdrachten.", "Verhaal", "vlot"],
+	["beker", "De cup", "Vier of vijf races op rij tegen je vrienden, met punten. En dan het podium op, op de Wijde.", "Racen", "cup"],
 	["zon", "Het is herfst", "Rode bomen, geel riet en blaadjes op het water. Ook in het verhaal, vanaf weekend 7.", "Varen", "herfst"],
 	["beker", "Race tegen je vrienden", "Sproet, Lange, Krullie en Slof varen mee, op elke baan. Win je, dan worden ze de volgende keer sneller.", "Racen", "races"],
 	["noot", "Licht op je boeg", "In het donker schijnt je lamp over het water en langs het riet. Alle boten voeren rood, groen en wit.", "Varen", "nacht"],

@@ -59,7 +59,8 @@ func begin() -> void:
 	_quiet = 3.0
 	_lay()
 	var type: Dictionary = Boat.TYPES[main.kind]
-	var won: int = mini(int(cups().get(main.track, 0)), MOST)
+	# In a cup they remember who won the last one.
+	var won: int = mini(int(Book.open().get_value("race", "cupwinst", 0) if main.cup.on else cups().get(main.track, 0)), MOST)
 	for k in CREW.size():
 		var c: Dictionary = CREW[k]
 		var r := Rival.new()
@@ -161,6 +162,15 @@ func over() -> Array:
 	var who: String = _done[0] if first > 1 else CREW[randi() % 4].name
 	var c: Dictionary = CREW[CREW.find_custom(func(q): return q.name == who)]
 	return [first, who, "%s: %s" % [who, c.first if first > 1 else c.last]]
+
+
+## Everybody in the order in which they come in; you are "jij". Whoever is still out there comes in as they lie now.
+func order() -> Array:
+	var out := _done.duplicate()
+	out.append("jij")
+	var rest := rivals.filter(func(r): return r.name_ not in _done)
+	rest.sort_custom(func(a, b): return a.at > b.at)
+	return out + rest.map(func(r): return r.name_)
 
 
 func update(dt: float, t: float, me: Vector3) -> void:

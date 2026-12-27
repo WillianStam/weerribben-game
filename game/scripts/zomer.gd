@@ -3,7 +3,7 @@ extends RefCounted
 ## The first three jobs of a weekend may be done in any order; the fourth is the evening on the raft.
 ## How a job is played stands in story.gd. raft: what they say about the new piece.
 
-const WEEKENDS := ["Drie vaten en een plank", "Het theeblad", "Hout van een ander", "Een dak erop", "De piano", "De laatste avond", "Nazomer", "Nummer 13", "Met vakantie", "Het optreden", "Oma wordt tachtig"]
+const WEEKENDS := ["Drie vaten en een plank", "Het theeblad", "Hout van een ander", "Een dak erop", "De piano", "De laatste avond", "Nazomer", "Nummer 13", "Met vakantie", "Het optreden", "Oma wordt tachtig", "Elf november", "Het jaar uit"]
 ## So many jobs until the raft is finished and the summer is over; what comes after that is an encore.
 const SUMMER := 24
 const JOBS := [
@@ -193,6 +193,39 @@ const JOBS := [
 		"before": [["oma", "Ik heb zestig jaar voor jullie gekookt. Vandaag zit ik.", 1], ["geert", "Wie kan er bakken?"], ["lange", "Ik heb vis."], ["krullie", "Niemand heeft vis nodig, Lange.", 0], ["sproet", "Neef kan het! Die had vroeger brandwonden!", 1], ["jij", "Dat was van een lucifer."], ["geert", "Dan ben je de enige met ervaring.", 1]],
 		"after": [["oma", "Een beetje zwart vanonder.", 0], ["jij", "Sorry, oma."], ["oma", "Zo hoort het. Je opa kon het ook niet.", 1], ["geert", "Een wens, ma. Kaarsjes uit."], ["oma", "Die heb ik al.", 0], ["oma", "Hij zit om de tafel en hij maakt een hoop lawaai.", 1]],
 		"raft": [["geert", "Een halve ton. Letterlijk."], ["oma", "En wie doet de afwas?"], ["sproet", "Welterusten!"]]},
+	{"part": 27, "week": 11, "name": "Negen bieten", "goal": "Vis de negen suikerbieten uit het water", "type": "trip", "mode": "boat", "kind": "boat", "at": 288, "spots": [306, 322, 340, 356, 374, [944, 104], [985, 146], [962, 190], [896, 206]], "props": "biet", "limit": 95.0, "stars": [95, 52, 42], "unit": "tijd",
+		"before": [["geert", "Weet je welke dag het is?", 0], ["jij", "Dinsdag."], ["geert", "Elf november. Dan liepen wij vroeger met een biet.", 1], ["sproet", "Aan een touwtje?", 1], ["geert", "Uitgehold. Met een kaars erin. En een gezicht."], ["krullie", "Een pompoen, dus.", 0], ["geert", "Een BIET. En er is er net een kar van over de brug gekomen. Bijna helemaal.", 2]],
+		"after": [["slof", "Ze lijken op Wouter.", 0], ["krullie", "Je hebt ze nog niet eens uitgesneden.", 2], ["slof", "Nee."], ["geert", "Drie voor de lichtjes. Zes voor de stamppot.", 1]],
+		"raft": [["geert", "Deze lacht."], ["lange", "Deze huilt."], ["slof", "Dat ben ik. Ik heb mijn eigen gesneden."]]},
+	{"part": 27, "week": 11, "name": "Zeven deuren", "goal": "Leg stil bij zeven huizen en zing het uit", "type": "zing", "mode": "boat", "kind": "boat", "at": 92, "mood": "nacht", "spots": [106, 122, 138, 156, 172, 188, 206], "limit": 170.0, "stars": [170, 100, 82], "unit": "tijd",
+		"treats": [["Een mandarijn!", "Eet smakelijk!", Color(1.0, 0.52, 0.10)], ["Nog een mandarijn!", "Goed voor je!", Color(1.0, 0.52, 0.10)], ["Een droprol!", "Prachtig gezongen!", Color(0.10, 0.09, 0.10)], ["Een mandarijn!", "Zijn jullie niet te oud?", Color(1.0, 0.52, 0.10)], ["Een blik soep!", "Snoep? Ik verstond soep!", Color(0.80, 0.18, 0.14)], ["Een ui!", "De mandarijnen zijn op!", Color(0.78, 0.56, 0.24)], ["Een hele taart!", "Als jullie maar ophouden!", Color(0.95, 0.60, 0.66)]],
+		"before": [["sproet", "En dan langs de deuren, en zingen, en dan krijg je SNOEP.", 1], ["krullie", "Dat is voor kinderen.", 0], ["sproet", "Er staat nergens een leeftijd bij."], ["lange", "Ik ken het liedje niet.", 2], ["jij", "Je bromt gewoon mee. Dat doe je altijd."], ["krullie", "En heel het liedje, hè? Halverwege wegvaren is stelen.", 1]],
+		"after": [["sproet", "Vier mandarijnen, een droprol, een blik soep en een ui.", 2], ["slof", "En een taart.", 1], ["jij", "Waar is de taart?"], ["slof", "Welke taart?", 0]],
+		"raft": [["krullie", "Een emmer vol. Wie eet er mandarijnen?"], ["lange", "Niemand. Je krijgt ze om weg te geven."]]},
+	{"part": 27, "week": 11, "name": "De lichtjesstoet", "goal": "Breng vijf lampionnen brandend door het dorp", "type": "stoet", "mode": "boat", "kind": "boat", "at": 214, "mood": "nacht", "spots": [236, 258, 282, 306, 330, 352], "limit": 115.0, "stars": [1, 4, 5], "unit": "lichtjes",
+		"before": [["truus", "Heel het dorp staat langs het water! Ze willen een stoet!", 1], ["jij", "Wie heeft dat gezegd?"], ["truus", "Ik.", 0], ["krullie", "Vijf boten, vijf lampionnen, en papier brandt niet lang in de wind.", 2], ["lange", "Ik ga achteraan. Dan zie ik ze allemaal.", 1], ["krullie", "Achteraan waait het het hardst, Lange."], ["lange", "O.", 2]],
+		"after": [["truus", "Zo mooi hebben we het nog nooit gehad.", 1], ["geert", "Zo hebben we het nog nooit gehad.", 0], ["sproet", "Volgend jaar twintig boten!", 1], ["wouter", "Boven de tien is het een evenement.", 0]],
+		"raft": [["truus", "Elf stuks. Eén voor elke dag tot vandaag."], ["slof", "En morgen?"], ["truus", "Morgen is het twaalf. Dan hang ik er een bij."]]},
+	{"part": 27, "week": 11, "eve": true, "name": "Lampion op stok", "goal": "Leg stil naast het vlot en speel het liedje", "type": "optreden", "song": 5, "mode": "boat", "kind": "boat", "at": 374, "mood": "nacht", "stars": [1, 2, 3], "unit": "sterren",
+		"before": [["oma", "Doe die lamp eens uit.", 0], ["geert", "Dan zien we niks, ma."], ["oma", "Dan zie je juist wat.", 1], ["sproet", "Hé. Je kunt het dorp zien. Alle ramen.", 1], ["krullie", "En zij ons.", 0], ["jij", "Zullen we wat terugzingen?", 1]],
+		"after": [["slof", "Ze klappen. Hoor je dat? Aan de overkant.", 1], ["wouter", "Het is kwart over negen. Ik moet u eigenlijk vragen om stil te zijn.", 0], ["krullie", "En?"], ["wouter", "Ken je er nog een?", 1]],
+		"raft": [["oma", "Een maan. Die andere is er ook niet altijd."], ["sproet", "Wie doet hem uit?"], ["oma", "Niemand. Zo weet je waar je woont."]]},
+	{"part": 28, "week": 12, "name": "Het dorp zit vast", "goal": "Vaar acht keer dwars door het ijs", "type": "ijs", "need": 8, "mode": "boat", "kind": "boat", "at": 96, "mood": "winter", "limit": 75.0, "stars": [75, 48, 41], "unit": "tijd",
+		"before": [["truus", "Tweehonderd oliebollen, en de vaart is dicht!", 2], ["jij", "Dan lopen we toch?"], ["truus", "Ik BAK ze op de boot, jongen."], ["geert", "Vroeger hadden we daar een ijsbreker voor.", 0], ["jij", "Wat is daarmee gebeurd?"], ["geert", "Die ligt onder het ijs.", 1]],
+		"after": [["truus", "Open! Van de brug tot het riet!", 1], ["slof", "Ik zag een eend in het zand staan. Die wachtte.", 0], ["truus", "Hier. De eerste is altijd mislukt. Die mag jij.", 1]],
+		"raft": [["krullie", "Niet aankomen. Dat zijn ijspegels."], ["sproet", "Ik heb er al een in mijn glas."]]},
+	{"part": 28, "week": 12, "name": "Kunstrijden", "goal": "Draai drie pirouettes op de ijsbaan", "type": "draai", "need": 3, "mode": "boat", "kind": "boat", "at": 60, "mood": "winter", "limit": 110.0, "stars": [110, 60, 35], "unit": "tijd",
+		"before": [["krullie", "De ijsclub zoekt nog iemand voor het kunstrijden.", 0], ["jij", "Ik kan niet schaatsen."], ["krullie", "Ze zeiden iemand. Ze zeiden niet waarop.", 1], ["sproet", "Mag een BOOT meedoen?", 1], ["lange", "Ik heb het reglement gelezen. Er staat niets over boten."], ["wouter", "Dat komt er morgen in.", 0]],
+		"after": [["lange", "De jury geeft een acht, een negen en een bekeuring.", 0], ["krullie", "Tweede plaats. De winnaar is zeven.", 2], ["slof", "Een zeven? Wij hadden een acht!", 1], ["krullie", "Zeven JAAR, Slof."]],
+		"raft": [["lange", "Zes paar. Eén voor iedereen."], ["slof", "Ik heb twee linker."]]},
+	{"part": 28, "week": 12, "name": "De laatste duikt eerst", "goal": "Wees eerder bij het vlot dan je vier vrienden", "type": "race", "mode": "boat", "kind": "boat", "at": 120, "metres": 1080, "rivals": [["sproet", 24.4, 2.4], ["krullie", 23.6, -2.4], ["lange", 22.6, 2.0], ["slof", 20.5, -2.0]], "mood": "winter", "stars": [0, 2, 5], "unit": "voorsprong",
+		"before": [["sproet", "Nieuwjaarsduik! Morgen! Wie doet er mee?", 1], ["krullie", "Het water is twee graden.", 2], ["sproet", "Dan doen we een race. Wie als laatste bij het vlot is, duikt als eerste."], ["lange", "En wie als eerste is?"], ["sproet", "Die mag de handdoek vasthouden."], ["slof", "Ik doe warme sokken aan.", 0]],
+		"after": [["sproet", "Slof is laatste!", 1], ["slof", "Ik lag er al in. Het viel mee.", 0], ["krullie", "Je bent BLAUW."], ["slof", "Dat is mijn trui.", 1]],
+		"raft": [["sproet", "Hij kwam zelf aandrijven. Met schots en al."], ["krullie", "Hij heeft wel een zwemvest aan."]]},
+	{"part": 28, "week": 12, "eve": true, "name": "Zeven, zeven, zes", "goal": "Leg stil naast het vlot en schiet op de tel", "type": "knal", "mode": "boat", "kind": "boat", "at": 374, "mood": "oudjaar", "stars": [4, 8, 11], "unit": "pijlen",
+		"before": [["geert", "Hoe laat is het?"], ["lange", "Drie voor twaalf."], ["oma", "Vorig jaar zat ik hier alleen, met een radio.", 0], ["slof", "Was die goed?"], ["oma", "Nee, jongen.", 1], ["krullie", "Wie telt er af?"], ["slof", "Ik! Ik kan het heel goed.", 1]],
+		"after": [["wouter", "Gelukkig nieuwjaar. Namens de politie. En namens mij.", 1], ["oma", "En nu?"], ["jij", "Nu wordt het weer zomer, oma.", 1], ["geert", "Dat duurt nog wel even, neef."], ["oma", "Ik kom zo.", 1]],
+		"raft": [["lange", "Nog 171 dagen tot de zomer. Ik heb het uitgerekend."], ["sproet", "Zullen we er dan maar vast gaan zitten?"], ["jij", "Schuif eens op."]]},
 ]
 ## What each job teaches; told when it starts.
 const LEARN := {
@@ -232,6 +265,12 @@ const LEARN := {
 	"Vijf lagen": "Je begint op Rustig aan. Flauwe bochten: hangt de taart, dan even recht vooruit",
 	"Wie zit er naast oma": "Leg stil naast het grote vlot. Sleep de bal op de buik, en druk daarna tegen het vallen in",
 	"Tachtig kaarsjes": "Tik als het rondje goud is. Eerst draait het om, dan is het klaar",
+	"Het dorp zit vast": "Elke plaat ijs telt één keer. Eroverheen springen telt niet",
+	"Kunstrijden": "Met vaart de wei op bij de lampjes. Op het ijs hou je je duim vast tot je rond bent",
+	"De laatste duikt eerst": "Het ijs remt je even af. Wie er vlak achter vaart, heeft er geen last van",
+	"Zeven, zeven, zes": "Tik als de ring om de stip sluit. De vuurpijl gaat vanzelf",
+	"Zeven deuren": "Gas los voor de deur, en blijf liggen tot het liedje uit is",
+	"De lichtjesstoet": "Rustig aan is snel genoeg. Komt er een windvlaag, dan gas helemaal los",
 	"Het slaat los": "De wind duwt van opzij. Stuur flauw, en gebruik niet je volle gas",
 }
 ## What you can do in free roam from then on.
