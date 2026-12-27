@@ -1239,3 +1239,12 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - Drie nieuwe soorten klus in `lucht.gd` (`mand`, `zwerm`, `touw`), zodat wat er in het vrije varen boven je hangt ook in het verhaal terugkomt.
 - Op het vlot: een mandstoel (daar zit oma nu), een verrekijker, een flat voor spreeuwen en een windzak. Niemand zit meer op twee plekken tegelijk.
 
+## Ronde 159: zelf de lucht in
+- Een luchtballon over het echte dorp (`mand.gd`), bij Vrij varen, of door in te stappen als je op de Wijde een mand hebt aangetikt. Sturen kan niet: hoog waait het naar rechts, laag naar links. Je duim is het vuur. Onder je liggen je vrienden in de vaart, elk met een pijl erboven, en de ring laat zien waar je broodje nu zou neerkomen. Van hoog raak gooien geeft meer punten; midden op schoot nog meer.
+- De weg volgt de vaart door het dorp, maar slingert er elke keer anders overheen, dus je moet echt sturen. Halverwege komt er een foto in het album. Eén medaille: 25 broodjes.
+- Van boven is de nevel dunner, zodat je het hele dorp ziet liggen.
+- Ballon en spreeuwen worden al getekend terwijl je op de start wacht (`lucht.warm`): de eerste zwerm kost dan geen hapering.
+
+## Ronde 160: draaien aan het eind
+- Draaide je je telefoon terwijl het eindscherm van een spelletje openstond, dan vielen "Nog eens" en "Weer varen" buiten beeld en zat je vast. Alle tien de spelletjes zetten hun knoppen nu opnieuw neer (`main._ends`).
+

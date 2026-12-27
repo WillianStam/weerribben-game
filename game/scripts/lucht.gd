@@ -69,6 +69,7 @@ var held := false
 var strain := 0.0
 var lost := 0
 var _easy := 0
+var _early := 0
 var _leg := 0.0
 var _pos := Vector2.ZERO
 var _from := Vector2.ZERO
@@ -83,6 +84,7 @@ func setup() -> void: visible = false
 
 
 func reset() -> void:
+	_early = 0
 	task = ""
 	held = false
 	strain = 0.0
@@ -362,10 +364,38 @@ func _show_task(dt: float) -> void:
 	_rope.position = (a + c) * 0.5
 
 
+## While you wait for the start they are drawn once, out of sight below the lake, or the first flock costs you a hitch.
+func warm() -> bool:
+	var birds: bool = not _swarm and main.world.now in ["avond", "herfst"]
+	var air: bool = not _basket and main.world.now in ["dag", "avond", "lente", "herfst"]
+	if not birds and not air: return false
+	if birds: _hatch()
+	if air: _blow_up()
+	var cam: Camera3D = main.cam
+	var ahead := cam.global_position - cam.global_basis.z * Vector3(1, 0, 1) * 110.0
+	visible = true
+	if birds:
+		_swarm.position = Vector3(ahead.x, -46.0, ahead.z)
+		_swarm.visible = true
+	if air:
+		_basket.position = Vector3(ahead.x, -24.0, ahead.z)
+		_basket.visible = true
+		_flame.visible = true
+	_early = 3
+	return true
+
+
 func update(dt: float) -> void:
 	if task != "":
 		_show_task(dt)
 		return
+	if _early > 0:
+		_early -= 1
+		if _early == 0:
+			if _swarm: _swarm.visible = flock != ""
+			if _basket: _basket.visible = fly >= 0.0
+		return
+	if main.countdown > 0.3 and main.game == "vrij" and main.mode == "boat" and warm(): return
 	if not _may():
 		if visible or paid > 0: reset()
 		return

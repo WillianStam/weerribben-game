@@ -527,6 +527,8 @@ func _ready() -> void:
 	slinger.setup(self)
 	add_child(fierljep)
 	fierljep.setup(self)
+	add_child(mand)
+	mand.setup(self)
 	add_child(helling)
 	helling.setup(self)
 	band.setup(self)
@@ -1203,6 +1205,7 @@ var keil = preload("res://scripts/keilen.gd").new()
 ## The rope in the tree.
 var slinger = preload("res://scripts/slinger.gd").new()
 var fierljep = preload("res://scripts/fierljep.gd").new()
+var mand = preload("res://scripts/mand.gd").new()
 var helling = preload("res://scripts/helling.gd").new()
 var band = preload("res://scripts/gitaar.gd").new()
 var knal = preload("res://scripts/knal.gd").new()
@@ -1414,6 +1417,9 @@ func _page(page: String) -> void:
 			if outing == "fierljep":
 				var far_: int = fierljep.record()
 				m.ready_page("vrij", {"title": "Fierljeppen", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": [], "kind": kind, "info": "", "bars": [], "goal": "Een sloot, een stok, en de overkant. Tik links en rechts om te rennen, spring in de stok en klim door. Veeg omhoog om los te laten. Drie sprongen, de verste telt. Droog aan de overkant is 30 punten extra.", "record": "Record: %d punten" % far_ if far_ > 0 else "", "start": "Aanloop nemen", "begin": "fierljep"})
+				return
+			if outing == "mand":
+				m.ready_page("vrij", {"title": "De luchtballon", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": [], "kind": kind, "info": "", "bars": [], "goal": "Een rondje boven de Wijde. Hou je duim erop en je stijgt, laat los en je zakt. Hoog waait het naar rechts, laag naar links: zo stuur je. Beneden wachten je vrienden op een broodje. Van hoog raak gooien geeft meer punten.", "record": "Record: %d punten" % mand.record() if mand.record() > 0 else "", "start": "Instappen", "begin": "mand"})
 				return
 			if outing == "steek":
 				world.mood("dag")
@@ -1713,7 +1719,7 @@ func _news(what: String) -> void:
 				world.arrive(boat.pos)
 				break
 		return
-	if what in ["banaan", "sjouw", "nat", "gitaar", "bak", "koor", "steek", "zoek", "kalender", "fierljep", "zeilen"]:
+	if what in ["banaan", "sjouw", "nat", "gitaar", "bak", "koor", "steek", "zoek", "kalender", "fierljep", "zeilen", "mand"]:
 		outing = what
 		_page("vrij")
 		return
@@ -1808,6 +1814,7 @@ func _begin(what: String) -> void:
 		"koor": play_choir()
 		"steek": play_still("steek")
 		"fierljep": play_still("fierljep")
+		"mand": play_still("mand")
 		_:
 			# The first time out: how to sail, and what the police thinks of it.
 			var todo := ["varen", "ogen"].filter(func(k): return not lesson.known.has(k) and (k != "varen" or story.done.is_empty()))
@@ -2127,6 +2134,9 @@ func play_still(part: String) -> void:
 		boat.place(there[0], there[1], 0.0)
 		world.arrive(boat.pos)
 		fierljep.begin()
+		return
+	if part == "mand":
+		mand.begin()
 		return
 	if part == "steek":
 		steek.begin()
@@ -2491,6 +2501,7 @@ func _off() -> void:
 	keil.leave()
 	slinger.leave()
 	fierljep.leave()
+	mand.leave()
 	helling.leave()
 	bak.leave()
 	koor.leave()
@@ -2704,6 +2715,7 @@ func _main_menu() -> void:
 	Strijd.wanted = false
 	slinger.leave()
 	fierljep.leave()
+	mand.leave()
 	helling.leave()
 	bak.leave()
 	koor.leave()
@@ -2800,6 +2812,7 @@ func _pause() -> void:
 	keil.leave()
 	slinger.leave()
 	fierljep.leave()
+	mand.leave()
 	helling.leave()
 	bak.leave()
 	koor.leave()
@@ -3002,7 +3015,7 @@ func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 
 
 ## Weather for sailing around, and the stars that bring it.
-const OUTINGS := [["dag", "Een hele dag"], ["vrij", "Vrij varen"], ["banaan", "De banaan"], ["nat", "Het watergevecht"], ["zoek", "Verstoppertje"], ["kalender", "De kalender"], ["zeilen", "De zeilwedstrijd"], ["sjouw", "De verhuizing"], ["gitaar", "Gitaar bij het vuur"], ["bak", "De barbecue"], ["koor", "Het beestenkoor"], ["steek", "Het steekspel"], ["fierljep", "Fierljeppen"], ["kamp", "De waterspelen"]]
+const OUTINGS := [["dag", "Een hele dag"], ["vrij", "Vrij varen"], ["banaan", "De banaan"], ["nat", "Het watergevecht"], ["zoek", "Verstoppertje"], ["kalender", "De kalender"], ["zeilen", "De zeilwedstrijd"], ["sjouw", "De verhuizing"], ["mand", "De luchtballon"], ["gitaar", "Gitaar bij het vuur"], ["bak", "De barbecue"], ["koor", "Het beestenkoor"], ["steek", "Het steekspel"], ["fierljep", "Fierljeppen"], ["kamp", "De waterspelen"]]
 ## The same on cards: a line about each, the colour and the picture.
 const OUTING_CARDS := {
 	"dag": ["Met je vrienden, tot het vuur", Color(0.62, 0.40, 0.12), "dag"],
@@ -3016,6 +3029,7 @@ const OUTING_CARDS := {
 	"gitaar": ["Speel zo dat iedereen meezingt", Color(0.52, 0.26, 0.10), "gitaar"],
 	"bak": ["Goudbruin, en niet voor de eend", Color(0.60, 0.20, 0.12), "bak"],
 	"koor": ["Kwak, boe, woef, bè. En nu jij", Color(0.40, 0.24, 0.46), "koor"],
+	"mand": ["Broodjes gooien, van boven", Color(0.72, 0.32, 0.10), "mand"],
 	"fierljep": ["Over de sloot. Of erin", Color(0.30, 0.44, 0.14), "fierljep"],
 	"steek": ["Stoot ze van hun plank", Color(0.12, 0.42, 0.40), "steek"],
 	"kamp": ["Zeven spelletjes, één beker", Color(0.16, 0.28, 0.58), "kamp"]}
@@ -3322,6 +3336,7 @@ func _physics_process(dt: float) -> void:
 		keil.step(dt)
 		slinger.step(dt)
 		fierljep.step(dt)
+		mand.step(dt)
 		helling.step(dt)
 		band.step(dt)
 		knal.step(dt)
@@ -3689,6 +3704,8 @@ func _show(dt: float) -> void:
 	slinger.update(dt)
 	fierljep.offer(dt)
 	fierljep.update(dt)
+	mand.offer(dt)
+	mand.update(dt)
 	helling.offer(dt)
 	steek.offer(dt)
 	helling.update(dt)
@@ -3750,6 +3767,9 @@ func _show(dt: float) -> void:
 		arrow.visible = false
 	elif fierljep.on:
 		fierljep.view(cam, portrait, dt)
+		arrow.visible = false
+	elif mand.on:
+		mand.view(cam, portrait, dt)
 		arrow.visible = false
 	elif helling.on:
 		helling.view(cam, portrait, dt)
@@ -5075,6 +5095,22 @@ func _build_boat() -> void:
 	beam.visible = false
 
 
+## The buttons at the end of a game stand where they were put. Turn the phone then, and they would be off the screen.
+func _ends() -> void:
+	var view_: Vector2 = hud.menus.view
+	for g in [keil, slinger, bom, fierljep, mand, helling, steek, bak, koor, band]:
+		var all: Array = g._end.get_children().filter(func(c): return c is Button and not c.is_queued_for_deletion())
+		var n := all.size()
+		if not g.on or n == 0: continue
+		var pile: bool = n > 2 and hud.tall
+		var w := minf(view_.x - 40.0, 560.0 if n < 3 else 760.0)
+		var one := w if pile else (w - 12.0 * (maxi(n, 2) - 1)) / maxi(n, 2)
+		var y: float = view_.y - 110.0 - hud.menus.edge.y if g in [bak, koor, band] and not pile else view_.y * (0.60 if hud.tall else 0.70)
+		for i in n:
+			all[i].size = Vector2(one, 74.0 if pile else 80.0)
+			all[i].position = Vector2((view_.x - w) * 0.5, y + i * 86.0) if pile else Vector2(view_.x * 0.5 + (i - n * 0.5) * (one + 12.0) + 6.0, y)
+
+
 var _glass := Vector2.ZERO
 func _layout() -> void:
 	var win := get_window()
@@ -5093,6 +5129,7 @@ func _layout() -> void:
 			hud.room = Vector4(n[0], n[1], n[2], n[3]) * (controls.size.x / maxf(n[4], 1.0))
 	_glass = controls.size
 	hud.layout(controls.size, is_tall)
+	if turned or grown: _ends()
 	# The same way up, but another size: the bar of the browser came or went, or somebody pulls at the window.
 	if grown and not turned and (menu_open or not started) and not get_viewport().gui_get_focus_owner() is LineEdit:
 		var at: String = hud.menus.page

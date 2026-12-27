@@ -69,5 +69,34 @@ func _run() -> void:
 	s._wait = 0.0
 	await _go(0.5)
 	check(s.flock == "", "overdag slapen ze niet hier")
+	# In the story: too fast and the rope slips, the quiet gear brings her home.
+	main._main_menu()
+	s.lead("touw", [main.boat.pos + Vector2(0, -60)])
+	check(s.task == "touw" and s.visible and s._rope.visible, "in het verhaal hangt hij er meteen")
+	main.boat.place(s._pos + Vector2(0, 6), Vector2(0, -1), 0.0)
+	s.work(DT)
+	check(s.held, "het touw is vast")
+	main.boat.speed = 25.0
+	for i in 200: if s.held: s.work(DT)
+	check(not s.held and s.lost == 1, "vol gas: het glipt weg")
+	for i in 200: s.work(DT)
+	main.boat.place(s._pos + Vector2(0, 6), Vector2(0, -1), 0.0)
+	s.work(DT)
+	main.boat.speed = 14.5
+	for i in 600: s.work(DT)
+	check(s.held and s.strain == 0.0, "rustig: het blijft heel")
+	s.reset()
+	check(s.task == "" and not s.visible, "en daarna is het weg")
+	# The first look costs nothing: they are drawn while you wait for the start.
+	for n in [s._swarm, s._basket]: n.free()
+	s._swarm = null
+	s._basket = null
+	main.mood = "avond"
+	main.play(false)
+	main.countdown = 2.0
+	s.update(DT)
+	check(s._swarm != null and s._basket != null and s._swarm.visible, "alvast getekend")
+	for i in 4: s.update(DT)
+	check(not s._swarm.visible and not s._basket.visible, "en weer weg")
 	print("KLAAR lucht, fouten: ", bad)
 	quit()
