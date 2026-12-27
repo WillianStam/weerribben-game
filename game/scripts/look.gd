@@ -394,3 +394,16 @@ static func _icon(on: Pen, name: String, c: Vector2, k: float, ink: Color) -> vo
 		"friet":
 			for i in 5: on.draw_line(c + Vector2(-10 + i * 5, 4) * k, c + Vector2(-13 + i * 6.5, -17 + (i % 2) * 4) * k, ink, 4.0 * k)
 			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-14, 0) * k, c + Vector2(14, 0) * k, c + Vector2(9, 18) * k, c + Vector2(-9, 18) * k]), ink)
+
+
+## The name of the game, as on the title page.
+static func logo(c: Control, from := Vector2.ZERO, k := 1.0) -> void:
+	var f := big()
+	c.draw_set_transform(from + Vector2(4, 0) * k, -0.035, Vector2.ONE * k)
+	for q in [[Vector2(3, 7), INK, 26], [Vector2.ZERO, INK, 18]]:
+		c.draw_string_outline(f, Vector2(0, 78) + q[0], "WEERRIBBEN", HORIZONTAL_ALIGNMENT_LEFT, -1, 78, q[2], q[1])
+	c.draw_string(f, Vector2(0, 78), "WEERRIBBEN", HORIZONTAL_ALIGNMENT_LEFT, -1, 78, CREAM)
+	c.draw_set_transform(from + Vector2(30, 88) * k, -0.035, Vector2.ONE * k)
+	c.draw_style_box(plate(ORANGE, 10, 0), Rect2(0, 0, 318, 42))
+	c.draw_string(f, Vector2(0, 31), "VOLLE BAK DOOR HET RIET", HORIZONTAL_ALIGNMENT_CENTER, 318, 25, INK)
+	c.draw_set_transform(Vector2.ZERO)

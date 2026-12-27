@@ -289,7 +289,7 @@ void fragment() {
 	float mid = texture(noise, w.xz * 0.11).r;
 	float fine = texture(noise, w.xz * vec2(0.9, 0.55)).r;
 	float close = clamp(1.3 - length(VERTEX) * 0.032, 0.0, 1.0);
-	float tiny = mix(0.5, texture(noise, w.xz * vec2(3.7, 2.9)).r, close);
+	float tiny = mix(0.5, texture(noise, mat2(vec2(0.88, 0.47), vec2(-0.47, 0.88)) * w.xz * vec2(3.7, 2.9) + fine * 0.6).r, close);
 	float lawn = max(grows.g, firm(q) * (1.0 - smoothstep(5.0, 9.0, d)));
 	vec3 grass = mix(vec3(0.095, 0.185, 0.034), vec3(0.24, 0.31, 0.075), smoothstep(0.30, 0.70, big * 0.6 + mid * 0.4));
 	grass = mix(grass, vec3(0.085, 0.085, 0.035), smoothstep(0.3, 0.8, q.b) * 0.8);
@@ -310,7 +310,9 @@ void fragment() {
 	// Right next to the bank you see tufts: dark between them, light tips.
 	float tufts = near_by * clamp(1.25 - length(VERTEX) * 0.055, 0.0, 1.0);
 	if (tufts > 0.0) {
-		float blades = texture(noise, w.xz * vec2(7.9, 10.3) + mid).r * 0.6 + texture(noise, w.zx * vec2(3.1, 14.0)).r * 0.4;
+		// Two layers, each turned its own way and pulled askew: straight on, the noise repeats every hand's width like knitting.
+		vec2 g = w.xz + (vec2(fine, mid) - 0.5) * 0.5;
+		float blades = texture(noise, mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80)) * g * vec2(4.3, 7.1)).r * 0.55 + texture(noise, mat2(vec2(0.36, -0.93), vec2(0.93, 0.36)) * g * vec2(6.7, 3.3)).r * 0.45;
 		grass *= mix(vec3(1.0), mix(vec3(0.42, 0.50, 0.45), vec3(1.62, 1.55, 1.25), smoothstep(0.34, 0.66, blades)), tufts * (1.0 - mass));
 	}
 	grass = mix(grass, mix(vec3(0.17, 0.19, 0.065), vec3(0.33, 0.265, 0.15), smoothstep(0.35, 0.68, fine * 0.6 + mid * 0.4)), mass);
@@ -330,7 +332,10 @@ void fragment() {
 		grass = mix(grass, mix(vec3(0.42, 0.20, 0.03), vec3(0.34, 0.10, 0.03), tiny), lies * 0.85 * fall);
 	}
 	vec3 mud = vec3(0.13, 0.092, 0.050) * (0.6 + 0.8 * fine) * (0.7 + 0.6 * tiny);
-	vec3 c = mix(mud, grass, max(mass, smoothstep(0.1, 0.9, d + (mid - 0.5) * 1.2 + firm(q) * 1.9)));
+	// Behind boards the grass runs up to the edge. Under them it is wet earth, going down into the water.
+	float under = firm(q) * smoothstep(0.04, -0.14, d);
+	mud *= 1.0 - 0.45 * under;
+	vec3 c = mix(mud, grass, max(mass, smoothstep(0.1, 0.9, d + (mid - 0.5) * 1.2 + firm(q) * 1.9) * (1.0 - under)));
 	vec3 asphalt = vec3(0.128, 0.137, 0.154) * (0.80 + 0.4 * fine) * (0.86 + 0.28 * tiny) * (0.88 + 0.30 * smoothstep(0.35, 0.65, big));
 	float path = (1.0 - smoothstep(0.1, 0.7, road + (tiny - 0.5) * 0.5)) * step(0.0, d) * (1.0 - mass);
 	c = mix(c, vec3(0.27, 0.25, 0.20) * (0.7 + 0.6 * fine) * (0.75 + 0.5 * tiny), path);
@@ -338,7 +343,17 @@ void fragment() {
 	// Snow: thick on the grass, trodden on the paths, with stalks and tufts sticking out.
 	float lies = mix(1.0, 0.55, max(path, 1.0 - smoothstep(-0.35, 0.3, road))) * smoothstep(0.0, 0.8, d + (mid - 0.5));
 	lies *= 1.0 - 0.55 * smoothstep(0.62, 0.80, tiny * 0.6 + fine * 0.4) - 0.35 * mass;
-	c = mix(c, vec3(0.55, 0.60, 0.69) * (0.80 + 0.20 * big + 0.16 * mid + 0.10 * fine), clamp(snow * lies, 0.0, 1.0));
+	float white = clamp(snow * lies, 0.0, 1.0);
+	if (white > 0.0) {
+		// Blown into low drifts by the wind: a sunny side and a blue one, and close by it glitters.
+		vec2 s = mat2(vec2(0.90, 0.44), vec2(-0.44, 0.90)) * w.xz * vec2(0.085, 0.15);
+		float drift = texture(noise, s).r;
+		vec2 lean = vec2(drift - texture(noise, s + vec2(0.012, 0.0)).r, drift - texture(noise, s + vec2(0.0, 0.012)).r);
+		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(lean.x, 0.0, lean.y, 0.0)).xyz * 3.2 * white * smoothstep(60.0, 15.0, -VERTEX.z));
+		vec3 flakes = mix(vec3(0.34, 0.40, 0.50), vec3(0.50, 0.53, 0.57), smoothstep(0.28, 0.66, drift * 0.6 + mid * 0.4)) * (0.88 + 0.12 * fine + 0.12 * tiny);
+		flakes += vec3(0.55) * smoothstep(0.83, 0.90, texture(noise, w.xz * 5.3).r) * close;
+		c = mix(c, flakes, white);
+	}
 	// Shadows of the clouds drift over the land.
 	c *= 1.0 - 0.34 * smoothstep(0.50, 0.66, texture(noise, w.xz * 0.0028 + vec2(TIME * 0.0035, TIME * 0.0015)).r);
 	// Wet: darker, and puddles on roads and paths.
@@ -578,7 +593,8 @@ void fragment() {
 		if (paint.g > paint.r * 1.25 && paint.g > paint.b * 2.0) {
 			// The strip of grass behind the timber: the same tufts as on the land, see GROUND.
 			float tufts = near_by * clamp(1.25 - length(VERTEX) * 0.055, 0.0, 1.0);
-			float blades = texture(noise, place.xz * vec2(7.9, 10.3)).r * 0.6 + texture(noise, place.zx * vec2(3.1, 14.0)).r * 0.4;
+			vec2 g = place.xz + (vec2(texture(noise, place.xz * vec2(0.9, 0.55)).r, texture(noise, place.xz * 0.11).r) - 0.5) * 0.5;
+			float blades = texture(noise, mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80)) * g * vec2(4.3, 7.1)).r * 0.55 + texture(noise, mat2(vec2(0.36, -0.93), vec2(0.93, 0.36)) * g * vec2(6.7, 3.3)).r * 0.45;
 			c = c * mix(vec3(1.0), mix(vec3(0.45, 0.52, 0.48), vec3(1.50, 1.42, 1.25), smoothstep(0.34, 0.66, blades)), tufts);
 			c *= mix(vec3(1.0), vec3(1.05, 0.92, 1.0), smoothstep(0.35, 0.65, texture(noise, place.xz * 0.11).r));
 			c = mix(c, vec3(dot(c, vec3(0.45, 0.50, 0.05))) * vec3(1.35, 1.02, 0.42), 0.55 * fall);
@@ -700,6 +716,20 @@ void fragment() {
 		// A wall sees half the sky and the light water before it: on the shady side the bricks stay red instead of black.
 		float stands = 1.0 - smoothstep(0.15, 0.55, abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y));
 		EMISSION += (c + 0.006) * vec3(0.30, 0.34, 0.42) * stands * (1.0 - clamp(lit, 0.0, 1.0)) * (1.0 - 0.6 * pale);
+	}
+	if (place.y < 3.8 && near_by > 0.0) {
+		// The sun comes back up from the water: under a bridge, and low on the boards along the ditch, its light dances.
+		float down = -(INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+		float gets = max(smoothstep(0.35, 0.85, down) * smoothstep(3.8, 2.6, place.y), smoothstep(0.80, 0.45, place.y) * smoothstep(0.35, 0.10, abs(down)) * 0.7 * (1.0 - pale));
+		gets *= (1.0 - clamp(lit, 0.0, 1.0)) * (1.0 - 0.8 * wet) * smoothstep(60.0, 25.0, -VERTEX.z);
+		if (gets > 0.01) {
+			vec2 p = place.xz + place.y * vec2(0.6, 0.35);
+			float a = texture(noise, p * 0.23 + vec2(TIME * 0.018, TIME * 0.011)).r;
+			float b = texture(noise, p.yx * 0.27 - vec2(TIME * 0.015, TIME * 0.021)).r;
+			float net = clamp(1.0 - abs(a - b) * 4.2, 0.0, 1.0);
+			net *= net * (0.35 + 0.65 * net);
+			EMISSION += (min(c, vec3(0.16)) + 0.045) * mix(vec3(0.30, 0.42, 0.38), vec3(2.0, 1.95, 1.45), net) * gets;
+		}
 	}
 	ROUGHNESS = rough;
 	SPECULAR = shine;

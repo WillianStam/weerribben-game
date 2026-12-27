@@ -281,16 +281,7 @@ func today(s: Dictionary) -> void:
 	todo.size = Vector2(r.size.x if tall else minf(r.size.x, 760.0), low)
 
 
-func _logo(c: Control) -> void:
-	var f := Look.big()
-	c.draw_set_transform(Vector2(4, 0), -0.035)
-	for q in [[Vector2(3, 7), Look.INK, 26], [Vector2.ZERO, Look.INK, 18]]:
-		c.draw_string_outline(f, Vector2(0, 78) + q[0], "WEERRIBBEN", HORIZONTAL_ALIGNMENT_LEFT, -1, 78, q[2], q[1])
-	c.draw_string(f, Vector2(0, 78), "WEERRIBBEN", HORIZONTAL_ALIGNMENT_LEFT, -1, 78, Look.CREAM)
-	c.draw_set_transform(Vector2(30, 88), -0.035)
-	c.draw_style_box(Look.plate(Look.ORANGE, 10, 0), Rect2(0, 0, 318, 42))
-	c.draw_string(f, Vector2(0, 31), "VOLLE BAK DOOR HET RIET", HORIZONTAL_ALIGNMENT_CENTER, 318, 25, Look.INK)
-	c.draw_set_transform(Vector2.ZERO)
+func _logo(c: Control) -> void: Look.logo(c)
 
 
 ## What there is to do on the water without a story: a picture for each. list: [key, name, what it is, colour, picture]
@@ -1458,7 +1449,9 @@ func _hold(a, i: int, share: Callable) -> void:
 	var y := view.y - m.y - high - (50 if tall else 0)
 	var each := (view.x - 2 * m.x - 14) * 0.5 if tall else 210.0
 	var give := Look.button("Delen", Look.ORANGE)
-	_press(give, func(): share.call(a.image(i)))
+	_press(give, func():
+		var img: Image = await a.card(i)
+		if img: share.call(img))
 	_put(give, Rect2(x, y if tall else y - high - 14, each, high))
 	var gone := Look.button("Weggooien", Look.WOOD)
 	var sure := [false]

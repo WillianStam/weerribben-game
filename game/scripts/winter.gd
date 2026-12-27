@@ -42,13 +42,39 @@ void vertex() {
 	vec3 mid = MODEL_MATRIX[3].xyz;
 	float far = length(CAMERA_POSITION_WORLD - mid);
 	paint = INSTANCE_CUSTOM.rgb;
-	on = smoothstep(0.0, 3.0, reach - INSTANCE_CUSTOM.a) * clamp(1.3 - far / 190.0, 0.0, 1.0) * (0.85 + 0.15 * sin(t * 2.0 + mid.x * 3.0));
+	on = smoothstep(0.0, 3.0, reach - INSTANCE_CUSTOM.a) * clamp(1.3 - far / 190.0, 0.0, 1.0) * smoothstep(2.0, 11.0, far) * (0.85 + 0.15 * sin(t * 2.0 + mid.x * 3.0));
 	float size = 0.95 + far * 0.010;
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(mid + (INV_VIEW_MATRIX[0].xyz * VERTEX.x + INV_VIEW_MATRIX[1].xyz * VERTEX.y) * size, 1.0);
 }
 void fragment() {
 	float r = length(UV - 0.5) * 2.0;
 	ALBEDO = (paint * pow(max(0.0, 1.0 - r), 2.0) * 0.8 * power + mix(paint, vec3(1.0), 0.45) * smoothstep(0.24, 0.12, r) * (0.4 + power)) * on;
+}
+"
+## Snow patted into a ball by hand: dents, and a blue underside.
+const PACKED := "
+shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
+uniform float bright = 0.0;   // the lights in a tree
+varying vec3 at;
+void vertex() { at = VERTEX; }
+void fragment() {
+	// The whole thing is one mesh: white is snow, bright and coloured is a light, and the rest is as painted.
+	float least = min(COLOR.r, min(COLOR.g, COLOR.b));
+	float most = max(COLOR.r, max(COLOR.g, COLOR.b));
+	float snowy = smoothstep(0.55, 0.75, least);
+	float bulb = step(0.80, most) * step(least, 0.5);
+	vec2 p = at.xy * 0.45 + at.zy * 0.33;
+	float dent = texture(noise, p).r;
+	vec2 lean = vec2(dent - texture(noise, p + vec2(0.02, 0.0)).r, dent - texture(noise, p + vec2(0.0, 0.02)).r);
+	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+	NORMAL = normalize(NORMAL + vec3(lean, 0.0) * 3.0 * snowy);
+	vec3 c = mix(vec3(0.27, 0.33, 0.44), vec3(0.45, 0.47, 0.50), smoothstep(-0.7, 0.6, up)) * (0.86 + 0.28 * dent);
+	ALBEDO = mix(COLOR.rgb, c, snowy);
+	EMISSION = COLOR.rgb * COLOR.rgb * bulb * bright * 0.36;
+	ROUGHNESS = 0.95;
+	SPECULAR = 0.1;
 }
 "
 const PAINT := [Color(1.0, 0.22, 0.14), Color(1.0, 0.72, 0.22), Color(0.25, 0.55, 1.0), Color(0.30, 0.95, 0.35), Color(1.0, 0.35, 0.75)]
@@ -91,6 +117,9 @@ func _build() -> void:
 	add_child(n)
 	var man := load("res://models/sneeuwpop.glb")
 	var tree := load("res://models/kerstboom.glb")
+	var packed_: ShaderMaterial = get_parent()._shader(PACKED)
+	var lit_: ShaderMaterial = packed_.duplicate()
+	_lamps.append(lit_)
 	for i in MEN + TREES:
 		var is_man: bool = men.size() < MEN.size()
 		var p := _bank(i, 1.0 if is_man else 2.4, rng)
@@ -105,13 +134,7 @@ func _build() -> void:
 		m.scale = Vector3.ONE * (rng.randf_range(1.3, 1.65) if is_man else rng.randf_range(1.15, 1.7))
 		for g in m.find_children("*", "MeshInstance3D", true, false):
 			g.visibility_range_end = 110.0 if is_man else 260.0
-			if not is_man:
-				for k in g.mesh.get_surface_count():
-					var c: Material = g.mesh.surface_get_material(k)
-					if c.resource_name.begins_with("l") or c.resource_name == "gold":
-						c.emission_enabled = true
-						c.emission = c.albedo_color
-						if not c in _lamps: _lamps.append(c)
+			g.material_override = packed_ if is_man else lit_
 		if is_man: men.append({"node": m, "p": p, "fall": 0.0, "base": m.basis, "way": Vector3(-to.y, 0, to.x).normalized()})
 	_strings()
 	_wreaths()
@@ -268,7 +291,7 @@ func dark(yes: bool) -> void:
 
 
 func lights(part: float) -> void:
-	for c in _lamps: c.emission_energy_multiplier = _bright * part
+	for c in _lamps: c.set_shader_parameter("bright", _bright * part)
 	if _bulbs: _bulbs.set_shader_parameter("reach", 96.0 + 224.0 * part if part < 1.0 else 9999.0)
 	if _bulbs and part <= 0.0: _bulbs.set_shader_parameter("reach", 0.0)
 

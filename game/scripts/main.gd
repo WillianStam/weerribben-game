@@ -1560,8 +1560,8 @@ func _chart(back: Callable) -> void:
 
 ## The button beside a piece of news.
 func _news(what: String) -> void:
-	if what == "vrienden":
-		_page("vrienden")
+	if what in ["vrienden", "album"]:
+		_page(what)
 		return
 	players = maxi(players, 2) if what in ["beurt", "spelen"] else players
 	if what == "spelen": plan = "zes"

@@ -67,7 +67,7 @@ const FILMS := {
 		{"sec": 3.8, "cam": [[33, 2.2, 1.7], [35, 2.2, 1.7]], "see": "berta", "fov": 48, "say": ["berta", "Boe."], "sound": ["boe", 1.0], "put": {"berta": [4, -0.6, 9.0]}},
 		{"sec": 3.6, "cam": [[-7, 0.2, 2.6], [-4, 0.2, 2.4]], "see": "berta", "fov": 46, "say": ["jij", "Zag jij ook net een koe varen?"], "title": true, "put": {"jij": [2, -1.6, 0.0], "geert": [3, 1.6, 0.0], "berta": [16, 0, 10.0]}}]},
 	8: {"at": 426, "mood": "storm", "shots": [
-		{"sec": 3.8, "cam": [[-9, 3, 3.2], [8, 3, 3.0]], "see": "jij", "say": ["wim", "Er staat een licht briesje. Code paars."], "sound": ["donder", 1.0], "put": {"jij": [2, -1, 9.0]}},
+		{"sec": 3.8, "cam": [[-8, 3.4, 4.0], [24, 3.0, 3.6]], "see": "jij", "say": ["wim", "Er staat een licht briesje. Code paars."], "sound": ["donder", 1.0], "put": {"jij": [2, -1, 9.0]}},
 		{"sec": 3.6, "cam": [[32, 3, 1.6], [35, 3, 1.6]], "see": "jij", "fov": 54, "say": ["jij", "LICHT BRIESJE?!"], "title": true, "put": {"jij": [10, -0.8, 12.0, "hop"]}}]},
 	9: {"at": 92, "mood": "dag", "shots": [
 		{"sec": 4.0, "cam": [[-24, 0, 9], [-12, 0, 5]], "see": [[34, 0, 1.5], [40, 0, 1.5]], "say": ["gijs", "Links een brug! Rechts een brug! En voor u: een brug!"], "put": {"gijs": [8, 0.6, 2.4]}},

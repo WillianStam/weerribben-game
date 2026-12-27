@@ -51,13 +51,39 @@ func _build() -> void:
 	_many.instance_count = all
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = _many
-	var m := World.material(Color(0.70, 0.82, 0.91))
-	m.roughness = 0.25
-	m.vertex_color_use_as_albedo = true
-	node.material_override = m
+	node.material_override = get_parent()._shader(ICE)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.custom_aabb = AABB(Vector3(-3000, -5, -3000), Vector3(6000, 20, 6000))
 	add_child(node)
+
+
+## Cloudy ice with bubbles and cracks in it, and a dusting of snow that the wind left lying on one side.
+const ICE := "
+shader_type spatial;
+uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
+varying vec3 at;
+varying flat vec2 own;
+void vertex() {
+	at = VERTEX;
+	own = vec2(fract(float(INSTANCE_ID) * 0.377), fract(float(INSTANCE_ID) * 0.619)) * 7.0;
+}
+void fragment() {
+	vec2 p = at.xz * 0.16 + own;
+	float soft = texture(noise, p).r;
+	float a = texture(noise, p * 1.7 + 0.3).r;
+	float b = texture(noise, p.yx * 1.5 + 0.6).r;
+	float crack = smoothstep(0.022, 0.0, abs(a - b)) * smoothstep(0.35, 0.60, soft);
+	float edge = length(at.xz);
+	vec3 ice = mix(vec3(0.20, 0.37, 0.44), vec3(0.38, 0.52, 0.58), soft);
+	ice = mix(ice, vec3(0.62, 0.70, 0.74), crack * 0.8 + 0.35 * smoothstep(0.84, 1.02, edge));
+	float snowy = smoothstep(0.46, 0.60, soft * 0.6 + a * 0.4 + 0.10 * at.x);
+	vec3 top = mix(ice, vec3(0.46, 0.50, 0.56) * (0.85 + 0.3 * b), snowy);
+	float side = step(COLOR.r, 0.75);
+	ALBEDO = mix(top, vec3(0.16, 0.36, 0.44), side);
+	ROUGHNESS = mix(0.18, 0.9, snowy * (1.0 - side));
+	SPECULAR = 0.5;
+}
+"
 
 
 ## An uneven slab: a lighter top, a blue rim.

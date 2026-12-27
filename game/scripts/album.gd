@@ -152,6 +152,53 @@ func image(i: int) -> Image:
 	return Image.load_from_file(folder + "/" + str(photos[i].file))
 
 
+## What a friend gets to see when you share one: the print, the name of the game, and where to find it.
+const CARD := Vector2i(1080, 1350)
+
+func card(i: int) -> Image:
+	if DisplayServer.get_name() == "headless": return image(i)
+	var t := texture(i, true)
+	var q: Dictionary = photos[i]
+	var room := SubViewport.new()
+	room.size = CARD
+	room.disable_3d = true
+	room.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var c := Control.new()
+	c.size = CARD
+	room.add_child(c)
+	c.draw.connect(_card.bind(c, t, str(q.say), str(q.get("day", ""))))
+	add_child(room)
+	for k in 2: await RenderingServer.frame_post_draw
+	var img := room.get_texture().get_image()
+	room.queue_free()
+	if img: img.convert(Image.FORMAT_RGB8)
+	return img
+
+
+func _card(c: Control, t: Texture2D, say: String, day: String) -> void:
+	# Evening over the water, in bands like on a poster.
+	var sky := [Color(1.0, 0.80, 0.47), Color(1.0, 0.68, 0.34), Color(0.97, 0.53, 0.27)]
+	c.draw_rect(Rect2(Vector2.ZERO, CARD), sky[2])
+	for k in 2: c.draw_circle(Vector2(540, 800), 760.0 - 250.0 * k, sky[1 - k])
+	for k in 3:
+		var line := PackedVector2Array()
+		for x in 28: line.append(Vector2(x * 41.0 - 10.0, 905.0 + 118.0 * k + 13.0 * sin(x * 0.85 + k * 2.1)))
+		line.append_array([Vector2(1100, 1360), Vector2(-20, 1360)])
+		c.draw_colored_polygon(line, Look.TEAL.lightened(0.16 - 0.08 * k))
+	Look.logo(c, Vector2(236, 44), 1.28)
+	print_on(c, t, Vector2(540, 725), 900.0, -0.028, say, day)
+	var where := address()
+	c.draw_string(Look.big(), Vector2(40, 1262), TranslationServer.translate("Vaar mee, gratis in je browser"), HORIZONTAL_ALIGNMENT_CENTER, 1000, 42, Look.CREAM)
+	if where != "": c.draw_string(Look.body(), Vector2(40, 1310), where, HORIZONTAL_ALIGNMENT_CENTER, 1000, 32, Look.GOLD)
+
+
+## Where the game is being played from right now: so it stays right when it moves to a place of its own.
+static func address() -> String:
+	if not OS.has_feature("web"): return ""
+	var at = JavaScriptBridge.eval("location.host+location.pathname.replace(/index\\.html$/,'').replace(/\\/$/,'')", true)
+	return at if at is String and not at.begins_with("localhost") else ""
+
+
 ## For on the page: small ones for the wall, the real one when you hold it in your hand.
 func texture(i: int, big := false) -> Texture2D:
 	var f: String = photos[i].file

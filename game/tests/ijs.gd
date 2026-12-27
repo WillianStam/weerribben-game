@@ -24,6 +24,8 @@ func _run() -> void:
 	main.world.mood("winter")
 	check(ice.on and ice.fields.size() >= (2 if Map.place in ["beulaker", "zwartsluis"] else 6), "%d velden, %d schotsen" % [ice.fields.size(), ice._many.instance_count if ice._many else 0])
 	check(ice.fields.all(func(f): return f.floes.all(func(q): return Map.water_distance(q.p) < -0.6)), "allemaal in het water")
+	var trees: Array = main.world.winter.find_children("kerstboom*", "MeshInstance3D", true, false)
+	check(not trees.is_empty() and trees.all(func(g): return g.material_override is ShaderMaterial and g.material_override.get_shader_parameter("bright") > 1.0), "de lampjes in %d kerstbomen branden" % trees.size())
 	var first := [0]
 	ice.broke.connect(func(yes): first[0] += int(yes))
 	var b = main.boat

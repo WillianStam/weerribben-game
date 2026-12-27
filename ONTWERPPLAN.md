@@ -1314,3 +1314,12 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - In de luchtballon staan jij en Bolle in plaats van twee pionnen: jij aan de brander, Bolle gooit de broodjes, wijst en juicht. De mand is gevlochten en een broodje is een stokbrood met inkepingen (`mand.gd`, `ballon` in make_models.py).
 - Het erf bij de trailerhelling is grind met mos en wielsporen in plaats van een kale zandvlakte (`helling.gd`, YARD). Er stond een koe half in beeld bij de barbecue; koeien blijven nu twaalf meter van een vuur (`world.gd`, `camp`). De donkere rand om uitlegteksten verdwijnt samen met de tekst.
 
+## Ronde 175: een kaart voor in de groepsapp
+- In het filmpje van Weerman Wim zie je de boot weer: de camera zit dichterbij en hoger boven de golven (`scene.gd`).
+- Een foto uit het album delen geeft geen kale foto meer, maar een staande kaart van 1080 bij 1350: de afdruk met onderschrift en datum, de naam van het spel en het adres waar je hem speelt (`album.gd`, `card`). Het adres komt uit de adresbalk en klopt dus vanzelf na een verhuizing. In het album zelf verandert niets.
+- Zonlicht kaatst van het water terug: het danst onder bruggen en op de planken langs de sloot (`world.gd`, VILLAGE). De onderkant van een brug was pikzwart.
+- Onder de beschoeiing groeide felgroen gras tot in het water. Dat is nu natte aarde (`world.gd`, GROUND, `under`).
+- Gras vlakbij leek gebreid, omdat het patroon zich elke dertien centimeter herhaalde. Twee gedraaide lagen, scheef getrokken, breken dat open.
+- Winter: de sneeuw was overal even wit. Nu ligt hij in duintjes met een zonkant en een blauwe kant, en vlakbij glinstert hij (`world.gd`, GROUND). IJsschotsen zijn troebel, met barsten en stuifsneeuw (`ijs.gd`, ICE), en sneeuwpoppen hebben deuken (`winter.gd`, PACKED). Een lampje vlak voor de camera verblindt niet meer.
+- De lampjes in de kerstbomen langs de vaart waren uit sinds de modellen tot één materiaal zijn samengevoegd. Ze branden weer, en `tests/ijs.gd` let daar nu op.
+
