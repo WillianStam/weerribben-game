@@ -742,6 +742,9 @@ void fragment() {
 		c *= 1.0 - 0.28 * wet;
 		// Stone and tar shine in the rain, grass does not.
 		float up = (kind == 9 && paint.g > paint.r * 1.25 && paint.g > paint.b * 2.0) ? 0.0 : clamp((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, 0.0, 1.0);
+		// Wet thatch only gets darker, and tiles shine a little: a whole roof in the light looked like snow.
+		if (kind == 2) up *= 0.12;
+		else if (kind == 3) up *= 0.55;
 		rough = mix(rough, 0.35, wet * up);
 		shine = mix(shine, 0.5, wet * up);
 	}
@@ -749,6 +752,11 @@ void fragment() {
 		// On roofs, sills, hedges and jetties; thinner where people walk.
 		float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 		float bed = smoothstep(0.38, 0.62, up + 0.30 * (texture(noise, place.xz * 0.33).r - 0.5));
+		if (kind == 10) {
+			// Between the leaves it stays lying in patches, and there is frost on the sides.
+			float clot = texture(noise, place.xz * 1.3 + place.y * 0.9).r * 0.6 + texture(noise, place.zy * 3.1 + place.x).r * 0.4;
+			bed = max(bed, max(smoothstep(0.05, 0.40, up + 0.9 * (clot - 0.5)), 0.42 * smoothstep(0.46, 0.66, clot)));
+		}
 		if (kind == 11 || kind == 7) bed *= 0.35 + 0.65 * smoothstep(0.40, 0.62, texture(noise, place.xz * 0.21).r);
 		// Blown into soft ridges, with the rows of the tiles just showing.
 		float ridge = texture(noise, place.xz * vec2(0.55, 0.16)).r * 0.6 + texture(noise, place.xz * 1.6).r * 0.4;
@@ -1762,6 +1770,12 @@ const APPLE := "
 		float up_ = smoothstep(1.3, 3.0, VERTEX.y);
 		float own_ = 0.80 + 0.45 * fract(sin(dot(floor(VERTEX * 8.0), vec3(21.7, 63.1, 9.3))) * 351.7);
 		paint = mix(paint, paint * vec3(1.45, 1.15, 0.85) * (UV.x < -2.0 ? 0.95 + 0.75 * up_ * out_ : 1.55 + 1.25 * up_) * own_, green);
+		if (snow > 0.0) {
+			// Winter: no leaves and no apples, but twigs under snow.
+			float leafy = max(green, step(paint.g * 1.9, paint.r));
+			float lies = clamp(0.25 + 0.75 * up_ * own_ + 0.35 * max(NORMAL.y, 0.0), 0.0, 1.0);
+			paint = mix(paint, mix(vec3(0.085, 0.066, 0.052), vec3(0.62, 0.67, 0.76), lies), snow * leafy * step(1.0, VERTEX.y));
+		}
 	}
 	if (bloom > 0.0) {
 		vec3 petals = mix(vec3(0.95, 0.90, 0.88), vec3(0.95, 0.66, 0.74), fract(sin(dot(floor(VERTEX * 9.0), vec3(12.99, 78.23, 37.7))) * 437.5));

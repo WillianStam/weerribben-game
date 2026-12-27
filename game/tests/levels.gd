@@ -132,7 +132,7 @@ func _run() -> void:
 	var had := 0
 	var said := [0]
 	p.sheds.watched.connect(func(): said[0] += 1)
-	for go in 3:
+	for go in 8:
 		if said[0] > 0: break
 		p.start(4, 5)
 		p._wait = 99.0

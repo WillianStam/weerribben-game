@@ -68,6 +68,19 @@ func _run() -> void:
 	check(a.gone > 0.0, "te hard: de %s is weg" % a.kind)
 	k.shot = {"kind": a.kind, "p": a.node.position, "d": 8.0, "far": 24.0, "gone": 0.5, "wanted": true}
 	check(k.worth() == 5, "en dan heb je mooi water")
+	# Every single one frightened away: there is still a way to go, and they come back when it is quiet.
+	main._main_menu()
+	main.play_calendar(where)
+	for i in 200: main._physics_process(DT)
+	var hunted: String = k.wishes.map(func(w): return w.kind).filter(func(q): return main.life.nature.list.any(func(b): return b.kind == q))[0]
+	for w in k.wishes: if w.kind != hunted: w.best = 50
+	var all: Array = main.life.nature.list.filter(func(b): return b.kind == hunted)
+	for b in all: b.gone = 3.01
+	main._physics_process(DT)
+	check(main.course.on and k.had() == 5, "alle %d van de soort %s weggejaagd: de pijl blijft" % [all.size(), hunted])
+	main.boat.place(main.boat.pos, main.boat.dir(main.boat.yaw), 0.0)
+	for i in int(25.0 / DT): main.life.nature.step(DT, main.boat, [])
+	check(all.any(func(b): return b.gone <= 0.0), "en als het stil is komen ze terug")
 	main._main_menu()
 	main._news("kalender")
 	await process_frame

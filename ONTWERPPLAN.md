@@ -1364,3 +1364,12 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - 37 modellen (snackbar, molens, schansen, tjalk) hebben nu versimpelde versies voor op afstand. De snackbar werd altijd met 26.648 driehoeken getekend, ook als stip aan de horizon.
 - Gemeten in het dorp: 468 naar 415 tekenopdrachten op de drukste plek, in totaal 4 tot 11% minder in Belt-Schutsloot.
 - De zeilvloot kwam in één beeld het water op, een hapering van ruim 22 ms (en op een telefoon een veelvoud). Nu één boot per beeld, en de modellen van andere boten, surfers en vliegers liggen klaar (`klaar.gd`): 5 ms.
+
+## Ronde 182
+- Versimpelde versies alleen nog voor wat je echt van ver ziet (snackbar, molens, schansen, pont, kerktoren). Dat scheelt ongeveer een halve MB in de download.
+- Winter klopt nu ook in de tuinen: appelbomen zijn berijpte takken (ze stonden nog groen in de sneeuw), en op heggen en potstruiken ligt sneeuw.
+
+## Ronde 183
+- De luchtballon heeft een echte brander: een open bus met koperen spiraal, gasflessen met slang, zandzakken aan de mand en een vlam die blauw begint, wit gloeit en oranje lekt. Het was een witte capsule.
+- Fotokalender ("Sst, Wouter" en Truus): joeg je alle dieren van één soort weg, dan kwam er nooit meer een terug, verdween de pijl en kon je de opdracht niet afmaken (2 op de 10 ritten van de testspeler). Nu wijst de pijl naar waar ze zaten, en komen ze na twintig stille tellen terug als je niet kijkt. De oorzaak zat dieper: je zag een dier pas op 22 meter en op 16 meter schrok het al. Nu krijg je op tijd "Sst! Verderop zit een roerdomp. Gas los", en kijkt het dier eerst even op voor het vlucht. 24 van 24 ritten slagen, in twee minuten in plaats van vier.
+- Nat riet glimt niet meer als sneeuw in de storm.

@@ -136,6 +136,31 @@ func begin() -> void:
 	_start()
 
 
+## Gas under pressure: blue at the mouth, white hot inside, orange tongues that come loose at the top.
+const FIRE := "
+shader_type spatial;
+render_mode unshaded, blend_add, cull_back, depth_draw_never, shadows_disabled;
+varying float up;
+varying vec3 at;
+void vertex() {
+	up = clamp(VERTEX.y / 2.1 + 0.5, 0.0, 1.0);
+	at = VERTEX;
+	// Narrow where it comes out, and it licks more the higher it gets.
+	float wide = mix(0.62, 1.05, smoothstep(0.0, 0.35, up)) * mix(1.0, 0.80, smoothstep(0.5, 1.0, up));
+	VERTEX.xz *= wide * (1.0 + 0.10 * sin(TIME * 23.0 + up * 11.0));
+	VERTEX.xz += vec2(sin(TIME * 17.0 - up * 9.0), cos(TIME * 13.0 - up * 7.0)) * 0.07 * up * up;
+}
+void fragment() {
+	float heart = pow(clamp(dot(NORMAL, VIEW), 0.0, 1.0), 1.6);
+	float lick = 0.5 + 0.25 * sin(at.x * 19.0 + up * 21.0 - TIME * 41.0) + 0.25 * sin(at.z * 23.0 + up * 14.0 - TIME * 33.0);
+	float there = heart * smoothstep(1.0, 0.45, up + 0.32 * lick * up) * smoothstep(0.0, 0.05, up);
+	vec3 c = mix(vec3(0.10, 0.28, 1.0), vec3(1.0, 0.42, 0.06), smoothstep(0.05, 0.34, up));
+	c = mix(c, vec3(1.0, 0.86, 0.52), smoothstep(0.35, 0.95, heart) * smoothstep(0.10, 0.35, up) * smoothstep(1.0, 0.5, up));
+	ALBEDO = c * there * 1.05;
+}
+"
+
+
 func _build() -> void:
 	_ball = load("res://models/ballon.glb").instantiate()
 	add_child(_ball)
@@ -151,17 +176,17 @@ func _build() -> void:
 		p.position = Vector3(-0.30 if i == 0 else 0.32, 0.12, 0.10 if i == 0 else -0.16)
 		_two.append(p)
 	var fire := SphereMesh.new()
-	fire.radius = 0.24
-	fire.height = 1.9
-	fire.radial_segments = 8
-	fire.rings = 4
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Color(1.0, 0.72, 0.25)
+	fire.radius = 0.30
+	fire.height = 2.1
+	fire.radial_segments = 14
+	fire.rings = 12
+	var glow := ShaderMaterial.new()
+	glow.shader = Shader.new()
+	glow.shader.code = FIRE
 	_flame = MeshInstance3D.new()
 	_flame.mesh = fire
 	_flame.material_override = glow
-	_flame.position.y = 3.7
+	_flame.position.y = 3.85
 	_flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ball.add_child(_flame)
 	_ring = MeshInstance3D.new()
@@ -537,7 +562,7 @@ func update(dt: float) -> void:
 	_ball.position = Vector3(at.x, high + 0.12 * sin(clock * 0.9), at.y)
 	_ball.rotation = Vector3(0.02 * sin(clock * 0.8), atan2(-way.x, -way.y), 0.02 * sin(clock * 0.63) - 0.008 * drift)
 	_flame.visible = burn
-	_flame.scale = Vector3.ONE * (0.85 + 0.2 * sin(clock * 31.0))
+	_flame.scale = Vector3(1.0, 0.94 + 0.10 * sin(clock * 31.0), 1.0)
 	_pose(dt, clock)
 	var goal := aim()
 	_ring.visible = state == "vaar" and left > 0

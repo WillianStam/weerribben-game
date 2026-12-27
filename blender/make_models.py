@@ -1875,7 +1875,21 @@ def ballon():
     for x in (-1, 1):
         for y in (-1, 1):
             tube([(x * 0.70, y * 0.70, 1.1), (x * 0.45, y * 0.45, 2.5)], [0.035] * 2, steel, 5); tube([(x * 0.45, y * 0.45, 2.5), (x * 0.72, y * 0.72, 4.55)], [0.018] * 2, rope, 4)
-    box((0, 0, 2.5), (1.0, 1.0, 0.07), steel, 0.01); tube([(0, 0, 2.5), (0, 0, 2.62), (0, 0, 2.95)], [0.16, 0.20, 0.17], steel, 9)
+    # The burner: an open frame with two cross bars, a can with a coil of pipe round it and a blackened rim.
+    soot = mat("roet", (0.07, 0.065, 0.06)); brass = mat("koper", (0.72, 0.42, 0.16), 0.35, 0.6)
+    grey = mat("pot", (0.36, 0.38, 0.40), 0.45, 0.5)
+    tube([(0, 0, 2.36), (0, 0, 2.48), (0, 0, 2.56)], [0.06, 0.09, 0.19], brass, 10, round_ends=False)
+    tube([(0, 0, 2.56), (0, 0, 2.62), (0, 0, 2.94)], [0.19, 0.225, 0.245], grey, 14, round_ends=False)
+    # Open at the top: a rim, and the black inside.
+    tube([(0, 0, 2.93), (0, 0, 2.98)], [0.258, 0.258], soot, 14, round_ends=False)
+    tube([(0.262 * math.cos(i * math.tau / 11), 0.262 * math.sin(i * math.tau / 11), 2.64 + i * 0.0080) for i in range(34)], [0.015] * 34, brass, 4)
+    for s in (-1, 1):
+        tube([(s * 0.47, -0.50, 2.5), (s * 0.47, 0.50, 2.5)], [0.034] * 2, steel, 6); tube([(-0.50, s * 0.47, 2.5), (0.50, s * 0.47, 2.5)], [0.034] * 2, steel, 6)
+        tube([(-0.47, s * 0.10, 2.5), (0.47, s * 0.10, 2.5)], [0.024] * 2, steel, 5)
+        # A gas bottle in the corner with its hose up the pole, a sandbag over the side and a loop of rope.
+        tube([(s * 0.52, -s * 0.52, 0.14), (s * 0.52, -s * 0.52, 0.20), (s * 0.52, -s * 0.52, 0.88), (s * 0.52, -s * 0.52, 0.97)], [0.11, 0.135, 0.135, 0.06], steel, 10); tube([(s * 0.52, -s * 0.52, 0.97), (s * 0.52, -s * 0.52, 1.04)], [0.045] * 2, brass, 6)
+        tube([(s * 0.52, -s * 0.52, 1.02), (s * 0.60, -s * 0.60, 1.4), (s * 0.44, -s * 0.44, 2.40), (s * 0.05, -s * 0.03, 2.42)], [0.016] * 4, soot, 5)
+        for y in (-0.34, 0.30): tube([(s * 0.86, y, 0.52), (s * 0.87, y, 0.60), (s * 0.86, y, 0.80), (s * 0.84, y, 0.88)], [0.075, 0.105, 0.090, 0.030], rope, 8); tube([(s * 0.84, y, 0.87), (s * 0.80, y, 1.17)], [0.010] * 2, dark, 4)
     def volk():
         for x, y, m, lift in ((-0.32, -0.15, red, 0.0), (0.30, 0.18, blue, 0.08)):
             tube([(x, y, 0.15), (x, y, 0.90 + lift), (x, y, 1.35 + lift), (x, y, 1.48 + lift)], [0.19, 0.20, 0.22, 0.09], m, 9); ball((x, y, 1.66 + lift), (0.15, 0.16, 0.18), skin, 10, 8); ball((x, y, 1.74 + lift), (0.165, 0.175, 0.13), dark, 10, 6)

@@ -33,6 +33,10 @@ var rest := 0.0
 var _winter := false
 ## Somebody wants a picture: they are more on their guard.
 var keen := false
+## How long a frightened animal stays away then.
+const AWAY := 20.0
+## And how long it puts up with somebody who comes too fast.
+const NERVE := 1.2
 
 
 func setup() -> void:
@@ -131,7 +135,16 @@ func step(dt: float, boat, birds: Array) -> void:
 	# With a camera, the one you have already seen can still take fright.
 	if keen:
 		for a in list:
-			if a.gone <= 0.0 and a.node.visible: _flee(a, boat, ahead)
+			if a.gone <= 0.0:
+				if a.node.visible: _flee(a, boat, ahead, dt)
+				continue
+			# With none of its kind left they come back when it has been quiet for a while, where you are not looking.
+			if list.any(func(q): return q.kind == a.kind and q.gone <= 0.0): continue
+			a.back = a.get("back", 0.0) + dt
+			var to: Vector2 = a.at - boat.pos
+			if a.back > AWAY and (to.length() > KINDS[a.kind].far * 1.3 or to.dot(ahead) < 0.0):
+				a.gone = 0.0
+				a.back = 0.0
 	if rest > 0.0: return
 	for g in birds:
 		if g.get("seen", false) or not g.has("at"): continue
@@ -158,13 +171,20 @@ func step(dt: float, boat, birds: Array) -> void:
 
 
 ## Too fast for a shy one: from near by it leaves, from further off you do not get to see it.
-func _flee(a: Dictionary, boat, ahead: Vector2) -> bool:
-	if not KINDS[a.kind].has("shy") or boat.speed <= QUIET * (0.75 if keen else 1.7 if boat.type.has("oars") or boat.type.has("sail") else 1.0): return false
+func _flee(a: Dictionary, boat, ahead: Vector2, dt := 0.0) -> bool:
+	if not KINDS[a.kind].has("shy") or boat.speed <= QUIET * (0.75 if keen else 1.7 if boat.type.has("oars") or boat.type.has("sail") else 1.0):
+		a.nerve = 0.0
+		return false
 	var at := Vector2(a.node.position.x, a.node.position.z)
 	var far: float = KINDS[a.kind].far
 	if not _sees(boat, ahead, at, far): return false
 	if at.distance_to(boat.pos) < far * 0.8:
+		# With the camera out it first looks up: time enough to let go of the gas.
+		if keen:
+			a.nerve = a.get("nerve", 0.0) + dt
+			if a.nerve < NERVE: return true
 		a.gone = 0.01
+		a.back = 0.0
 		if _hush <= 0.0:
 			_hush = 12.0
 			scared.emit(a.kind)

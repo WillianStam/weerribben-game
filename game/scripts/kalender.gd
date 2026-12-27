@@ -59,6 +59,8 @@ func begin(boat) -> void:
 	_over = 0.0
 	_mix = randi() % 90
 	_told = false
+	_shy = false
+	_warned = Vector2.INF
 	main.life.nature.keen = true
 	# The one nearest to where you lie, from there the next one, and so on: a trip, not a chase.
 	var at: Vector2 = boat.pos
@@ -137,6 +139,8 @@ func step(dt: float, boat) -> void:
 	var most := 0.0
 	var near := {}
 	var least := INF
+	var hidden := {}
+	var nearest := INF
 	for a in _all():
 		var far: float = Nature.KINDS[a.kind].far
 		var to: Vector2 = Vector2(a.p.x, a.p.z) - boat.pos
@@ -146,6 +150,10 @@ func step(dt: float, boat) -> void:
 		if not wanted.is_empty() and wanted.best == 0 and a.gone <= 0.0 and d < least:
 			least = d
 			near = a
+		# Frightened away, but by the time you get there it is back.
+		if not wanted.is_empty() and wanted.best == 0 and a.gone > 0.0 and d > 40.0 and d < nearest:
+			nearest = d
+			hidden = a
 		if d > far * 1.1 or a.gone > 0.9 or to.dot(ahead) < -0.35 * d: continue
 		# Rather what is on the list, rather what is close.
 		var worth := (2.0 if not wanted.is_empty() else 1.0) - d / (far * 1.2)
@@ -153,10 +161,19 @@ func step(dt: float, boat) -> void:
 			most = worth
 			best = {"kind": a.kind, "p": a.p, "d": d, "far": far, "gone": a.gone, "wanted": not wanted.is_empty()}
 	shot = best
+	if near.is_empty() and not hidden.is_empty():
+		near = hidden
+		if not _shy:
+			_shy = true
+			main.hud.say("Allemaal weggejaagd", "Vaar rustig, dan komen ze terug")
 	# The way there, over the water, until you can see it.
 	if not near.is_empty() and near.at.distance_to(_went) > 12.0:
 		_went = near.at
 		main.course.begin(near.at)
+	# Said in time: once you see it, it has already heard you.
+	if not near.is_empty() and near.gone <= 0.0 and Nature.KINDS[near.kind].has("shy") and near.at.distance_to(boat.pos) < 70.0 and boat.speed > Nature.QUIET * 0.75 and near.at.distance_to(_warned) > 12.0:
+		_warned = near.at
+		main.hud.say("Sst!", "Verderop zit een %s. Gas los" % Nature.KINDS[near.kind].name.to_lower())
 	if near.is_empty() and main.course.on: main.course.stop()
 	_ready_.visible = had() == wishes.size() and left > 0
 	if _ready_.visible:
@@ -213,6 +230,8 @@ func snap() -> void:
 
 
 var _told := false
+var _shy := false
+var _warned := Vector2.INF
 func _keep(w: Dictionary, img: Image) -> void:
 	w.img = img
 	w.tex = ImageTexture.create_from_image(img)
