@@ -1377,3 +1377,6 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 ## Ronde 185
 - Herfst tot in de tuinen: appelbomen geel of roest met de appels er nog in, heggen dof olijfgroen.
 - Mist is mist: de hemel loopt over in het land, wolken nog maar een zweem.
+
+## Ronde 186
+- De sneeuwpoppen hadden vlekken als een koe: de deuken in de sneeuw waren veel te diep. Nu egaal aangeklopt.

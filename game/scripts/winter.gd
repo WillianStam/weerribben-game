@@ -69,8 +69,10 @@ void fragment() {
 	float dent = texture(noise, p).r;
 	vec2 lean = vec2(dent - texture(noise, p + vec2(0.02, 0.0)).r, dent - texture(noise, p + vec2(0.0, 0.02)).r);
 	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
-	NORMAL = normalize(NORMAL + vec3(lean, 0.0) * 3.0 * snowy);
-	vec3 c = mix(vec3(0.27, 0.33, 0.44), vec3(0.45, 0.47, 0.50), smoothstep(-0.7, 0.6, up)) * (0.86 + 0.28 * dent);
+	// Patted by hand: soft dents and a grain, not so deep that it gets the coat of a cow.
+	float grain = texture(noise, p * 7.0).r - 0.5;
+	NORMAL = normalize(NORMAL + (vec3(lean, 0.0) * 0.75 + 0.10 * grain) * snowy);
+	vec3 c = mix(vec3(0.27, 0.33, 0.44), vec3(0.45, 0.47, 0.50), smoothstep(-0.7, 0.6, up)) * (0.94 + 0.10 * dent + 0.16 * grain);
 	ALBEDO = mix(COLOR.rgb, c, snowy);
 	EMISSION = COLOR.rgb * COLOR.rgb * bulb * bright * 0.36;
 	ROUGHNESS = 0.95;
