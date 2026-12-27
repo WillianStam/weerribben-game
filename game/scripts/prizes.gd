@@ -92,6 +92,7 @@ const MEDALS := [
 	["gitaar", 1, "Kampvuurmuzikant", "Speel een liedje bij het vuur"],
 	["gitaar_ster", 5, "Straatmuzikant", "Haal drie sterren op alle vijf de liedjes"],
 	["bak", 60, "Voor de hele camping", "Bak 60 worsten, burgers en maïskolven"],
+	["gans", 5, "Niet aangekeken", "Schud 5 keer de gans van Harm af"],
 	["koor", 10, "Kan met dieren praten", "Tik een rij van 10 na in het beestenkoor"],
 	["bak_ster", 95, "Meester van de tang", "Haal 95 punten bij de barbecue"],
 	["sloot", 1, "Droog gebleven", "Win een potje SLOOT achter de boot"],

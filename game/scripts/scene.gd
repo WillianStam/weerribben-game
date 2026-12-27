@@ -33,6 +33,7 @@ const CAST := {
 	"lange": ["fluister", "man", {0: Color(0.80, 0.58, 0.45), 1: Color(0.24, 0.42, 0.66), 2: Color(0.90, 0.88, 0.80), 4: Color(0.78, 0.60, 0.30)}],
 	"krullie": ["fluister", "woman", {0: Color(0.58, 0.38, 0.26), 1: Color(0.94, 0.70, 0.14), 2: Color(0.16, 0.22, 0.38), 4: Color(0.12, 0.09, 0.07)}],
 	"slof": ["fluister", "man", {0: Color(0.82, 0.58, 0.42), 1: Color(0.40, 0.20, 0.46), 2: Color(0.40, 0.20, 0.46), 4: Color(0.60, 0.42, 0.22)}],
+	"harm": ["punter", "skipper", {0: Color(0.84, 0.56, 0.42), 1: Color(0.84, 0.58, 0.14), 2: Color(0.20, 0.30, 0.44), 4: Color(0.72, 0.30, 0.08), 5: Color(0.24, 0.36, 0.16), 6: Color(0.24, 0.36, 0.16)}],
 	"oma": ["boat", "woman", {0: Color(0.86, 0.66, 0.56), 1: Color(0.36, 0.30, 0.62), 2: Color(0.36, 0.30, 0.62), 4: Color(0.94, 0.94, 0.95)}],
 }
 ## By number of the part; "slot" comes after the last job.
@@ -175,6 +176,10 @@ const FILMS := {
 		{"sec": 4.4, "cam": [[37, 17, 4.4], [28, 14.5, 3.2]], "see": [[13, 2, 1.3], [13, 3, 1.3]], "fov": 46, "say": ["", "Juli. Op het vlot missen ze een deurmat, zes worsten en een slipper."], "put": {"barones": [60, 26, 0.0]}},
 		{"sec": 4.2, "cam": [[9.4, 9.6, 1.9], [8.6, 9.0, 1.8]], "see": [[3, 1.5, 1.2], [3, 1.5, 1.2]], "fov": 44, "say": ["sproet", "Het was de hond! Die van de kant! Hij is zo LIEF!"]},
 		{"sec": 4.0, "cam": [[24, 12.6, 2.0], [25, 12.0, 1.9]], "see": [[17.8, 4, 1.0], [17.8, 4, 1.0]], "fov": 44, "say": ["krullie", "Van wie is hij eigenlijk?"], "title": true}]},
+	33: {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "dag", "shots": [
+		{"sec": 4.4, "cam": [[40, 17, 4.4], [31, 14.5, 3.2]], "see": [[15, 2, 1.3], [15, 3, 1.3]], "fov": 46, "say": ["", "Augustus. Er komt een boer aan boord. Met een koffer."], "put": {"harm": [60, 26, 0.0]}},
+		{"sec": 4.4, "cam": [[30, 13.4, 1.8], [29, 13.0, 1.7]], "see": "harm", "fov": 44, "say": ["harm", "Dertig koeien. Twaalf schapen. Eén gans. Niet aankijken, die gans."], "put": {"harm": [20, 9.6, 1.0]}},
+		{"sec": 4.0, "cam": [[8, 13.6, 2.0], [9, 12.6, 1.9]], "see": [[11.3, 4, 1.0], [11.3, 4, 1.0]], "fov": 44, "say": ["krullie", "Heeft iemand hier ooit een plant in leven gehouden?"], "title": true}]},
 	"jaar": {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "dag", "song": 6, "shots": [
 		{"sec": 3.81, "raft": 4, "late": 0.0, "mood": "dag", "cam": [[-10, 13, 3.4], [-7, 10.5, 2.6]], "see": [[0, 0, 1.2], [0, 0, 1.2]], "fov": 46, "say": ["", "Mei. Vier vaten, een plank en een vlag."]},
 		{"sec": 3.81, "raft": 19, "late": 0.0, "mood": "avond", "cam": [[9, 12.5, 3.2], [6, 10.5, 2.5]], "see": [[0, 0, 1.4], [0, 0, 1.4]], "fov": 46, "say": ["", "Juli. Er kwam een dak op. En een piano."]},

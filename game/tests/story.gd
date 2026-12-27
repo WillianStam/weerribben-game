@@ -124,7 +124,7 @@ func job(i: int) -> Dictionary:
 						_aim(f.r.pos + (way * 9.0 - way.orthogonal() * signf((f.r.pos - boat.pos).dot(way.orthogonal()) + 0.01) * 9.0 if far < 16.0 else Vector2.ZERO))
 				if Map.water_distance(boat.pos + Boat.dir(boat.vel_yaw) * 22.0) > -8.0: _aim(Map.circuit[Map.circuit.size() / 2])
 				boat.brake = boat.speed > 14.0
-			if j.type in ["plons", "vis", "dier", "brug", "keil", "slinger", "tent", "helling", "optreden", "steek", "bak", "knal", "fierljep"]: _quietly(j, k)
+			if j.type in ["plons", "vis", "dier", "brug", "keil", "slinger", "tent", "helling", "optreden", "steek", "bak", "koor", "knal", "fierljep"]: _quietly(j, k)
 			if j.type in ["hond", "flesjes"]:
 				# Off the throttle near him, and wait until he is back.
 				var out: bool = main.hond.state in ["sprong", "zwem", "terug"]
@@ -183,6 +183,7 @@ func job(i: int) -> Dictionary:
 		if main.knal.on: main.knal.step(DT)
 		if j.type == "draai": main.world.baan.update(boat, boat.time, DT)
 		if main.bak.on: main.bak.step(DT)
+		if main.koor.on: main.koor.step(DT)
 		if main.steek.on: main.steek.step(DT)
 		if main.day.tent.on: main.day.tent.step(DT)
 		if main.vissen.on(): main.vissen.step(DT, main)
@@ -363,6 +364,11 @@ func _quietly(j: Dictionary, k: int) -> void:
 				s._side = 0 if absf(was) < 0.04 else -1 if was > 0.0 else 1
 			"klaar": if s.t > 0.5: s.leave()
 		return
+	var c = main.koor
+	if c.on:
+		if c.state == "klaar": c.done()
+		elif c.state == "na" and k % 20 == 0: c.press(c.row[c.at] if c.row.size() < 9 else (c.row[c.at] + 1) % 4)
+		return
 	var b = main.bak
 	if b.on:
 		if b.state == "klaar": b.done()
@@ -384,7 +390,7 @@ func _quietly(j: Dictionary, k: int) -> void:
 		else: band.done()
 		return
 	var at = main.story.target()
-	if j.type in ["helling", "optreden", "steek", "bak", "fierljep"] and at == null: boat.brake = true
+	if j.type in ["helling", "optreden", "steek", "bak", "koor", "fierljep"] and at == null: boat.brake = true
 	if j.type in ["keil", "slinger"] and at == null: boat.brake = true
 	if j.type == "keil" and at == null: boat.brake = true
 	if at != null and (j.type not in ["dier", "brug"] or boat.pos.distance_to(at) < (60.0 if j.type == "dier" else 26.0)):

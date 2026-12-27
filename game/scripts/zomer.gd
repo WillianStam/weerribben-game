@@ -3,7 +3,7 @@ extends RefCounted
 ## The first three jobs of a weekend may be done in any order; the fourth is the evening on the raft.
 ## How a job is played stands in story.gd. raft: what they say about the new piece.
 
-const WEEKENDS := ["Drie vaten en een plank", "Het theeblad", "Hout van een ander", "Een dak erop", "De piano", "De laatste avond", "Nazomer", "Nummer 13", "Met vakantie", "Het optreden", "Oma wordt tachtig", "Elf november", "Het jaar uit", "Weer van voren af aan", "Wouter is vrij", "Motorvrij weekend", "Een hond van niemand"]
+const WEEKENDS := ["Drie vaten en een plank", "Het theeblad", "Hout van een ander", "Een dak erop", "De piano", "De laatste avond", "Nazomer", "Nummer 13", "Met vakantie", "Het optreden", "Oma wordt tachtig", "Elf november", "Het jaar uit", "Weer van voren af aan", "Wouter is vrij", "Motorvrij weekend", "Een hond van niemand", "Harm is weg"]
 ## So many jobs until the raft is finished and the summer is over; what comes after that is an encore.
 const SUMMER := 24
 const JOBS := [
@@ -295,6 +295,22 @@ const JOBS := [
 		"before": [["barones", "Frederik Willem! Daar ben je!", 2], ["jij", "Wie?"], ["barones", "Mijn hond. Hij viel van boord tijdens de regatta. Drie jaar geleden.", 0], ["krullie", "Hij viel? Of hij sprong?", 2], ["barones", "...Dat hebben wij ons ook afgevraagd.", 0], ["jij", "Vraag het hem zelf. Wie het eerst bij het vlot is, daar slaapt hij vannacht."]],
 		"after": [["jij", "Hij zat de hele weg achterstevoren. Naar u te kijken."], ["barones", "Hij lachte. Dat deed hij bij mij nooit.", 0], ["krullie", "Bij u mocht hij zeker niet zwemmen."], ["barones", "Hij had een kussen. Met kwastjes.", 2], ["jij", "Komt u dinsdag? Dan gaan we met zijn drieën flesjes gooien."], ["barones", "Ik breng het kussen mee.", 1]],
 		"raft": [["barones", "Zijn portret. Olieverf. Dat hing bij ons boven de haard."], ["sproet", "Er zit een hapje uit de lijst."], ["barones", "Ja. Daar was hij dol op.", 1]]},
+	{"part": 33, "week": 17, "name": "Negen balen", "goal": "Vis de negen balen hooi uit het water", "type": "trip", "mode": "boat", "kind": "boat", "at": 288, "spots": [306, 322, 340, 356, 374, [944, 104], [985, 146], [962, 190], [896, 206]], "props": "baal", "mood": "dag", "limit": 95.0, "stars": [95, 52, 42], "unit": "tijd",
+		"before": [["harm", "Ik ga op vakantie. Voor het eerst sinds 1987.", 0], ["krullie", "Waarheen?"], ["harm", "Drenthe. Een week. Jullie letten op de beesten.", 0], ["lange", "Wij? Waarom wij?", 2], ["harm", "Jullie hebben een hond. Dan kun je alles.", 1], ["sproet", "Eh. Uw hooi drijft weg.", 2], ["harm", "Dat is dan jullie eerste klus.", 1]],
+		"after": [["krullie", "Negen balen. Kletsnat."], ["slof", "Dan is het nu soep.", 0], ["jij", "Eten koeien soep?"], ["lange", "Berta wel. Berta eet ook post.", 1]],
+		"raft": [["slof", "Vier balen over. Dat is een bank."], ["krullie", "Het prikt."], ["slof", "Alleen als je beweegt.", 1]]},
+	{"part": 33, "week": 17, "name": "Het hek stond open", "goal": "Spring 6 meter ver met de stok", "type": "fierljep", "mode": "boat", "kind": "boat", "at": 70, "mood": "dag", "stars": [6, 8, 10], "unit": "sprong",
+		"before": [["sproet", "Ik heb het hek dichtgedaan!", 1], ["jij", "Goed zo."], ["sproet", "Aan deze kant. De koeien staan aan de andere.", 2], ["krullie", "En de brug?"], ["lange", "Daar staat een koe op."], ["jij", "Geef mij die stok.", 1]],
+		"after": [["jij", "Dertig koeien geteld. Het hek is dicht."], ["krullie", "Hij had er toch dertig?"], ["jij", "Ja."], ["lange", "Wie staat er dan nog op de brug?", 2]],
+		"raft": [["sproet", "Een hek! Dan loopt er niks weg."], ["lange", "Er zit niks omheen, Sproet."], ["sproet", "Er loopt toch ook niks weg?", 1]]},
+	{"part": 33, "week": 17, "name": "Berta heeft heimwee", "goal": "Wees eerder bij het vlot dan Berta", "type": "race", "mode": "boat", "kind": "boat", "at": 434, "metres": 640, "rivals": [["berta", 24.0, 2.6]], "mood": "dag", "stars": [0, 1.0, 2.5], "unit": "voorsprong",
+		"before": [["krullie", "Berta staat al de hele dag naar het zuiden te kijken.", 0], ["lange", "Dat is richting Drenthe?"], ["krullie", "Nee. Maar dat weet zij niet."], ["berta", "Boe."], ["sproet", "ZE START HAAR MOTOR!", 2], ["jij", "Zet een emmer brokken op het vlot. Wie er het eerst is, vangt haar op."]],
+		"after": [["jij", "Rustig maar. Hij komt zondag terug."], ["berta", "Boe."], ["slof", "Ze zegt dat hij nooit zijn tanden poetst als zij er niet op let."], ["jij", "Versta jij haar?"], ["slof", "Nee. Maar ik ken Harm.", 1]],
+		"raft": [["lange", "Een melkbus. Met een kraantje."], ["krullie", "Warm of koud?"], ["berta", "Boe."], ["lange", "Vers.", 1]]},
+	{"part": 33, "week": 17, "eve": true, "name": "Slaap, schaapje", "goal": "Leg aan bij het vuur, en tik een rij van vijf na", "type": "koor", "mode": "boat", "kind": "boat", "at": 40, "mood": "avond", "stars": [1, 2, 3], "unit": "gaar",
+		"before": [["krullie", "Het is elf uur. Ze zijn allemaal wakker. ALLEMAAL.", 2], ["slof", "Harm zingt ze in slaap."], ["jij", "Harm? Zingt?", 2], ["slof", "Nou ja. Hij doet ze na. Een voor een. Dan weten ze dat iedereen er is.", 0], ["sproet", "IK BEN DE EEND!", 1], ["lange", "Dan ben ik de koe. Zeg er niks van.", 0]],
+		"after": [["harm", "Hoorde ik daar mijn stal?", 1], ["jij", "Harm! Het is pas donderdag."], ["harm", "In Drenthe loeit niemand terug.", 0], ["krullie", "Hebt u ons gehoord?"], ["harm", "Tot aan de grote weg. De eend was wat hoog.", 1], ["sproet", "Ik was in vorm.", 1]],
+		"raft": [["harm", "Elf schapen. Ik had er twaalf."], ["slof", "Die ligt hier. Ze wil niet mee."], ["harm", "Dan heb ik er elf.", 1]]},
 ]
 ## What each job teaches; told when it starts.
 const LEARN := {
@@ -353,10 +369,14 @@ const LEARN := {
 	"Statiegeld": "Vlak langs een fles, dan springt hij. Gas los, en hij is zo terug",
 	"Aanlijnplicht": "Uit het zicht blijven telt. Modder blaft als hij ze ziet",
 	"Frederik Willem": "Haar karakter ligt op het vlot. Ze heeft een nieuw gekocht",
+	"Negen balen": "Kijk op het kaartje: de helft drijft op de Wijde",
+	"Het hek stond open": "Leg stil bij de sloot. Links, rechts, links is rennen en klimmen. Laat los als je over het midden bent",
+	"Berta heeft heimwee": "Een koe remt niet voor de bocht. Jij wel, dus snijd hem af",
+	"Slaap, schaapje": "Wacht tot ze klaar zijn, en tik ze dan aan in dezelfde volgorde. Eén keer mag het mis",
 	"De kampioen van 1994": "Om de beurt doet iemand een truc voor. Doe hem na, of je krijgt een letter",
 	"Zeven deuren": "Gas los voor de deur, en blijf liggen tot het liedje uit is",
 	"De lichtjesstoet": "Rustig aan is snel genoeg. Komt er een windvlaag, dan gas helemaal los",
 	"Het slaat los": "De wind duwt van opzij. Stuur flauw, en gebruik niet je volle gas",
 }
 ## What you can do in free roam from then on.
-const OPENS := {"De eerste nacht": "Bommetjes van je eigen vlot", "Lange valt lang": "Een hond op de kant", "Snoek voor vier": "Vissen", "De bak van Geert": "De schuur van Geert", "Vallen voor geld": "De banaan", "Wie at het bier op?": "De natuurkaart", "De piano van Sjaak": "De verhuizing", "Om de mooiste plek": "Het watergevecht", "Tachtig kaarsjes": "Het beestenkoor"}
+const OPENS := {"De eerste nacht": "Bommetjes van je eigen vlot", "Lange valt lang": "Een hond op de kant", "Snoek voor vier": "Vissen", "De bak van Geert": "De schuur van Geert", "Vallen voor geld": "De banaan", "Wie at het bier op?": "De natuurkaart", "De piano van Sjaak": "De verhuizing", "Om de mooiste plek": "Het watergevecht", "Negen balen": "De gans van Harm. Niet aankijken", "Slaap, schaapje": "Het beestenkoor"}

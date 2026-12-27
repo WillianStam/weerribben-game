@@ -1212,3 +1212,12 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 ## Ronde 152: Varen en Spelletjes
 - Veertien kaarten op één pagina gaf heel kleine letters met de telefoon liggend. Vrij varen heeft nu twee kanten: Varen (zes) en Spelletjes (acht). Kom je terug, dan sta je weer aan de kant waar je was.
 
+## Ronde 153: weekend 18, Harm is weg
+- Augustus op het vlot. Boer Harm gaat voor het eerst sinds 1987 op vakantie en laat zijn beesten bij de neef en zijn vrienden achter. Vier klussen: negen balen hooi uit het water vissen, met de stok over de sloot om het hek te sluiten, eerder bij het vlot zijn dan Berta, en 's avonds het beestenkoor, want zonder Harm slaapt er niemand.
+- Op het vlot: een bank van hooi (daar zit Slof nu), een hek dat altijd dicht is met niets eromheen, een melkbus met een kraantje, en een schaap dat niet mee naar huis wil.
+- Nieuwe soort klus in `story.gd`: `koor`, bij hetzelfde vuur als `bak`.
+
+## Ronde 154: niet aankijken, die gans
+- In het vrije varen staat er af en toe een gans op de kant (`gans.gd`, model `gans`). Vaar je haar voorbij, dan komt ze achter je aan: laag over het water, langs je eigen spoor, en eerst sneller dan jij. Met vol gas raak je haar kwijt (500 punten, medaille "Niet aangekeken"). Vaar je rustig, dan staat ze op je boeg, en ben je de helft van je vaart en een stuk broodje kwijt.
+- Zit Modder aan boord, dan durft hij haar soms weg te jagen. Niet 's nachts, niet in een les, het verhaal, een race of een achtervolging.
+

@@ -184,28 +184,43 @@ func saw(air: float) -> void:
 	if air > 0.9 and _bark < 6.0 or air < 0.0: _woof(8.0)
 
 
-## A bank a bit further along the lap, where there is room to come alongside.
-func _wait_here() -> bool:
+## A bank a bit further along the lap, where there is room to come alongside: [where, how high, looking which way, where on the lap].
+static func bank(main_, close := 62.0, away := 520.0) -> Array:
 	var n: int = Map.route.size()
 	for i in range(10, 180, 2):
-		var a: Vector2 = Map.route[(main.route_at + i) % n]
-		var d: Vector2 = (Map.route[(main.route_at + i + 2) % n] - a).normalized()
+		var a: Vector2 = Map.route[(main_.route_at + i) % n]
+		var d: Vector2 = (Map.route[(main_.route_at + i + 2) % n] - a).normalized()
 		for side in [1.0, -1.0]:
 			var out: Vector2 = d.orthogonal() * side
 			for k in 14:
 				var p: Vector2 = a + out * float(k)
 				var off := Map.water_distance(p)
 				if off < 0.7: continue
-				var far: float = p.distance_to(main.boat.pos)
+				var far: float = p.distance_to(main_.boat.pos)
 				# Mown grass behind a timber bank: in the reed nobody would see him.
-				if off < 1.8 and k < 11 and far > 62.0 and far < 520.0 and Map._sample(p, 3) < 30.0 and Map.ground(p) < 1.0 and not Map.reeds(p) and Map.trees.all(func(q): return Vector2(q[0], q[1]).distance_squared_to(p) > 9.0):
-					near_at = (main.route_at + i) % n
-					pos = p
-					_y = maxf(Map.ground(p), 0.35 if Map._sample(p, 3) < 30.0 else -1.0)
-					_yaw = atan2(out.x, out.y)
-					return true
+				if off < 1.8 and k < 11 and far > close and far < away and Map._sample(p, 3) < 30.0 and Map.ground(p) < 1.0 and not Map.reeds(p) and Map.trees.all(func(q): return Vector2(q[0], q[1]).distance_squared_to(p) > 9.0):
+					return [p, maxf(Map.ground(p), 0.35), atan2(out.x, out.y), (main_.route_at + i) % n]
 				break
-	return false
+	return []
+
+
+func _wait_here() -> bool:
+	var there := bank(main)
+	if there.is_empty(): return false
+	pos = there[0]
+	_y = there[1]
+	_yaw = there[2]
+	near_at = there[3]
+	return true
+
+
+## Does he dare? Now and then.
+var _dares := 0.0
+func brave() -> bool:
+	if _clock < _dares: return false
+	_dares = _clock + 9.0
+	_woof(3.0)
+	return randf() < 0.4
 
 
 func update(dt: float) -> void:
