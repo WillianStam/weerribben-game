@@ -379,7 +379,7 @@ func _arena() -> Vector2: return _nearest(Array(Map.circuit), func(q): return q.
 
 
 ## Only at the very end does everybody get off.
-func may_land() -> bool: return part == 4
+func may_land() -> bool: return part == 4 and (next_day or hour > 0.80 or sort == "kou")
 
 
 func bump() -> void: bumps += 1
@@ -407,7 +407,8 @@ func step(dt: float) -> void:
 	if not on or over: return
 	_t += dt
 	if next_day and tent.visible and main.boat.pos.distance_to(_camp[0]) > 140.0: tent.stop()
-	hour = move_toward(hour, PARTS[part][2], PACE * dt)
+	# Home early: the sun hurries up a little, for nobody lights a fire in broad daylight.
+	hour = move_toward(hour, PARTS[part][2], PACE * dt * (3.0 if part == 4 and not next_day and hour < 0.80 and main.boat.speed < 4.0 else 1.0))
 	_look -= dt
 	if _look <= 0.0:
 		_look = 0.4

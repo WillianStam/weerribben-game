@@ -84,16 +84,22 @@ func finish(after: Callable) -> void:
 	var pts: Dictionary = run().pts
 	_write({})
 	if mine == 0: main.prizes.add("cup")
+	blocks(names, CUPS[which].name, WORDS, func():
+		after.call({"title": "%s is van jou!" % CUPS[which].name if mine == 0 else "%s in %s" % [PLACE[mine], CUPS[which].name.replace("De", "de")], "stars": won,
+			"rows": names.map(func(n): return "%d.  %s  %d punten" % [names.find(n) + 1, "Jij" if n == "jij" else n, pts[n]])}))
+
+
+## Three blocks on the water, for these five; after it what comes next.
+func blocks(names: Array, title: String, words: Dictionary, after: Callable) -> void:
 	_build(names)
 	var first: String = names[0]
 	var film := {"line": LINE, "at": 408, "mood": "avond", "shots": [
-		{"sec": 4.0, "cam": [[-9, 13, 4.2], [-5, 9.5, 2.6]], "see": [[0, 0, 1.4], [0, 0, 1.6]], "fov": 46, "say": ["geert", "%s! Dit is de uitslag, en ik doe niet aan discussie." % CUPS[which].name], "put": {"geert": [7.5, 3.0, 0.0]}},
+		{"sec": 4.0, "cam": [[-9, 13, 4.2], [-5, 9.5, 2.6]], "see": [[0, 0, 1.4], [0, 0, 1.6]], "fov": 46, "say": ["geert", "%s! Dit is de uitslag, en ik doe niet aan discussie." % title], "put": {"geert": [7.5, 3.0, 0.0]}},
 		{"sec": 3.2, "cam": [[2.6, 4.6, 1.9], [1.9, 4.6, 1.9]], "see": [[1.0, 0, 1.4], [0.4, 0, 1.6]], "fov": 48, "say": ["geert", "Derde: %s. Tweede: %s." % [_name(names[2]), _name(names[1])]]},
-		{"sec": 5.0, "cam": [[0.9, 4.8, 2.0], [0.2, 6.2, 2.2]], "see": [[0, 0, 2.75], [0, 0, 2.55]], "fov": 46, "say": [first.to_lower(), WORDS[first]], "sound": ["finish", 1.0]}]}
+		{"sec": 5.0, "cam": [[0.9, 4.8, 2.0], [0.2, 6.2, 2.2]], "see": [[0, 0, 2.75], [0, 0, 2.55]], "fov": 46, "say": [first.to_lower(), words[first]], "sound": ["finish", 1.0]}]}
 	main.scene.begin("cup", func():
 		_clear()
-		after.call({"title": "%s is van jou!" % CUPS[which].name if mine == 0 else "%s in %s" % [PLACE[mine], CUPS[which].name.replace("De", "de")], "stars": won,
-			"rows": names.map(func(n): return "%d.  %s  %d punten" % [names.find(n) + 1, "Jij" if n == "jij" else n, pts[n]])}), film)
+		after.call(), film)
 
 
 static func _name(n: String) -> String: return "die neef van me" if n == "jij" else n

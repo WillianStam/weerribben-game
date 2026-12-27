@@ -1114,3 +1114,25 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - De beste foto van elk dier komt op de kalender, met sterren en een record per dorp. De kalender kun je rondsturen.
 - Dieren van de natuurkaart staan niet meer verder van het vaarwater dan je kunt zien. In Belt-Schutsloot stond bijna de helft te ver weg.
 
+## Ronde 136: geluid dat niet kraakt
+
+- Gemeten: met radio, motor, plons en gejuich tegelijk kwam het geluid 3,6 dB boven wat een luidspreker aankan. In een op de tien metingen op zo'n moment ging het te hard.
+- De webpagina heeft nu een begrenzer (`shell.html`): alleen de pieken worden zachter, de rest blijft gelijk. Nagemeten in Chrome: 8 dB te hard komt eruit als net niet te hard, zacht geluid blijft even zacht. De filmpjes krijgen hetzelfde geluid.
+
+## Ronde 137: fierljeppen
+
+- **In elk dorp een sloot met een stok** (`fierljep.gd`): een aanloop van planken, een polsstok en een zandbak aan de overkant. Lig je er stil, dan komt er een knop.
+- Links en rechts om de beurt tikken is rennen, en in de stok is het klimmen. Omhoog vegen (of de knop) is loslaten. De stok is echt nagerekend: ren je te langzaam, dan komt hij terug, en klim je te vroeg, dan blijft hij bovenin hangen.
+- Tien punten per meter en 30 voor wie droog overkomt. Drie sprongen, de verste telt. Twee medailles, een kaart onder Vrij varen, en ook in de hoed bij de waterspelen.
+- De sloten zijn gezocht met een script: negen tot elf meter breed, gras aan beide kanten, geen huis, boom of brug in de weg.
+- Proef `fierljep.gd`: te langzaam, goed, te lang gewacht, en gewone duimen.
+
+## Ronde 138: de waterspelen in je eentje
+
+- De waterspelen (driekamp, drie uit de hoed, zevenkamp) kun je nu ook alleen spelen (`beurt.gd`, `solo`). Je neemt het op tegen Sproet, Lange, Krullie en Slof. Ieder heeft iets waar hij goed in is, en zegt dat van tevoren ook.
+- Na elk onderdeel de stand, en aan het eind de drie blokken op het water met de beker (`cup.gd`, `blocks`). Win je, dan zijn ze de volgende keer beter; word je laatste, dan doen ze rustiger aan.
+- Medaille "Kampioen van de waterspelen". Voor je eigen records telt het niet.
+- Op de kaarten van Vrij varen staan de kalender en het fierljeppen nu goed in beeld.
+- Een hele dag: kwam je vroeg thuis (het dier van de dag zat dan vlak bij huis), dan zat iedereen op klaarlichte dag bij het vuur. Nu stappen ze pas uit als de zon zakt, en die haast zich een beetje.
+- Nieuwe test `geheugen`: alle spelletjes worden steeds opnieuw gestart en gestopt, en er mag niets blijven groeien. Er bleek geen lek te zijn.
+

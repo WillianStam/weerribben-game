@@ -98,6 +98,8 @@ func setup(new_main: Node) -> void:
 
 ## The same five the whole game through. dry: not in the water, so a shirt instead of the vest.
 static func dress(p: Person, n: int, dry := false) -> void:
+	# Less than nothing: that is you, and you are dressed already.
+	if n < 0: return
 	var f: Dictionary = FRIENDS[n]
 	var skin: Color = Feest.SKINS[f.skin]
 	p.wear("feest", {0: skin, 1: Feest.TINTS[[1, 3, 2, 5, 4][n]] if dry else skin, 2: Feest.TINTS[(n * 2 + 1) % 6], 3: Color(0.9, 0.88, 0.84), 4: Feest.HAIRS[f.hair], 5: Color(0.95, 0.45, 0.10)}, false, shirt(n) if dry else f.parts, f.pattern)

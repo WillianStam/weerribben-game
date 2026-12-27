@@ -515,6 +515,8 @@ func _ready() -> void:
 	add_child(keil)
 	add_child(slinger)
 	slinger.setup(self)
+	add_child(fierljep)
+	fierljep.setup(self)
 	add_child(helling)
 	helling.setup(self)
 	band.setup(self)
@@ -1163,6 +1165,7 @@ var baan = Baan.new()
 var keil = preload("res://scripts/keilen.gd").new()
 ## The rope in the tree.
 var slinger = preload("res://scripts/slinger.gd").new()
+var fierljep = preload("res://scripts/fierljep.gd").new()
 var helling = preload("res://scripts/helling.gd").new()
 var band = preload("res://scripts/gitaar.gd").new()
 var knal = preload("res://scripts/knal.gd").new()
@@ -1330,7 +1333,7 @@ func _page(page: String) -> void:
 			world.mood(mood)
 			if outing == "kamp":
 				world.mood("dag")
-				m.ready_page("vrij", {"title": "De waterspelen", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": [], "kind": kind, "info": "", "bars": [], "moods": range(2, 5).map(func(n): return [str(n), Beurt.WORDS[n]]), "mood": str(maxi(players, 2)), "places": Beurt.PLANS, "place": plan, "goal": "Op één telefoon, om de beurt. " + Beurt.ABOUT[plan] + " Wie laatste wordt, haalt de patat.", "record": "", "start": "Beginnen", "begin": "kamp"})
+				m.ready_page("vrij", {"title": "De waterspelen", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": [], "kind": kind, "info": "", "bars": [], "moods": range(1, 5).map(func(n): return [str(n), Beurt.WORDS[n]]), "mood": str(players), "places": Beurt.PLANS, "place": plan, "goal": ("Jij tegen Sproet, Lange, Krullie en Slof. " if players < 2 else "Op één telefoon, om de beurt. ") + Beurt.ABOUT[plan] + " Wie laatste wordt, haalt de patat.", "record": "", "start": "Beginnen", "begin": "kamp"})
 				return
 			if outing == "sjouw":
 				world.mood("dag")
@@ -1363,6 +1366,10 @@ func _page(page: String) -> void:
 				var s: Dictionary = band.SONGS[band.song]
 				var had: int = band.record(s.key)
 				m.ready_page("vrij", {"title": "Gitaar bij het vuur", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": [], "kind": kind, "info": "", "bars": [], "moods": band.SONGS.map(func(q): return [q.key, q.name]), "mood": s.key, "goal": "Kroonkurken rollen naar je duimen. Tik als er een in de ring ligt, dan speel jij de noot. Gaat het lekker, dan klappen je vrienden mee, en daarna gaan ze zingen. " + ("Op de wijs van %s." % s.tune if s.key != "vlooien" else "Snel, en met twee duimen tegelijk."), "record": ["Nog niet gespeeld", "Je beste: 1 ster", "Je beste: 2 sterren", "Je beste: 3 sterren"][had], "start": "Spelen", "begin": "gitaar"})
+				return
+			if outing == "fierljep":
+				var far_: int = fierljep.record()
+				m.ready_page("vrij", {"title": "Fierljeppen", "levels": OUTINGS, "level": outing, "mode": "boat", "boats": [], "kind": kind, "info": "", "bars": [], "goal": "Een sloot, een stok, en de overkant. Tik links en rechts om te rennen, spring in de stok en klim door. Veeg omhoog om los te laten. Drie sprongen, de verste telt. Droog aan de overkant is 30 punten extra.", "record": "Record: %d punten" % far_ if far_ > 0 else "", "start": "Aanloop nemen", "begin": "fierljep"})
 				return
 			if outing == "steek":
 				world.mood("dag")
@@ -1492,7 +1499,7 @@ func _set_pin(at: Vector2) -> bool:
 func _chart(back: Callable) -> void:
 	hud.menus.course = course if game == "vrij" and mode == "boat" and resting else null
 	hud.menus.pinned = _set_pin
-	hud.menus.chart(prizes, boat.pos, boat.yaw, life.landmarks.marks + ([[life.schip.pos, "boot", "Vrachtschip"]] if life.schip.on else []) + ([[slinger.SPOTS[Map.place][0], "touw"]] if slinger.SPOTS.has(Map.place) else []) + ([[helling.SPOTS[Map.place][0], "slot", "Trailerhelling"]] if helling.SPOTS.has(Map.place) else []) + [[Life.Snack.at, "friet"]] + ([[Life.Party.MID, "vlag"]] if Map.place in ["belt", "beulaker"] else []) + ([[Life.Sluis.at(16.0, 0.0), "sluis", "Sluis"]] if Map.place == "zwartsluis" else []) + ([[Life.Feest.MID, "krat"]] if Map.place == "belt" else []) + ([[Life.Beulake.AT, "toren"]] if life.beulake.shown else []) + life.passage.exits.map(func(e): return [e.at, "boot", Map.PLACES[e.to].name]), back)
+	hud.menus.chart(prizes, boat.pos, boat.yaw, life.landmarks.marks + ([[life.schip.pos, "boot", "Vrachtschip"]] if life.schip.on else []) + ([[slinger.SPOTS[Map.place][0], "touw"]] if slinger.SPOTS.has(Map.place) else []) + ([[fierljep.SPOTS[Map.place][0], "vlag", "Fierljeppen"]] if fierljep.SPOTS.has(Map.place) else []) + ([[helling.SPOTS[Map.place][0], "slot", "Trailerhelling"]] if helling.SPOTS.has(Map.place) else []) + [[Life.Snack.at, "friet"]] + ([[Life.Party.MID, "vlag"]] if Map.place in ["belt", "beulaker"] else []) + ([[Life.Sluis.at(16.0, 0.0), "sluis", "Sluis"]] if Map.place == "zwartsluis" else []) + ([[Life.Feest.MID, "krat"]] if Map.place == "belt" else []) + ([[Life.Beulake.AT, "toren"]] if life.beulake.shown else []) + life.passage.exits.map(func(e): return [e.at, "boot", Map.PLACES[e.to].name]), back)
 
 
 ## The button beside a piece of news.
@@ -1638,7 +1645,7 @@ func _news(what: String) -> void:
 				world.arrive(boat.pos)
 				break
 		return
-	if what in ["banaan", "sjouw", "nat", "gitaar", "bak", "steek", "zoek", "kalender"]:
+	if what in ["banaan", "sjouw", "nat", "gitaar", "bak", "steek", "zoek", "kalender", "fierljep"]:
 		outing = what
 		_page("vrij")
 		return
@@ -1715,10 +1722,11 @@ func _begin(what: String) -> void:
 		"gitaar": play_guitar()
 		"bak": play_grill()
 		"steek": play_still("steek")
+		"fierljep": play_still("fierljep")
 		_:
 			# The first time out: how to sail, and what the police thinks of it.
 			var todo := ["varen", "ogen"].filter(func(k): return not lesson.known.has(k) and (k != "varen" or story.done.is_empty()))
-			var off: Callable = play_day if what == "dag" else play_turns.bind(maxi(players, 2), {"drie": Beurt.ALL, "lot": [], "zes": Beurt.SEVEN}[plan]) if what == "kamp" else play_turns.bind(players, ["banaan"]) if what == "banaan" and players > 1 else play_banana if what == "banaan" else play_turns.bind(players, ["nat"]) if what == "nat" and players > 1 else play_fight if what == "nat" else play_moving.bind(_move_to()) if what == "sjouw" else play_hide.bind(begin_at) if what == "zoek" else play_calendar.bind(begin_at) if what == "kalender" else play.bind(false)
+			var off: Callable = play_day if what == "dag" else play_turns.bind(players, {"drie": Beurt.ALL, "lot": [], "zes": Beurt.SEVEN}[plan]) if what == "kamp" else play_turns.bind(players, ["banaan"]) if what == "banaan" and players > 1 else play_banana if what == "banaan" else play_turns.bind(players, ["nat"]) if what == "nat" and players > 1 else play_fight if what == "nat" else play_moving.bind(_move_to()) if what == "sjouw" else play_hide.bind(begin_at) if what == "zoek" else play_calendar.bind(begin_at) if what == "kalender" else play.bind(false)
 			if mode != "boat" or waters != "belt" or Map.place != "belt" or todo.is_empty(): off.call()
 			elif todo.size() == 1: lesson.begin(todo[0], off)
 			else: lesson.begin(todo[0], func(): lesson.begin(todo[1], off))
@@ -2004,6 +2012,12 @@ func play_still(part: String) -> void:
 		boat.place(there[0], there[1], 0.0)
 		world.arrive(boat.pos)
 		slinger.begin()
+		return
+	if part == "fierljep":
+		var there: Array = fierljep.berth()
+		boat.place(there[0], there[1], 0.0)
+		world.arrive(boat.pos)
+		fierljep.begin()
 		return
 	if part == "steek":
 		steek.begin()
@@ -2302,6 +2316,7 @@ func _off() -> void:
 	bom.leave()
 	keil.leave()
 	slinger.leave()
+	fierljep.leave()
 	helling.leave()
 	bak.leave()
 	steek.leave()
@@ -2499,6 +2514,7 @@ func _main_menu() -> void:
 	cup.on = false
 	Strijd.wanted = false
 	slinger.leave()
+	fierljep.leave()
 	helling.leave()
 	bak.leave()
 	steek.leave()
@@ -2591,6 +2607,7 @@ func _pause() -> void:
 	bom.leave()
 	keil.leave()
 	slinger.leave()
+	fierljep.leave()
 	helling.leave()
 	bak.leave()
 	steek.leave()
@@ -2778,7 +2795,7 @@ func _job_done(good: bool, stars: int, value: float, why: String) -> void:
 
 
 ## Weather for sailing around, and the stars that bring it.
-const OUTINGS := [["dag", "Een hele dag"], ["vrij", "Vrij varen"], ["banaan", "De banaan"], ["nat", "Het watergevecht"], ["zoek", "Verstoppertje"], ["kalender", "De kalender"], ["sjouw", "De verhuizing"], ["gitaar", "Gitaar bij het vuur"], ["bak", "De barbecue"], ["steek", "Het steekspel"], ["kamp", "De waterspelen"]]
+const OUTINGS := [["dag", "Een hele dag"], ["vrij", "Vrij varen"], ["banaan", "De banaan"], ["nat", "Het watergevecht"], ["zoek", "Verstoppertje"], ["kalender", "De kalender"], ["sjouw", "De verhuizing"], ["gitaar", "Gitaar bij het vuur"], ["bak", "De barbecue"], ["steek", "Het steekspel"], ["fierljep", "Fierljeppen"], ["kamp", "De waterspelen"]]
 ## The same on cards: a line about each, the colour and the picture.
 const OUTING_CARDS := {
 	"dag": ["Met je vrienden, tot het vuur", Color(0.62, 0.40, 0.12), "dag"],
@@ -2790,8 +2807,9 @@ const OUTING_CARDS := {
 	"sjouw": ["Een piano achter je boot", Color(0.62, 0.26, 0.20), "sjouw"],
 	"gitaar": ["Speel zo dat iedereen meezingt", Color(0.52, 0.26, 0.10), "gitaar"],
 	"bak": ["Goudbruin, en niet voor de eend", Color(0.60, 0.20, 0.12), "bak"],
+	"fierljep": ["Over de sloot. Of erin", Color(0.30, 0.44, 0.14), "fierljep"],
 	"steek": ["Stoot ze van hun plank", Color(0.12, 0.42, 0.40), "steek"],
-	"kamp": ["Met zijn allen op één telefoon", Color(0.16, 0.28, 0.58), "kamp"]}
+	"kamp": ["Zeven spelletjes, één beker", Color(0.16, 0.28, 0.58), "kamp"]}
 const MOODS := [["dag", "Overdag", 0], ["avond", "Avondzon", 3], ["lente", "Lente", 5], ["mist", "Mist", 7], ["nacht", "Nacht", 12], ["storm", "Storm", 18], ["herfst", "Herfst", 22], ["winter", "Winter", 25], ["kerstnacht", "Kerstnacht", 32], ["oudjaar", "Oudejaarsnacht", 40]]
 
 
@@ -3094,6 +3112,7 @@ func _physics_process(dt: float) -> void:
 		bom.step(dt)
 		keil.step(dt)
 		slinger.step(dt)
+		fierljep.step(dt)
 		helling.step(dt)
 		band.step(dt)
 		knal.step(dt)
@@ -3443,6 +3462,8 @@ func _show(dt: float) -> void:
 	keil.update(dt)
 	slinger.offer(dt)
 	slinger.update(dt)
+	fierljep.offer(dt)
+	fierljep.update(dt)
 	helling.offer(dt)
 	steek.offer(dt)
 	helling.update(dt)
@@ -3501,6 +3522,9 @@ func _show(dt: float) -> void:
 		arrow.visible = false
 	elif slinger.on:
 		slinger.view(cam, portrait, dt)
+		arrow.visible = false
+	elif fierljep.on:
+		fierljep.view(cam, portrait, dt)
 		arrow.visible = false
 	elif helling.on:
 		helling.view(cam, portrait, dt)

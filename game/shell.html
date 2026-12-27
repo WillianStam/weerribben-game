@@ -116,8 +116,29 @@ const STUKS = [/*STUKS*/];
 	const soort = M && ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(s => M.isTypeSupported(s));
 	if (P && window.AudioDestinationNode) {
 		const aan = P.connect, af = P.disconnect;
-		P.connect = function (naar, ...rest) { if (naar instanceof AudioDestinationNode) uit.add(this); return aan.call(this, naar, ...rest); };
-		P.disconnect = function (...wat) { if (!wat.length || wat[0] instanceof AudioDestinationNode) uit.delete(this); return af.apply(this, wat); };
+		// Radio, motor, siren and a splash at once is more than a loudspeaker can take: that crackles. So everything goes through
+		// a gate that only holds back the peaks. The gain undoes what a compressor adds by itself.
+		const poorten = new WeakMap(), poort = c => {
+			if (window.OfflineAudioContext && c instanceof OfflineAudioContext) return null;
+			if (!poorten.has(c)) {
+				let k = null;
+				try {
+					k = c.createDynamicsCompressor(); k.threshold.value = -6; k.knee.value = 6; k.ratio.value = 12; k.attack.value = 0.002; k.release.value = 0.12;
+					const g = c.createGain(); g.gain.value = 0.79; aan.call(k, g); aan.call(g, c.destination); uit.add(g);
+				} catch (e) { k = null; }
+				poorten.set(c, k);
+			}
+			return poorten.get(c);
+		};
+		P.connect = function (naar, ...rest) {
+			if (naar instanceof AudioDestinationNode) { const k = poort(this.context); if (k) { aan.call(this, k, ...rest); return naar; } uit.add(this); }
+			return aan.call(this, naar, ...rest);
+		};
+		P.disconnect = function (...wat) {
+			if (wat[0] instanceof AudioDestinationNode && poorten.get(this.context)) wat[0] = poorten.get(this.context);
+			else if (!wat.length || wat[0] instanceof AudioDestinationNode) uit.delete(this);
+			return af.apply(this, wat);
+		};
 	}
 	let rec = null, tap = null, stukjes = [], film = null, beurt = 0;
 	const los = () => { if (tap) for (const n of tap.van) try { n.disconnect(tap.naar); } catch (e) {} tap = null; };
