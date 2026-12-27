@@ -19,12 +19,15 @@ varying float high;
 varying float far;
 varying float along;
 varying float tall;
+varying float low_;
 void vertex() {
 	along = UV.x;
 	tall = UV.y;
 	high = VERTEX.y;
 	far = length((MODELVIEW_MATRIX * vec4(VERTEX.x, 0.0, VERTEX.z, 1.0)).xyz);
-	vec3 to = (MODELVIEW_MATRIX * vec4(VERTEX.x, mix(-1.0, VERTEX.y, smoothstep(230.0, 360.0, far)), VERTEX.z, 1.0)).xyz;
+	// From a balloon you look over it and the line would float: it sinks away while you rise.
+	low_ = 1.0 - smoothstep(8.0, 20.0, CAMERA_POSITION_WORLD.y);
+	vec3 to = (MODELVIEW_MATRIX * vec4(VERTEX.x, mix(-1.0, VERTEX.y * low_, smoothstep(230.0, 360.0, far)), VERTEX.z, 1.0)).xyz;
 	// A little in front of the trees that really stand there: those have faded to white specks by then.
 	VERTEX = to * min(1.0, 700.0 / length(to)) * mix(1.0, 0.86, smoothstep(260.0, 360.0, far));
 }
@@ -40,7 +43,7 @@ void fragment() {
 	vec2 b = crown(along / 6.3 + 0.4, 7.0);
 	float woods = smoothstep(3.0, 5.0, tall);
 	float top = mix(tall, tall * max(a.x, b.x * 0.92) + 0.35 * sin(along * 2.3) * sin(along * 1.1), woods);
-	if (high > top) discard;
+	if (high > top || low_ < 0.02) discard;
 	float tree = a.x > b.x * 0.92 ? a.y : b.y;
 	// Lighter on top of each crown, dark and hazy at the foot.
 	vec3 c = wood * mix(1.0, 0.75 + 0.55 * tree, woods) * mix(0.80, 1.35, clamp(high / max(top, 1.0), 0.0, 1.0));

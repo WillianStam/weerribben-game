@@ -1303,3 +1303,10 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - Blote ruggen hebben een ruggengraat en schouderbladen. De hond draait zijn kop altijd langs voren: hij kon hem achterlangs draaien, als een uil (`hond.gd`).
 - De trailer heeft een storm op de plas en een kerstnacht in plaats van gewone winter.
 
+## Ronde 173: hele golven
+- Het water met spiegeling telde als doorzichtig, waardoor de achterkant van een golf in de storm over zijn eigen top heen werd getekend (rechte happen uit de golven, sinds ronde 166). Het schrijft nu zijn diepte weg (`world.gd`, WATER), en het grove watervlak duikt onder het fijne.
+- De parkeerplaats aan de vaart in Belt was een leeg veld. Er staan nu zes stationwagens in eigen kleuren, twee met een lege trailer, en er zijn vakken (`parkeer.gd`, dezelfde auto als op de trailerhelling). Asfalt is grijs in plaats van bruin.
+- Gevels in de schaduw krijgen licht van de lucht en het water: bakstenen blijven daar rood in plaats van zwart (`world.gd`, VILLAGE).
+- Wandelaars en toeristen zwaaien met een echte hand: palm, vier vingers en een duim in plaats van een bol (`mapdata/people.py`, `hand`). Hun jas heeft zachte plooien, een rits en een zoom, en in avondlicht houden ze vorm (`people.gd`).
+- Van bovenaf (luchtballon) zweefde de horizonlijn van ronde 172 als een ring boven het meer. Hij zakt nu weg terwijl je stijgt (`shore.gd`, `low_`).
+

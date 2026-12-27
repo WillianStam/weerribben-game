@@ -2,7 +2,7 @@
 Writes game/figures/tourists.bin and .json, laid out like village.bin."""
 import json, math, os, zlib
 import numpy as np
-from people import body, walker, cyclist, JEANS, SKIN
+from people import body, hand, walker, cyclist, JEANS, SKIN
 from shapes import Mesh, V
 OUT = os.path.join(os.path.dirname(__file__), "..", "game", "figures")
 def legs(m, col, shoe, bare=False):
@@ -12,7 +12,7 @@ def legs(m, col, shoe, bare=False):
 def arm(m, s, pts=None):
     """Without points: hangs and swings. With points: stays where it is."""
     if pts is None:
-        l = 3 if s < 0 else 4; m.tube([(s * .135, 1.415, .002), (s * .184, 1.385, 0), (s * .218, 1.27, .002), (s * .252, 1.10, .01)], [.034, .055, .055, .050], (1, 1, 1), 6, l, 1.36, 0.0); m.tube([(s * .26, 1.10, .01), (s * .25, .88, -.06)], [.044, .038], SKIN, 6, l, 1.36); m.ball((s * .25, .84, -.07), .045, SKIN, 5, 4, l, 1.36); return
+        l = 3 if s < 0 else 4; m.tube([(s * .135, 1.415, .002), (s * .184, 1.385, 0), (s * .218, 1.27, .002), (s * .252, 1.10, .01)], [.034, .055, .055, .050], (1, 1, 1), 6, l, 1.36, 0.0); m.tube([(s * .26, 1.10, .01), (s * .25, .88, -.06)], [.044, .038], SKIN, 6, l, 1.36); hand(m, (s * .25, .88, -.06), (-s * .04, -1, -.18), SKIN, l, 1.36, s); return
     m.tube([(s * .135, 1.415, .002), (s * .186, 1.380, -.005), pts[0]], [.034, .056, .050], (1, 1, 1), 6, a=0.0); m.tube([pts[0], pts[1]], [.044, .038], SKIN, 6); m.ball(pts[1], .045, SKIN, 5, 4)
 def camera(m, at): x, y, z = at; m.box((x, y, z), (.15, .10, .08), (.07, .07, .08)); m.tube([(x, y, z - .03), (x, y, z - .12)], [.042, .046], (.12, .12, .13), 8)
 def brim(m, hd, r, col, band): m.tube([hd + V(0, .045, .02), hd + V(0, .062, .02)], [r, r * .94], col, 12); m.tube([hd + V(0, .06, .02), hd + V(0, .10, .02)], [.118, .114], band, 10); m.ball(hd + V(0, .09, .02), (.112, .085, .118), col, 9, 5)

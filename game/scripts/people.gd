@@ -10,7 +10,11 @@ global uniform float low_sun;
 uniform float t = 0.0;
 uniform float cold = 0.0;
 varying vec3 paint;
+varying vec3 rest_;
+varying float coat;
 void vertex() {
+	rest_ = VERTEX;
+	coat = 1.0 - step(0.5, COLOR.a);
 	int limb = int(UV.x + 0.5);
 	vec3 rest = VERTEX;
 	float ph = INSTANCE_CUSTOM.a;
@@ -54,7 +58,16 @@ void vertex() {
 }
 void fragment() {
 	ALBEDO = paint;
-	EMISSION = paint * vec3(0.95, 0.70, 0.60) * low_sun;
+	if (coat > 0.5 && rest_.y < 1.47 && rest_.z > -0.35) {
+		// Folds from the armpit, a hem, and a zip down the front.
+		float side = abs(rest_.x);
+		float fold = mix(sin((rest_.y + side * 0.7) * 74.0 + rest_.z * 26.0), sin((rest_.y * 0.6 - side * 1.1) * 40.0 + sin(rest_.x * 23.0 + rest_.y * 9.0) * 2.2) * sin(rest_.x * 31.0 + rest_.y * 7.0 + rest_.z * 19.0), step(side, 0.19));
+		ALBEDO *= 1.0 + 0.055 * fold - 0.20 * smoothstep(0.018, 0.012, abs(rest_.y - 0.965)) - 0.30 * smoothstep(0.007, 0.004, side) * step(rest_.z, -0.02) - 0.16 * smoothstep(1.385, 1.41, rest_.y);
+	}
+	// Water and sky light it from above and from one side: evenly all round would make it a paper doll.
+	vec3 way_ = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	float form = 0.30 + 0.85 * smoothstep(-0.7, 1.0, dot(way_, normalize(vec3(0.45, 0.70, 0.55))));
+	EMISSION = paint * vec3(0.95, 0.70, 0.60) * low_sun * form;
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.2;
 }

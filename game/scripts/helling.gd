@@ -80,6 +80,9 @@ func setup(new_main: Node) -> void:
 		var m: Node3D = load("res://models/trailer.glb").instantiate()
 		for g in m.find_children("*", "MeshInstance3D", true, false): _parts[String(g.name)] = g.mesh
 		m.free()
+		var park := preload("res://scripts/parkeer.gd").new()
+		add_child(park)
+		park.setup(_parts)
 		_slip = _piece("helling", self)
 		_slip.transform = _frame
 		_slip.visibility_range_end = 300.0

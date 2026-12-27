@@ -184,7 +184,8 @@ func storm() -> void:
 		var b = main.boat
 		var f := Boat.dir(b.yaw)
 		var s := Vector2(-f.y, f.x)
-		_look(_flat(b.pos + f * 4.6 + s * 4.4, 2.3), _flat(b.pos - f * 0.4, b.y + 0.9), 56.0)
+		var far := 1.55 if root.size.y > root.size.x else 1.0
+		_look(_flat(b.pos + (f * 4.6 + s * 4.4) * far, 2.3 * far), _flat(b.pos + f * 0.3, b.y + 0.9), 56.0)
 		await process_frame
 		if i > 40: await _save()
 

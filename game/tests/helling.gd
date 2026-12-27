@@ -60,6 +60,8 @@ func _run() -> void:
 	main.countdown = 0.0
 	main.life._calm = 999.0
 	h = main.helling
+	const Parkeer := preload("res://scripts/parkeer.gd")
+	check(Parkeer.SPOTS.belt.all(func(s): return Map.water_distance(s[0]) > 2.5 and Map.road_distance(s[0]) < 0.0), "de geparkeerde auto's staan op het asfalt, niet in het water")
 	var there: Array = h.berth()
 	check(Map.water_distance(there[0]) < -2.0, "je boot ligt ernaast in het water")
 	main.boat.place(there[0], there[1], 0.0)

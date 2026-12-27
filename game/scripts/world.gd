@@ -132,6 +132,8 @@ void sky() {
 
 const WATER := "
 shader_type spatial;
+// Water that looks at the screen counts as see-through: without this the back of a wave is drawn over its own top.
+render_mode depth_draw_always;
 " + LOOKUP + Lamp.BEAM + "
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform sampler2D ripples : hint_normal, repeat_enable, filter_linear_mipmap;
@@ -149,9 +151,13 @@ vec2 drops(vec2 p) {
 }
 varying vec3 w;
 void vertex() {
+	vec2 rim = VERTEX.xz;
 	w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float dist = length(w.xz - CAMERA_POSITION_WORLD.xz);
 	VERTEX.y += wave(w.xz, metres(tile(w.xz).r)) * (1.0 - smoothstep(70.0, 125.0, dist));
+	// The coarse ring runs on under the fine one: there it dives, or its big flat pieces stick through the waves of a storm.
+	float ring = MODEL_MATRIX[3].y;
+	if (ring < -0.01 && ring > -0.03 && max(abs(rim.x), abs(rim.y)) < 61.0) VERTEX.y -= 0.05 + 0.95 * wet;
 }
 void fragment() {
 	float far = clamp(-VERTEX.z / 90.0, 0.0, 1.0);
@@ -325,7 +331,7 @@ void fragment() {
 	}
 	vec3 mud = vec3(0.13, 0.092, 0.050) * (0.6 + 0.8 * fine) * (0.7 + 0.6 * tiny);
 	vec3 c = mix(mud, grass, max(mass, smoothstep(0.1, 0.9, d + (mid - 0.5) * 1.2 + firm(q) * 1.9)));
-	vec3 asphalt = vec3(0.115, 0.113, 0.112) * (0.75 + 0.5 * fine);
+	vec3 asphalt = vec3(0.128, 0.137, 0.154) * (0.80 + 0.4 * fine) * (0.86 + 0.28 * tiny) * (0.88 + 0.30 * smoothstep(0.35, 0.65, big));
 	float path = (1.0 - smoothstep(0.1, 0.7, road + (tiny - 0.5) * 0.5)) * step(0.0, d) * (1.0 - mass);
 	c = mix(c, vec3(0.27, 0.25, 0.20) * (0.7 + 0.6 * fine) * (0.75 + 0.5 * tiny), path);
 	c = mix(c, asphalt, (1.0 - smoothstep(-0.35, -0.05, road + (mid - 0.5) * 0.3)) * step(0.0, d));
@@ -690,6 +696,11 @@ void fragment() {
 	}
 	ALBEDO = c;
 	EMISSION += c * LAMP * beam_on(place) * 2.0;
+	if (kind < 9 || kind == 17 || kind == 14) {
+		// A wall sees half the sky and the light water before it: on the shady side the bricks stay red instead of black.
+		float stands = 1.0 - smoothstep(0.15, 0.55, abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y));
+		EMISSION += (c + 0.006) * vec3(0.30, 0.34, 0.42) * stands * (1.0 - clamp(lit, 0.0, 1.0)) * (1.0 - 0.6 * pale);
+	}
 	ROUGHNESS = rough;
 	SPECULAR = shine;
 }

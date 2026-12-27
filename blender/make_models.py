@@ -1844,7 +1844,7 @@ def gans():
 def ballon():
     """Hot-air balloon, basket at the origin: the envelope in broad stripes, a burner, and two who enjoy themselves."""
     c = [mat("oranje", (0.94, 0.40, 0.09)), mat("creme", (0.96, 0.90, 0.74)), mat("teal", (0.10, 0.44, 0.44)), mat("creme", (0.96, 0.90, 0.74))]
-    wick = mat("riet", (0.62, 0.42, 0.20)); dark = mat("dark", (0.16, 0.12, 0.10)); steel = mat("staal", (0.62, 0.64, 0.66), 0.4, 0.5); rope = mat("touw", (0.80, 0.70, 0.50)); skin = mat("huid", (0.85, 0.60, 0.46)); red = mat("rood", (0.75, 0.14, 0.10)); blue = mat("blauw", (0.12, 0.24, 0.52))
+    wick = mat("riet", (0.33, 0.21, 0.10)); wick2 = mat("riet2", (0.26, 0.16, 0.08)); wick3 = mat("riet3", (0.39, 0.26, 0.13)); dark = mat("dark", (0.16, 0.12, 0.10)); steel = mat("staal", (0.62, 0.64, 0.66), 0.4, 0.5); rope = mat("touw", (0.80, 0.70, 0.50)); skin = mat("huid", (0.85, 0.60, 0.46)); red = mat("rood", (0.75, 0.14, 0.10)); blue = mat("blauw", (0.12, 0.24, 0.52))
     prof = [(1.15, 5.2), (1.9, 6.2), (3.6, 8.2), (5.4, 10.4), (6.9, 13.0), (7.5, 15.6), (7.1, 18.0), (5.7, 20.2), (3.5, 21.7), (1.2, 22.4), (0.02, 22.5)]
     n = 24
     for k in range(4):
@@ -1863,15 +1863,25 @@ def ballon():
     obj("rok", v, [(n + i, n + (i + 1) % n, (i + 1) % n, i) for i in range(n)], dark)
     # The basket: four walls you can look into, with a leather rim.
     for x, y, sx, sy in ((0.72, 0, 0.09, 1.5), (-0.72, 0, 0.09, 1.5), (0, 0.72, 1.5, 0.09), (0, -0.72, 1.5, 0.09)):
-        box((x, y, 0.55), (sx, sy, 1.10), wick, 0.02); box((x, y, 1.12), (sx + 0.08, sy + 0.08, 0.10), dark, 0.03); box((x, y, 0.10), (sx + 0.03, sy + 0.03, 0.12), dark, 0.02)
+        # Woven: willow in and out of the uprights, row after row.
+        long = sx > sy; out = 0.018
+        for i in range(8):
+            for j in range(6):
+                o = out if (i + j) % 2 else -out; q = -0.63 + j * 0.252; z = 0.18 + i * 0.12; side = 1 if (y if long else x) > 0 else -1
+                c_ = [wick, wick2, wick3][(i * 3 + j * 5) % 3]
+                box((q, y + o * side, z) if long else (x + o * side, q, z), (0.249, 0.07, 0.116) if long else (0.07, 0.249, 0.116), c_, 0.0)
+        box((x, y, 1.12), (sx + 0.08, sy + 0.08, 0.10), dark, 0.03); box((x, y, 0.10), (sx + 0.03, sy + 0.03, 0.12), dark, 0.02)
     box((0, 0, 0.08), (1.4, 1.4, 0.08), dark, 0.0)
     for x in (-1, 1):
         for y in (-1, 1):
             tube([(x * 0.70, y * 0.70, 1.1), (x * 0.45, y * 0.45, 2.5)], [0.035] * 2, steel, 5); tube([(x * 0.45, y * 0.45, 2.5), (x * 0.72, y * 0.72, 4.55)], [0.018] * 2, rope, 4)
     box((0, 0, 2.5), (1.0, 1.0, 0.07), steel, 0.01); tube([(0, 0, 2.5), (0, 0, 2.62), (0, 0, 2.95)], [0.16, 0.20, 0.17], steel, 9)
-    for x, y, m, lift in ((-0.32, -0.15, red, 0.0), (0.30, 0.18, blue, 0.08)):
-        tube([(x, y, 0.15), (x, y, 0.90 + lift), (x, y, 1.35 + lift), (x, y, 1.48 + lift)], [0.19, 0.20, 0.22, 0.09], m, 9); ball((x, y, 1.66 + lift), (0.15, 0.16, 0.18), skin, 10, 8); ball((x, y, 1.74 + lift), (0.165, 0.175, 0.13), dark, 10, 6)
-        tube([(x + 0.2 * (1 if x > 0 else -1), y, 1.36 + lift), (x + 0.42 * (1 if x > 0 else -1), y - 0.1, 1.62 + lift), (x + 0.45 * (1 if x > 0 else -1), y - 0.12, 1.95 + lift)], [0.07, 0.055, 0.05], skin, 6)
+    def volk():
+        for x, y, m, lift in ((-0.32, -0.15, red, 0.0), (0.30, 0.18, blue, 0.08)):
+            tube([(x, y, 0.15), (x, y, 0.90 + lift), (x, y, 1.35 + lift), (x, y, 1.48 + lift)], [0.19, 0.20, 0.22, 0.09], m, 9); ball((x, y, 1.66 + lift), (0.15, 0.16, 0.18), skin, 10, 8); ball((x, y, 1.74 + lift), (0.165, 0.175, 0.13), dark, 10, 6)
+            tube([(x + 0.2 * (1 if x > 0 else -1), y, 1.36 + lift), (x + 0.42 * (1 if x > 0 else -1), y - 0.1, 1.62 + lift), (x + 0.45 * (1 if x > 0 else -1), y - 0.12, 1.95 + lift)], [0.07, 0.055, 0.05], skin, 6)
+    # Only for the balloon far away; in your own basket real people stand, see mand.gd.
+    group("volk", (0, 0, 0), volk)
 
 
 def zeearend():

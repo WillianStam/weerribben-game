@@ -24,6 +24,14 @@ def body(m, hip, lean, legs, coat=(1, 1, 1), hair=(.30, .20, .12), hat=None, seg
     up = V(0, math.cos(lean), -math.sin(lean)); H = V(0, hip, 0) if np.ndim(hip) == 0 else V(*hip); ch = H + up * .40; hd = H + up * .76 + V(0, 0, -.02)
     m.tube([H - up * .08, H + up * .05], [(.150, .11), (.162, .120)], legs, seg); m.tube([H + up * .02, H + up * .14, H + up * .30, H + up * .42, H + up * .49, H + up * .55], [(.165, .125), (.162, .125), (.184, .128), (.192, .120), (.140, .100), (.066, .066)], coat, seg, a=0.0)
     m.tube([H + up * .52, H + up * .68], [.052, .054], skin, 7); head(m, hd, skin, hair, style, hat, warm); return H, up, ch
+def hand(m, at, d, skin, limb=0.0, pivot=0.0, s=1):
+    """An open hand: a palm, four fingers next to each other and a thumb. It hangs with the thumb in front."""
+    at, d, w = V(*at), V(*d) / np.linalg.norm(d), V(0, -.24, -.97)
+    m.tube([at - d * .015, at + d * .035, at + d * .085], [.027, (.018, .034), (.017, .036)], skin, 6, limb, pivot)
+    for i in range(4):
+        o = w * (i - 1.5) * -.0175; tip = [.140, .160, .165, .150][i]
+        m.tube([at + d * .075 + o, at + d * tip + o * 1.15], [.0105, .0075], skin, 4, limb, pivot)
+    m.tube([at + d * .022 + w * .022, at + d * .062 + w * .050 + V(s * -.008, 0, 0), at + d * .092 + w * .055 + V(s * -.010, 0, 0)], [.013, .012, .008], skin, 4, limb, pivot)
 def dog(m, x, fur=(.72, .50, .28), white=(.92, .88, .80)):
     """Trots along on its own legs: 8 and 9 are pairs, 10 is a tail that wags."""
     m.tube([(x, .36, .26), (x, .37, .10), (x, .36, -.14), (x, .39, -.24)], [(.075, .085), (.085, .095), (.095, .110), (.070, .080)], fur, 7); m.ball((x, .33, -.20), (.072, .085, .070), white, 6, 4)
@@ -46,7 +54,7 @@ def walker(kind):
         if kind == 4 and s < 0:                                              # this one holds the lead
             m.tube([(-.135, 1.415, .002), (-.182, 1.385, 0), (-.25, 1.12, -.02)], [.034, .054, .050], (1, 1, 1), 7, a=0.0); m.tube([(-.25, 1.12, -.02), (-.27, 1.00, -.22)], [.046, .038], (1, 1, 1), 6, a=0.0); m.ball((-.27, .99, -.26), (.036, .042, .045), skin, 6, 4); m.tube([(-.27, .98, -.27), (-.36, .66, -.29), (-.46, .455, -.27)], [.006] * 3, (.12, .10, .09), 4); continue
         e = (s * .25, 1.10, .01); w = (s * .245, .88, -.06); m.tube([(s * .135, 1.415, .002), (s * .182, 1.385, 0), (s * .216, 1.28, .002), e], [.034, .054, .055, .046 if not short else .050], (1, 1, 1), 7, l, 1.36, 0.0)
-        m.tube([e, w], [.042, .034] if short else [.046, .040], skin if short else (1, 1, 1), 6, l, 1.36, 1.0 if short else 0.0); m.tube([w, (s * .243, .84, -.075), (s * .238, .775, -.095)], [(.026, .032), (.020, .042), (.014, .030)], skin, 6, l, 1.36)
+        m.tube([e, w], [.042, .034] if short else [.046, .040], skin if short else (1, 1, 1), 6, l, 1.36, 1.0 if short else 0.0); hand(m, w, (-s * .04, -1, -.18), skin, l, 1.36, s)
     if kind == 1: m.tube([(0, 1.02, .16), (0, 1.20, .19), (0, 1.38, .15)], [(.13, .07), (.14, .09), (.11, .06)], (.20, .30, .22), 8); [m.tube([(s * .11, 1.41, .06), (s * .12, 1.36, -.125), (s * .13, 1.12, -.10)], [.016] * 3, (.16, .22, .17), 4) for s in (-1, 1)]
     if kind == 3: m.tube([(0, 1.02, 0), (0, .80, 0), (0, .60, 0)], [(.170, .130), (.215, .180), (.265, .235)], (1, 1, 1), 11, a=0.0, caps=False)
     if kind == 4: dog(m, -.46)
