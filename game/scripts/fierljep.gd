@@ -133,10 +133,10 @@ func _plant() -> void:
 	var all := Node3D.new()
 	add_child(all)
 	all.transform = _frame
-	var wood := World.material(Color(0.48, 0.32, 0.18))
-	var dark := World.material(Color(0.40, 0.27, 0.16))
+	var wood := World.material(Color(0.50, 0.43, 0.34))
+	var dark := World.material(Color(0.39, 0.33, 0.26))
 	var sand := World.material(Color(0.74, 0.65, 0.49))
-	for i in 6: World.add(all, World.box(1.34, 0.07, RUN / 6.0 - 0.05), wood if i % 2 else World.material(Color(0.56, 0.38, 0.22)), Vector3(0, DECK - 0.035, -RUN + (i + 0.5) * RUN / 6.0 + 0.2))
+	for i in 6: World.add(all, World.box(1.34, 0.07, RUN / 6.0 - 0.05), wood if i % 2 else World.material(Color(0.57, 0.50, 0.40)), Vector3(0, DECK - 0.035, -RUN + (i + 0.5) * RUN / 6.0 + 0.2))
 	for z: float in [-8.4, -5.6, -2.8, -0.1]:
 		var low := _land(z) if z < -0.5 else -0.6
 		for x: float in [-0.55, 0.55]: World.add(all, World.box(0.11, DECK - low, 0.11), dark, Vector3(x, (DECK + low) * 0.5 - 0.06, z))

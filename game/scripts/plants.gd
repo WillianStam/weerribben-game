@@ -45,6 +45,8 @@ void vertex() {
 	float k = min(length(bend), 1.0) * push;
 	VERTEX.xz += bend * h * height * 0.75 * push;
 	VERTEX.y -= k * h * h * height * 0.62;
+	// What stands right in front of the camera ducks, or one leaf is as big as the boat behind it.
+	VERTEX.y = mix(root.y, VERTEX.y, mix(0.30, 1.0, smoothstep(1.4, 4.2, distance(root.xz, CAMERA_POSITION_WORLD.xz))));
 	NORMAL = normalize(mix(NORMAL, vec3(0.0, 1.0, 0.0), 0.65));
 	// Patches of fresh and of golden stems, and every tuft a little different.
 	float patch_ = 0.5 + 0.3 * sin(root.x * 0.071 + 1.3 * sin(root.z * 0.043)) + 0.3 * sin(root.z * 0.093 + root.x * 0.031);

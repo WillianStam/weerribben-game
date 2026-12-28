@@ -179,13 +179,15 @@ void fragment() {
 	vec2 a = texture(ripples, w.xz * 0.045 + vec2(t * 0.011, t * 0.016)).xy - 0.5;
 	vec2 b = texture(ripples, w.xz * 0.115 - vec2(t * 0.021, t * 0.010)).xy - 0.5;
 	float rough = (0.5 + 0.4 * open) * (1.0 - far * 0.7) * (1.0 - 0.80 * calm);
-	vec2 lean = a + b * 0.7;
+	// Green in this picture points up the picture, against z: without the minus every slope that was not square to the map lay the wrong way round, and the water was smeared out towards you.
+	vec2 lean = (a + b * 0.7) * vec2(1.0, -1.0);
 	// Close by the wind draws small sharp ripples over the waves, across the others so that nothing repeats.
 	//MIRROR float fine = (1.0 - smoothstep(0.05, 0.30, far)) * (1.0 - calm);
 	//MIRROR if (fine > 0.0) {
 	//MIRROR 	vec2 c1 = texture(ripples, mat2(vec2(0.399, -0.063), vec2(0.186, 0.136)) * w.xz + vec2(t * 0.060, t * 0.012)).xy - 0.5;
-	//MIRROR 	vec2 c2 = texture(ripples, mat2(vec2(0.773, 0.078), vec2(-0.207, 0.290)) * w.xz + vec2(t * 0.085, -t * 0.020)).xy - 0.5;
-	//MIRROR 	lean += (vec2(0.906, 0.423) * c1.x + vec2(-0.423, 0.906) * c1.y * 0.34 + (vec2(0.966, -0.259) * c2.x + vec2(0.259, 0.966) * c2.y * 0.36) * 0.45) * fine * (0.62 + 0.25 * open);
+	//MIRROR 	vec2 c2 = texture(ripples, mat2(vec2(-0.207, 0.290), vec2(-0.773, -0.078)) * w.xz + vec2(t * 0.085, -t * 0.020)).xy - 0.5;
+	//MIRROR 	// Two trains of ripples, square to each other.
+	//MIRROR 	lean += (vec2(0.906, 0.423) * c1.x + vec2(0.423, -0.906) * c1.y * 0.34 - (vec2(0.259, 0.966) * c2.x + vec2(0.966, -0.259) * c2.y * 0.36) * 0.60) * fine * (0.62 + 0.25 * open);
 	//MIRROR }
 	vec3 n = normalize(vec3(lean.x * rough, 1.0, lean.y * rough));
 	if (wet > 0.0 && far < 0.5) { vec2 g = (drops(w.xz * 1.6) + drops(w.xz * 2.7 + 5.3)) * wet * (1.0 - far * 2.0); n = normalize(n + vec3(g.x, 0.0, g.y) * 0.42); }
@@ -193,7 +195,9 @@ void fragment() {
 	vec3 view = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 r = reflect(-view, n);
 	// Far off you only see the sides of the waves that lean towards you: they mirror the sky higher up, and less of it.
-	float h = max(r.y, 0.0) + 0.16 * far;
+	// Close by it is the blue from higher up that comes back: with the pale rim of the sky in every ripple it looked like wool.
+	float day = (1.0 - dusk) * (1.0 - calm) * (1.0 - wet) * open;
+	float h = max(r.y, 0.0) + 0.16 * far + 0.20 * day * (1.0 - smoothstep(0.10, 0.75, far));
 	vec3 sky = mix(low, middle, smoothstep(0.0, 0.30, h));
 	sky = mix(sky, high, smoothstep(0.25, 0.9, h));
 	// The banks mirror in the still water of the ditches: darker and greener towards the side.
@@ -207,12 +211,15 @@ void fragment() {
 	// The sun breaks into sparks on the ripples.
 	float spark = pow(max(dot(r, sun), 0.0), mix(520.0, 220.0, dusk)) * smoothstep(0.35, 0.65, texture(noise, w.xz * 0.9 + t * 0.05).r);
 	sky += glow * spark * 9.0 * (1.0 - 0.7 * calm);
+	// The side of a ripple that leans to the sun lets the light through: clear green there, darker in the trough behind it.
+	float thin_ = clamp(dot(n.xz, normalize(sun.xz + vec2(0.001))) * 2.6, -1.0, 1.0) * day * (1.0 - far);
 	float fres = (0.04 + 0.80 * pow(1.0 - max(dot(view, n), 0.0), 4.0)) * (1.0 - 0.42 * far);
 	fres = mix(fres, 0.34 + 0.56 * pow(1.0 - max(dot(view, n), 0.0), 2.0), calm);
 	float foam_n = texture(noise, w.xz * 0.35 + vec2(t * 0.03, 0.0)).r;
 	// Peat water, with more colour than the real thing: bottle green in the ditches, teal on the lake.
 	vec3 deep = mix(vec3(0.020, 0.105, 0.078), vec3(0.006, 0.140, 0.150), open);
 	deep = mix(deep, vec3(0.13, 0.11, 0.055), smoothstep(-1.8, 0.2, d));
+	deep *= 1.0 + thin_ * vec3(0.55, 0.50, 0.32);
 	float foam = smoothstep(0.56, 0.72, foam_n + 0.05 * sin(t * 1.5 + d * 3.0)) * smoothstep(-0.6, 0.0, d) * 0.18;
 	// A rim of thin ice in winter, broken where boats go.
 	float ice = snow * smoothstep(-1.9, -0.7, d + (foam_n - 0.5) * 2.4) * smoothstep(0.36, 0.44, texture(noise, w.xz * 0.8).r + 0.2 * smoothstep(-1.2, 0.0, d));
@@ -326,8 +333,10 @@ void fragment() {
 		// Two layers, each turned its own way and pulled askew: straight on, the noise repeats every hand's width like knitting.
 		vec2 g = w.xz + (vec2(fine, mid) - 0.5) * 0.5;
 		float blades = texture(noise, mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80)) * g * vec2(4.3, 7.1)).r * 0.55 + texture(noise, mat2(vec2(0.36, -0.93), vec2(0.93, 0.36)) * g * vec2(6.7, 3.3)).r * 0.45;
-		grass *= mix(vec3(1.0), mix(vec3(0.42, 0.50, 0.45), vec3(1.62, 1.55, 1.25), smoothstep(0.34, 0.66, blades)), tufts * (1.0 - mass));
+		grass *= mix(vec3(1.0), mix(vec3(0.60, 0.62, 0.62), vec3(1.50, 1.30, 1.25), smoothstep(0.30, 0.70, blades)), tufts * (1.0 - mass));
 	}
+	// Real grass is never one green: straw and clover in patches, and not as loud as paint.
+	grass = mix(grass, vec3(dot(grass, vec3(0.30, 0.60, 0.10))) * mix(vec3(1.16, 1.02, 0.50), vec3(0.72, 1.08, 0.52), smoothstep(0.36, 0.62, mid * 0.6 + fine * 0.4)), 0.50 * (1.0 - fall) * (1.0 - bloom));
 	grass = mix(grass, mix(vec3(0.17, 0.19, 0.065), vec3(0.33, 0.265, 0.15), smoothstep(0.35, 0.68, fine * 0.6 + mid * 0.4)), mass);
 	// Daisies and dandelions, only close by.
 	float dot_ = texture(noise, w.xz * 2.3 + 0.37).r;
@@ -636,7 +645,8 @@ void fragment() {
 			float tufts = near_by * clamp(1.25 - length(VERTEX) * 0.055, 0.0, 1.0);
 			vec2 g = place.xz + (vec2(texture(noise, place.xz * vec2(0.9, 0.55)).r, texture(noise, place.xz * 0.11).r) - 0.5) * 0.5;
 			float blades = texture(noise, mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80)) * g * vec2(4.3, 7.1)).r * 0.55 + texture(noise, mat2(vec2(0.36, -0.93), vec2(0.93, 0.36)) * g * vec2(6.7, 3.3)).r * 0.45;
-			c = c * mix(vec3(1.0), mix(vec3(0.45, 0.52, 0.48), vec3(1.50, 1.42, 1.25), smoothstep(0.34, 0.66, blades)), tufts);
+			c = c * mix(vec3(1.0), mix(vec3(0.60, 0.62, 0.62), vec3(1.40, 1.22, 1.20), smoothstep(0.30, 0.70, blades)), tufts);
+			c = mix(c, vec3(dot(c, vec3(0.30, 0.60, 0.10))) * vec3(0.92, 1.04, 0.52), 0.55 * (1.0 - fall));
 			c *= mix(vec3(1.0), vec3(1.05, 0.92, 1.0), smoothstep(0.35, 0.65, texture(noise, place.xz * 0.11).r));
 			c = mix(c, vec3(dot(c, vec3(0.45, 0.50, 0.05))) * vec3(1.35, 1.02, 0.42), 0.55 * fall);
 		}

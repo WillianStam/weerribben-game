@@ -60,6 +60,8 @@ func _run() -> void:
 		p.new_day(30000 + d)
 		names[p.job()[2]] = true
 	check(names.size() == p.DAILY.size(), "alle dagklussen komen voorbij: %d" % names.size())
+	# First hand out what is still waiting: on some dates the real job of today was done further up already.
+	for k in 900: p.step(1.0 / 60.0, main.boat)
 	won.clear()
 	for k in 30: p.add(p.job()[0], 1.0)
 	for k in 900: p.step(1.0 / 60.0, main.boat)

@@ -1385,3 +1385,11 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - Sinds ronde 41 werd van wie al in beeld stond alleen de plek bijgewerkt: wandelaars en fietsers gleden over het pad, en een vuist ging pas omhoog als ze even uit beeld waren geweest. Nu lopen ze door; `wandelaars.gd` bewaakt het (faalt op de oude versie).
 - Wie stilstaat, zet de voeten naast elkaar.
 - Hun schaduw komt van de lichte versie: in Giethoorn 28.000 driehoeken minder.
+
+## Ronde 188: water dat op water lijkt
+- De helling van elk golfje stond op één as omgekeerd (groen in de golfkaart wijst omhoog in het plaatje, tegen z in). Voer je schuin over de kaart, dan smeerde het water uit in strepen naar je toe. Nu liggen de golfjes dwars op je blik, met twee kruisende richtingen. Kost niets extra: alleen een min-teken.
+- Overdag kaatst open water het blauw van hogerop terug in plaats van de crèmekleurige rand van de lucht, en schijnt de zon door de zijde van een golfje.
+- Gras is niet meer gifgroen: vlekken stro en klaver, minder hard contrast, ook op de strook achter de beschoeiing.
+- De planken van het fierljeppen zijn verweerd hout; het was mahonie.
+- Riet vlak voor de camera duikt weg, zodat je je boot blijft zien.
+- `prizes.gd` faalde op dagen waarop de echte dagklus al eerder in de test gedaan was (zoals 28 december); de wachtrij wordt nu eerst geleegd.
