@@ -424,12 +424,19 @@ func _draw_thumbs() -> void:
 					thumbs.draw_string(_font, Vector2(box.position.x, box.get_center().y + i * 30 - 4), tr(words[i]), HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 25, Color(CREAM, a))
 		# Lying down it sits between the thumbs, just above the speed: the top is full of words already.
 		var y: float = labels.message.position.y + 130.0 if tall else dial.position.y - 22.0
-		var line := "Beide duimen tegelijk: springen" if not heat.visible and not praise.busy() and praise.aside < 0.1 else ""
+		var line := "Beide duimen tegelijk: springen" if not heat.visible and not praise.busy() and praise.aside < 0.1 and not _asked(y) else ""
 		thumbs.draw_string_outline(_font, Vector2(0, y), tr(line), HORIZONTAL_ALIGNMENT_CENTER, s.x, 28, 9, Color(INK, 0.75 * a))
 		thumbs.draw_string(_font, Vector2(0, y), tr(line), HORIZONTAL_ALIGNMENT_CENTER, s.x, 28, Color(1.0, 0.76, 0.32, a))
 	for f in _touches:
 		var hard := absf(Controls.strength(f.pos, s))
 		thumbs.draw_arc(f.pos, 62, 0, TAU, 40, Color(CREAM.lerp(ORANGE, hard), 0.20 + 0.25 * hard), 5.0 + 5.0 * hard, true)
+
+
+## Is there a big button in the middle, where the hint would be?
+func _asked(y: float) -> bool:
+	for b in play_ui.get_children():
+		if b is Button and b.visible and b.size.x > 250.0 and b.position.y < y + 8.0 and b.position.y + b.size.y > y - 34.0: return true
+	return false
 
 
 ## True for a touch that belongs to a button and not to the helm.

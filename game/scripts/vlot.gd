@@ -37,10 +37,11 @@ void fragment() {
 	ROUGHNESS = mix(0.6, 1.0, dull);
 	if (snow > 0.0) {
 		float under = step(abs(at.x), 2.2) * step(-3.3, at.z) * step(at.z, 0.25) * step(at.y, 2.3);
-		float patchy = sin(at.x * 3.1 + sin(at.z * 2.3)) * sin(at.z * 3.7 + sin(at.x * 1.9));
+		float patchy = texture(noise, at.xz * 0.13).r * 0.55 + texture(noise, at.xz * vec2(0.45, 1.3) + 0.3).r * 0.45;
+		float fine = texture(noise, at.xz * vec2(1.7, 3.4)).r;
 		// On the deck they have walked it thin; higher up it lies thick.
-		float lies = smoothstep(0.55, 0.85, up) * (1.0 - under) * snow * mix(smoothstep(-0.5, 0.5, patchy) * 0.85, 1.0, smoothstep(0.55, 0.9, at.y));
-		c = mix(c, vec3(0.82, 0.87, 0.94), lies);
+		float lies = smoothstep(0.55, 0.85, up) * (1.0 - under) * snow * mix(0.22 + 0.62 * smoothstep(0.34, 0.66, patchy * 0.75 + fine * 0.25), 1.0, smoothstep(0.55, 0.9, at.y));
+		c = mix(c, vec3(0.60, 0.65, 0.74) * (0.80 + 0.40 * fine), lies);
 		ROUGHNESS = mix(0.6, 0.95, lies);
 	}
 	ALBEDO = c;

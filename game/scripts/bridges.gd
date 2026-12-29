@@ -25,6 +25,7 @@ func setup(draws: Array, loose: Dictionary, paint: Material) -> void:
 		for part in ["leaf", "beam", "rods"]:
 			var at: Array = j["leaf" if part == "rods" else part]
 			one[part] = World.add(self, loose[part + str(i)], paint, Vector3(at[0], at[1], at[2]))
+			one[part].visibility_range_end = 520.0
 		# A bell on a pole in the water, on both sides.
 		var n := Map.route.size()
 		var r := Map.nearest_route(p)
@@ -59,6 +60,9 @@ func setup(draws: Array, loose: Dictionary, paint: Material) -> void:
 			word.pixel_size = 0.0032
 			word.position = Vector3(0, 1.75, 0.14)
 			pole.add_child(word)
+			World._until(pole, 170.0)
+			World._until(bell, 90.0)
+			word.visibility_range_end = 90.0
 			one.bells.append({"p": q, "bell": bell, "swing": 0.0})
 		list.append(one)
 	_rng.randomize()

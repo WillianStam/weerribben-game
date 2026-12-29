@@ -1425,3 +1425,10 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - **Plaatjes op de kaarten** van races, achtervolgingen en vrij varen zijn opnieuw gemaakt, met het water en de lucht van nu.
 - **Wachtrij voor de proef:** alle tests en klussen draaien nu in één rij (13 tegelijk). Dezelfde 140 en 146, in 7 in plaats van 17 minuten.
 
+## Ronde 194: sneeuw op het feestvlot en een hint die wijkt
+
+- **Sneeuw op vloeren, luifels en rieten daken** lag in harde witte vlekken op oranje hout, als een koeienvel. Nu is het een sluier: hier dun, daar dikker, met de planken er nog doorheen.
+- **"Beide duimen tegelijk"** stond onder de knop "Bommetje doen!". De hint wijkt nu voor elke grote knop in het midden.
+- **Minder tekenopdrachten:** verre heggen, hekjes, walkanten en bomen stonden in tientallen kleine vakken, en elk vak is een opdracht aan de videokaart. Daar is een telefoon in de browser juist traag in. Nu staan ze in grote vakken en verdwijnt elk stuk vanzelf zodra de gedetailleerde versie verschijnt. In het dorp 413 → 358 opdrachten, elders 10 tot 14% minder, met hetzelfde beeld.
+- **Letters op borden** hadden een eigen kortere grens die later overal weer op 130 meter werd gezet. Die blijft nu staan.
+

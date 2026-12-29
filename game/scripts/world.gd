@@ -434,6 +434,7 @@ uniform vec3 paint : source_color;
 uniform vec3 paint_willow : source_color;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform float leafy = 0.0;
+uniform float rough_till = 0.0;
 varying vec3 tone;
 varying vec3 own;
 varying float up;
@@ -451,6 +452,8 @@ void vertex() {
 	if (bloom * leafy > 0.0) own = mix(own, r + INSTANCE_CUSTOM.z < 0.24 ? vec3(0.78, 0.70, 0.68) : r + INSTANCE_CUSTOM.z < 0.46 ? vec3(0.82, 0.50, 0.57) : own * vec3(1.45, 1.35, 0.75), bloom * 0.9);
 	own = mix(own, dot(own, vec3(0.4, 0.5, 0.1)) * (r < 0.5 ? mix(vec3(1.9, 1.15, 0.25), vec3(1.9, 0.62, 0.16), r * 2.0) : mix(vec3(1.5, 0.95, 0.35), vec3(0.9, 1.05, 0.40), r * 2.0 - 1.0)), fall * 0.85);
 	if (distance(CAMERA_POSITION_WORLD, vec3(INSTANCE_CUSTOM.x, 6.0, INSTANCE_CUSTOM.y)) < TREES) VERTEX = vec3(0.0);
+	// The plainest crowns are in blocks twice as big as the ragged ones, so they look for themselves whether those still stand there.
+	if (rough_till > 0.0 && distance(CAMERA_POSITION_WORLD, vec3((floor(INSTANCE_CUSTOM.x / 168.0) + 0.5) * 168.0, 11.0, (floor(INSTANCE_CUSTOM.y / 168.0) + 0.5) * 168.0)) < rough_till) VERTEX = vec3(0.0);
 	tone = COLOR.rgb * COLOR.rgb;
 }
 void fragment() {
@@ -580,6 +583,7 @@ varying vec3 paint;
 varying vec3 place;
 varying vec3 rest;
 varying flat vec2 own;
+uniform float gone = 0.0;      // this near, the detailed version stands there instead
 // One leaf in every square, each turned its own way. x: how much leaf there is, y: how light it is.
 vec2 leaflet(vec2 q) {
 	vec2 id = floor(q);
@@ -599,6 +603,7 @@ void vertex() {
 	// The green slopes beside a bridge: grass, not a clipped hedge.
 	if (kind == 10 && (distance(COLOR.rgb, vec3(0.36, 0.50, 0.20)) < 0.012 || distance(COLOR.rgb, vec3(0.40, 0.55, 0.22)) < 0.012)) kind = 20;
 	paint = pow(COLOR.rgb, vec3(2.2));
+	if (gone > 0.0 && distance(CAMERA_POSITION_WORLD, vec3(INSTANCE_CUSTOM.x, 1.0, INSTANCE_CUSTOM.y)) < gone) VERTEX = vec3(0.0);
 }
 void fragment() {
 	vec2 f = max(fwidth(UV), vec2(0.0001));
@@ -1332,7 +1337,7 @@ func _multi(mesh: Mesh, m: Material, xf: Array, mid: Vector3, from: float, to: f
 
 
 ## Spreads copies over square blocks, so the camera only draws what is near.
-func _scatter(meshes: Array, m: Material, xf: Array, block: float, from: float, to: float, shadow := false, near := 0.0) -> void:
+func _scatter(meshes: Array, m: Material, xf: Array, block: float, from: float, to: float, shadow := false, near := 0.0, low := false) -> void:
 	var blocks := {}
 	for x in xf:
 		var key := Vector2i(floori(x.origin.x / block), floori(x.origin.z / block))
@@ -1343,7 +1348,18 @@ func _scatter(meshes: Array, m: Material, xf: Array, block: float, from: float, 
 		for mesh in meshes:
 			var n := _multi(mesh, m, blocks[key], Vector3((key.x + 0.5) * block, 0, (key.y + 0.5) * block), from, to, shadow, near)
 			# The distance is measured to the middle of this box, so it has to be the same for the near and the far version.
+			if low: n.custom_aabb = AABB(Vector3(-block * 0.5 - 2.5, -4.0, -block * 0.5 - 2.5), Vector3(block + 5.0, 10.0 if block < 100.0 else 30.0, block + 5.0))
 			if to == TREES: n.custom_aabb = AABB(Vector3(-block * 0.5 - 8.0, -3.0, -block * 0.5 - 8.0), Vector3(block + 16.0, 18.0, block + 16.0))
+
+
+## Something simple for far away, in big blocks: every block is an order to the graphics chip, and that is what a phone is slow at.
+## Each copy hides by itself as soon as the small block with its detailed version shows (made with low = true).
+func _far_off(mesh: Mesh, m: ShaderMaterial, xf: Array, near: float, from: float, to: float, block := 112.0) -> void:
+	var paint: ShaderMaterial = m.duplicate()
+	paint.set_shader_parameter("gone", from)
+	_house_mats.append(paint)
+	_close.append(paint)
+	_scatter([mesh], paint, xf, block, 0.0, to + block * 0.5, false, near)
 
 
 ## One mesh out of many coloured boxes: [centre, size, colour, basis].
@@ -1694,15 +1710,17 @@ func _trees() -> void:
 	var ragged: ShaderMaterial = shade.duplicate()
 	ragged.shader = Shader.new()
 	ragged.shader.code = shade.shader.code.replace("//EDGE", "")
-	_scatter([_crown(2.5, 2.5)], ragged, up, 168.0, 0.0, 300.0, false, 56.0)
+	_scatter([_crown(2.5, 2.5)], ragged, up, 168.0, 0.0, 300.0, false, 56.0, true)
 	# And a dozen pixels do with fewer corners.
-	_scatter([_crown(2.5, 2.5, 4, 6)], shade, up, 168.0, 298.0, 650.0, false, 56.0)
+	var plain: ShaderMaterial = shade.duplicate()
+	plain.set_shader_parameter("rough_till", 299.0)
+	_scatter([_crown(2.5, 2.5, 4, 6)], plain, up, 336.0, 0.0, 690.0, false, 56.0)
 	var stem := cyl(0.20, 3.4, 0.14)
 	stem.radial_segments = 5
 	stem.rings = 0
 	var bark := _shader(FAR.replace("TREES", "80.0"))
 	for k in ["paint", "paint_willow"]: bark.set_shader_parameter(k, Color(0.33, 0.28, 0.21))
-	_scatter([stem], bark, place.call(1.1, 1.4, Vector3(1.9, 0.7, 1.9)), 112.0, 0.0, 350.0, false, 56.0)
+	_scatter([stem], bark, place.call(1.1, 1.4, Vector3(1.9, 0.7, 1.9)), 168.0, 0.0, 380.0, false, 56.0)
 	_pollard.clear()
 
 
@@ -1753,8 +1771,8 @@ func _village() -> void:
 		else:
 			loose[h[0]] = mesh
 	var bank: Array = j.bank.map(func(b): return Transform3D(Basis(Vector3.UP, b[2]).scaled_local(Vector3(b[3] * 1.04, 1, 1)), Vector3(b[0], 0, b[1])))
-	_scatter([loose.bank], m, bank, 42.0, 0.0, 105.0)
-	_scatter([loose.bank_far], m, bank, 84.0, 105.0, 420.0)
+	_scatter([loose.bank], m, bank, 42.0, 0.0, 105.0, false, 0.0, true)
+	_far_off(loose.bank_far, m, bank, 42.0, 105.0, 400.0, 210.0)
 	for k in 3:
 		var boats: Array = j.moored.filter(func(b): return int(b[3]) == k).map(func(b): return Transform3D(Basis(Vector3.UP, b[2]), Vector3(b[0], 0, b[1])))
 		_scatter([loose["moored%d" % k]], m, boats, 84.0, 0.0, 260.0, true)
@@ -1888,12 +1906,14 @@ func _gardens(green: Dictionary, loose: Dictionary, m: Material) -> void:
 			_scatter([fine.lamb], mat, flock.filter(func(x): return int(absf(x.origin.x) * 10.0) % 2 == 0).map(func(x): return x.translated_local(Vector3(0.9, 0, 0.5)).rotated_local(Vector3.UP, 0.7)), 56.0, 0.0, 80.0)
 		elif kind in ["hedge", "low", "apple"]:
 			# Loose leaves only where you can see them.
-			_scatter([fine[kind]], mat, list, 28.0, 0.0, 44.0, kind == "hedge" or kind == "apple")
-			_scatter([loose[kind]], mat, list, 28.0, 44.0, far[kind])      # no shadow: that fades out at this distance, and it was a quarter of all shadow work
+			_scatter([fine[kind]], mat, list, 28.0, 0.0, 44.0, kind == "hedge" or kind == "apple", 0.0, true)
+			# An apple tree has nine hundred corners even from afar: there, small blocks are cheaper.
+			if kind == "apple": _scatter([loose[kind]], mat, list, 28.0, 44.0, far[kind], false, 0.0, true)
+			else: _far_off(loose[kind], mat, list, 28.0, 44.0, far[kind])      # no shadow: that fades out at this distance, and it was a quarter of all shadow work
 		else:
-			_scatter([fine[kind]], m, list, 56.0, 0.0, far.get(kind, 50.0))
+			_scatter([fine[kind]], m, list, 56.0, 0.0, far.get(kind, 50.0), false, 0.0, kind == "picket")
 		if kind == "picket":
-			_scatter([loose.picket_far], m, list, 56.0, 40.0, 130.0)
+			_far_off(loose.picket_far, m, list, 56.0, 40.0, 130.0)
 
 
 static func _sheep(p: Vector3) -> bool: return posmod(floori(p.x / 140.0) * 7 + floori(p.z / 140.0) * 3, 4) == 1
@@ -1911,7 +1931,8 @@ func cows_near(p: Vector2, far := 5.0) -> int:
 ## Leaves out everything in a node that is further away than this.
 static func _until(n: Node, far: float) -> void:
 	for g in n.find_children("*", "GeometryInstance3D", true, false):
-		g.visibility_range_end = far
+		# What has a shorter reach of its own, like the letters on a sign, keeps it.
+		g.visibility_range_end = far if g.visibility_range_end <= 0.0 else minf(g.visibility_range_end, far)
 
 
 func _obstacles() -> void:
@@ -1975,8 +1996,11 @@ void fragment() {
 	float dull;
 	vec3 c = grain_of(mix(COLOR.rgb, pow(COLOR.rgb, vec3(2.2)), screen), at, side_, dull);
 	if (snow > 0.0) {
-		float lies = snow * smoothstep(0.55, 0.85, side_.y) * smoothstep(0.36, 0.56, texture(noise, at.xz * 0.21).r + 0.10);
-		c = mix(c, vec3(0.80, 0.85, 0.93), lies * 0.92);
+		// A veil that is thin in some places and thick in others, not white patches on bare wood.
+		float fine = texture(noise, at.xz * vec2(1.7, 3.4)).r;
+		float thick = texture(noise, at.xz * 0.13).r * 0.5 + texture(noise, at.xz * vec2(0.45, 1.3) + 0.3).r * 0.35 + fine * 0.15;
+		float lies = snow * smoothstep(0.55, 0.85, side_.y) * (0.30 + 0.62 * smoothstep(0.32, 0.60, thick));
+		c = mix(mix(c, vec3(dot(c, vec3(0.35, 0.55, 0.10))), 0.55 * lies), vec3(0.58, 0.63, 0.72) * (0.78 + 0.40 * fine), lies);
 		dull = max(dull, lies);
 	}
 	ALBEDO = c;

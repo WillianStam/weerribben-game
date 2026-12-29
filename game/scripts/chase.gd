@@ -95,6 +95,7 @@ static func badge(m: Node3D) -> Array[StandardMaterial3D]:
 		word.double_sided = false
 		word.position = Vector3(side * 0.415, 0.80, -0.30)
 		word.rotation.y = side * PI * 0.5
+		word.visibility_range_end = 70.0
 		m.add_child(word)
 	return out
 
