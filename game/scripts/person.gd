@@ -112,6 +112,18 @@ void fragment() {
 		c = mix(c, vec3(0.92, 0.88, 0.80) * (0.86 + 0.14 * sin(rest.y * 150.0)), front * step(abs(rest.x), 0.052 * smoothstep(1.24, 1.44, rest.y)));
 		c = mix(c, paint[8], front * step(length(vec2(abs(rest.x) - 0.072, (fract(rest.y * 14.0) - 0.5) / 14.0)), 0.011) * step(1.0, rest.y) * step(rest.y, 1.40));
 	}
+	else if (print == 12 && slot == 1) {
+		// An open shirt full of palm leaves, over a white vest.
+		vec2 q = vec2(rest.x * 1.2 + rest.z, rest.y) * 9.5;
+		q.x += 0.5 * mod(floor(q.y), 2.0);
+		vec2 f = fract(q) - 0.5;
+		float turn = atan(f.y, f.x) + floor(q.x) * 0.8;
+		c = mix(c, paint[8], step(length(f), 0.27 + 0.19 * cos(7.0 * turn)));
+		float gap = 0.055 + 0.045 * smoothstep(1.05, 1.42, rest.y);
+		float front = step(rest.z, -0.02);
+		c = mix(c, mix(vec3(0.90, 0.86, 0.80), paint[0], step(1.385 - 0.5 * abs(rest.x), rest.y)), front * step(abs(rest.x), gap));
+		c *= 1.0 - 0.45 * front * step(abs(abs(rest.x) - gap), 0.006);
+	}
 	else if ((print == 2 && slot == 2) || (print == 3 && slot == 1) || (print == 11 && (slot == 1 || slot == 2))) {
 		vec2 q = vec2(rest.x * 1.3 + rest.z, rest.y) * 15.0;
 		q.x += 0.5 * mod(floor(q.y), 2.0);
@@ -187,6 +199,7 @@ const WHO := {
 	"lange": [["eyes", "long", "sleeves", "palms", "shorts", "calves", "sneakers"], {0: Color(0.86, 0.64, 0.50), 1: Color(0.24, 0.42, 0.66), 2: Color(0.90, 0.88, 0.80), 4: Color(0.88, 0.68, 0.30)}, false, 5],
 	"krullie": [["eyes", "krul", "sleeves", "cuffs", "palms", "trousers", "sneakers"], {0: Color(0.62, 0.40, 0.27), 1: Color(0.95, 0.68, 0.08), 2: Color(0.18, 0.26, 0.42), 4: Color(0.14, 0.09, 0.07), 8: Color(0.14, 0.24, 0.42)}, false, 7],
 	"slof": [["eyes", "crop", "sleeves", "palms", "shorts", "calves", "sneakers"], {0: Color(0.86, 0.60, 0.44), 1: Color(0.46, 0.20, 0.52), 2: Color(0.40, 0.20, 0.46), 4: Color(0.74, 0.50, 0.22), 8: Color(0.95, 0.44, 0.10)}, false, 6],
+	"bolle": [["eyes", "beard", "cap", "hair", "sleeves", "palms", "shorts", "calves", "sneakers"], {0: Color(0.50, 0.31, 0.21), 1: Color(0.05, 0.70, 0.68), 2: Color(0.88, 0.28, 0.13), 4: Color(0.07, 0.05, 0.05), 5: Color(0.80, 0.10, 0.10), 6: Color(0.80, 0.10, 0.10), 8: Color(0.05, 0.12, 0.26)}, false, 12],
 	"harm": [["belt", "eyes", "beard", "hair", "cap", "sleeves", "cuffs", "fists", "trousers", "boots", "bib"], {0: Color(0.88, 0.60, 0.46), 1: Color(0.90, 0.58, 0.10), 2: Color(0.26, 0.38, 0.54), 4: Color(0.74, 0.28, 0.07), 5: Color(0.24, 0.36, 0.16), 6: Color(0.24, 0.36, 0.16)}, false, 0],
 	"oma": [["eyes", "krul", "sleeves", "palms", "trousers", "sneakers", "vest"], {0: Color(0.90, 0.68, 0.58), 1: Color(0.38, 0.28, 0.62), 2: Color(0.38, 0.28, 0.62), 4: Color(0.94, 0.94, 0.95), 8: Color(0.95, 0.42, 0.06)}, false, 11],
 }

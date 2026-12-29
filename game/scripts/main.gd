@@ -1899,7 +1899,7 @@ func play_job(i: int, talk := true) -> void:
 	else: start.call()
 
 
-static func _late(week: int) -> float: return {6: 0.45, 13: -1.0, 14: -1.0, 15: 0.0, 16: 0.0, 17: 0.0, 18: 0.45}.get(week, 1.0 if week > 6 else 0.0)
+static func _late(week: int) -> float: return {6: 0.45, 13: -1.0, 14: -1.0, 15: 0.0, 16: 0.0, 17: 0.0, 18: 0.45, 19: 0.45}.get(week, 1.0 if week > 6 else 0.0)
 
 
 ## A film you have had, once more; afterwards back to the list. which: a part of the story, or the name of an ending.
@@ -2795,7 +2795,7 @@ func _season() -> String:
 		if World.december(): return "winter"
 		var month: int = Time.get_date_dict_from_system().month
 		return "herfst" if month in [10, 11] else "lente" if month in [3, 4, 5] else "avond"
-	return "avond" if last in [14, 15, 16, 17] else "lente" if last in [12, 13] else "nacht" if last == 11 else "herfst" if last >= 7 else "avond"
+	return "avond" if last in [14, 15, 16, 17, 18] else "lente" if last in [12, 13] else "nacht" if last == 11 else "herfst" if last >= 7 else "avond"
 
 
 ## Back to the page where you choose the race.

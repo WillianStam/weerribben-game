@@ -28,9 +28,9 @@ func _run() -> void:
 	main.set_process(false)
 	main.set_physics_process(false)
 	var f: int = Story.FIRST
-	check(Story.JOBS.size() == f + 76 and main.vlot.PIECES.size() == 76, "76 opdrachten, 76 stukken")
+	check(Story.JOBS.size() == f + 80 and main.vlot.PIECES.size() == 80, "80 opdrachten, 80 stukken")
 	check(Story.JOBS.all(func(j): return Story.JOBS.filter(func(q): return q.name == j.name).size() == 1), "geen naam twee keer")
-	for k in 76:
+	for k in 80:
 		var j: Dictionary = Story.JOBS[f + k]
 		if j.part != 16 + k / 4 or j.has("eve") != (k % 4 == 3) or j.raft.is_empty(): check(false, "opdracht %d klopt niet" % (k + 1))
 	# In which order.
@@ -55,7 +55,7 @@ func _run() -> void:
 	# The whole summer: win, look, on.
 	main.story.done = {}
 	var many := 1
-	for k in 76:
+	for k in 80:
 		var i: int = f + k
 		main.story.clear()
 		main.game = "story"
@@ -83,7 +83,7 @@ func _run() -> void:
 			main.scene.skip()
 		check(main.hud.menus.page == "uitslag" and not main.vlot.on, "%d %s: %d stukken, en de uitslag" % [k + 1, Story.JOBS[i].name, main.vlot.shown.size()])
 		many += 1
-	check(main.vlot.shown.size() == 76 and main.vlot._folk.size() > 7, "aan het eind is alles er: %d stukken, %d mensen" % [main.vlot.shown.size(), main.vlot._folk.size()])
+	check(main.vlot.shown.size() == 80 and main.vlot._folk.size() > 7, "aan het eind is alles er: %d stukken, %d mensen" % [main.vlot.shown.size(), main.vlot._folk.size()])
 	check(main.story.after(f + 75) == -1, "daarna is het verhaal uit")
 	var off: Array = main.hud.menus.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree() and "Koffer" in b.text)
 	check(off.size() == 1, "en er is een knop om met De Koffer te varen")
@@ -122,9 +122,10 @@ func _run() -> void:
 	for k in 100: _see(0.05)
 	check(main.vlot.sitting and main.hud.menus.page == "vlot" and str(main.vlot._here) == talk, "en dan wacht het gesprek")
 	var plain: int = main.vlot._folk.size()
+	check(main.vlot._folk.all(func(w): return Vector2(w.position.x - w.get_meta("f")[2].x, w.position.z - w.get_meta("f")[2].z).length() < 0.1), "iedereen zit op zijn eigen plek, dus niemand verdwijnt van dichtbij")
 	for d in main.vlot.BESIDE:
 		main.vlot._change("ernaast", d[0])
-		check((main.vlot.blocks(main.boat.pos).size() == 13) == (d[0] != "") and main.vlot._folk.size() == plain + int(main.vlot.GUEST.has(d[0])), "ernaast: %s" % d[1])
+		check((main.vlot.blocks(main.boat.pos).size() == 14) == (d[0] != "") and main.vlot._folk.size() == plain + int(main.vlot.GUEST.has(d[0])), "ernaast: %s" % d[1])
 	for d in main.vlot.BESIDE.slice(1):
 		main.vlot.beside = d[0]
 		var own: Array = main.vlot._talk()

@@ -2417,7 +2417,7 @@ def bouwsel():
     tube([(x, y, z), (x, y, z + 0.24), (x, y, z + 0.25)], [0.115, 0.155, 0.150], [red, blue][0], 16, round_ends=False); tube([(x, y, z + 0.215), (x, y, z + 0.245)], [0.158] * 2, w, 16, round_ends=False)
     for j in range(9): a = j * 2.4; q = 0.10 * math.sqrt(j / 9); ball((x + q * math.cos(a), y + q * math.sin(a), z + 0.29 - q * 0.45 + (0.03 if j < 3 else 0)), 0.052, mand, 9, 6)
     for a, b in ((0.26, -0.10), (-0.24, 0.06), (0.30, 0.09)): ball((x + a, y + b, z + 0.048), 0.050, mand, 9, 6)
-    part("lampions"); papier = [mat("lampion%d" % k, c, 0.7) for k, c in enumerate(((1.0, 0.56, 0.16), (0.92, 0.20, 0.12), (1.0, 0.82, 0.26), (0.26, 0.70, 0.42), (0.30, 0.50, 0.92)))]
+    part("lampions"); papier = [mat("lampion%d" % k, c, 0.7) for k, c in enumerate(((1.0, 0.56, 0.16), (0.92, 0.20, 0.12), (1.0, 0.80, 0.14), (0.26, 0.70, 0.42), (0.30, 0.50, 0.92)))]
     for x in (4.30, 9.65): tube([(x, -4.42, 0.40), (x, -4.72, 2.84)], [0.045, 0.034], beam, 7)
     lijn = [(4.30 + 5.35 * u, -4.72, 2.80 - 1.6 * u * (1 - u)) for u in np.linspace(0, 1, 23)]; tube(lijn, [0.009] * 23, dark, 4)
     for k in range(11):
@@ -2759,6 +2759,42 @@ def bouwsel():
         (x0, z0, r0), (x1, z1, r1) = P_[k], P_[k + 1]; v = []
         for x_, z_, r_ in ((x0, z0, r0), (x1, z1, r1), (x1, z1, r1 - 0.014), (x0, z0, r0 - 0.014)): v += [(zx + x_, zy + r_ * math.sin(i * math.tau / 14), z_ + r_ * math.cos(i * math.tau / 14)) for i in range(14)]
         obj("windzakbaan", v, [(q * 14 + i, q * 14 + (i + 1) % 14, ((q + 1) % 4) * 14 + (i + 1) % 14, ((q + 1) % 4) * 14 + i) for q in range(4) for i in range(14)], (orj, crm, tl, crm, orj)[k], smooth=50)
+    # The weekend Bolle came: his chair, three cool boxes, a tub of water balloons and a palm tree full of air.
+    part("zwemband"); X, Y = 32.45, -3.90; geel = mat("bandgeel", (0.98, 0.76, 0.06), 0.4); orb = mat("bandoranje", (0.96, 0.38, 0.05), 0.4); teal = mat("bolteal", (0.05, 0.58, 0.55), 0.8)
+    for sx in (-1.15, 0, 1.15): tube([(X + sx, Y - 0.78, 0.06), (X + sx, Y + 0.78, 0.06)], [0.20] * 2, blue, 14)
+    for k in range(7): box((X, Y - 0.78 + 0.26 * k, 0.30), (3.30, 0.235, 0.06), old if k % 3 == 2 else beam, 0.01)
+    tube([(X - 1.62, Y + 0.1, 0.33), (X - 1.85, Y + 0.1, 0.22), (X - 2.05, Y + 0.05, 0.36)], [0.018] * 3, rope, 5)
+    bx, by = X - 0.40, Y - 0.12
+    for k in range(8):
+        a_ = [k * math.tau / 8 + j * math.tau / 32 for j in range(5)]
+        tube([(bx + 0.50 * math.cos(a), by + 0.50 * math.sin(a), 0.53) for a in a_], [0.205] * 5, geel if k % 2 else orb, 14, round_ends=False)
+    ball((bx, by, 0.52), (0.40, 0.40, 0.13), teal, 18, 8)
+    ball((bx, by + 0.46, 0.84), (0.34, 0.12, 0.20), w, 16, 8)
+    tube([(bx + 0.52, by - 0.26, 0.72), (bx + 0.52, by - 0.26, 0.84)], [0.050, 0.055], red, 12, round_ends=False); tube([(bx + 0.52, by - 0.26, 0.835), (bx + 0.52, by - 0.26, 0.845)], [0.046] * 2, dark, 12, round_ends=False)
+    part("koelboxen"); kx, ky = X + 1.05, Y + 0.20
+    for k, (dx, dy, c_) in enumerate(((0, 0, mat("koelblauw", (0.10, 0.34, 0.72), 0.5)), (0.05, -0.03, red), (-0.04, 0.02, teal))):
+        z_ = 0.33 + 0.395 * k
+        box((kx + dx, ky + dy, z_ + 0.150), (0.66 - 0.05 * k, 0.44 - 0.03 * k, 0.30), c_, 0.03); box((kx + dx, ky + dy, z_ + 0.335), (0.69 - 0.05 * k, 0.47 - 0.03 * k, 0.085), w, 0.025)
+        box((kx + dx, ky + dy - 0.225 + 0.015 * k, z_ + 0.255), (0.10, 0.02, 0.09), w, 0.006)
+        box((kx + dx, ky + dy - 0.222 + 0.015 * k, z_ + 0.105), (0.26, 0.012, 0.10), crm, 0.004)
+    tube([(kx - 0.24, ky + 0.02, 1.52), (kx - 0.20, ky + 0.02, 1.60), (kx + 0.12, ky + 0.02, 1.60), (kx + 0.16, ky + 0.02, 1.52)], [0.018] * 4, w, 7)
+    part("ballonton"); tx, ty = X + 0.95, Y - 0.56
+    tube([(tx, ty, 0.33), (tx, ty, 0.52), (tx, ty, 0.72)], [0.27, 0.315, 0.31], old, 18, round_ends=False)
+    for z_ in (0.42, 0.63): tube([(tx, ty, z_), (tx, ty, z_ + 0.035)], [0.316, 0.322], steel, 18, round_ends=False)
+    for k in range(17):
+        a, r_ = 2.39996 * k, 0.235 * math.sqrt((k + 0.4) / 17); z_ = 0.70 + 0.17 * (1 - (r_ / 0.25) ** 2)
+        c_ = (red, geel, mat("ballonblauw", (0.10, 0.42, 0.88), 0.35), teal, mat("ballonroze", (0.95, 0.36, 0.58), 0.35))[k % 5]
+        ball((tx + r_ * math.cos(a), ty + r_ * math.sin(a), z_), (0.085, 0.085, 0.092), c_, 10, 7)
+    ball((tx - 0.42, ty - 0.02, 0.385), (0.080, 0.080, 0.066), geel, 10, 7)
+    part("palm"); px, py = X - 1.25, Y + 0.46; blad = mat("palmgroen", (0.10, 0.60, 0.20), 0.45); blad2 = mat("palmlicht", (0.36, 0.76, 0.18), 0.45); stam = mat("palmstam", (0.97, 0.80, 0.56), 0.5); stam2 = geel
+    ball((px, py, 0.40), (0.34, 0.34, 0.12), geel, 16, 7)
+    for k in range(8): ball((px + 0.012 * k * k * 0.5, py, 0.52 + 0.205 * k), (0.155 - 0.006 * k, 0.155 - 0.006 * k, 0.130), stam if k % 2 else stam2, 14, 8)
+    cx_, cz_ = px + 0.32, 2.12
+    for k in range(7):
+        a = k * math.tau / 7 + 0.2; n_ = 0.10 if k % 2 else 0.0
+        q_ = [(0.04, 0.02, 0.05), (0.28, 0.20 + n_, 0.135), (0.55, 0.20 + n_, 0.150), (0.80, 0.02 + n_, 0.105), (0.96, -0.24 + n_, 0.030)]
+        tube([(cx_ + r_ * math.cos(a), py + r_ * math.sin(a), cz_ + z_) for r_, z_, _ in q_], [t_ for _, _, t_ in q_], blad if k % 2 else blad2, 10, flat=(1, 0.34))
+    for a in (0.4, 2.5, 4.6): ball((cx_ + 0.13 * math.cos(a), py + 0.13 * math.sin(a), cz_ - 0.06), (0.080, 0.080, 0.080), leer, 10, 7)
 
 def _taart(at, k, base=True):
     """The cake of eighty: five layers, each a group of its own when it stands alone."""
@@ -2946,13 +2982,29 @@ def schans_hooi():
 def schans_bord():
     """A billboard of Rinus, blown over: FRIET, with a bag of them. The two legs still hold up one end."""
     H = _schans(); red = mat("rood", (0.80, 0.13, 0.09), 0.5); w = mat("wit", (0.95, 0.93, 0.87), 0.5); yel = mat("geel", (0.98, 0.74, 0.16), 0.5); yel2 = mat("geel2", (0.90, 0.60, 0.10), 0.5); beam = mat("balk", (0.38, 0.28, 0.18)); dark = mat("donker", (0.22, 0.16, 0.11)); steel = mat("staal", (0.60, 0.61, 0.62), 0.4); blue = mat("ton", (0.10, 0.34, 0.68)); lamp = mat("lamp", (0.12, 0.12, 0.13), 0.4)
+    teal = mat("zakblauw", (0.06, 0.42, 0.62), 0.5)
     L = math.hypot(6, 1.8); D = Matrix.Rotation(SLOPE, 3, "X")
     on = lambda x, y, z=0.0: tuple(Vector((0, 0, H(0))) + D @ Vector((x, y, z)))
     def plate(x, y, z, a, b, c, m, r=0.0, bev=0.006):
         R = D @ Matrix.Rotation(r, 3, "Z"); q = [tuple(Vector(on(x, y, z)) + R @ Vector((sx * a / 2, sy * b / 2, sz * c / 2))) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
         obj("plaat", q, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], m, 1.0, bev)
-    plate(0, 0, -0.05, 3.0, L, 0.08, red); plate(0, 0, -0.10, 3.12, L + 0.12, 0.06, w)
-    for s in (-1, 1): plate(s * 1.44, 0, -0.005, 0.07, L - 0.1, 0.015, w); plate(0, s * (L / 2 - 0.08), -0.005, 2.95, 0.07, 0.015, w)
+    # Seven boards, painted once and then left out in the rain; between them you look at the dark frame.
+    bruin = mat("kaal", (0.58, 0.30, 0.20), 0.95); reds = [red, mat("rood2", (0.72, 0.11, 0.08), 0.55), mat("rood3", (0.86, 0.18, 0.11), 0.5)]; diep = mat("dieprood", (0.40, 0.05, 0.05), 0.6)
+    plate(0, 0, -0.11, 3.12, L + 0.10, 0.06, dark)
+    for k in range(7): plate(-1.272 + k * 0.424, 0.03 * math.sin(k * 5), -0.050 + 0.006 * math.sin(k * 3.7), 0.402, L - 0.05 * abs(math.sin(k * 2.3)), 0.075, reds[(k * 2) % 3], 0, 0.012)
+    # Where many a hull has been before you, the paint is gone.
+    def vel(pts, z, m, h=0.014):
+        n = len(pts); obj("vel", [on(x, y, z) for x, y in pts] + [on(x, y, z - h) for x, y in pts], [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)], m)
+    for k in range(16):
+        x = -1.272 + ((k * 3) % 7) * 0.424 + 0.09 * math.sin(k * 7); y = -3.05 + 0.10 * (k % 5) + 0.12 * abs(math.sin(k * 4)); l_ = 0.35 + 0.75 * abs(math.sin(k * 1.9)); b_ = 0.030 + 0.045 * abs(math.sin(k * 2.7))
+        vel([(x - b_, y), (x + b_ * 0.9, y + 0.03), (x + b_, y + 0.40 * l_), (x + 0.35 * b_, y + 0.55 * l_), (x + 0.45 * b_, y + l_), (x - 0.15 * b_, y + 0.72 * l_), (x - 0.7 * b_, y + 0.80 * l_), (x - 0.8 * b_, y + 0.35 * l_)], -0.003 + 0.0008 * (k % 3), bruin, 0.006)
+    # A yellow frame, with bulbs all the way round. Not all of them still work.
+    uit = mat("lampuit", (0.50, 0.48, 0.42), 0.4); bol = mat("lampaan", (1.0, 0.97, 0.80), 0.3)
+    for s in (-1, 1): plate(s * 1.50, 0, -0.03, 0.14, L + 0.10, 0.13, yel, 0, 0.02)
+    plate(0, L / 2 - 0.02, -0.03, 3.14, 0.14, 0.13, yel, 0, 0.02)
+    for k in range(15):
+        for s in (-1, 1): ball(on(s * 1.50, -2.75 + k * 0.40, 0.045), 0.048, uit if (k * 5 + s) % 7 == 0 else bol, 6, 4)
+    for k in range(7): ball(on(-1.2 + k * 0.40, L / 2 - 0.02, 0.045), 0.048, uit if k == 4 else bol, 6, 4)
     # Letters across the board, to be read while you come up to it.
     GL = {"F": ["111", "100", "110", "100", "100"], "R": ["110", "101", "110", "101", "101"], "I": ["010", "010", "010", "010", "010"], "E": ["111", "100", "110", "100", "111"], "T": ["111", "010", "010", "010", "010"]}
     u = 0.145; x0 = -1.27
@@ -2963,12 +3015,16 @@ def schans_bord():
                 if row[k] == "1":
                     e = k
                     while e < 3 and row[e] == "1": e += 1
-                    plate(x0 + i * 0.52 + u * (k + e) / 2, -1.15 - r * 0.235, -0.002, u * (e - k), 0.24, 0.016, w, 0, 0); k = e
+                    plate(x0 + i * 0.52 + u * (k + e) / 2 + 0.030, -1.18 - r * 0.235, -0.006, u * (e - k), 0.24, 0.016, diep, 0, 0); plate(x0 + i * 0.52 + u * (k + e) / 2, -1.15 - r * 0.235, 0.002, u * (e - k), 0.24, 0.018, w, 0, 0); k = e
                 else: k += 1
     # The bag above it.
-    for k in range(9): plate(-0.52 + k * 0.13, 1.25 + 0.16 * math.sin(k * 2.6), -0.002, 0.095, 1.35, 0.018 + 0.004 * (k % 2), yel if k % 2 else yel2, 0.16 * math.sin(k * 1.9), 0)
-    P = [on(-0.70, 1.15, 0.012), on(0.70, 1.15, 0.012), on(0.48, -0.55, 0.012), on(-0.48, -0.55, 0.012)]; obj("zak", P, [(3, 2, 1, 0)], w)
-    for x in (-0.36, 0.0, 0.36): P = [on(x * 1.28 - 0.09, 1.15, 0.018), on(x * 1.28 + 0.09, 1.15, 0.018), on(x * 0.95 + 0.06, -0.55, 0.018), on(x * 0.95 - 0.06, -0.55, 0.018)]; obj("streep", P, [(3, 2, 1, 0)], red)
+    for k in range(13):
+        q, r_ = (k - 6) / 6, 0.05 * math.sin(k * 2.6); hoog = 2.05 - 0.55 * q * q + 0.22 * math.sin(k * 2.4)
+        plate(0.56 * q + 0.20 * q * (hoog - 1.0) * 0.5, 1.0 + (hoog - 1.0) * 0.5, 0.004 + 0.005 * (k % 3), 0.115, hoog - 0.6, 0.026, (yel, yel2, mat("geel3", (1.0, 0.84, 0.34), 0.5))[k % 3], -0.24 * q + r_, 0.006)
+    # Rinus put a double helping of mayonnaise on it, with a very big brush.
+    for x, y, r_ in ((-0.22, 1.50, 0.20), (0.10, 1.62, 0.24), (0.30, 1.42, 0.17)): vel([(x + r_ * math.cos(a), y + 0.8 * r_ * math.sin(a)) for a in np.linspace(0, math.tau, 12, False)], 0.024, w)
+    vel([(-0.52, -0.62), (0.52, -0.62), (0.74, 1.12), (0.37, 1.24), (0, 1.12), (-0.37, 1.24), (-0.74, 1.12)], 0.030, w)
+    for x in (-0.40, 0.0, 0.40): vel([(x * 0.92 - 0.075, -0.60), (x * 0.92 + 0.075, -0.60), (x * 1.32 + 0.105, 1.13), (x * 1.32 - 0.105, 1.13)], 0.036, teal)
     for s in (-1, 1):
         tube([on(s * 1.05, -2.6, -0.18), on(s * 1.05, L / 2 + 0.9, -0.18)], [0.085, 0.08], beam, 8); tube([on(s * 1.05, 1.9, -0.2), (s * 1.12, 2.5, -0.6)], [0.07, 0.07], beam, 7)
         tube([on(s * 1.05, 0.4, -0.2), (s * 1.12, 2.45, 0.1)], [0.05, 0.05], dark, 6)

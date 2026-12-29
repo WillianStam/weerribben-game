@@ -1471,3 +1471,15 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - **Dieren:** waar twee kleuren elkaar raken liep de rand in zaagtandjes. Die wordt nu strak getrokken (`even`, voor alles wat door `melt` gaat). De ooievaar heeft zwarte vleugelveren, de grote vuurvlinder echte ronde vleugels, en vacht en veren glimmen niet meer als plastic.
 - **Diepe kleuren tegen de zon in:** elk model kreeg standaard zoveel glans dat de kleuren tegen het licht in een bleek waas werden. Bij het inlezen (`tests/import_mat.gd`, dus zonder werk voor de telefoon) krijgen verf en hout nu weinig glans, vacht en veren bijna niets, en houden metaal en glas alles.
 - **Reisplaatjes:** alle vijf de dorpen opnieuw gefotografeerd vanuit de boot.
+
+## Ronde 202: Bolle krijgt een gezicht
+- **Bolle** was de enige vriend zonder tekening (alleen een letter B). Nu heeft hij er drie, in de stijl van de anderen (`game/ui/figuren/bolle_*.webp`), een eigen stem, drie gesprekjes op het vlot (na weekend 19), en in het spel de kleren van zijn tekening: een open hemd vol palmbladeren (`person.gd`, print 12).
+- **Watervogels zwemmen nergens meer doorheen:** zeventien groepjes lagen in een omgevallen boom of schans, en dan stond er op je dierenfoto alleen hout. Ze schuiven nu een stukje op (`birds.gd` `_free`).
+- **Alle menuplaatjes** (banen, achtervolgingen, vrij varen, kampvuur, foto's) zijn opnieuw gemaakt, met de diepe kleuren van ronde 201.
+
+## Ronde 203: weekend 20, Bolle komt aandrijven
+- Eind september. Bolle zou in mei komen, en is ook in mei vertrokken: op een band, met de stroom mee. Vier opdrachten met spelsoorten die er al waren: zeshonderd meter op sleeptouw, zes koelboxen opvissen, een watergevecht terwijl hij zijn koffie drinkt, en 's avonds een bommetje.
+- Op het vlot: zijn band als stoel (daar hangt hij in), drie koelboxen, een ton waterballonnen en een opblaaspalm (`bouwsel.glb`).
+- **Mensen op het vlot verdwenen van dichtbij.** Ze hingen aan het midden van het vlot, en zodra dat uit beeld was, was iedereen weg: oma, Slof, Wouter, de barones. Nu zit iedereen op zijn eigen plek (`vlot.gd` `_act`), met zijn gezicht de goede kant op. Gijs en Riet zitten eindelijk ook aan de lange tafel, en Sjaak achter zijn eigen piano.
+- **Riet van dichtbij:** slankere stelen, bladeren die buigen, en een natte donkere voet waar ze uit het water komen (`plants.gd`).
+- **Boot op het gras bij het kampvuur.** Op één plek in het dorp buigt de oever weg en lag de boot 6,5 meter op het land (`vuur.gd` `pier`). Nu zoekt hij het dichtstbijzijnde water; `tests/vuur.gd` loopt alle 129 plekken na.

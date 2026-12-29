@@ -130,7 +130,12 @@ static func pier(where: Array) -> Vector2:
 	var p: Vector2 = where[0] + where[1].orthogonal() * 2.6
 	for k in 40:
 		p -= where[1] * 0.5
-		if Map.water_distance(p) < -1.5: break
+		if Map.water_distance(p) < -1.5: return p
+	# The bank bends away and there is no water straight ahead: then the nearest there is.
+	for ring in range(2, 60):
+		for k in 24:
+			p = where[0] + Vector2.from_angle(atan2(-where[1].y, -where[1].x) + (k / 2 + k % 2) * (1 if k % 2 else -1) * TAU / 24.0) * ring * 0.75
+			if Map.water_distance(p) < -1.5: return p
 	return p
 
 

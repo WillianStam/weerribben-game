@@ -2,9 +2,10 @@ extends RefCounted
 ## What came with the last updates, for whoever played before. NO goes up by one with every new list; the card on the
 ## home page stays until you have looked.
 const Book = preload("res://scripts/boek.gd")
-const NO := 61
+const NO := 62
 ## icon, title, text, and what the button does: "" for nothing, or a word for main._news().
 const LIST := [
+	["vlag", "Weekend 20: Bolle komt aandrijven", "Hij zou in mei komen. Op een band. Vis zijn koelboxen op, hou zijn koffie droog, en spring dan harder dan hij.", "Verhaal", "vlot"],
 	["foto", "Sst, een roerdomp", "Op fotojacht hoor je nu op tijd dat er een dier zit. En wie je wegjaagt, komt terug als het stil is.", "Foto's", "kalender"],
 	["vlag", "Iedereen in eigen kleren", "Geert, Truus, Wouter en de rest lijken nu op hun tekening. En elke boom heeft echte takken, ook kaal.", "Kijken", "avond"],
 	["foto", "Foto's om rond te sturen", "Deel een foto uit je album en hij wordt een echte kaart. Precies goed voor in de groepsapp.", "Album", "album"],

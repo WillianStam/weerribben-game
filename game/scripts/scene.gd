@@ -13,6 +13,8 @@ const Rival = preload("res://scripts/rival.gd")
 const World = preload("res://scripts/world.gd")
 ## Boat, clothes (person.gd: WHO), colours.
 const Lampion = preload("res://scripts/lampion.gd")
+const Person = preload("res://scripts/person.gd")
+const Mate = preload("res://scripts/mate.gd")
 const CAST := {
 	"neef": ["fluister", "neef", {}],
 	"jij": ["boat", "skipper", {}],
@@ -33,6 +35,7 @@ const CAST := {
 	"lange": ["fluister", "lange", {}],
 	"krullie": ["fluister", "krullie", {}],
 	"slof": ["fluister", "slof", {}],
+	"bolle": ["fluister", "bolle", {}],
 	"harm": ["punter", "harm", {}],
 	"oma": ["boat", "oma", {}],
 }
@@ -184,6 +187,10 @@ const FILMS := {
 		{"sec": 4.6, "cam": [[42, 24, 3.0], [34, 21, 2.4]], "see": [[22, -14, 9.0], [22, -14, 10.0]], "fov": 56, "say": ["", "September. Achter het vlot staat iets wat er gisteren niet stond."], "stuff": [["ballon", 24, -20, 0.6]], "put": {"oma": [60, 26, 0.0], "barones": [64, 30, 0.0]}},
 		{"sec": 4.2, "cam": [[30, 13.4, 1.8], [29, 13.0, 1.7]], "see": "oma", "fov": 44, "say": ["oma", "Tachtig ben ik. En ik heb het dorp nog nooit van boven gezien."], "put": {"oma": [20, 9.6, 1.0]}},
 		{"sec": 4.2, "cam": [[36, 14.6, 1.9], [35, 14.0, 1.8]], "see": "barones", "fov": 44, "say": ["barones", "Ik heb hem nog nooit gebruikt. Hij was in de aanbieding."], "title": true, "put": {"barones": [27, 9.6, 1.0]}}]},
+	35: {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "dag", "shots": [
+		{"sec": 4.6, "cam": [[40, 22, 2.6], [34, 19, 2.0]], "see": [[24, 9, 0.6], [22, 9, 0.6]], "fov": 48, "say": ["", "Eind september. Er drijft iets langs."], "stuff": [["bolle", 23, 9.4, 3.6]], "put": {"sproet": [62, 26, 0.0], "lange": [66, 34, 0.0]}},
+		{"sec": 4.0, "cam": [[52, 13.4, 1.8], [51, 13.0, 1.7]], "see": "sproet", "fov": 44, "say": ["sproet", "Is dat een boei?"], "put": {"sproet": [42, 9.6, 1.0], "lange": [66, 34, 0.0]}},
+		{"sec": 4.6, "cam": [[25.4, 14.6, 1.5], [24.6, 13.6, 1.3]], "see": [[23, 9.4, 1.1], [23, 9.4, 1.0]], "fov": 44, "say": ["lange", "Een boei met een pet op."], "title": true}]},
 	"jaar": {"line": [Vector2(850, 92), Vector2(1, 0)], "at": 408, "mood": "dag", "song": 6, "shots": [
 		{"sec": 3.81, "raft": 4, "late": 0.0, "mood": "dag", "cam": [[-10, 13, 3.4], [-7, 10.5, 2.6]], "see": [[0, 0, 1.2], [0, 0, 1.2]], "fov": 46, "say": ["", "Mei. Vier vaten, een plank en een vlag."]},
 		{"sec": 3.81, "raft": 19, "late": 0.0, "mood": "avond", "cam": [[9, 12.5, 3.2], [6, 10.5, 2.5]], "see": [[0, 0, 1.4], [0, 0, 1.4]], "fov": 46, "say": ["", "Juli. Er kwam een dak op. En een piano."]},
@@ -309,7 +316,7 @@ func _next() -> void:
 				add_child(_paper)
 			_paper._stick(_actors[q[4]].body, Vector3(0.55, 0.55, -0.5), Lampion.PAPER[_paper._paper.size() % 5], 1.0)
 			continue
-		var n: Node3D = load("res://models/%s.glb" % q[0]).instantiate()
+		var n: Node3D = load("res://models/%s.glb" % ("band" if q[0] == "bolle" else q[0])).instantiate()
 		if q.size() > 4:
 			_actors[q[4]].body.add_child(n)
 			n.position = Vector3(0, 0.62, -1.5)
@@ -320,6 +327,12 @@ func _next() -> void:
 			add_child(n)
 			n.rotation.y = q[3]
 			_stuff.append([n, _flat([q[1], q[2], 0])])
+			if q[0] == "bolle":
+				# On his back in the ring, as he has been since May.
+				var who := Person.new()
+				n.add_child(who)
+				Mate.dress(who, 3, true)
+				_stuff[-1].append(who)
 	if s.has("sound"): main.sound.one(s.sound[0], s.sound[1], 0.8)
 	if s.has("ring"): main.life.beulake.ring()
 	if s.has("late"): main.world.late = s.late
@@ -424,7 +437,12 @@ func update(dt: float, clock: float) -> void:
 				a.body.position.y += 5.2 * u * (1.0 - u)
 				a.body.rotate_object_local(Vector3.RIGHT, 0.30 * (1.0 - 2.0 * u))
 	if _paper: _paper.update(dt, clock, me)
-	for q in _stuff: q[0].position = Vector3(q[1].x, Map.wave(q[1], clock) + 0.24, q[1].y)
+	for q in _stuff:
+		q[0].position = Vector3(q[1].x, Map.wave(q[1], clock) + 0.24, q[1].y)
+		if q.size() > 2:
+			q[2].pose({"hip": Vector3(0, 0.14, 0.10), "turn": Vector3(0.75, 0, 0.05 * sin(clock * 0.9)), "look": Vector3(0, 0.4 * sin(clock * 0.5), 0), "knee": Vector3(0, 0.9, -0.3),
+				"fl": Vector3(-0.17, 0.30 + 0.05 * sin(clock * 1.8), -1.0), "fr": Vector3(0.19, 0.30 + 0.05 * cos(clock * 1.6), -1.0),
+				"hl": Vector3(-0.62, 0.36, 0.42), "hr": Vector3(0.42, 1.0 + 0.06 * sin(clock * 7.0), 0.20)}, dt, 9.0)
 	for l in _lamps:
 		var p: Vector2 = l.get_meta("at")
 		l.position.y = Map.wave(p, clock)

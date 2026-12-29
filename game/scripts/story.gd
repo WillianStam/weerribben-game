@@ -13,9 +13,9 @@ const World = preload("res://scripts/world.gd")
 const Person = preload("res://scripts/person.gd")
 const Rival = preload("res://scripts/rival.gd")
 const Zomer = preload("res://scripts/zomer.gd")
-const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "sjaak": "Sjaak Fuik", "riet": "Riet", "loes": "Loes van de Gemeente", "barones": "Barones van Beulake", "schipper": "De bleke schipper", "harm": "Boer Harm", "berta": "Berta", "wim": "Weerman Wim", "gijs": "Gids Gijs", "oma": "Oma", "sproet": "Sproet", "lange": "Lange", "krullie": "Krullie", "slof": "Slof", "jij": "Jij"}
+const NAMES := {"geert": "Ome Geert", "truus": "Truus van De Natte Bever", "rinus": "Rinus Reuring", "wouter": "Brigadier Wouter", "siem": "Siem Fuik", "sjaak": "Sjaak Fuik", "riet": "Riet", "loes": "Loes van de Gemeente", "barones": "Barones van Beulake", "schipper": "De bleke schipper", "harm": "Boer Harm", "berta": "Berta", "wim": "Weerman Wim", "gijs": "Gids Gijs", "oma": "Oma", "sproet": "Sproet", "lange": "Lange", "krullie": "Krullie", "slof": "Slof", "bolle": "Bolle", "jij": "Jij"}
 const PARTS: Array = ["De toerist", "Halve local", "De Gouden Fuik", "Donkere dagen", "De pet van Wouter", "De Grote Regatta", "De klok van Beulake", "De koe van Harm", "Code paars", "De geitenhoorn", "Het eten staat klaar", "Kom varen", "De klomp van Sjaak", "Eén laars", "De bonte was", "Links bij links"] + Zomer.WEEKENDS
-const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"], [118, "Hoornblazer van Giethoorn"], [133, "Kleinkind van Beulake"], [146, "Schipper van de zomer"], [158, "Schutpatroon van Zwartsluis"], [170, "Fluisteraar van het riet"], [182, "Drager van de vlag"], [194, "Verhuizer van de Wieden"], [225, "Vlotbouwer"], [258, "Kapitein van De Koffer"], [288, "Bewoner van nummer 13"], [302, "Kampeerder zonder haringen"], [318, "Zanger van het vlot"], [332, "Aan tafel bij oma"], [344, "Lichtje van de Wieden"], [356, "Schipper van twaalf maanden"], [368, "Blijver"], [380, "Vriend van de politie"], [392, "Kind van de wind"], [404, "Baasje van niemand"], [416, "Invalboer"], [428, "Ballonvaarder zonder papieren"]]
+const RANKS := [[0, "Toerist"], [4, "Dagjesmens"], [9, "Campinggast"], [15, "Halve local"], [22, "Local"], [30, "Held van Schutsloot"], [44, "Legende van de Wieden"], [56, "Burgemeester van het riet"], [68, "Admiraal van de Wijde"], [80, "Schipper van Beulake"], [92, "Vriend van Berta"], [106, "Redder van de Wieden"], [118, "Hoornblazer van Giethoorn"], [133, "Kleinkind van Beulake"], [146, "Schipper van de zomer"], [158, "Schutpatroon van Zwartsluis"], [170, "Fluisteraar van het riet"], [182, "Drager van de vlag"], [194, "Verhuizer van de Wieden"], [225, "Vlotbouwer"], [258, "Kapitein van De Koffer"], [288, "Bewoner van nummer 13"], [302, "Kampeerder zonder haringen"], [318, "Zanger van het vlot"], [332, "Aan tafel bij oma"], [344, "Lichtje van de Wieden"], [356, "Schipper van twaalf maanden"], [368, "Blijver"], [380, "Vriend van de politie"], [392, "Kind van de wind"], [404, "Baasje van niemand"], [416, "Invalboer"], [428, "Ballonvaarder zonder papieren"], [440, "Vriend van Bolle"]]
 
 ## at: where on the lap you start. way: 1 along, -1 against. Everything with three numbers is for one, two and three stars.
 const VILLAGE := [
@@ -581,7 +581,7 @@ func prepare(i: int) -> void:
 	if job.type == "zoek":
 		for k in _spots.size(): _props.append(_egg(_spots[k], k))
 	if job.has("props"):
-		for p in _spots: _props.append(_horn(p) if job.props is String and job.props == "hoorn" else _parasol(p) if job.props is String and job.props == "parasol" else _bottle(p) if job.props is String and job.props == "fles" else _vat(p) if job.props is String and job.props == "vat" else _wreck(p, _props.size()) if job.props is String and job.props == "wrak" else _krat(p) if job.props is String and job.props == "krat" else _shoe(p, job.props) if job.props is String and job.props in ["klomp", "laars"] else _beet(p) if job.props is String and job.props == "biet" else _bale(p) if job.props is String and job.props == "baal" else _gas(p) if job.props is String and job.props == "gas" else _haring(p) if job.props is String and job.props == "haring" else _camper(p) if job.props is String else _lantern(p))
+		for p in _spots: _props.append(_horn(p) if job.props is String and job.props == "hoorn" else _parasol(p) if job.props is String and job.props == "parasol" else _bottle(p) if job.props is String and job.props == "fles" else _vat(p) if job.props is String and job.props == "vat" else _wreck(p, _props.size()) if job.props is String and job.props == "wrak" else _krat(p) if job.props is String and job.props == "krat" else _shoe(p, job.props) if job.props is String and job.props in ["klomp", "laars"] else _beet(p) if job.props is String and job.props == "biet" else _bale(p) if job.props is String and job.props == "baal" else _gas(p) if job.props is String and job.props == "gas" else _cooler(p, _props.size()) if job.props is String and job.props == "koelbox" else _haring(p) if job.props is String and job.props == "haring" else _camper(p) if job.props is String else _lantern(p))
 	if job.type in ["deliver", "zing", "stoet"]:
 		for k in job.spots.size(): _folk.append(_customer(job.spots[k], k))
 	if job.type == "race":
@@ -696,6 +696,22 @@ func _bale(p: Vector2) -> Node3D:
 	World.add(tip, World.box(1.55, 0.78, 0.85), World.material(Color(0.86, 0.67, 0.25)), Vector3(0, 0.22, 0))
 	for k in 5: World.add(tip, World.box(1.50, 0.05, 0.07), World.material(Color(0.95, 0.80, 0.40)), Vector3(0.03 * k, 0.62, -0.34 + 0.17 * k), Vector3(0, 0.10 * (k - 2), 0))
 	for s in [-0.42, 0.42]: World.add(tip, World.box(0.06, 0.82, 0.89), World.material(Color(0.72, 0.16, 0.10)), Vector3(s, 0.22, 0))
+	return n
+
+
+## A cool box that floats, every one in another colour.
+func _cooler(p: Vector2, k: int) -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	n.position = Vector3(p.x, 0, p.y)
+	n.rotation = Vector3(0.05, p.x * 1.7, 0.09)
+	var white := World.material(Color(0.93, 0.93, 0.90))
+	World.add(n, World.box(1.10, 0.62, 0.72), World.material([Color(0.10, 0.34, 0.72), Color(0.82, 0.16, 0.12), Color(0.05, 0.55, 0.52)][k % 3]), Vector3(0, 0.22, 0))
+	World.add(n, World.box(1.16, 0.16, 0.78), white, Vector3(0, 0.60, 0))
+	World.add(n, World.box(0.50, 0.05, 0.10), white, Vector3(0, 0.86, 0))
+	for x in [-0.25, 0.25]: World.add(n, World.box(0.05, 0.20, 0.10), white, Vector3(x, 0.77, 0))
+	World.add(n, World.box(0.34, 0.20, 0.02), white, Vector3(0, 0.30, 0.365))
+	World.melt(n)
 	return n
 
 
@@ -1844,7 +1860,7 @@ func _lose(why: String) -> void:
 ## One line for the screen: what is left to do.
 ## What you are counting there: "Vaten 2 / 6" says more than "2 / 6". One place to go to needs no counting at all.
 const COUNTED := {
-	"Aangespoeld": "Ringen", "Negen bieten": "Bieten", "Negen balen": "Balen", "Zes flessen gas": "Gasflessen", "Krentenbrood": "Broden", "Bewijs": "Bewijs", "Zwaailicht in de nacht": "Naar Wouter", "Zonder stroom": "Accu's", "Kerstpakketten": "Pakketten",
+	"Aangespoeld": "Ringen", "Negen bieten": "Bieten", "Negen balen": "Balen", "Zes flessen gas": "Gasflessen", "Zes koelboxen": "Koelboxen", "Krentenbrood": "Broden", "Bewijs": "Bewijs", "Zwaailicht in de nacht": "Naar Wouter", "Zonder stroom": "Accu's", "Kerstpakketten": "Pakketten",
 	"Het licht aan": "Lampjes", "Kwaak en wederkwaak": "Eendjes", "Gelui in de mist": "Gelui", "Lichtjes op het water": "Lantaarns", "De melkronde": "Flessen melk",
 	"Zand erover": "Zandzakken", "Het terras waait weg": "Parasols", "Glamping": "Kampeerders", "Vreemd water": "Bruggen", "Stroopwafeldiplomatie": "Stroopwafels",
 	"Omdraaien, neef": "Volg de klok", "Flessenpost": "Flessen", "Eén klomp": "Klompen", "Op de pof": "Rekeningen", "Allemaal links": "Laarzen", "Zes daken": "Bossen riet",

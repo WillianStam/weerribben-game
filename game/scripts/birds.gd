@@ -109,8 +109,28 @@ func setup() -> void:
 			else:
 				for k in rng.randi_range(2, 5): g.birds.append(_bird("drake" if k % 2 == 0 else "hen", Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1)) * 1.4, rng.randf() * TAU, rng))
 		if not g.birds.is_empty():
+			if roll >= 0.16: g.at = _free(g.at, way)
 			groups.append(g)
 		i += rng.randi_range(9, 15)
+
+
+## The nearest place along the water where nothing lies in it: they used to swim right through a fallen tree.
+static func _free(at: Vector2, way: Vector2) -> Vector2:
+	for d in [0.0, 5.0, -5.0, 9.0, -9.0, 14.0, -14.0]:
+		var p: Vector2 = at + way * d
+		if (d == 0.0 or Map.water_distance(p) < -0.9) and _open(p): return p
+	return at
+
+
+static func _open(p: Vector2) -> bool:
+	for l in Map.near(p, "log") + Map.near(p, "trunk"):
+		# Clear of its length and of its thickness, with the young behind them.
+		var ahead := Vector2(-sin(l[2]), -cos(l[2]))
+		var rel := p - Vector2(l[0], l[1])
+		if absf(ahead.cross(rel)) < l[3] + 2.0 and absf(ahead.dot(rel)) < 3.4: return false
+	for r in Map.near(p, "ramp"):
+		if r.p.distance_to(p) < 5.5: return false
+	return true
 
 
 func _bird(kind: String, off: Vector2, yaw: float, rng: RandomNumberGenerator) -> Dictionary:

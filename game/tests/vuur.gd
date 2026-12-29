@@ -42,6 +42,18 @@ func _run() -> void:
 		main._main_menu()
 		await process_frame
 	check(n == places.size(), "%d van de %d plekken deugen" % [n, places.size()])
+	# Every jetty and the whole lap: the boat never on the grass.
+	var tried := 0
+	var dry := []
+	var far := 0.0
+	for q in main.life.guests._quays + range(0, Map.route.size(), 7).map(func(k): return Map.route[k]):
+		var where: Array = main.fire.spot(q)
+		if where.is_empty(): continue
+		tried += 1
+		var lies: Vector2 = main.fire.pier(where)
+		far = maxf(far, lies.distance_to(where[0]))
+		if Map.water_distance(lies) > -1.4: dry.append(q)
+	check(tried > 50 and dry.is_empty(), "%d plekken langs het water, boot op het gras: %s, hooguit %.0f m lopen" % [tried, dry, far])
 	check(main.fire.get_child_count() == 0 and not main.sound.extra.has("vuur"), "daarna is alles weg")
 	print("      klaarzetten duurt hooguit %.0f ms, onder het doek" % worst)
 	print("KLAAR vuur, fouten: ", bad)

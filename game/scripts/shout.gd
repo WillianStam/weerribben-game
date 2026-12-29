@@ -87,7 +87,7 @@ func beside(l: Label3D, wide: float) -> float:
 		var on: Rect2 = p.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, p.size)
 		if mid.y + high < on.position.y or mid.y - high > on.end.y or x + half < on.position.x or x - half > on.end.x: continue
 		# To the open side.
-		x = maxf(on.position.x - half, minf(half, glass.x * 0.5))
+		x = maxf(on.position.x - half - 0.014 * glass.x, minf(half, glass.x * 0.5))
 	return (x - mid.x) / maxf(metre, 0.01)
 
 

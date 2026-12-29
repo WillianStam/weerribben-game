@@ -32,8 +32,10 @@ uniform vec3 ripe : source_color = vec3(1.0, 0.93, 0.74);
 varying vec3 tint;
 varying float shone;
 varying float cold;
+varying float foot;
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
+	foot = VERTEX.y;
 	float h = clamp((VERTEX.y - root.y) / height, 0.0, 1.2);
 	// Waves of wind run over the reed.
 	float gust = sin(t * 1.3 + root.x * 0.16 + root.z * 0.11) * 0.6 + sin(t * 2.9 + root.x * 0.7 + root.z * 0.5) * 0.25;
@@ -75,6 +77,9 @@ void fragment() {
 		c = mix(c, tint.r > 0.98 * tint.g ? vec3(dot(c, vec3(0.5, 0.55, 0.1))) * vec3(1.35, 1.12, 0.66) : c * vec3(1.05, 1.22, 0.80), bloom * 0.55);
 		if (c.r > c.g * 1.25 && c.b > c.g) c = vec3(0.88, 0.62, 0.03) * (0.6 + c.r * 0.6);
 	}
+	// Wet and dark where it comes out of the water, with a last bit that is half under.
+	float dry = smoothstep(0.0, 0.30, foot);
+	c = mix(c * vec3(0.42, 0.50, 0.46) + vec3(0.006, 0.018, 0.016), c, dry);
 	ALBEDO = mix(c, vec3(0.45, 0.48, 0.53), cold);
 	EMISSION = ALBEDO * LAMP * shone * 2.4;
 	ROUGHNESS = 0.9;
@@ -181,8 +186,8 @@ func _start() -> SurfaceTool:
 	return st
 
 
-## One flat stem or leaf that ends in a point, darker at the foot.
-func _blade(st: SurfaceTool, foot: Vector3, lean: Vector3, h: float, w: float, turn: float, low: Color, high: Color, steps := 2) -> Vector3:
+## One flat stem or leaf that ends in a point, darker at the foot. slim: how wide the foot is, against the middle.
+func _blade(st: SurfaceTool, foot: Vector3, lean: Vector3, h: float, w: float, turn: float, low: Color, high: Color, steps := 2, slim := 1.0) -> Vector3:
 	var side := Vector3(cos(turn), 0, sin(turn)) * w * 0.5
 	st.set_normal(Vector3(-sin(turn), 0.3, cos(turn)).normalized())
 	var at := func(a: float) -> Vector3: return foot + Vector3.UP * h * a + lean * a * a
@@ -191,8 +196,8 @@ func _blade(st: SurfaceTool, foot: Vector3, lean: Vector3, h: float, w: float, t
 		var b := float(i + 1) / steps
 		var pa: Vector3 = at.call(a)
 		var pb: Vector3 = at.call(b)
-		var wa := side * (1.0 - a * a * 0.8)
-		var wb := side * (1.0 - b * b * 0.8)
+		var wa := side * (1.0 - a * a * 0.8) * lerpf(slim, 1.0, minf(a * 2.5, 1.0))
+		var wb := side * (1.0 - b * b * 0.8) * lerpf(slim, 1.0, minf(b * 2.5, 1.0))
 		var ca := low.lerp(high, a)
 		var cb := low.lerp(high, b)
 		var list := [[pa - wa, ca], [pa + wa, ca], [pb, cb]] if i == steps - 1 else [[pa - wa, ca], [pa + wa, ca], [pb + wb, cb], [pa - wa, ca], [pb + wb, cb], [pb - wb, cb]]
@@ -222,7 +227,7 @@ func _reed(which: int, light := false) -> ArrayMesh:
 		var lean := Vector3(r.randf_range(-0.3, 0.3) + 0.1, 0, r.randf_range(-0.3, 0.3))
 		var h := r.randf_range(1.5, 2.45)
 		var turn := r.randf() * TAU
-		var top := _blade(st, foot, lean, h, 0.045, turn, Color(0.13, 0.17, 0.05, 0), Color(0.42, 0.42, 0.16, 0), 1 if light else 2)
+		var top := _blade(st, foot, lean, h, 0.045 if light else 0.034, turn, Color(0.13, 0.17, 0.05, 0), Color(0.42, 0.42, 0.16, 0), 1 if light else 2, 0.75)
 		if h > 1.75:
 			# Loose plume that hangs over with the wind.
 			var tone := r.randf_range(0.8, 1.15)
@@ -231,7 +236,7 @@ func _reed(which: int, light := false) -> ArrayMesh:
 			var b := turn + PI * 0.5 + k * PI + r.randf_range(-0.5, 0.5)
 			var out := Vector3(cos(b), -0.15, sin(b)) * r.randf_range(0.35, 0.6)
 			var up := r.randf_range(0.2, 0.65)
-			_blade(st, foot + Vector3.UP * h * up + lean * up * up, out, h * 0.26, 0.06, b + PI * 0.5, Color(0.17, 0.25, 0.06, 0), Color(0.38, 0.46, 0.15, 0), 1)
+			_blade(st, foot + Vector3.UP * h * up + lean * up * up, out, h * 0.26, 0.06, b + PI * 0.5, Color(0.17, 0.25, 0.06, 0), Color(0.38, 0.46, 0.15, 0), 1 if light else 2, 0.35)
 	st.index()
 	return st.commit()
 

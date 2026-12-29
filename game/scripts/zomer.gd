@@ -3,7 +3,7 @@ extends RefCounted
 ## The first three jobs of a weekend may be done in any order; the fourth is the evening on the raft.
 ## How a job is played stands in story.gd. raft: what they say about the new piece.
 
-const WEEKENDS := ["Drie vaten en een plank", "Het theeblad", "Hout van een ander", "Een dak erop", "De piano", "De laatste avond", "Nazomer", "Nummer 13", "Met vakantie", "Het optreden", "Oma wordt tachtig", "Elf november", "Het jaar uit", "Weer van voren af aan", "Wouter is vrij", "Motorvrij weekend", "Een hond van niemand", "Harm is weg", "Oma wil omhoog"]
+const WEEKENDS := ["Drie vaten en een plank", "Het theeblad", "Hout van een ander", "Een dak erop", "De piano", "De laatste avond", "Nazomer", "Nummer 13", "Met vakantie", "Het optreden", "Oma wordt tachtig", "Elf november", "Het jaar uit", "Weer van voren af aan", "Wouter is vrij", "Motorvrij weekend", "Een hond van niemand", "Harm is weg", "Oma wil omhoog", "Bolle komt aandrijven"]
 ## So many jobs until the raft is finished and the summer is over; what comes after that is an encore.
 const SUMMER := 24
 const JOBS := [
@@ -327,6 +327,23 @@ const JOBS := [
 		"before": [["sproet", "OMA WAAIT WEG!", 2], ["barones", "Het gas is op. De wind niet.", 0], ["oma", "IK ZIE ZWOLLE!", 1], ["jij", "Hangt er een touw aan?"], ["barones", "Ja. Daar hoort eigenlijk een mannetje aan vast."], ["jij", "Dat ben ik dan.", 1]],
 		"after": [["oma", "Nog een keer.", 1], ["barones", "Mevrouw. U hing drie uur boven een moeras.", 2], ["oma", "En?"], ["jij", "Wat zag u daarboven, oma?"], ["oma", "Jullie. Heel klein. En Sproet kon ik gewoon verstaan.", 1]],
 		"raft": [["barones", "Een windzak. Van het oude doek."], ["slof", "Dan zien we waar de wind heen gaat."], ["barones", "Dan zie ik waar jullie liggen.", 1]]},
+
+	{"part": 35, "week": 19, "name": "Een boei met een pet", "goal": "Trek Bolle 600 meter achter de boot", "type": "tow", "mode": "boat", "kind": "boat", "at": 402, "swim": 414, "who": 3, "need": 600, "mood": "dag", "limit": 125.0, "stars": [125, 62, 47], "unit": "tijd",
+		"before": [["bolle", "Goedemorgen.", 0], ["sproet", "Bolle! Jij zou in MEI komen!", 2], ["bolle", "Ik ben in mei vertrokken.", 1], ["jij", "Op een band?"], ["bolle", "De stroming was mee. Tot juli. Mag ik een touw? Rustig, ik heb net gegeten.", 0]],
+		"after": [["bolle", "Zeshonderd meter. En mijn koffie is nog warm.", 1], ["jij", "Welke koffie?"], ["bolle", "Onder mijn pet."], ["lange", "Slim.", 1]],
+		"raft": [["bolle", "Mijn stoel. Hij drijft al. Dan past hij hier wel bij.", 1], ["krullie", "Hij heeft een kussen."], ["bolle", "Ik was vier maanden onderweg, Krullie."]]},
+	{"part": 35, "week": 19, "name": "Zes koelboxen", "goal": "Vis de zes koelboxen van Bolle uit het meer", "type": "trip", "mode": "boat", "kind": "boat", "at": 414, "spots": [[946, 110], [1000, 150], [962, 176], [1004, 214], [930, 232], [880, 176]], "props": "koelbox", "mood": "dag", "limit": 80.0, "stars": [80, 34, 27], "unit": "tijd",
+		"before": [["bolle", "Ik had ook bagage. Zes koelboxen, aan een touwtje."], ["jij", "En dat touwtje?"], ["bolle", "Dat heb ik aan een eend gegeven. Die was aan het bouwen.", 1], ["slof", "Logisch.", 0]],
+		"after": [["krullie", "Zes koelboxen. Wat zit erin?"], ["bolle", "In vijf zit eten.", 1], ["jij", "En in de zesde?"], ["bolle", "Mijn kleren. Zo blijven ze fris.", 0]],
+		"raft": [["bolle", "Niet op de onderste gaan zitten. Daar zit de soep in."], ["lange", "Te laat.", 2]]},
+	{"part": 35, "week": 19, "name": "Bolle blijft droog", "goal": "Win het watergevecht, en hou Bolle droog", "type": "fight", "mode": "boat", "kind": "boat", "at": 0, "limit": 75.0, "stars": [2000, 6000, 12000], "unit": "punten",
+		"before": [["rinus", "Er ligt een man midden in MIJN uitzicht!", 2], ["bolle", "Goedemiddag.", 0], ["rinus", "Dat worden ballonnen!", 1], ["siem", "IK DOE WEER MEE! NU WEET IK WEL WAAROM!", 1], ["bolle", "Mag ik eerst mijn koffie opdrinken?", 0], ["jij", "Drink jij maar. Wij gooien.", 1]],
+		"after": [["rinus", "Ik ben nat. Siem is nat. Mijn RESERVEBROEK is nat.", 2], ["bolle", "Mijn koffie is op.", 0], ["rinus", "En hij is DROOG?", 2], ["bolle", "Als je stil ligt, zien ze je niet. Werkt ook bij de afwas.", 1]],
+		"raft": [["sproet", "Een ton vol waterballonnen! Voor als het warm wordt!", 1], ["krullie", "Het is bijna oktober."], ["sproet", "Voor als het bijna warm wordt."]]},
+	{"part": 35, "week": 19, "eve": true, "name": "De Grote Bolle", "goal": "Doe een bommetje waar Bolle van opkijkt", "type": "plons", "mode": "boat", "kind": "boat", "at": 388, "mood": "avond", "stars": [0, 2.5, 4.0], "unit": "plons",
+		"before": [["sproet", "BOMMETJES! Doe jij ook mee, Bolle?", 1], ["bolle", "Ik doe er één per jaar. Die is straks.", 0], ["lange", "Is dat veel, één?"], ["krullie", "In 2019 stond de camping blank.", 2], ["jij", "Dan ga ik eerst."], ["bolle", "Verstandig.", 1]],
+		"after": [["bolle", "Netjes, hoor. En nu ik.", 0], ["lange", "Hij neemt een aanloop.", 2], ["krullie", "Waar is het vlot gebleven?", 2], ["jij", "Honderd meter verderop."], ["bolle", "Zo. Tot volgend jaar.", 1]],
+		"raft": [["bolle", "Een palm. Opblaasbaar. Dan is het hier altijd zomer.", 1], ["lange", "Hij lekt een beetje."], ["bolle", "Dan is het hier bijna altijd zomer.", 0]]},
 ]
 ## What each job teaches; told when it starts.
 const LEARN := {
@@ -393,6 +410,10 @@ const LEARN := {
 	"Oma vergeet iets": "Vaar vast naar de volgende plek op je kaartje, en wacht daar tot de mand zakt",
 	"Duizend spreeuwen": "Zij vliegen in een rechte lijn. Jij hoeft alleen maar achter ze aan",
 	"Oma aan een touwtje": "Te hard, en het touw glipt weg. Zet je boot op rustig",
+	"Een boei met een pet": "Hij laat alleen los als je te scherp draait. Ruime bochten",
+	"Zes koelboxen": "Links, rechts, links. Kijk op je kaartje welke het dichtst bij ligt",
+	"Bolle blijft droog": "Vaar naast ze, niet eroverheen. Dan gooien je vrienden raak",
+	"De Grote Bolle": "Spring op het eind van de plank, en rol je zo laat mogelijk uit",
 	"De kampioen van 1994": "Om de beurt doet iemand een truc voor. Doe hem na, of je krijgt een letter",
 	"Zeven deuren": "Gas los voor de deur, en blijf liggen tot het liedje uit is",
 	"De lichtjesstoet": "Rustig aan is snel genoeg. Komt er een windvlaag, dan gas helemaal los",

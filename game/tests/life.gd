@@ -57,6 +57,8 @@ func _run() -> void:
 	var kinds := {}
 	for b in t.boats: kinds[b.kind] = kinds.get(b.kind, 0) + 1
 	print("      %d boten: %s, %d vogelfamilies, %d fuikpalen" % [t.boats.size(), kinds, life.birds.groups.size(), life.poles.size()])
+	var stuck: int = life.birds.groups.filter(func(g): return g.birds[0].kind != "heron" and not life.birds._open(g.at)).size()
+	print("OK    " if stuck == 0 else "FOUT  ", "geen vogel zwemt door een boom of schans: ", stuck)
 	var dry := 0
 	var close := 0
 	var worst := 0.0
