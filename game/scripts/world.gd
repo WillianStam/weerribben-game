@@ -338,7 +338,7 @@ void fragment() {
 	float swath = smoothstep(-0.4, 0.4, sin((w.x * 0.35 - w.z * 0.94) * 1.1 + 2.0 * mid));
 	grass *= 1.0 + (swath - 0.5) * 0.22 * grows.b;
 	float row = 0.5 + 0.5 * sin((w.x * 0.94 + w.z * 0.35) * 9.0 + 3.0 * mid);
-	vec3 stubble = mix(vec3(0.30, 0.25, 0.125), vec3(0.17, 0.225, 0.065), smoothstep(0.38, 0.62, mid * 0.7 + big * 0.3)) * mix(1.0, 0.72 + 0.5 * row, close);
+	vec3 stubble = mix(vec3(0.275, 0.250, 0.118), vec3(0.185, 0.232, 0.075), smoothstep(0.24, 0.76, mid * 0.45 + big * 0.55)) * mix(1.0, 0.72 + 0.5 * row, close);
 	grass = mix(grass, stubble, grows.a * 0.85);
 	grass = mix(grass, vec3(0.115, 0.120, 0.045), grows.r * 0.8 * (1.0 - mass));
 	// Right next to the bank you see the blades: dark between them, light tips.
@@ -349,7 +349,7 @@ void fragment() {
 		grass *= mix(vec3(1.0), mix(vec3(0.42, 0.46, 0.50), vec3(2.05, 1.80, 1.55), blades), tufts);
 	}
 	// Real grass is never one green: straw and clover in patches, and not as loud as paint.
-	grass = mix(grass, vec3(dot(grass, vec3(0.30, 0.60, 0.10))) * mix(vec3(1.16, 1.02, 0.50), vec3(0.72, 1.08, 0.52), smoothstep(0.36, 0.62, mid * 0.6 + fine * 0.4)), 0.50 * (1.0 - fall) * (1.0 - bloom));
+	grass = mix(grass, vec3(dot(grass, vec3(0.30, 0.60, 0.10))) * mix(vec3(1.16, 1.02, 0.50), vec3(0.72, 1.08, 0.52), smoothstep(0.36, 0.62, mid * 0.6 + fine * 0.4)), mix(0.20, 0.50, close) * (1.0 - fall) * (1.0 - bloom));
 	grass = mix(grass, mix(vec3(0.17, 0.19, 0.065), vec3(0.33, 0.265, 0.15), smoothstep(0.35, 0.68, fine * 0.6 + mid * 0.4)), mass);
 	// Daisies and dandelions, only close by.
 	float dot_ = texture(noise, w.xz * 2.3 + 0.37).r;
@@ -874,9 +874,8 @@ void fragment() {
 	if (lit > 1.5 && (kind == 10 || kind == 16)) c = mix(c, vec3(dot(c, vec3(0.35, 0.50, 0.15))) * vec3(0.80, 0.95, 1.10), 0.62);
 	if (kind == 0 && paint.r < 0.05 && paint.r > paint.b * 1.6) {
 		// Beams and posts: old oak, weathered grey on the outside and green just above the water.
-		vec3 out_ = abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
-		float along = out_.x > out_.z ? place.z : place.x;
-		float grain = texture(noise, vec2(along * 0.16, place.y * 2.3)).r * 0.6 + texture(noise, vec2(along * 0.45 + 0.3, place.y * 5.1)).r * 0.4;
+		// UV.x runs along the beam, whichever way it stands, so the grain does too.
+		float grain = texture(noise, vec2(UV.x * 0.16, UV.y * 2.3)).r * 0.6 + texture(noise, vec2(UV.x * 0.45 + 0.3, UV.y * 5.1)).r * 0.4;
 		c = mix(vec3(0.030, 0.021, 0.014), vec3(0.165, 0.135, 0.100), smoothstep(0.30, 0.70, grain));
 		c *= 0.75 + 0.5 * soft;
 		c = mix(c, vec3(0.050, 0.075, 0.026), 0.65 * smoothstep(0.75, 0.10, place.y + 0.35 * grain));
@@ -930,9 +929,11 @@ void fragment() {
 			vec2 p = place.xz + place.y * vec2(0.6, 0.35);
 			float a = texture(noise, p * 0.23 + vec2(TIME * 0.018, TIME * 0.011)).r;
 			float b = texture(noise, p.yx * 0.27 - vec2(TIME * 0.015, TIME * 0.021)).r;
-			float net = clamp(1.0 - abs(a - b) * 4.2, 0.0, 1.0);
-			net *= net * (0.35 + 0.65 * net);
-			EMISSION += (min(c, vec3(0.16)) + 0.045) * mix(vec3(0.30, 0.42, 0.38), vec3(2.0, 1.95, 1.45), net) * gets;
+			// The higher above the water, the vaguer: broad soft bands under the eaves, a sharp net just above the water.
+			float high_ = smoothstep(0.6, 3.0, place.y);
+			float net = clamp(1.0 - abs(a - b) * mix(4.2, 2.2, high_), 0.0, 1.0);
+			net *= net * mix(0.35 + 0.65 * net, 0.50, high_);
+			EMISSION += (min(c, vec3(0.16)) + mix(0.045, 0.018, high_)) * mix(vec3(0.30, 0.42, 0.38), vec3(2.0, 1.95, 1.45), net) * gets;
 		}
 	}
 	ROUGHNESS = rough;
@@ -1975,8 +1976,15 @@ func _gardens(green: Dictionary, loose: Dictionary, m: Material) -> void:
 
 
 ## The leaves of the apple tree: those of the alder, but its crown is lower and rounder.
-func _orchard() -> ShaderMaterial:
-	var leaf := _shader(LEAF.replace("straight > 0.5 ? 3.0 : 3.4", "1.75").replace("smoothstep(0.7, 2.7, length(out_", "smoothstep(0.35, 1.45, length(out_").replace("off < 0.030 *", "off < 0.016 *").replace("0.115 * (1.1", "0.070 * (1.1"))
+var _shrub: ShaderMaterial
+## The same leaves for a bush that sails along: its colour does not hang on the place where it is.
+func shrub() -> ShaderMaterial:
+	if _shrub == null and _leaf_mats.size() > 1: _shrub = _orchard("vec3(41.0, 0.0, 7.0)")
+	return _shrub
+
+
+func _orchard(root := "MODEL_MATRIX[3].xyz") -> ShaderMaterial:
+	var leaf := _shader(LEAF.replace("root = MODEL_MATRIX[3].xyz", "root = " + root).replace("straight > 0.5 ? 3.0 : 3.4", "1.75").replace("smoothstep(0.7, 2.7, length(out_", "smoothstep(0.35, 1.45, length(out_").replace("off < 0.030 *", "off < 0.016 *").replace("0.115 * (1.1", "0.070 * (1.1"))
 	leaf.set_shader_parameter("leaves", _leaf_mats[1].get_shader_parameter("leaves"))
 	_leaf_mats.append(leaf)
 	return leaf

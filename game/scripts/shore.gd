@@ -12,6 +12,7 @@ const BANKS := {"belt": [
 const CODE := "
 shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled, shadows_disabled, skip_vertex_transform;
+global uniform float fall;
 uniform vec3 haze : source_color = vec3(0.9);
 uniform float thick = 0.0;
 uniform vec3 wood : source_color = vec3(0.13, 0.19, 0.11);
@@ -47,7 +48,9 @@ void fragment() {
 	float tree = a.x > b.x * 0.92 ? a.y : b.y;
 	// Lighter on top of each crown, dark and hazy at the foot.
 	vec3 c = wood * mix(1.0, 0.75 + 0.55 * tree, woods) * mix(0.80, 1.35, clamp(high / max(top, 1.0), 0.0, 1.0));
-	ALBEDO = mix(c, haze, max(0.42 + 0.26 * smoothstep(300.0, 1300.0, far) - 0.008 * high, thick));
+	// The same leaves in the sun as the trees that really stand beside it, and every tree on its own way to autumn.
+	c = mix(c, dot(c, vec3(0.4, 0.5, 0.1)) * mix(vec3(1.9, 1.15, 0.30), vec3(1.2, 1.05, 0.36), tree), fall * 0.8 * woods);
+	ALBEDO = mix(c, haze, max(0.46 + 0.26 * smoothstep(300.0, 1300.0, far) - 0.008 * high, thick));
 }
 "
 var _mat := ShaderMaterial.new()
@@ -92,5 +95,5 @@ func update(haze: Color, mood := "dag") -> void:
 	if not visible: return
 	visibility_range_end = 0.0
 	_mat.set_shader_parameter("haze", haze)
-	_mat.set_shader_parameter("wood", Color(0.50, 0.54, 0.62) if mood == "winter" else haze * 0.45 if haze.v < 0.4 else Color(0.13, 0.19, 0.11))
+	_mat.set_shader_parameter("wood", Color(0.50, 0.54, 0.62) if mood == "winter" else haze * 0.45 if haze.v < 0.4 else {"avond": Color(0.46, 0.36, 0.17), "storm": Color(0.13, 0.19, 0.11), "bui": Color(0.13, 0.19, 0.11), "mist": Color(0.13, 0.19, 0.11)}.get(mood, Color(0.36, 0.46, 0.17)))
 	_mat.set_shader_parameter("thick", {"mist": 0.90, "storm": 0.72, "bui": 0.65}.get(mood, 0.0))

@@ -145,25 +145,25 @@ func _mask(id: String) -> Node3D:
 				var cloth := World.add(n, _fan(odd), World.material([Color(0.92, 0.26, 0.30), Color(0.97, 0.94, 0.86)][odd]), Vector3(0.1, 1.55, 0.62), Vector3(0.45, 0, 0))
 				(cloth.material_override as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
 		"lange":
-			for k in 9:
-				var a := k * 2.4
-				var ball := SphereMesh.new()
-				ball.radius = 0.40
-				ball.height = 0.72
-				ball.radial_segments = 9
-				ball.rings = 5
-				World.add(n, ball, World.material([Color(0.09, 0.22, 0.05), Color(0.14, 0.29, 0.07), Color(0.06, 0.16, 0.04)][k % 3]), Vector3(cos(a) * 0.34, 0.35 + 0.17 * k * 0.8, sin(a) * 0.34))
-			# The neck of a bottle, and two eyes in the green.
-			for s in [-0.12, 0.12]:
-				for z in [-0.62, 0.62]: World.add(n, World.cyl(0.055, 0.03), World.material(Color(0.97, 0.96, 0.92)), Vector3(s, 1.02, z * 0.88), Vector3(PI * 0.5, 0, 0))
-				for z in [-0.64, 0.64]: World.add(n, World.cyl(0.025, 0.03), World.material(Color(0.05, 0.05, 0.05)), Vector3(s, 1.02, z * 0.88), Vector3(PI * 0.5, 0, 0))
+			# Two eyes in the green, just outside the leaves.
+			for s in [-0.13, 0.13]:
+				for z in [-0.92, 0.92]:
+					World.add(n, World.cyl(0.075, 0.03), World.material(Color(0.97, 0.96, 0.92)), Vector3(s, 1.02, z), Vector3(PI * 0.5, 0, 0))
+					World.add(n, World.cyl(0.035, 0.03), World.material(Color(0.05, 0.05, 0.05)), Vector3(s, 1.02, z * 1.02), Vector3(PI * 0.5, 0, 0))
 		"sproet":
-			for k in 4:
-				World.add(n, World.cyl(0.78 - 0.17 * k, 0.40, 0.66 - 0.17 * k), World.material([Color(0.62, 0.45, 0.14), Color(0.52, 0.36, 0.10)][k % 2]), Vector3(0, 0.18 + 0.36 * k, 0))
-			for k in 26:
-				var a := k * 2.4
-				World.add(n, World.cyl(0.012, 0.42), World.material(Color(0.74, 0.58, 0.24)), Vector3(cos(a) * (0.72 - 0.012 * k), 0.15 + 0.05 * k, sin(a) * (0.72 - 0.012 * k)), Vector3(sin(a) * 0.9, 0, -cos(a) * 0.9))
+			for z in [-0.47, 0.47]:
+				for s in [-0.12, 0.12]:
+					World.add(n, World.cyl(0.065, 0.03), World.material(Color(0.97, 0.96, 0.92)), Vector3(s, 0.98, z), Vector3(PI * 0.5, 0, 0))
+					World.add(n, World.cyl(0.030, 0.03), World.material(Color(0.05, 0.05, 0.05)), Vector3(s, 0.98, z * 1.03), Vector3(PI * 0.5, 0, 0))
 	World.melt(n)
+	# A real bush and real sheaves, the same as on the bank.
+	var fine := World._fine()
+	if id == "lange":
+		var bush := World.add(n, fine.crown, main.world.shrub(), Vector3(0, -0.47, 0))
+		bush.scale = Vector3(0.62, 0.68, 0.62)
+	elif id == "sproet":
+		var hay := World.add(n, fine.stack, main.world.yard.paint, Vector3(0, -0.05, 0))
+		hay.scale = Vector3(0.84, 0.72, 0.84)
 	return n
 
 

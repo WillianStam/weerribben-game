@@ -153,7 +153,29 @@ def melt(first, voxel=0.012, tris=1800, soft=9):
     a = t.modifiers.new("r", "REMESH"); a.mode = "VOXEL"; a.voxel_size = voxel; b = t.modifiers.new("s", "SMOOTH"); b.factor = 0.5; b.iterations = soft; c = t.modifiers.new("d", "DECIMATE"); dg = bpy.context.evaluated_depsgraph_get()
     c.ratio = 1.0; many = sum(len(q.vertices) - 2 for q in t.evaluated_get(dg).data.polygons); c.ratio = min(1.0, tris / many); dg.update(); new = bpy.data.meshes.new_from_object(t.evaluated_get(dg)); V = [tuple(q.co) for q in new.vertices]; F = [tuple(q.vertices) for q in new.polygons]; mi = [idx[tree.find_nearest(q.center)[2]] for q in new.polygons]
     for o in old + [t]: bpy.data.objects.remove(o, do_unlink=True)
-    return obj("vel", V, F, None, mats=mats, idx=mi, smooth=80)
+    o = obj("vel", V, F, None, mats=mats, idx=mi, smooth=80)
+    if len(mats) > 1: even(o)
+    return o
+
+def even(o):
+    """Where two colours meet the edge zigzagged along the triangles: single teeth change sides, and then the line is pulled straight."""
+    import bmesh
+    b = bmesh.new(); b.from_mesh(o.data)
+    for _ in range(3):
+        turn = []
+        for t in b.faces:
+            near = [q.material_index for e in t.edges for q in e.link_faces if q is not t]
+            for m in set(near):
+                if m != t.material_index and near.count(m) >= 2: turn.append((t, m)); break
+        for t, m in turn: t.material_index = m
+    line = {}
+    for e in b.edges:
+        if len(e.link_faces) == 2 and e.link_faces[0].material_index != e.link_faces[1].material_index:
+            for v in e.verts: line.setdefault(v, []).append(e.other_vert(v))
+    for _ in range(6):
+        to = {v: v.co * 0.4 + (n[0].co + n[1].co) * 0.3 for v, n in line.items() if len(n) == 2}
+        for v, p in to.items(): v.co = v.co.lerp(p, 0.8)
+    b.to_mesh(o.data); b.free(); o.data.update()
 
 def group(name, pivot, fn):
     old = GROUP[0]; GROUP[0] = name; PIVOT[name] = Vector(pivot); fn(); GROUP[0] = old
@@ -1232,6 +1254,25 @@ def kerktoren():
     for k in range(7): ball((rnd.uniform(-1.9, 1.9), rnd.choice((-1, 1)) * 2.12, 1.52), (0.16, 0.05, 0.10), white, 6, 4)
 
 
+def patches(o, spots, seed=0):
+    """Dark patches with a flowing edge: the corners nearest to an edge slide onto it, so the colour does not follow the squares."""
+    import bmesh
+    from mathutils import noise
+    b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.triangulate(b, faces=b.faces[:]); off = Vector((seed * 3.1, seed * 1.7, 0))
+    def f(p): return max(w * (1.0 + 0.45 * noise.noise(p * 5.0 + off)) - (p - q).length for q, w in spots)
+    b.verts.ensure_lookup_table(); val = {v: f(v.co) for v in b.verts}; new = {}
+    for v in b.verts:
+        best = None
+        for e in v.link_edges:
+            w = e.other_vert(v)
+            if val[v] * val[w] < 0:
+                t = val[v] / (val[v] - val[w])
+                if t < 0.5 and (best is None or t < best[0]): best = (t, v.co.lerp(w.co, t))
+        if best: new[v] = best[1]
+    for v, p in new.items(): v.co = p; val[v] = 0.0
+    for t in b.faces: t.material_index = 1 if sum(val[v] for v in t.verts) > 0 else 0; t.smooth = True
+    b.to_mesh(o.data); b.free(); o.data.update()
+
 def cow(at, yaw=0.0, stand=True, dark=(0.08, 0.07, 0.07), wheel=None, seed=0, k0=1.0):
     """Friesian cow, nose towards +y. stand=False: up on her hind legs behind the wheel."""
     W = mat("cowwhite", (0.90, 0.88, 0.83)); K = mat("cowdark%d" % int(dark[0] * 100), dark); P = mat("pink", (0.84, 0.58, 0.52)); H = mat("horn", (0.80, 0.72, 0.56)); hoof = mat("hoof", (0.16, 0.13, 0.11)); eye = mat("eye", (0.03, 0.03, 0.04)); tag = mat("tag", (0.96, 0.78, 0.10)); brass = mat("brass", (0.80, 0.58, 0.18)); strap = mat("strap", (0.50, 0.14, 0.10))
@@ -1247,11 +1288,10 @@ def cow(at, yaw=0.0, stand=True, dark=(0.08, 0.07, 0.07), wheel=None, seed=0, k0
         for v in o.data.vertices: v.co = T(Vector(p) + v.co)
         return o
     trunk = [((0, -0.98, 1.02), 0.20), ((0, -0.86, 1.03), 0.31), ((0, -0.45, 0.98), 0.36), ((0, 0.05, 0.95), 0.39), ((0, 0.50, 0.99), 0.35), ((0, 0.82, 1.06), 0.27)]
-    ys = np.linspace(-0.98, 0.82, 13); fz = lambda y, q: float(np.interp(y, [p[1] for p, _ in trunk], q))
-    o = tube([T((0, y, fz(y, [p[2] for p, _ in trunk]))) for y in ys], [fz(y, [q for _, q in trunk]) for y in ys], W, 14)
+    ys = np.linspace(-0.98, 0.82, 17); fz = lambda y, q: float(np.interp(y, [p[1] for p, _ in trunk], q))
+    o = tube([T((0, y, fz(y, [p[2] for p, _ in trunk]))) for y in ys], [fz(y, [q for _, q in trunk]) for y in ys], W, 18)
     o.data.materials.append(K); spots = [(T((math.sin(a) * 0.30, y, 0.98 + math.cos(a) * 0.32)), w) for a, y, w in ((-1.2, 0.42, 0.30), (0.4, 0.10, 0.27), (1.5, 0.55, 0.26), (-0.9, -0.38, 0.24), (1.4, -0.35, 0.31), (0.2, -0.78, 0.24)) for a, y, w in ((a + r.uniform(-0.35, 0.35), y + r.uniform(-0.12, 0.12), w * r.uniform(0.85, 1.15)),)]
-    for f in o.data.polygons:
-        if any((f.center - q).length < w for q, w in spots): f.material_index = 1
+    patches(o, spots, seed)
     print("koe", sum(len(f.vertices) - 2 for o in PARTS[first:] for f in o.data.polygons))
     B((0, -0.45, 0.62), (0.17, 0.21, 0.13), P); [B((sx * 0.07, -0.45 + sy * 0.07, 0.49), (0.022, 0.022, 0.05), P, 6, 4) for sx in (-1, 1) for sy in (-1, 1)]
     for sx in (-1, 1):
@@ -1908,13 +1948,25 @@ def zeearend():
 
 def vuurvlinder():
     """Large copper: only lives here in the Netherlands."""
-    fire = mat("fire", (1.0, 0.42, 0.05)); dark = mat("dark", (0.12, 0.08, 0.07)); grey = mat("grey", (0.62, 0.64, 0.66)); k = 3.0
+    fire = mat("fire", (0.90, 0.17, 0.015)); dark = mat("dark", (0.12, 0.08, 0.07)); grey = mat("grey", (0.62, 0.64, 0.66)); k = 3.0
     tube([(0, -0.045 * k, 0), (0, 0, 0), (0, 0.035 * k, 0.004)], [0.006 * k, 0.009 * k, 0.007 * k], dark, 7)
     for s in (-1, 1): tube([(0, 0.035 * k, 0), (s * 0.018 * k, 0.075 * k, 0.015 * k)], [0.0016 * k, 0.001 * k], dark, 3)
+    def flow(pts, n=4):
+        """A round line through these points."""
+        out = []; m = len(pts); q = [Vector((*p, 0)) for p in pts]
+        for i in range(m):
+            p0, p1, p2, p3 = q[i - 1], q[i], q[(i + 1) % m], q[(i + 2) % m]
+            for j in range(n if i else 1): t = j / n; out.append(0.5 * ((2 * p1) + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))
+        return out
     def wing(s):
-        for y0, pts in ((0.012, ((0, 0), (0.030, 0.045), (0.075, 0.052), (0.072, 0.012), (0.040, -0.010))), (-0.010, ((0, 0), (0.045, 0.002), (0.062, -0.030), (0.040, -0.058), (0.010, -0.045)))):
-            v = [(s * a * k, (y0 + b) * k, 0.002) for a, b in pts]; c = sum((Vector(q) for q in v), Vector()) / 5; w = [tuple(c + (Vector(q) - c) * 0.80 + Vector((0, 0, 0.004))) for q in v]
-            obj("rim", v + [(a, b, -0.002) for a, b, _ in v], [(0, 1, 2, 3, 4), (9, 8, 7, 6, 5)], dark, smooth=0); obj("w", w, [(0, 1, 2, 3, 4)], fire, smooth=0); obj("u", [(a, b, -0.006) for a, b, _ in w], [(4, 3, 2, 1, 0)], grey, smooth=0)
+        # Fore wing: long and rounded at the tip. Hind wing: round, with an orange band along the edge.
+        for y0, back, pts in ((0.012, False, ((0, 0), (0.022, 0.040), (0.058, 0.066), (0.082, 0.058), (0.078, 0.026), (0.050, -0.006))), (-0.010, True, ((0, 0), (0.044, 0.008), (0.066, -0.016), (0.060, -0.046), (0.034, -0.064), (0.010, -0.048)))):
+            v = [Vector((s * p.x * k, (y0 + p.y) * k, 0.002)) for p in flow(pts)]; n = len(v); c = sum(v, Vector()) / n; at = v[0].lerp(c, 0.55)
+            def ring(f, z): return [at + (q - at) * f + Vector((0, 0, z)) for q in v]
+            fan = lambda name, w, m, up: obj(name, [at + Vector((0, 0, w[0].z - 0.002))] + w, [((0, i + 1, (i + 1) % n + 1) if up else (0, (i + 1) % n + 1, i + 1)) for i in range(n)], m, smooth=0)
+            fan("rim", v, dark, True); fan("w", ring(0.90, 0.004), fire, True); fan("u", ring(0.96, -0.001), grey, False)
+            if back: fan("deep", ring(0.66, 0.007), mat("deep", (0.30, 0.09, 0.03)), True)
+            else: ball((s * 0.044 * k, (y0 + 0.030) * k, 0.007), (0.0045 * k, 0.0075 * k, 0.001), dark, 7, 3); ball((s * 0.028 * k, (y0 + 0.018) * k, 0.007), (0.003 * k, 0.005 * k, 0.001), dark, 6, 3)
     group("wing_l", (0, 0, 0), lambda: wing(-1)); group("wing_r", (0, 0, 0), lambda: wing(1))
 
 def ooievaar():
@@ -1923,7 +1975,10 @@ def ooievaar():
     ball((0, 0.02, 0.79), (0.135, 0.225, 0.145), white, 13, 9); tube([(0, 0.15, 0.83), (0, 0.255, 0.95), (0, 0.285, 1.07), (0, 0.265, 1.18)], [0.105, 0.066, 0.049, 0.043], white, 11); ball((0, 0.295, 1.235), (0.052, 0.072, 0.054), white, 11, 8); ball((0, 0.215, 0.90), (0.060, 0.05, 0.09), white, 9, 7)
     tube([(0, -0.18, 0.76), (0, -0.33, 0.70)], [0.09, 0.035], white, 9)
     for s in (-1, 1): ball((s * 0.110, -0.03, 0.815), (0.045, 0.20, 0.105), white, 11, 8); tube([(s * 0.118, -0.06, 0.745), (s * 0.095, -0.24, 0.715), (s * 0.050, -0.43, 0.675)], [0.050, 0.058, 0.014], black, 9, (0.6, 1)); tube([(s * 0.058, 0.0, 0.70), (s * 0.060, 0.0, 0.58)], [0.058, 0.026], white, 8)
-    melt(first, 0.012, 1500, 6); tube([(0, 0.355, 1.232), (0, 0.50, 1.175), (0, 0.655, 1.118)], [0.025, 0.017, 0.004], red, 8)
+    melt(first, 0.012, 1500, 6)
+    for s in (-1, 1):                                                       # the long black feathers, folded over each other towards the tail
+        for i in range(6): tube([(s * 0.150, 0.09 - 0.04 * i, 0.775 - 0.006 * i), (s * (0.162 - 0.008 * i), -0.08 - 0.045 * i, 0.740 + 0.006 * i), (s * (0.075 + 0.006 * i), -0.36 - 0.022 * i, 0.690 + 0.012 * i)], [0.024, 0.044, 0.008], black, 6, (0.35, 1))
+    tube([(0, 0.355, 1.232), (0, 0.50, 1.175), (0, 0.655, 1.118)], [0.025, 0.017, 0.004], red, 8)
     for s in (-1, 1):
         ball((s * 0.044, 0.330, 1.248), (0.010, 0.016, 0.014), black, 7, 5); y = 0.10 * (s > 0); tube([(s * 0.060, 0.0, 0.59), (s * 0.060, -0.025 + y * 0.3, 0.32), (s * 0.060, 0.01 + y, 0.012)], [0.016, 0.019, 0.013], red, 7)
         for a in (-0.055, 0, 0.055): tube([(s * 0.060, 0.01 + y, 0.012), (s * 0.060 + a, 0.12 + y - abs(a) * 0.5, 0.008)], [0.012, 0.005], red, 5)

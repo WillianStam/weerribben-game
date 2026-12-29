@@ -1452,3 +1452,16 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - **Gras:** van dichtbij krulde het als wormpjes, omdat het uit vervormde ruis bestond. Nu liggen er echte sprietjes, een geschilderd plaatje van 512 punten dat naadloos doorloopt (`blender/gras.py`), in twee lagen door elkaar zodat je geen patroon ziet. Ook op het randje achter de beschoeiing.
 - **Heggen:** kleinere blaadjes die elk hun eigen licht vangen, jonge scheuten bovenin, donker aan de voet, en lange zachte golven in de kleur.
 
+## Ronde 199: zachte weerschijn
+
+- **Weerschijn van het water:** onder een dakrand kronkelden scherpe, lichtgevende draden. Hoe hoger boven het water, hoe breder en zachter het licht nu is; vlak boven het water blijft het een helder netje.
+- **Brugpalen:** de houtnerf liep dwars over de staande palen; nu loopt hij bij elke balk in de lengte.
+
+## Ronde 200: de overkant hoort erbij
+
+- **Verre oever (`shore.gd`):** de bomenrand aan de horizon was veel donkerder dan de echte bomen ernaast. Hij heeft nu dezelfde kleur zon op de blaadjes, ook 's avonds, en verkleurt in de herfst mee.
+- **Verstoppertje:** de struik van Lange was een stapel gladde ballen en de hooiberg van Sproet een toren van potten. Het zijn nu een echte struik van blaadjes en echte rietschoven, met ogen erin.
+- **Gras in de verte:** minder oranje vegen; de gele en groene plekken zie je vooral dichtbij.
+- **Gemaaid rietland:** de bruine en groene vlekken gaan zacht in elkaar over in plaats van als een camouflagepak.
+- **Plaatjes in het menu:** steekspel, verstoppertje, fierljeppen, luchtballon, vlot en zeilwedstrijd opnieuw gefotografeerd, met de bomen, het gras en de lucht van nu.
+
