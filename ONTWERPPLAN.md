@@ -1432,3 +1432,9 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - **Minder tekenopdrachten:** verre heggen, hekjes, walkanten en bomen stonden in tientallen kleine vakken, en elk vak is een opdracht aan de videokaart. Daar is een telefoon in de browser juist traag in. Nu staan ze in grote vakken en verdwijnt elk stuk vanzelf zodra de gedetailleerde versie verschijnt. In het dorp 413 → 358 opdrachten, elders 10 tot 14% minder, met hetzelfde beeld.
 - **Letters op borden** hadden een eigen kortere grens die later overal weer op 130 meter werd gezet. Die blijft nu staan.
 
+## Ronde 195: de kano legt zichzelf uit
+
+- **Aanwijzingen in de kano:** daar stonden "flauwe bocht", "scherpe bocht" en "Beide duimen tegelijk: springen", terwijl je er om en om tikt. Nu staat er links en rechts een groot vlak met "tik links" en "tik rechts", en eronder "Om en om, op de maat". De gasknop zegt er "Stevig" in plaats van "Vol gas".
+- **Appelbomen:** dat waren bollen met een bladplaatje en losse felle blaadjes. Nu hebben ze een kroon van echte twijgen, net als de grote bomen, met takken erin (`blender/appelboom.py`). Bloesem in de lente, vuur in de herfst, kaal met sneeuw in de winter, en dan ook geen appels. De boom is lichter dan de oude (de helft minder hoekpunten) en blijft op elke afstand dezelfde: geen overgang meer op 44 meter.
+- **Rietschoven op het land:** leken van planken. Nu zijn het dertien bossen riet tegen elkaar, halm voor halm getekend, met een touw erom en pluimen erboven (`blender/rietschoof.py`). Ook iets lichter dan het oude model.
+

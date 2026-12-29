@@ -769,6 +769,16 @@ void fragment() {
 		NORMAL = normalize(NORMAL + vec3(blade - 0.5, 0.0, 0.5 - blade) * 0.5 * close);
 		rough = 1.0;
 		shine = 0.05;
+	} else if (kind == 21) {
+		// A sheaf of reed: stalks side by side, each its own yellow, with dark between them and wet feet.
+		float close = clamp(1.5 - length(VERTEX) * 0.035, 0.0, 1.0);
+		vec2 q = vec2(UV.x * 34.0 + 0.5 * sin(UV.y * 2.3 + UV.x * 9.0), UV.y);
+		float tone = fract(sin(floor(q.x) * 43.7 + floor(own.x * 7.0)) * 91.3);
+		float round_ = 1.0 - pow(abs(fract(q.x) - 0.5) * 2.0, 2.0);
+		c = paint * mix(1.0, (0.62 + 0.62 * tone) * (0.35 + 0.80 * round_), close) * (0.80 + 0.40 * soft);
+		c = mix(c, vec3(0.062, 0.048, 0.024), smoothstep(0.32, 0.0, UV.y) * 0.65);
+		rough = 0.85;
+		shine = 0.15;
 	} else if (kind == 10) {
 		// Clipped leaves: small lights and darks, softer further away.
 		vec3 q = place * 1.9;
@@ -1842,6 +1852,8 @@ static func _fine() -> Dictionary:
 ## An apple tree in spring: the apples are gone, and the crown is mostly blossom.
 const APPLE := "
 	{
+		// No apples in winter, and none among the blossom either.
+		if ((snow > 0.5 || bloom > 0.5) && paint.r > paint.g * 1.9) VERTEX = vec3(0.0, 1.0, 0.0);
 		// Light comes through the outer leaves; the crown is only dark underneath and inside.
 		float green = step(paint.r * 1.08, paint.g);
 		float out_ = smoothstep(0.35, 1.25, length(VERTEX.xz) + 0.55 * max(VERTEX.y - 2.0, 0.0));
@@ -1904,16 +1916,26 @@ func _gardens(green: Dictionary, loose: Dictionary, m: Material) -> void:
 			_scatter([fine["sheep" + kind[3]]], mat, flock, 56.0, 0.0, 120.0)
 			# And a lamb next to every other one.
 			_scatter([fine.lamb], mat, flock.filter(func(x): return int(absf(x.origin.x) * 10.0) % 2 == 0).map(func(x): return x.translated_local(Vector3(0.9, 0, 0.5)).rotated_local(Vector3.UP, 0.7)), 56.0, 0.0, 80.0)
-		elif kind in ["hedge", "low", "apple"]:
+		elif kind == "apple":
+			# The crown is made of twigs like the big trees, and light enough to keep the same tree all the way.
+			_scatter([fine.apple], mat, list, 56.0, 0.0, far.apple, true)
+			_scatter([fine.crown], _orchard(), list, 56.0, 0.0, far.apple, true)
+		elif kind in ["hedge", "low"]:
 			# Loose leaves only where you can see them.
-			_scatter([fine[kind]], mat, list, 28.0, 0.0, 44.0, kind == "hedge" or kind == "apple", 0.0, true)
-			# An apple tree has nine hundred corners even from afar: there, small blocks are cheaper.
-			if kind == "apple": _scatter([loose[kind]], mat, list, 28.0, 44.0, far[kind], false, 0.0, true)
-			else: _far_off(loose[kind], mat, list, 28.0, 44.0, far[kind])      # no shadow: that fades out at this distance, and it was a quarter of all shadow work
+			_scatter([fine[kind]], mat, list, 28.0, 0.0, 44.0, kind == "hedge", 0.0, true)
+			_far_off(loose[kind], mat, list, 28.0, 44.0, far[kind])      # no shadow: that fades out at this distance, and it was a quarter of all shadow work
 		else:
 			_scatter([fine[kind]], m, list, 56.0, 0.0, far.get(kind, 50.0), false, 0.0, kind == "picket")
 		if kind == "picket":
 			_far_off(loose.picket_far, m, list, 56.0, 40.0, 130.0)
+
+
+## The leaves of the apple tree: those of the alder, but its crown is lower and rounder.
+func _orchard() -> ShaderMaterial:
+	var leaf := _shader(LEAF.replace("straight > 0.5 ? 3.0 : 3.4", "1.75").replace("smoothstep(0.7, 2.7, length(out_", "smoothstep(0.35, 1.45, length(out_").replace("off < 0.030 *", "off < 0.016 *").replace("0.115 * (1.1", "0.070 * (1.1"))
+	leaf.set_shader_parameter("leaves", _leaf_mats[1].get_shader_parameter("leaves"))
+	_leaf_mats.append(leaf)
+	return leaf
 
 
 static func _sheep(p: Vector3) -> bool: return posmod(floori(p.x / 140.0) * 7 + floori(p.z / 140.0) * 3, 4) == 1

@@ -121,6 +121,7 @@ var _smear: ShaderMaterial
 var thumbs: Control
 ## Seconds left of the picture that explains the thumbs.
 var hint := 0.0
+var oars := false          # in the canoe: tapping instead of steering
 var _touches: Array = []
 var tall := false
 var _message := 0.0
@@ -230,7 +231,7 @@ func build() -> void:
 			var p := c + Vector2(-20 + i * 14, -11)
 			pen.draw_polyline(PackedVector2Array([p + Vector2(0, -12), p + Vector2(11, 0), p + Vector2(0, 12)]), Color(CREAM, 0.22) if i > _gear else CREAM if _gear == 2 else Color(0.55, 0.92, 0.70), 5.0, true)
 		pen.flush(gas_button)
-		gas_button.draw_string(_font, Vector2(0, gas_button.size.y - 13), tr(["Stapvoets", "Rustig", "Vol gas"][_gear]), HORIZONTAL_ALIGNMENT_CENTER, gas_button.size.x, 17, CREAM))
+		gas_button.draw_string(_font, Vector2(0, gas_button.size.y - 13), tr(["Stapvoets", "Rustig", "Stevig" if oars else "Vol gas"][_gear]), HORIZONTAL_ALIGNMENT_CENTER, gas_button.size.x, 17, CREAM))
 	play_ui.add_child(gas_button)
 	pause_button = _round()
 	pause_button.pressed.connect(func(): paused.emit(true))
@@ -415,7 +416,7 @@ func _draw_thumbs() -> void:
 		for side in [0, 1]:
 			var w := s.x * 0.26
 			var x: float = s.x - w if side else 0.0
-			for z in [[0.42, 0.64, 0.17, "flauwe bocht"], [0.655, 0.97, 0.30, "scherpe bocht"]]:
+			for z in [[0.42, 0.97, 0.26, "tik links" if side == 0 else "tik rechts"]] if oars else [[0.42, 0.64, 0.17, "flauwe bocht"], [0.655, 0.97, 0.30, "scherpe bocht"]]:
 				var box := Rect2(x + 14, s.y * z[0], w - 28, s.y * (z[1] - z[0]))
 				thumbs.draw_style_box(_style(Color(CREAM, z[2] * a), 26, 0), box)
 				var words: PackedStringArray = z[3].split(" ")
@@ -424,7 +425,7 @@ func _draw_thumbs() -> void:
 					thumbs.draw_string(_font, Vector2(box.position.x, box.get_center().y + i * 30 - 4), tr(words[i]), HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 25, Color(CREAM, a))
 		# Lying down it sits between the thumbs, just above the speed: the top is full of words already.
 		var y: float = labels.message.position.y + 130.0 if tall else dial.position.y - 22.0
-		var line := "Beide duimen tegelijk: springen" if not heat.visible and not praise.busy() and praise.aside < 0.1 and not _asked(y) else ""
+		var line := ("Om en om, op de maat" if oars else "Beide duimen tegelijk: springen") if not heat.visible and not praise.busy() and praise.aside < 0.1 and not _asked(y) and not (oars and _message > 0.0) else ""
 		thumbs.draw_string_outline(_font, Vector2(0, y), tr(line), HORIZONTAL_ALIGNMENT_CENTER, s.x, 28, 9, Color(INK, 0.75 * a))
 		thumbs.draw_string(_font, Vector2(0, y), tr(line), HORIZONTAL_ALIGNMENT_CENTER, s.x, 28, Color(1.0, 0.76, 0.32, a))
 	for f in _touches:

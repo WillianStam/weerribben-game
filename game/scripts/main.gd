@@ -554,7 +554,7 @@ func _ready() -> void:
 	hud.gas.connect(func():
 		gear = posmod(gear - 1, 3)
 		sound.one("click")
-		hud.say(GEARS[gear][0], GEARS[gear][1]))
+		hud.say("Stevig doortrekken" if gear == 2 and hud.oars else GEARS[gear][0], GEARS[gear][1]))
 	toss.done.connect(func(what, points):
 		prizes.add("fles")
 		_on_event(what, points))
@@ -2549,6 +2549,7 @@ func _off() -> void:
 		hud.chores.other = Callable()
 	# Where to put your thumbs: the first few times. After that you know, and it is only in the way.
 	var known: float = prizes.counts.get("uitleg_" + mode, 0.0)
+	hud.oars = mode == "boat" and boat.type.has("oars")
 	hud.hint = 5.0 if known < HINTS else 0.0
 	if known < HINTS: prizes.add("uitleg_" + mode)
 
