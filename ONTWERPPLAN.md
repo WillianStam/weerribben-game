@@ -1465,3 +1465,9 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - **Gemaaid rietland:** de bruine en groene vlekken gaan zacht in elkaar over in plaats van als een camouflagepak.
 - **Plaatjes in het menu:** steekspel, verstoppertje, fierljeppen, luchtballon, vlot en zeilwedstrijd opnieuw gefotografeerd, met de bomen, het gras en de lucht van nu.
 
+## Ronde 201: koeien, dieren en ansichtkaarten
+
+- **Koeien op de pont en Berta:** de zwarte vlekken volgden de vierkantjes van het model. De hoekpunten schuiven nu naar de rand van de vlek (`make_models.py` `patches`), dus ronde vlekken.
+- **Dieren:** waar twee kleuren elkaar raken liep de rand in zaagtandjes. Die wordt nu strak getrokken (`even`, voor alles wat door `melt` gaat). De ooievaar heeft zwarte vleugelveren, de grote vuurvlinder echte ronde vleugels, en vacht en veren glimmen niet meer als plastic.
+- **Diepe kleuren tegen de zon in:** elk model kreeg standaard zoveel glans dat de kleuren tegen het licht in een bleek waas werden. Bij het inlezen (`tests/import_mat.gd`, dus zonder werk voor de telefoon) krijgen verf en hout nu weinig glans, vacht en veren bijna niets, en houden metaal en glas alles.
+- **Reisplaatjes:** alle vijf de dorpen opnieuw gefotografeerd vanuit de boot.

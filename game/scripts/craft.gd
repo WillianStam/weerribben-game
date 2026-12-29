@@ -309,6 +309,7 @@ static func _one(old: Mesh, coat: String) -> Array:
 			p.vertex_color_is_srgb = true
 			p.metallic = 0.7 if sort[0] else 0.0
 			p.roughness = 0.22 if sort[1] else 0.62
+			if not sort[0] and not sort[1]: p.metallic_specular = 0.2      # as in tests/import_mat.gd
 			p.cull_mode = sort[2]
 			_plain[sort] = p
 		fresh.surface_set_material(fresh.get_surface_count() - 1, _plain[sort])

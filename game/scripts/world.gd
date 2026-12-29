@@ -1236,6 +1236,7 @@ static func material(c: Color, glow := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
 	m.roughness = 0.8
+	m.metallic_specular = 0.2      # as the models, see tests/import_mat.gd
 	if glow > 0.0:
 		m.emission_enabled = true
 		m.emission = c
