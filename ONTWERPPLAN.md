@@ -1443,3 +1443,7 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - **Waslijnen:** daar hingen gladde lappen. Nu een geruit overhemd (aan de zoom, zoals het hoort), de onderbroek van oma met stippen, sokken met strepen, een spijkerbroek, een rode lange onderbroek, een handdoek en een laken, met knijpers. Alles beweegt in de wind, harder als het regent (`blender/waslijn.py`).
 - **Boten aan de kant:** het waren drie dezelfde dozen met een vlak zeil. Nu een roeiboot met riemen en een touwtje, een sloep onder een verschoten zeil en een geteerde rietpunter, soms vol met bossen riet. Elke romp en elk zeil heeft een eigen kleur, de motoren hebben vorm, en ze dobberen (`blender/ligplaats.py`). Een kwart minder hoekpunten dan eerst.
 
+## Ronde 197: bomen in de verte
+
+- **Verre bomen:** vanaf 80 meter werd elke boom een donkere, rafelige klont, terwijl de bomen dichtbij licht en vol blad zijn. Nu staat daar een foto van diezelfde boom (elzen en wilgen, van twee kanten, met blad en kaal) op een vlak dat naar je toe draait, met het licht om de kroon heen berekend. Kleur, herfst, bloesem en sneeuw zijn gelijk aan dichtbij. Twee driehoeken per boom in plaats van negentig, en drie tekenlagen worden er een (`blender/bomenfoto.gd` en `.py`).
+

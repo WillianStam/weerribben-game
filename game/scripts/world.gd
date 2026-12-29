@@ -424,59 +424,69 @@ void fragment() {
 
 ## Painted clusters of leaves on the trees, see-through between the leaves.
 const TREES := 80.0      # up to here trees have leaves
-## Crowns and trunks far away. Each one hides exactly when the block with its detailed version appears.
-const FAR := "
+## A tree far away: a photograph of the one nearby (in map/ver_bomen.bin: two sides of the alder and of the willow, with leaves
+## and bare), on a card that faces you. The light goes round it as if it were round.
+const BOARD := "
 shader_type spatial;
+render_mode cull_disabled;
 global uniform float snow;
 global uniform float fall;
 global uniform float bloom;
-uniform vec3 paint : source_color;
-uniform vec3 paint_willow : source_color;
-uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
-uniform float leafy = 0.0;
-uniform float rough_till = 0.0;
-varying vec3 tone;
-varying vec3 own;
-varying float up;
-varying vec3 body;
-varying vec3 face;
-varying vec3 dome;
+uniform sampler2D trees : source_color, filter_linear_mipmap, repeat_disable;
+varying float own;
+varying flat float kin;
+varying flat float pollard;
+varying vec2 at;
+varying vec3 side;
+varying vec3 rise;
+varying vec3 front;
+varying vec2 leafs;
 void vertex() {
-	up = NORMAL.y;
-	dome = (MODELVIEW_MATRIX * vec4(normalize(VERTEX + vec3(0.0, 0.4, 0.0)), 0.0)).xyz;
-	body = VERTEX + INSTANCE_CUSTOM.xyx;
-	face = NORMAL;
-	own = mix(paint, paint_willow, INSTANCE_CUSTOM.z);
-	float r = fract(sin(dot(floor(INSTANCE_CUSTOM.xy * 4.0), vec2(12.99, 78.23))) * 437.5);
-	// Spring: one tree in three in blossom, the others in their first green.
-	if (bloom * leafy > 0.0) own = mix(own, r + INSTANCE_CUSTOM.z < 0.24 ? vec3(0.78, 0.70, 0.68) : r + INSTANCE_CUSTOM.z < 0.46 ? vec3(0.82, 0.50, 0.57) : own * vec3(1.45, 1.35, 0.75), bloom * 0.9);
-	own = mix(own, dot(own, vec3(0.4, 0.5, 0.1)) * (r < 0.5 ? mix(vec3(1.9, 1.15, 0.25), vec3(1.9, 0.62, 0.16), r * 2.0) : mix(vec3(1.5, 0.95, 0.35), vec3(0.9, 1.05, 0.40), r * 2.0 - 1.0)), fall * 0.85);
-	if (distance(CAMERA_POSITION_WORLD, vec3(INSTANCE_CUSTOM.x, 6.0, INSTANCE_CUSTOM.y)) < TREES) VERTEX = vec3(0.0);
-	// The plainest crowns are in blocks twice as big as the ragged ones, so they look for themselves whether those still stand there.
-	if (rough_till > 0.0 && distance(CAMERA_POSITION_WORLD, vec3((floor(INSTANCE_CUSTOM.x / 168.0) + 0.5) * 168.0, 11.0, (floor(INSTANCE_CUSTOM.y / 168.0) + 0.5) * 168.0)) < rough_till) VERTEX = vec3(0.0);
-	tone = COLOR.rgb * COLOR.rgb;
+	vec3 root = MODEL_MATRIX[3].xyz;
+	pollard = INSTANCE_CUSTOM.z;
+	own = 0.86 + 0.28 * fract(sin(dot(root.xz, vec2(12.99, 78.23))) * 437.5);
+	kin = fract(sin(dot(floor(root.xz * 4.0), vec2(12.99, 78.23))) * 437.5);
+	float tall = mix(7.6, 6.6, pollard);
+	float wide = length(MODEL_MATRIX[0].xyz), high = length(MODEL_MATRIX[1].xyz);
+	vec3 to = normalize(CAMERA_POSITION_WORLD - root - vec3(0.0, 3.5 * high, 0.0));
+	vec3 right = normalize(vec3(to.z, 0.0, -to.x));
+	// From a balloon you look down on them: then the card leans back.
+	vec3 up = normalize(mix(vec3(0.0, 1.0, 0.0), cross(to, right), smoothstep(0.10, 0.45, to.y)));
+	at = vec2(VERTEX.x, VERTEX.y + 0.5) * tall - vec2(0.0, 0.3);
+	side = (VIEW_MATRIX * vec4(right, 0.0)).xyz;
+	rise = (VIEW_MATRIX * vec4(up, 0.0)).xyz;
+	front = (VIEW_MATRIX * vec4(cross(right, up), 0.0)).xyz;
+	float mirror = fract(kin * 7.0) < 0.5 ? -1.0 : 1.0;
+	leafs = vec2((VERTEX.x * mirror + 0.5 + floor(fract(kin * 3.0) * 2.0) + 2.0 * pollard) * 0.25, (0.5 - VERTEX.y + step(0.5, snow)) * 0.5);
+	vec3 there = root + right * at.x * wide + up * at.y * high;
+	// Up to there the tree itself stands here.
+	if (distance(CAMERA_POSITION_WORLD, vec3(INSTANCE_CUSTOM.x, 6.0, INSTANCE_CUSTOM.y)) < 80.0) there = root;
+	VERTEX = (inverse(MODEL_MATRIX) * vec4(there, 1.0)).xyz;
 }
 void fragment() {
-	// Tufts of leaves: light on top of each, dark between them, and an edge that is not a clean line.
-	// Straight onto the crown from whichever side it faces, or the leaves would be smeared out along it.
-	vec3 k = abs(face);
-	vec2 q = k.y > max(k.x, k.z) ? body.xz : (k.x > k.z ? body.zy : body.xy);
-	float n = texture(noise, q * 0.11).r * 0.50 + texture(noise, q * 0.31 + 0.3).r * 0.50;
-	float fine = texture(noise, q * 0.83 + 0.7).r;
-	//EDGE if (dot(normalize(NORMAL), VIEW) < (n * 0.62 + fine * 0.38 - 0.34) * 2.1) discard;
-	n = mix(n, fine, 0.30 * leafy);
-	//EDGE if (n < 0.47 * snow * leafy) discard;
-	vec3 tint = tone * mix(1.0, 0.45 + 1.15 * smoothstep(0.30, 0.68, n), leafy);
-	// Blossom is thousands of specks with twigs and green between them, not one pink ball.
-	if (bloom * leafy > 0.0 && own.b > own.g * 0.55) {
-		float speck = texture(noise, q * 0.42).r * 0.55 + texture(noise, q * 0.19 + 0.4).r * 0.45;
-		tint = mix(tint, tone * mix(vec3(0.42, 0.44, 0.34), vec3(1.15), smoothstep(0.36, 0.58, speck)), bloom);
+	vec4 c = texture(trees, leafs);
+	// Smaller pictures are vaguer: without this a tree would get thinner with every step away from you.
+	float small = max(0.0, log2(max(length(dFdx(leafs * vec2(1024.0, 512.0))), length(dFdy(leafs * vec2(1024.0, 512.0))))));
+	if (c.a * (1.0 + 0.22 * small) < 0.45) discard;
+	vec3 bare = c.rgb * own;
+	float leaf = smoothstep(1.0, 1.25, c.g / max(c.r, 0.001));
+	vec2 q = at - vec2(0.0, mix(3.4, 3.0, pollard));
+	vec3 round_ = vec3(q, sqrt(max(7.0 - dot(q, q), 0.3)));
+	round_ = mix(vec3(at.x * 9.0, 0.3, 1.4), round_ + vec3(0.0, 0.9, 0.0), leaf);
+	NORMAL = normalize(side * round_.x + rise * round_.y + front * round_.z);
+	if (fall > 0.0) {
+		vec3 turned = kin < 0.5 ? mix(vec3(2.1, 1.20, 0.22), vec3(2.0, 0.62, 0.14), kin * 2.0) : mix(vec3(1.6, 0.95, 0.30), vec3(0.95, 1.05, 0.36), kin * 2.0 - 1.0);
+		bare = mix(bare, dot(bare, vec3(0.4, 0.5, 0.1)) * turned * (0.85 + 0.3 * c.g), fall * 0.9 * leaf);
 	}
-	// The light goes round the crown and not over its flat sides.
-	NORMAL = normalize(mix(NORMAL, normalize(dome), 0.85 * leafy));
-	ALBEDO = mix(mix(own, vec3(0.18, 0.21, 0.27), snow * 0.75) * tint, vec3(0.80, 0.84, 0.90), snow * smoothstep(0.25, 0.75, up));
-	ROUGHNESS = 1.0;
-	SPECULAR = 0.0;
+	if (bloom > 0.0) {
+		vec3 petals = kin < 0.24 ? vec3(0.82, 0.77, 0.74) : vec3(0.84, 0.48, 0.58);
+		float speck = fract(sin(dot(floor(at * 5.0), vec2(5.3, 9.7)) + own * 311.0) * 43.7);
+		bare = mix(bare, kin < 0.46 && pollard < 0.5 ? mix(bare * vec3(1.7, 1.6, 0.9), petals * (0.42 + 1.0 * c.g), smoothstep(0.04, 0.16, c.g) * step(0.22, speck)) : bare * vec3(1.40, 1.28, 0.72), bloom * 0.95 * leaf);
+	}
+	ALBEDO = bare;
+	ROUGHNESS = 0.85;
+	SPECULAR = 0.12;
+	BACKLIGHT = bare * 0.30 * leaf;
 }
 "
 const LEAF := "
@@ -1747,56 +1757,16 @@ func _trees() -> void:
 				if not mesh.surface_get_material(k).albedo_texture:
 					mesh.surface_set_material(k, leaf)
 		_scatter(meshes, null, list, 56.0, 0.0, TREES, true)
-	# Far away a rounded shape in the same colours is enough: the crown and the stem of the alder, and for a willow lower and thicker.
+	# Far away a picture of the same trees is enough, turned towards you, see BOARD.
 	for t in willows: _pollard[Vector2(t.origin.x, t.origin.z)] = true
-	var place := func(up_willow: float, up_alder: float, thick: Vector3) -> Array:
-		return willows.map(func(t): return t * Transform3D(Basis.from_scale(thick), Vector3(0, up_willow, 0))) + woods.map(func(t): return t * Transform3D(Basis(), Vector3(0, up_alder, 0)))
-	var shade := _shader(FAR.replace("TREES", "80.0"))
-	shade.set_shader_parameter("paint", Color(0.135, 0.215, 0.066))
-	shade.set_shader_parameter("paint_willow", Color(0.20, 0.28, 0.095))
-	shade.set_shader_parameter("leafy", 1.0)
-	var up: Array = place.call(3.4, 3.8, Vector3(0.62, 0.52, 0.62))
-	var ragged: ShaderMaterial = shade.duplicate()
-	ragged.shader = Shader.new()
-	ragged.shader.code = shade.shader.code.replace("//EDGE", "")
-	_scatter([_crown(2.5, 2.5)], ragged, up, 168.0, 0.0, 300.0, false, 56.0, true)
-	# And a dozen pixels do with fewer corners.
-	var plain: ShaderMaterial = shade.duplicate()
-	plain.set_shader_parameter("rough_till", 299.0)
-	_scatter([_crown(2.5, 2.5, 4, 6)], plain, up, 336.0, 0.0, 690.0, false, 56.0)
-	var stem := cyl(0.20, 3.4, 0.14)
-	stem.radial_segments = 5
-	stem.rings = 0
-	var bark := _shader(FAR.replace("TREES", "80.0"))
-	for k in ["paint", "paint_willow"]: bark.set_shader_parameter(k, Color(0.33, 0.28, 0.21))
-	_scatter([stem], bark, place.call(1.1, 1.4, Vector3(1.9, 0.7, 1.9)), 168.0, 0.0, 380.0, false, 56.0)
+	var seen := Image.new()
+	seen.load_webp_from_buffer(FileAccess.get_file_as_bytes("res://map/ver_bomen.bin"))
+	seen.generate_mipmaps()
+	var board := _shader(BOARD)
+	board.set_shader_parameter("trees", ImageTexture.create_from_image(seen))
+	var quad := QuadMesh.new()
+	_scatter([quad], board, willows + woods, 336.0, 0.0, 690.0, false, 56.0)
 	_pollard.clear()
-
-
-func _crown(wide: float, high: float, rows := 5, seg := 9) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var bump := FastNoiseLite.new()
-	bump.frequency = 0.9
-	var p := func(i: int, k: int) -> Vector3:
-		var a := PI * i / rows
-		var b := TAU * (k % seg) / seg + 0.3 * (i % 2)
-		var d := Vector3(sin(a) * cos(b), cos(a), sin(a) * sin(b))
-		# With few corners the top would be a peak, and a row of those a mountain range.
-		if i == 0: return Vector3(0, high * (1.0 if rows < 5 else 0.96), 0)
-		return d * (1.0 + 0.55 * bump.get_noise_3dv(d * 1.7) + 0.16 * (1.0 if (i * 3 + k * 5) % 4 == 0 else -0.4)) * Vector3(wide, high, wide)
-	for i in rows:
-		for k in seg:
-			for t in [[[i, k], [i + 1, k], [i + 1, k + 1]], [[i, k], [i + 1, k + 1], [i, k + 1]]]:
-				if (i == 0 and t[2][0] == 0) or (i == rows - 1 and t[1][0] == rows and t[2][0] == rows): continue
-				for c in t:
-					var v: Vector3 = p.call(c[0], c[1])
-					var tone := 0.84 + 0.36 * v.y / high
-					st.set_color(Color(tone, tone, tone * 0.92))
-					st.set_normal((v / Vector3(wide, high, wide) + Vector3(0, 0.35, 0)).normalized())
-					st.add_vertex(v)
-	st.index()
-	return st.commit()
 
 
 # --- Things ------------------------------------------------------------------
