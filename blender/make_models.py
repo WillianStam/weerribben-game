@@ -994,22 +994,36 @@ def sneeuwpop():
     tube([(0, 0, 1.70), (0, 0, 1.78)], [0.25, 0.26], navy, 16); tube([(0, 0, 1.78), (0, 0.02, 1.84), (0, 0.02, 1.91)], [0.27, 0.33, 0.30], snow, 16); ball((0, 0.24, 1.72), (0.20, 0.13, 0.022), coal, 12, 5); ball((0, 0.265, 1.79), 0.040, gold, 8, 5)
 
 def kerstboom():
-    """Spruce with snow, lights and a star."""
-    green = mat("green", (0.05, 0.20, 0.10)); snow = mat("snow", (0.90, 0.93, 0.97)); wood = mat("wood", (0.30, 0.20, 0.12)); gold = mat("gold", (1.0, 0.80, 0.25)); lights = [mat("l%d" % k, c) for k, c in enumerate([(1.0, 0.25, 0.15), (1.0, 0.80, 0.30), (0.25, 0.60, 1.0), (0.35, 0.95, 0.40)])]
-    tube([(0, 0, -0.2), (0, 0, 0.7)], [0.13, 0.11], wood, 8); n = 18
-    for t, (z, r, h) in enumerate(((0.45, 1.28, 1.15), (1.15, 1.02, 1.05), (1.80, 0.76, 0.95), (2.40, 0.50, 0.85))):
-        for m, lift, k_ in ((green, 0, 1.0), (snow, 0.045, 0.80)):                       # drooping points, with a cape of snow on top
-            v = [(0, 0, z + h + lift)]; f = []
-            for ring, q in ((0, 0.52), (1, 1.0)):
-                for k in range(n): a = k * math.tau / n + t * 0.3; w = r * q * k_ * (1 if ring == 0 else (1.0 if k % 2 else 0.74)); v.append((math.cos(a) * w, math.sin(a) * w, z + lift + h * (1 - q * k_) ** 1.1 * 0.95 - (0.10 if ring and k % 2 else 0)))
-            for k in range(n): j = (k + 1) % n; f += [(0, 1 + k, 1 + j), (1 + k, 1 + n + k, 1 + n + j, 1 + j)]
-            f += [q[::-1] for q in f] if m is green else []; obj("tier", v, f, m, smooth=30)
-        for k in range(1, n, 2):
-            a = k * math.tau / n + t * 0.3; ball((math.cos(a) * r * 0.97, math.sin(a) * r * 0.97, z - 0.10), 0.105, lights[(k // 2 + t) % 4], 7, 5)
+    """Spruce of real branches, one ring above the other, with snow on their backs, a string of lights and a star."""
+    green = mat("green", (0.045, 0.17, 0.085)); tip = mat("greentip", (0.10, 0.32, 0.13)); deep = mat("greendeep", (0.018, 0.065, 0.040)); snow = mat("snow", (0.90, 0.93, 0.97)); wood = mat("wood", (0.30, 0.20, 0.12)); gold = mat("gold", (1.0, 0.80, 0.25)); lights = [mat("l%d" % k, c) for k, c in enumerate([(1.0, 0.25, 0.15), (1.0, 0.80, 0.30), (0.25, 0.60, 1.0), (0.35, 0.95, 0.40)])]
+    tube([(0, 0, -0.2), (0, 0, 0.7)], [0.13, 0.11], wood, 8); tube([(0, 0, 0.42), (0, 0, 0.55), (0, 0, 3.1)], [0.20, 0.62, 0.03], deep, 9)
+    # Every tooth is a side twig that points outwards: far out at its tip, and back in right behind it.
+    S = (0.08, 0.36, 0.37, 0.54, 0.55, 0.70, 0.71, 0.84, 0.85, 1.0); W = (0.03, 0.150, 0.040, 0.165, 0.040, 0.145, 0.032, 0.100, 0.022, 0.0); rings = 12
+    for t in range(rings):
+        u = t / (rings - 1); z = 0.62 + 2.55 * u ** 0.93; R = 1.34 * (1 - u) ** 0.86 + 0.17; n = max(5, round(14 - 8 * u))
+        for k in range(n):
+            a = (k + 0.5 * (t % 2)) * math.tau / n + 0.13 * math.sin(k * 5 + t * 3); r = R * (1 + 0.09 * math.sin(k * 7.3 + t * 2.1)); ca, sa = math.cos(a), math.sin(a); wide = (0.62 + 1.05 * r) * (1.0 if n > 6 else 1.1)
+            def at(s, side, up=0.0):
+                # Out and down, and the point of it a little up again.
+                h = z + 0.13 * r - 0.56 * r * s + 0.30 * r * s * s + up + 0.05 * math.sin(k * 3.1 + t); return (ca * r * s - sa * side, sa * r * s + ca * side, h)
+            v = []; f = []; idx = []
+            for s, w_ in zip(S, W): v += [at(s, 0, 0.022), at(s, w_ * wide, 0.022 - 0.42 * w_ * wide), at(s, -w_ * wide, 0.022 - 0.42 * w_ * wide)]
+            for i in range(len(S) - 1):
+                for q in ((i * 3, i * 3 + 3, i * 3 + 4, i * 3 + 1), (i * 3 + 3, i * 3, i * 3 + 2, i * 3 + 5)):
+                    f.append(q[::-1]); idx.append(1 if i > 5 or (i % 2 == 0 and i > 2 and (k + t) % 3 == 0) else 0)
+                    if t < 3: f.append(q); idx.append(0)
+            obj("tak", v, f, None, mats=[green, tip], idx=idx, smooth=0)
+            if (k * 3 + t) % 5:
+                sv = []; sf = []
+                for i, s in enumerate((0.30, 0.52, 0.74, 0.93)): b_ = (0.012, 0.050, 0.062, 0.008)[i] * wide * (0.75 + 0.35 * math.sin(k * 4.7 + t)); sv += [at(s, 0, 0.050), at(s, b_, 0.012), at(s, -b_, 0.012)]
+                for i in range(3): sf += [(i * 3 + 1, i * 3 + 4, i * 3 + 3, i * 3), (i * 3, i * 3 + 3, i * 3 + 5, i * 3 + 2)]
+                obj("sneeuw", sv, sf, snow, smooth=60)
+            if (k + t) % 2 == 0 and t < rings - 1: ball(at(1.0, 0, -0.03), 0.068 - 0.022 * u, lights[(k // 2 + t) % 4], 7, 5)
     v = []; f = []
     for k in range(10): a = k * math.tau / 10 + math.pi / 2; w = 0.24 if k % 2 == 0 else 0.10; v.append((math.cos(a) * w, 0, 3.40 + math.sin(a) * w))
     v += [(0, 0.06, 3.40), (0, -0.06, 3.40)]
     for k in range(10): j = (k + 1) % 10; f += [(k, j, 10), (j, k, 11)]
+    obj("star", [(y, x, z) for x, y, z in v], [q[::-1] for q in f], gold, smooth=0)
     obj("star", v, f, gold, smooth=0)
 
 def canvas(name, rows, m):
@@ -1200,10 +1214,36 @@ def schip():
 def boei(c):
     """Channel buoy; a cormorant thinks it is his."""
     m = mat("buoy", c); w = mat("white", (0.92, 0.92, 0.88)); bird = mat("bird", (0.05, 0.06, 0.07)); beak = mat("beak", (0.85, 0.62, 0.20))
-    tube([(0, 0, -0.5), (0, 0, 0.30), (0, 0, 0.42)], [0.55, 0.62, 0.50], m, 14)
-    if c[0] > c[1]: tube([(0, 0, 0.42), (0, 0, 1.75)], [0.34, 0.30], m, 12)
-    else: tube([(0, 0, 0.42), (0, 0, 1.95)], [0.42, 0.03], m, 12)
-    tube([(0, 0, 0.90), (0, 0, 1.10)], [0.345, 0.335] if c[0] > c[1] else [0.31, 0.26], w, 12)
+    red_ = c[0] > c[1]; m2 = mat("buoy2", tuple(x * 0.72 for x in c), 0.6); weed = mat("wier", (0.10, 0.17, 0.05), 0.9); moss = mat("alg", (0.26, 0.36, 0.10), 0.95); rub = mat("rubber", (0.05, 0.05, 0.055), 0.9); steel = mat("verzinkt", (0.55, 0.57, 0.58), 0.5)
+    # The drum: welded in two halves, a rubber ring round it, and green where the water comes and goes.
+    tube([(0, 0, -0.5), (0, 0, -0.12), (0, 0, 0.26), (0, 0, 0.36), (0, 0, 0.40)], [0.48, 0.60, 0.62, 0.55, 0.40], m, 20)
+    tube([(0, 0, -0.30), (0, 0, 0.02), (0, 0, 0.055)], [0.568, 0.622, 0.624], weed, 20, round_ends=False)
+    for k in range(13): a = k * math.tau / 13; h = 0.05 + 0.05 * abs(math.sin(k * 2.3)); ball((0.607 * math.cos(a), 0.607 * math.sin(a), 0.05), (0.10, 0.10, h), moss if k % 3 else weed, 6, 4)
+    loop((0, 0, 0.23), 0.625, 0.048, rub, 22, "xy", seg=6)
+    for k in range(4): a = k * math.tau / 4 + 0.4; loop((0.47 * math.cos(a), 0.47 * math.sin(a), 0.42), 0.060, 0.016, steel, 9, "yz" if k % 2 else "xz", seg=4)
+    # The cage, with two plates through the middle so that you can tell the colour from the other side of the lake.
+    top = 1.36
+    for k in range(4):
+        a = k * math.tau / 4 + math.pi / 4; q = lambda r_, z_, a=a: (r_ * math.cos(a), r_ * math.sin(a), z_); a2 = a + math.tau / 4
+        tube([q(0.40, 0.36), q(0.25, top)], [0.034, 0.030], m, 6)
+        tube([q(0.365, 0.62), (0.285 * math.cos(a2), 0.285 * math.sin(a2), 1.14)], [0.016] * 2, m2, 4)
+        x0_, x1_ = 0.345, 0.225
+        obj("plaat", [q(0.02, 0.46), q(x0_, 0.46), q(x1_, top - 0.04), q(0.02, top - 0.04)] + [(x + 0.012 * math.sin(a), y - 0.012 * math.cos(a), z_) for x, y, z_ in (q(0.02, 0.46), q(x0_, 0.46), q(x1_, top - 0.04), q(0.02, top - 0.04))], [(0, 1, 2, 3), (7, 6, 5, 4), (1, 5, 6, 2)], m2 if k % 2 else m)
+    for z_, r_ in ((0.62, 0.365), (1.14, 0.285)): loop((0, 0, z_), r_, 0.022, m, 16, "xy", seg=5)
+    tube([(0, 0, top - 0.03), (0, 0, top + 0.02)], [0.30, 0.30], m2, 16, round_ends=False)
+    # Its number, on both sides.
+    G = {"7": ["111", "001", "010", "010", "010"], "4": ["101", "101", "111", "001", "001"]}["4" if red_ else "7"]
+    for s in (-1, 1):
+        box((0, s * 0.345, 0.88), (0.36, 0.022, 0.46), w, 0.012)
+        for r_, row in enumerate(G):
+            for k_, on_ in enumerate(row):
+                if on_ == "1": box((s * (k_ - 1) * -0.085, s * 0.360, 1.04 - r_ * 0.078), (0.086, 0.010, 0.079), rub, 0)
+    # What stands on top tells you on which side to pass: a can or a cone.
+    if red_:
+        tube([(0, 0, top + 0.02), (0, 0, 1.80)], [0.27, 0.27], m, 18, round_ends=False); loop((0, 0, 1.79), 0.262, 0.018, m2, 16, "xy", seg=4)
+        for k, l_ in enumerate((0.22, 0.13, 0.17, 0.09)): a = 2.2 + 0.5 * k; tube([(0.273 * math.cos(a), 0.273 * math.sin(a), 1.80), (0.275 * math.cos(a), 0.275 * math.sin(a), 1.80 - l_)], [0.034, 0.012], w, 5)
+    else:
+        tube([(0, 0, top + 0.02), (0, 0, 1.96)], [0.33, 0.035], m, 18); tube([(0, 0, 1.92), (0, 0, 2.02), (0, 0, 2.10)], [0.050, 0.055, 0.030], mat("lampgroen", (0.45, 1.0, 0.60), 0.3), 9)
     if c[0] > c[1]:
         ball((0, 0, 2.02), (0.13, 0.20, 0.22), bird, 9, 6); tube([(0, 0.10, 2.12), (0, 0.17, 2.38), (0, 0.13, 2.52)], [0.07, 0.045, 0.05], bird, 7); tube([(0, 0.16, 2.53), (0, 0.30, 2.52)], [0.02, 0.008], beak, 5); tube([(0, -0.10, 1.95), (0, -0.36, 1.78)], [0.06, 0.03], bird, 6)
         for sx in (-1, 1): canvas("wing", [[(sx * 0.10, 0.05, 2.14), (sx * 0.10, -0.14, 1.95)], [(sx * 0.42, 0.02, 2.28), (sx * 0.42, -0.10, 1.90)], [(sx * 0.62, -0.04, 2.10), (sx * 0.58, -0.10, 1.86)]], bird)
@@ -1719,17 +1759,40 @@ def weidemolen():
 def speeltuin():
     """Swing, slide and a spring chicken, the way every village school has them."""
     red = mat("red", (0.80, 0.16, 0.10)); blue = mat("blue", (0.14, 0.36, 0.68)); yellow = mat("yellow", (0.95, 0.74, 0.14)); steel = mat("steel", (0.66, 0.68, 0.70)); wood = mat("wood", (0.55, 0.40, 0.25)); dark = mat("dark", (0.12, 0.12, 0.13)); sand = mat("sand", (0.78, 0.69, 0.50))
-    obj("sand", [(math.cos(k * math.tau / 20) * 4.2, math.sin(k * math.tau / 20) * 3.1, 0.04) for k in range(20)], [tuple(range(20))], sand)
+    sand = mat("speelzand", (0.60, 0.50, 0.35), 1.0); sand2 = mat("speelzand2", (0.50, 0.41, 0.28), 1.0); log_ = [mat("rand%d" % k, c, 0.9) for k, c in enumerate(((0.42, 0.28, 0.16), (0.34, 0.22, 0.12), (0.48, 0.34, 0.20)))]; kop = mat("kops", (0.72, 0.54, 0.34), 0.9)
+    # Sand that small feet have pushed around, inside a rim of short posts. No two of the same height.
+    rim = lambda a, q: (math.cos(a) * 4.2 * q * (1 + 0.05 * math.sin(3 * a)), math.sin(a) * 3.1 * q * (1 + 0.05 * math.cos(2 * a)))
+    m_, v, f, ix = 26, [(0, 0, 0.07)], [], []
+    for r_, q in enumerate((0.33, 0.66, 1.0)):
+        for k in range(m_): x, y = rim(k * math.tau / m_, q); v.append((x, y, 0.06 + (0.035 * math.sin(x * 2.3 + y * 1.4) + 0.025 * math.sin(y * 3.7) if r_ < 2 else -0.02)))
+    for k in range(m_): f.append((0, 1 + k, 1 + (k + 1) % m_)); ix.append(0)
+    for r_ in range(2):
+        for k in range(m_): j = (k + 1) % m_; f.append((1 + r_ * m_ + k, 1 + (r_ + 1) * m_ + k, 1 + (r_ + 1) * m_ + j, 1 + r_ * m_ + j)); ix.append(1 if (k * 5 + r_) % 7 == 0 else 0)
+    obj("sand", v, f, None, mats=[sand, sand2], idx=ix, smooth=60)
+    for k in range(52):
+        x, y = rim(k * math.tau / 52, 1.02); h = 0.24 + 0.05 * math.sin(k * 2.7)
+        if k in (38, 39, 40): continue                 # the way in
+        tube([(x, y, -0.1), (x, y, h)], [0.165, 0.155], log_[(k * 5) % 3], 7, round_ends=False); tube([(x, y, h), (x, y, h + 0.004)], [0.150] * 2, kop, 7, round_ends=False)
     for x in (-3.0, 0.2):
-        for s in (-1, 1): tube([(x, -0.6 + s * 0.8, 0), (x, -0.6, 2.3)], [0.05, 0.05], blue, 7)
-    tube([(-3.0, -0.6, 2.3), (0.2, -0.6, 2.3)], [0.05] * 2, blue, 7)
+        for s in (-1, 1): tube([(x + 0.05 * s, -0.6 + s * 0.85, -0.05), (x, -0.6 + s * 0.02, 2.36)], [0.085, 0.070], wood, 8)
+        tube([(x, -0.6 - 0.46, 1.10), (x, -0.6 + 0.46, 1.10)], [0.045] * 2, wood, 7); ball((x, -0.6, 2.40), (0.12, 0.12, 0.10), red, 10, 6)
+    tube([(-3.2, -0.6, 2.32), (0.4, -0.6, 2.32)], [0.085] * 2, wood, 9)
+    # A seesaw, one end down as always, and a castle that somebody will be back for.
+    tube([(-1.5, 1.55, 0.0), (-1.5, 1.55, 0.46)], [0.17, 0.12], blue, 9); box((-1.5, 1.55, 0.50), (2.5, 0.24, 0.07), yellow, 0.02, ("Y", 0.24))
+    for s in (-1, 1): z_ = 0.50 - s * 0.95 * math.sin(0.24); tube([(-1.5 + s * 0.92, 1.45, z_ + 0.03), (-1.5 + s * 0.92, 1.45, z_ + 0.26), (-1.5 + s * 0.92, 1.65, z_ + 0.26), (-1.5 + s * 0.92, 1.65, z_ + 0.03)], [0.020] * 4, red, 6)
+    cx, cy = 0.95, -1.85
+    tube([(cx, cy, 0.04), (cx, cy, 0.20)], [0.42, 0.34], sand2, 12, round_ends=False); tube([(cx, cy, 0.18), (cx, cy, 0.52)], [0.17, 0.13], sand2, 10, round_ends=False); tube([(cx, cy, 0.52), (cx, cy, 0.70)], [0.15, 0.01], sand2, 10)
+    for k in range(4): a = k * math.tau / 4 + 0.5; x, y = cx + 0.30 * math.cos(a), cy + 0.30 * math.sin(a); tube([(x, y, 0.10), (x, y, 0.34)], [0.10, 0.08], sand, 8, round_ends=False); tube([(x, y, 0.34), (x, y, 0.45)], [0.09, 0.008], sand, 8)
+    tube([(cx, cy, 0.66), (cx, cy, 0.92)], [0.010] * 2, wood, 4); box((cx + 0.08, cy, 0.87), (0.16, 0.012, 0.09), red, 0.002)
+    tube([(cx + 0.75, cy + 0.15, 0.06), (cx + 0.75, cy + 0.15, 0.30)], [0.10, 0.14], blue, 11, round_ends=False); loop((cx + 0.75, cy + 0.15, 0.31), 0.14, 0.014, w_ := mat("wit_", (0.92, 0.92, 0.88)), 14, "xy", seg=4)
+    tube([(cx - 0.55, cy + 0.35, 0.10), (cx - 0.30, cy + 0.52, 0.11)], [0.018] * 2, yellow, 6); box((cx - 0.64, cy + 0.29, 0.10), (0.18, 0.13, 0.025), yellow, 0.01, ("Z", 0.6))
     for x, a in ((-2.1, 0.25), (-0.7, -0.1)):
-        for s in (-1, 1): tube([(x + s * 0.22, -0.6, 2.28), (x + s * 0.22, -0.6 + math.sin(a) * 1.75, 2.28 - math.cos(a) * 1.75)], [0.010] * 2, steel, 4)
-        box((x, -0.6 + math.sin(a) * 1.77, 2.28 - math.cos(a) * 1.77), (0.50, 0.20, 0.04), dark, 0.01)
+        for s in (-1, 1): tube([(x + s * 0.22, -0.6, 2.28), (x + s * 0.22, -0.6 + math.sin(a) * 1.75, 2.28 - math.cos(a) * 1.75)], [0.016] * 2, steel, 5)
+        box((x, -0.6 + math.sin(a) * 1.77, 2.28 - math.cos(a) * 1.77), (0.54, 0.22, 0.05), red, 0.015)
     for sx in (-1, 1):
-        for y in (0.7, 1.4): tube([(2.2 + sx * 0.32, y, 0), (2.2 + sx * 0.32, y, 2.2 if y > 1 else 2.2)], [0.045] * 2, wood, 6)
-    box((2.2, 1.05, 1.45), (0.74, 0.80, 0.06), wood, 0.005); box((2.2, 1.05, 2.28), (0.95, 1.0, 0.07), red, 0.01)
-    for k in range(5): tube([(1.88, 1.48 + 0.1 * (4 - k) * 0.6, 0.25 + k * 0.28), (2.52, 1.48 + 0.1 * (4 - k) * 0.6, 0.25 + k * 0.28)], [0.022] * 2, steel, 5)
+        for y in (0.7, 1.4): tube([(2.2 + sx * 0.32, y, 0), (2.2 + sx * 0.32, y, 2.2 if y > 1 else 2.2)], [0.062] * 2, wood, 7)
+    box((2.2, 1.05, 1.45), (0.74, 0.80, 0.06), wood, 0.005); [box((2.2 + s * 0.27, 1.05, 2.36), (0.66, 1.14, 0.06), red, 0.01, ("Y", s * 0.55)) for s in (-1, 1)]; [box((2.2 + s * 0.34, 1.05, 1.72), (0.05, 0.72, 0.34), (blue, yellow)[s > 0], 0.01) for s in (-1, 1)]
+    for k in range(5): tube([(1.88, 1.48 + 0.1 * (4 - k) * 0.6, 0.25 + k * 0.28), (2.52, 1.48 + 0.1 * (4 - k) * 0.6, 0.25 + k * 0.28)], [0.030] * 2, wood, 6)
     rows = [[(2.2 + x, y, z + up) for x, up in ((-0.27, 0.16), (-0.24, 0), (0.24, 0), (0.27, 0.16))] for y, z in ((0.66, 1.46), (0.2, 1.22), (-0.8, 0.52), (-1.3, 0.28), (-1.7, 0.24))]
     v = [p for r in rows for p in r]; f = [(i * 4 + k, i * 4 + k + 1, (i + 1) * 4 + k + 1, (i + 1) * 4 + k) for i in range(4) for k in range(3)]; obj("slide", v + [(a, b, c - 0.012) for a, b, c in v], f + [tuple(len(v) + i for i in q[::-1]) for q in f], yellow)
     tube([(3.4, -0.2 + 0.07 * math.cos(k), 0.05 + 0.015 * k) for k in range(24)], [0.018] * 24, steel, 4); ball((3.4, -0.2, 0.62), (0.16, 0.34, 0.20), red, 10, 7); ball((3.4, 0.10, 0.92), 0.13, red, 9, 6); tube([(3.4, 0.2, 0.92), (3.4, 0.33, 0.90)], [0.04, 0.008], yellow, 5)

@@ -324,13 +324,43 @@ func _side(i: int, flip := false) -> Array:
 	return [p, d, s, -Map.water_distance(p)]
 
 
+## The net between them: a rope with corks, meshes you can look through, and wet at the bottom.
+const NET := "
+shader_type spatial;
+render_mode cull_disabled;
+varying float fade;
+void vertex() { fade = smoothstep(26.0, 60.0, length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz)); }
+void fragment() {
+	vec2 g = vec2(UV.x + UV.y, UV.x - UV.y) * 8.5;
+	vec2 e = abs(fract(g) - 0.5);
+	vec2 w = fwidth(g);
+	float thread = smoothstep(0.425 - w.x, 0.425, max(e.x, e.y));
+	float cork = step(fract(UV.x * 2.35), 0.24) * step(UV.y, 0.085);
+	float rope = step(UV.y, 0.030);
+	// Far away the meshes are too small: then every other dot, by turns.
+	float far_ = step(0.5, fract((floor(FRAGCOORD.x) + floor(FRAGCOORD.y)) * 0.5));
+	if (max(max(cork, rope), mix(step(0.45, thread), far_, fade)) < 0.5) discard;
+	vec3 c = mix(vec3(0.085, 0.075, 0.045), vec3(0.035, 0.055, 0.030), smoothstep(0.35, 0.75, UV.y));
+	c = mix(c, vec3(0.30, 0.23, 0.13), rope);
+	ALBEDO = mix(c, vec3(0.80, 0.22, 0.03), cork);
+	ROUGHNESS = 0.9;
+	SPECULAR = 0.1;
+}
+"
+static var _net: ShaderMaterial
+
+
 func _build_poles() -> void:
 	var wood := World.material(Color(0.36, 0.28, 0.20))
 	var tip := World.material(Color(0.86, 0.84, 0.76))
-	var net := World.material(Color(0.20, 0.18, 0.13))
+	var wet := World.material(Color(0.17, 0.17, 0.10))
+	if not _net: _net = main.world._shader(NET)
 	for at in FYKES[Map.place]:
 		var q := _side(at, at % 4 == 0)
 		var last := Vector3.ZERO
+		var net := SurfaceTool.new()
+		net.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var long := 0.0
 		# A row from the bank towards the middle, leaving the other half free.
 		var far: float = q[3] - 0.4
 		while far > 1.1:
@@ -341,13 +371,26 @@ func _build_poles() -> void:
 			add_child(n)
 			World.add(n, World.cyl(0.055, 2.7, 0.045), wood, Vector3(0, 1.0, 0))
 			World.add(n, World.cyl(0.06, 0.22, 0.05), tip, Vector3(0, 2.3, 0))
+			World.add(n, World.cyl(0.062, 0.62, 0.058), wet, Vector3(0, 0.80, 0))
+			World.melt(n)
 			if last != Vector3.ZERO:
-				var a := Vector3(p.x, 0.25, p.y)
-				var bar := World.add(self, World.box(0.02, 0.34, a.distance_to(last)), net, (a + last) * 0.5)
-				bar.look_at_from_position(bar.position, a, Vector3.UP)
-			last = Vector3(p.x, 0.25, p.y)
+				var a := Vector3(p.x, 0.78, p.y)
+				var away := (a - last).normalized()
+				for k in 4:
+					var u := [k / 4.0, (k + 1) / 4.0]
+					var q_ := u.map(func(v): return last.lerp(a, v) + Vector3(0, -0.72 * v * (1.0 - v), 0))
+					for v in [[0, 0.0], [1, 0.0], [1, 0.95], [0, 0.0], [1, 0.95], [0, 0.95]]:
+						net.set_normal(Vector3(away.z, 0.35, -away.x).normalized())
+						net.set_uv(Vector2(long + u[v[0]] * 0.85, v[1]))
+						net.add_vertex(q_[v[0]] + Vector3(0, -v[1], 0))
+				long += 0.85
+			last = Vector3(p.x, 0.78, p.y)
 			poles.append({"p": p, "node": n, "tilt": n.rotation, "shake": 0.0})
 			far -= 0.85
+		if long > 0.0:
+			var hangs := World.add(self, net.commit(), _net, Vector3.ZERO)
+			hangs.visibility_range_end = 170.0
+			hangs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## The white sign with a red edge: 6 km/h.

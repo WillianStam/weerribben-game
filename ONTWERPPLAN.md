@@ -1483,3 +1483,8 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - **Mensen op het vlot verdwenen van dichtbij.** Ze hingen aan het midden van het vlot, en zodra dat uit beeld was, was iedereen weg: oma, Slof, Wouter, de barones. Nu zit iedereen op zijn eigen plek (`vlot.gd` `_act`), met zijn gezicht de goede kant op. Gijs en Riet zitten eindelijk ook aan de lange tafel, en Sjaak achter zijn eigen piano.
 - **Riet van dichtbij:** slankere stelen, bladeren die buigen, en een natte donkere voet waar ze uit het water komen (`plants.gd`).
 - **Boot op het gras bij het kampvuur.** Op één plek in het dorp buigt de oever weg en lag de boot 6,5 meter op het land (`vuur.gd` `pier`). Nu zoekt hij het dichtstbijzijnde water; `tests/vuur.gd` loopt alle 129 plekken na.
+
+## Ronde 204: het frietbord
+- De schans van Rinus was een vlakke rode plaat met losse gele streepjes: de puntzak stond binnenstebuiten en was dus onzichtbaar. Nu zeven planken met afgebladderde verf, een gele lijst met lampjes (een paar stuk), een blauw-witte puntzak met mayonaise, en letters met een schaduw (`schans_bord` in `make_models.py`).
+- **De kerstboom** was een stapel gladde kappen; nu twaalf kransen van echte takken met naaldpunten, sneeuw op de rug, lampjes aan de punten en een ster die je van alle kanten ziet (`kerstboom`).
+- **Fuiken:** tussen de palen hing een dichte bruine balk. Nu een doorhangend net met mazen en kurken, per fuik één stuk (`life.gd` `NET`), en palen met een natte voet.
