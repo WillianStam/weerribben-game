@@ -791,6 +791,29 @@ void fragment() {
 		NORMAL = normalize(NORMAL + vec3(blade - 0.5, 0.0, 0.5 - blade) * 0.5 * close);
 		rough = 1.0;
 		shine = 0.05;
+		// Along the water a foot of piled stones, with grass creeping in between from above.
+		float foot = 0.46 + 0.34 * (mid - 0.5) + 0.22 * (blade - 0.5);
+		if (place.y < foot) {
+			vec2 q = vec2(along.x, along.y * 1.15) * 2.9;
+			vec2 cell = floor(q);
+			float near_ = 9.0, next_ = 9.0;
+			vec2 mine = cell, away_ = vec2(0.0);
+			for (int i = 0; i < 9; i++) {
+				vec2 id = cell + vec2(float(i % 3) - 1.0, float(i / 3) - 1.0);
+				vec2 to = id + 0.5 + 0.36 * sin(vec2(dot(id, vec2(12.7, 31.1)), dot(id, vec2(26.9, 18.3))) * 7.0) - q;
+				float d = dot(to, to);
+				if (d < near_) { next_ = near_; near_ = d; mine = id; away_ = to; } else next_ = min(next_, d);
+			}
+			float gap = sqrt(next_) - sqrt(near_);
+			float tone = fract(sin(dot(mine, vec2(12.99, 78.23))) * 437.5);
+			vec3 stone = mix(vec3(0.135, 0.128, 0.110), vec3(0.265, 0.250, 0.215), tone) * (0.80 + 0.40 * soft);
+			// Green where the water comes and goes, and nearly black in between.
+			stone = mix(stone, vec3(0.045, 0.070, 0.022), smoothstep(0.24, 0.02, place.y + 0.10 * (tone - 0.5)) * 0.85);
+			c = mix(vec3(0.020, 0.022, 0.014), stone, smoothstep(0.02, 0.20, gap));
+			NORMAL = normalize(NORMAL - 0.55 * close * (VIEW_MATRIX * vec4(normalize(vec3(-out_.z, 0.0, out_.x) + 0.0001) * away_.x + vec3(0.0, away_.y, 0.0), 0.0)).xyz);
+			rough = mix(0.55, 0.95, smoothstep(0.02, 0.20, place.y));
+			shine = 0.20;
+		}
 	} else if (kind == 22) {
 		// Clothes on the line. The tens of UV.x say which pattern: plain, checked, striped, dotted, denim.
 		int what = int(UV.x / 10.0);
@@ -2098,10 +2121,13 @@ vec3 grain_of(vec3 c, vec3 p, vec3 side, out float dull) {
 	wood = max(wood, (1.0 - hay) * step(0.40, c.g / top) * step(c.g / top, 0.80) * step(0.10, c.b / top) * step(c.b / top, 0.41) * step(c.r, 0.42));
 	vec2 lean = vec2(q.x + 0.35 * q.y, q.y - 0.25 * q.x);
 	float straw = texture(noise, q * vec2(0.8, 6.0) + 0.05 * big).r * 0.68 + texture(noise, lean.yx * vec2(1.1, 5.0) + 0.4).r * 0.32;
-	float grain = texture(noise, q * vec2(0.25, 3.4) + floor(p.x * 2.94) * 0.37).r;
+	// A round post that stands up: it bends sideways and not upwards. There the grain climbs along it.
+	vec3 bend = fwidth(side);
+	float post = step(0.0004, bend.x + bend.z) * step(bend.y * 2.5, bend.x + bend.z) * step(k.y, 0.35);
+	float grain = texture(noise, mix(q * vec2(0.25, 3.4) + floor(p.x * 2.94) * 0.37, vec2(p.y * 0.30, atan(side.x, side.z) * 0.62), post)).r;
 	c *= mix(0.84 + 0.32 * big, 1.0, hay);
 	c = mix(c, c * vec3(0.84, 0.82, 0.86) * (0.42 + 1.10 * smoothstep(0.28, 0.72, straw)), hay);
-	c = mix(c, c * (0.55 + 0.90 * grain), wood);
+	c = mix(c, c * (0.55 + 0.90 * mix(grain, smoothstep(0.22, 0.78, grain), post)), wood);
 	dull = max(hay, wood);
 	return c;
 }

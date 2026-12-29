@@ -1495,3 +1495,7 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - **Nacht:** meer maanlicht. Het deel van het beeld dat bijna zwart is, is gehalveerd; op een telefoon zag je de oever niet.
 - Het meetscript voor de tekentijd mat stiekem altijd Belt-Schutsloot. Nu echt de gevraagde plek en het gevraagde weer.
 
+## Ronde 206: hout en steen langs het water
+- **Houtnerf op palen** liep dwars, als een veer. De houtverf (`GRAIN`) ziet nu zelf of iets een ronde staande paal is en laat de nerf dan omhoog lopen: meerpalen, fuikpalen, steigers, vlot.
+- **Voet van gestapelde stenen** onder het groene talud van de bruggen, met algen bij de waterlijn. Het gras liep eerst gewoon door tot onder water.
+- Alle menuplaatjes opnieuw, met het nieuwe maanlicht, de netten en het hout.
