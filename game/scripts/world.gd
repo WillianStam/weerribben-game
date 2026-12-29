@@ -603,6 +603,11 @@ void vertex() {
 	// The green slopes beside a bridge: grass, not a clipped hedge.
 	if (kind == 10 && (distance(COLOR.rgb, vec3(0.36, 0.50, 0.20)) < 0.012 || distance(COLOR.rgb, vec3(0.40, 0.55, 0.22)) < 0.012)) kind = 20;
 	paint = pow(COLOR.rgb, vec3(2.2));
+	// The laundry hangs in the wind, each piece in its own time.
+	if (kind == 22) {
+		float down = max(1.86 - VERTEX.y, 0.0);
+		VERTEX.z += down * (1.0 + 1.6 * wet) * (0.13 * sin(TIME * 1.5 + own.x + VERTEX.x * 2.1) + 0.06 * sin(TIME * 3.7 + own.y + VERTEX.x * 6.0 + down * 2.0));
+	}
 	if (gone > 0.0 && distance(CAMERA_POSITION_WORLD, vec3(INSTANCE_CUSTOM.x, 1.0, INSTANCE_CUSTOM.y)) < gone) VERTEX = vec3(0.0);
 }
 void fragment() {
@@ -769,6 +774,40 @@ void fragment() {
 		NORMAL = normalize(NORMAL + vec3(blade - 0.5, 0.0, 0.5 - blade) * 0.5 * close);
 		rough = 1.0;
 		shine = 0.05;
+	} else if (kind == 22) {
+		// Clothes on the line. The tens of UV.x say which pattern: plain, checked, striped, dotted, denim.
+		int what = int(UV.x / 10.0);
+		vec2 q = vec2(fract(UV.x / 10.0) * 10.0, UV.y);
+		float show = clamp(1.6 - fwidth(UV.y) * 30.0, 0.0, 1.0);
+		c = paint * (0.88 + 0.14 * sin(q.x * 38.0 + 2.0 * sin(q.y * 5.0 + own.x)) + 0.10 * sin(q.x * 13.0 - q.y * 3.0));
+		if (what == 1) {
+			vec2 b = step(0.5, fract(q / 0.11));
+			c = mix(c * 0.55, mix(c * vec3(0.30, 0.14, 0.14), c, 0.5 * (b.x + b.y)), show) * (1.0 - 0.45 * show * step(0.88, fract(q.x / 0.11)));
+		} else if (what == 2) c = mix(c, vec3(dot(c, vec3(0.6))) * vec3(1.0, 0.96, 0.90) + 0.12, 0.85 * step(0.55, fract(q.y / 0.13)));
+		else if (what == 3) c = mix(c, vec3(0.62, 0.13, 0.20), show * step(length(fract(vec2(q.x + 0.045 * floor(q.y / 0.09), q.y) / 0.09) - 0.5), 0.23));
+		else if (what == 4) c = mix(c, c * 1.9 + 0.02, 0.6 * smoothstep(0.25, 0.75, texture(noise, q * vec2(0.9, 0.5)).r));
+		rough = 1.0;
+		shine = 0.05;
+	} else if (kind == 23) {
+		// A painted hull: every boat its own colour, planks, and a green beard at the waterline.
+		float whose = fract(sin(dot(own, vec2(39.34, 11.13))) * 917.3);
+		vec3 coat = whose < 0.30 ? vec3(1.0, 0.98, 0.92) : whose < 0.48 ? vec3(0.055, 0.16, 0.10) : whose < 0.64 ? vec3(0.07, 0.15, 0.30) : whose < 0.78 ? vec3(0.42, 0.075, 0.050) : whose < 0.90 ? vec3(0.16, 0.36, 0.36) : vec3(0.62, 0.42, 0.10);
+		float show = clamp(1.4 - f.y * 9.0, 0.0, 1.0);
+		float worn = texture(noise, vec2(UV.x * 0.25, UV.y * 1.7) + whose).r;
+		c = paint * coat * (0.80 + 0.40 * worn) * mix(0.95, 0.62 + 0.38 * smoothstep(0.0, 0.16, fract(UV.y / 0.17)), show);
+		c = mix(c, vec3(0.060, 0.072, 0.028), smoothstep(0.20, 0.02, UV.y + 0.16 * (worn - 0.5)) * 0.85);
+		rough = 0.42;
+		shine = 0.4;
+	} else if (kind == 24) {
+		// A canvas cover, faded by the sun, with seams, folds and the odd puddle of green.
+		float whose = fract(sin(dot(own, vec2(21.7, 63.1))) * 351.7);
+		vec3 cloth = whose < 0.35 ? vec3(0.075, 0.16, 0.34) : whose < 0.55 ? vec3(0.10, 0.20, 0.13) : whose < 0.75 ? vec3(0.30, 0.29, 0.26) : whose < 0.90 ? vec3(0.34, 0.07, 0.06) : vec3(0.52, 0.42, 0.26);
+		float fold = texture(noise, vec2(UV.x * 0.9, UV.y * 0.22) + whose).r;
+		c = cloth * paint * (0.85 + 0.75 * fold) * (1.0 - 0.35 * step(fract(UV.x / 0.92), 0.02) * clamp(1.4 - f.x * 12.0, 0.0, 1.0));
+		c = mix(c, vec3(0.10, 0.12, 0.05), 0.45 * smoothstep(0.55, 0.75, texture(noise, UV * 0.31 + whose).r));
+		NORMAL = normalize(NORMAL + vec3(fold - 0.5, 0.0, 0.5 - fold) * 0.5);
+		rough = 0.8;
+		shine = 0.2;
 	} else if (kind == 21) {
 		// A sheaf of reed: stalks side by side, each its own yellow, with dark between them and wet feet.
 		float close = clamp(1.5 - length(VERTEX) * 0.035, 0.0, 1.0);
@@ -1783,9 +1822,16 @@ func _village() -> void:
 	var bank: Array = j.bank.map(func(b): return Transform3D(Basis(Vector3.UP, b[2]).scaled_local(Vector3(b[3] * 1.04, 1, 1)), Vector3(b[0], 0, b[1])))
 	_scatter([loose.bank], m, bank, 42.0, 0.0, 105.0, false, 0.0, true)
 	_far_off(loose.bank_far, m, bank, 42.0, 105.0, 400.0, 210.0)
+	# Boats at the bank ride the ripples, and only some of the reed cutters' punts are loaded.
+	var afloat := _shader(VILLAGE.replace("	if (gone > 0.0", """	float whose = fract(sin(dot(own, vec2(12.99, 78.23))) * 437.5);
+	if (kind == 21 && whose < 0.55) VERTEX = vec3(0.0);
+	VERTEX.y += 0.018 * sin(TIME * 1.3 + own.x) + VERTEX.x * 0.030 * sin(TIME * 1.7 + own.y) + VERTEX.z * 0.006 * sin(TIME * 1.1 + own.x);
+	if (gone > 0.0"""))
+	_house_mats.append(afloat)
 	for k in 3:
 		var boats: Array = j.moored.filter(func(b): return int(b[3]) == k).map(func(b): return Transform3D(Basis(Vector3.UP, b[2]), Vector3(b[0], 0, b[1])))
-		_scatter([loose["moored%d" % k]], m, boats, 84.0, 0.0, 260.0, true)
+		_scatter([_fine()["moored%d" % k]], afloat, boats, 84.0, 0.0, 260.0, true)
+	loose.laundry = _fine().laundry
 	_gardens(j.green, loose, m)
 	yard = {"paint": m, "laundry": loose.get("laundry"), "trampoline": loose.get("trampoline"), "terrace": loose.get("terrace")}
 	add_child(Camping.make(j.get("chalets", []), j.get("parks", [])))

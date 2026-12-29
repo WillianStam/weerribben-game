@@ -1438,3 +1438,8 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - **Appelbomen:** dat waren bollen met een bladplaatje en losse felle blaadjes. Nu hebben ze een kroon van echte twijgen, net als de grote bomen, met takken erin (`blender/appelboom.py`). Bloesem in de lente, vuur in de herfst, kaal met sneeuw in de winter, en dan ook geen appels. De boom is lichter dan de oude (de helft minder hoekpunten) en blijft op elke afstand dezelfde: geen overgang meer op 44 meter.
 - **Rietschoven op het land:** leken van planken. Nu zijn het dertien bossen riet tegen elkaar, halm voor halm getekend, met een touw erom en pluimen erboven (`blender/rietschoof.py`). Ook iets lichter dan het oude model.
 
+## Ronde 196: de was hangt buiten
+
+- **Waslijnen:** daar hingen gladde lappen. Nu een geruit overhemd (aan de zoom, zoals het hoort), de onderbroek van oma met stippen, sokken met strepen, een spijkerbroek, een rode lange onderbroek, een handdoek en een laken, met knijpers. Alles beweegt in de wind, harder als het regent (`blender/waslijn.py`).
+- **Boten aan de kant:** het waren drie dezelfde dozen met een vlak zeil. Nu een roeiboot met riemen en een touwtje, een sloep onder een verschoten zeil en een geteerde rietpunter, soms vol met bossen riet. Elke romp en elk zeil heeft een eigen kleur, de motoren hebben vorm, en ze dobberen (`blender/ligplaats.py`). Een kwart minder hoekpunten dan eerst.
+
