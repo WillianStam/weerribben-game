@@ -1499,3 +1499,10 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - **Houtnerf op palen** liep dwars, als een veer. De houtverf (`GRAIN`) ziet nu zelf of iets een ronde staande paal is en laat de nerf dan omhoog lopen: meerpalen, fuikpalen, steigers, vlot.
 - **Voet van gestapelde stenen** onder het groene talud van de bruggen, met algen bij de waterlijn. Het gras liep eerst gewoon door tot onder water.
 - Alle menuplaatjes opnieuw, met het nieuwe maanlicht, de netten en het hout.
+
+## Ronde 207: weg met het stotteren
+- **Oorzaak:** elk materiaal wordt door de telefoon uitgerekend op het moment dat het voor het eerst in beeld komt. Elke ronde bracht nieuwe materialen, dus elke ronde meer hapers. De gemiddelden bleven gelijk; daarom viel het in de metingen niet op.
+- **Verf vooraf** (`klaar.gd`): alle soorten verf, letters, netten en boten worden achter het laadscherm een keer getekend, als stipje. Wat bij een ander jaargetijde of spel hoort, komt na de start een voor een, en op een traag apparaat pas als het in beeld komt.
+- **Een recept, een keer:** `World.mix_` bewaart elke shader. Eerst maakte elke boot met een golf zijn eigen exemplaar.
+- **Lichtere dorpsverf** (`World.only`): koeien, boten, bomen en oevers dragen niet langer de hele verf van de huizen mee.
+- **Meten:** voortaan ook de langste beelden en het aantal hapers, in een echte browser zonder voorraad, met een schipper die een vaste ronde vaart. Nieuwe test `verf.gd`.

@@ -317,7 +317,8 @@ func _fit() -> void:
 	var wide: float = play_ui.size.x if play_ui.size.x > 0.0 else 1280.0
 	var free: float = wide - 40.0 if tall else 2.0 * minf(wide * 0.5 - look_button.position.x - look_button.size.x, mini.position.x - wide * 0.5) - 24.0
 	var size := 46
-	while size > 28 and _font.get_string_size(tr(labels.message.text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > free: size -= 2
+	# In big steps: every size is a new set of letters to be drawn, see klaar.gd.
+	while size > 28 and _font.get_string_size(tr(labels.message.text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > free: size -= 6
 	labels.message.add_theme_font_size_override("font_size", size)
 	# What stands under it may come under the buttons, but not under the chores.
 	var under: float = _font.get_string_size(tr(labels.sub.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
@@ -328,11 +329,26 @@ func _fit() -> void:
 		for i in s.length(): if s[i] == " " and (cut < 0 or absi(i - s.length() / 2) < absi(cut - s.length() / 2)): cut = i
 		if cut > 0: labels.sub.text = s.substr(0, cut) + "\n" + s.substr(cut + 1)
 		size = 26
-		while size > 20 and _font.get_multiline_string_size(tr(labels.sub.text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > free: size -= 1
+		while size > 20 and _font.get_multiline_string_size(tr(labels.sub.text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > free: size -= 3
 		labels.sub.add_theme_font_size_override("font_size", size)
 	else: labels.sub.add_theme_font_size_override("font_size", 26)
 	_wide_words = not tall and wide * 0.5 + under * 0.5 + 10.0 > chores.position.x
 var _wide_words := false
+
+
+## What klaar.gd has to draw beforehand and does not find by looking around: the other sizes of the big words, and the smear.
+func spare() -> Array:
+	var all := []
+	for d in [["message", [46, 40, 34, 28]], ["sub", [26, 23, 20]]]:
+		for size in d[1]:
+			var l := _label(size, 1)
+			l.name = "maat_%d" % size
+			all.append(l)
+	var r := ColorRect.new()
+	r.material = _smear
+	var r2 := ColorRect.new()
+	r2.material = _plain
+	return all + [r, r2]
 
 
 ## A few points for something small: a line just above the speedometer. The middle of the screen is for what matters.

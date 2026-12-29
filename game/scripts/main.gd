@@ -3538,7 +3538,18 @@ func _keep_up(dt: float) -> void:
 
 ## The loading page (shell.html) goes away once there is really something to see.
 func _shown() -> void:
-	if not OS.has_feature("web"): return
+	if not OS.has_feature("web"):
+		ready_.look()
+		return
+	await get_tree().process_frame
+	ready_.boats()
+	ready_.look()
+	ready_.all()
+	# The paint is mixed behind the loading page. Only a slow machine needs more than a moment; what is left follows in the menu.
+	var since := Time.get_ticks_msec()
+	while ready_.wet() and Time.get_ticks_msec() - since < 8000:
+		ready_.paint(4)
+		await get_tree().process_frame
 	for i in 4: await get_tree().process_frame
 	JavaScriptBridge.eval("window.spelKlaar&&spelKlaar()")
 

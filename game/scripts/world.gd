@@ -795,12 +795,12 @@ void fragment() {
 		float foot = 0.46 + 0.34 * (mid - 0.5) + 0.22 * (blade - 0.5);
 		if (place.y < foot) {
 			vec2 q = vec2(along.x, along.y * 1.15) * 2.9;
-			vec2 cell = floor(q);
+			vec2 cell = floor(q - 0.5);
 			float near_ = 9.0, next_ = 9.0;
 			vec2 mine = cell, away_ = vec2(0.0);
-			for (int i = 0; i < 9; i++) {
-				vec2 id = cell + vec2(float(i % 3) - 1.0, float(i / 3) - 1.0);
-				vec2 to = id + 0.5 + 0.36 * sin(vec2(dot(id, vec2(12.7, 31.1)), dot(id, vec2(26.9, 18.3))) * 7.0) - q;
+			for (int i = 0; i < 4; i++) {
+				vec2 id = cell + vec2(float(i & 1), float(i >> 1));
+				vec2 to = id + 0.5 + 0.24 * sin(vec2(dot(id, vec2(12.7, 31.1)), dot(id, vec2(26.9, 18.3))) * 7.0) - q;
 				float d = dot(to, to);
 				if (d < near_) { next_ = near_; near_ = d; mine = id; away_ = to; } else next_ = min(next_, d);
 			}
@@ -1401,11 +1401,20 @@ static func _blades() -> ImageTexture:
 	return _turf
 
 
+## The same recipe is mixed once and kept, also on the way to the next village: every boat with a wake used to bring its own,
+## and the phone had to work it out again each time one came into sight.
+static var _mixed := {}
+static func mix_(code: String) -> Shader:
+	if not _mixed.has(code):
+		var sh := Shader.new()
+		sh.code = code
+		_mixed[code] = sh
+	return _mixed[code]
+
+
 func _shader(code: String) -> ShaderMaterial:
-	var sh := Shader.new()
-	sh.code = code
 	var m := ShaderMaterial.new()
-	m.shader = sh
+	m.shader = mix_(code)
 	m.set_shader_parameter("noise", _noise)
 	if "turf" in code: m.set_shader_parameter("turf", _blades())
 	m.set_shader_parameter("ripples", _ripples)
@@ -1703,7 +1712,7 @@ func detail(level: int) -> void:
 func mirror(yes: bool) -> void:
 	if mirrors == yes: return
 	mirrors = yes
-	_water.shader.code = _water_code(yes)
+	_water.shader = mix_(_water_code(yes))
 	# What you only see close by goes with it.
 	for m in _close: m.set_shader_parameter("near_by", 1.0 if yes else 0.0)
 
@@ -1824,12 +1833,33 @@ func _trees() -> void:
 
 # --- Things ------------------------------------------------------------------
 
+## VILLAGE knows every material there is. Whoever uses it takes only his own along: a phone has to work out the whole of it
+## before the first cow can be drawn, and that was a hitch of its own for each kind of thing. See tests/verf.gd.
+const HOUSE := [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 20]
+const GARDEN := [6, 7, 9, 10, 16, 20, 21, 22]
+const AFLOAT := [7, 21, 23, 24]
+const COW := [18, 19]
+static func only(code: String, kinds: Array) -> String:
+	var out := PackedStringArray()
+	var drop := false
+	for line in code.split("\n"):
+		var ends := line.begins_with("\t}")
+		if ends: drop = false
+		if not drop: out.append(line)
+		var at := line.find("if (kind == ")
+		if at > 0 and line.ends_with(") {") and (ends or line.begins_with("\tif (kind == 1) {")):
+			drop = not line.substr(at + 12).to_int() in kinds
+	return "\n".join(out)
+
+
 ## Houses, bridges, jetties and paths come ready-made from mapdata/village.py, in blocks of 90 m.
 func _village() -> void:
 	var j := Map.village
 	var raw := Map.unpack(Map.file("village.bin"), int(j.size))
-	var m := _shader(VILLAGE)
+	var m := _shader(only(VILLAGE, HOUSE))
 	_house_mats.append(m)
+	var green := _shader(only(VILLAGE, GARDEN))
+	_house_mats.append(green)
 	var loose := {}
 	var at := 0
 	for h in j.meshes:
@@ -1843,10 +1873,10 @@ func _village() -> void:
 		else:
 			loose[h[0]] = mesh
 	var bank: Array = j.bank.map(func(b): return Transform3D(Basis(Vector3.UP, b[2]).scaled_local(Vector3(b[3] * 1.04, 1, 1)), Vector3(b[0], 0, b[1])))
-	_scatter([loose.bank], m, bank, 42.0, 0.0, 105.0, false, 0.0, true)
-	_far_off(loose.bank_far, m, bank, 42.0, 105.0, 400.0, 210.0)
+	_scatter([loose.bank], green, bank, 42.0, 0.0, 105.0, false, 0.0, true)
+	_far_off(loose.bank_far, green, bank, 42.0, 105.0, 400.0, 210.0)
 	# Boats at the bank ride the ripples, and only some of the reed cutters' punts are loaded.
-	var afloat := _shader(VILLAGE.replace("	if (gone > 0.0", """	float whose = fract(sin(dot(own, vec2(12.99, 78.23))) * 437.5);
+	var afloat := _shader(only(VILLAGE, AFLOAT).replace("	if (gone > 0.0", """	float whose = fract(sin(dot(own, vec2(12.99, 78.23))) * 437.5);
 	if (kind == 21 && whose < 0.55) VERTEX = vec3(0.0);
 	VERTEX.y += 0.018 * sin(TIME * 1.3 + own.x) + VERTEX.x * 0.030 * sin(TIME * 1.7 + own.y) + VERTEX.z * 0.006 * sin(TIME * 1.1 + own.x);
 	if (gone > 0.0"""))
@@ -1855,8 +1885,8 @@ func _village() -> void:
 		var boats: Array = j.moored.filter(func(b): return int(b[3]) == k).map(func(b): return Transform3D(Basis(Vector3.UP, b[2]), Vector3(b[0], 0, b[1])))
 		_scatter([_fine()["moored%d" % k]], afloat, boats, 84.0, 0.0, 260.0, true)
 	loose.laundry = _fine().laundry
-	_gardens(j.green, loose, m)
-	yard = {"paint": m, "laundry": loose.get("laundry"), "trampoline": loose.get("trampoline"), "terrace": loose.get("terrace")}
+	_gardens(j.green, loose, green)
+	yard = {"paint": green, "laundry": loose.get("laundry"), "trampoline": loose.get("trampoline"), "terrace": loose.get("terrace")}
 	add_child(Camping.make(j.get("chalets", []), j.get("parks", [])))
 	herfst = Herfst.new()
 	add_child(herfst)
@@ -1968,11 +1998,11 @@ func _gardens(green: Dictionary, loose: Dictionary, m: Material) -> void:
 			var y := 0.37 if Map._sample(p, 3) < 30.0 else Map.ground(p)
 			return Transform3D(Basis(Vector3.UP, g[2]).scaled(Vector3.ONE * g[3]), Vector3(p.x, y - 0.02, p.y)))
 		if kind.begins_with("cow"):
-			if _cow_mat == null: _cow_mat = _shader(VILLAGE.replace("void vertex()", "uniform vec2 me = vec2(99999.0);\nuniform float wide = 13.0;\nvoid vertex()").replace("\tplace =", ASIDE))
+			if _cow_mat == null: _cow_mat = _shader(only(VILLAGE, COW).replace("void vertex()", "uniform vec2 me = vec2(99999.0);\nuniform float wide = 13.0;\nvoid vertex()").replace("\tplace =", ASIDE))
 			for x in list: cows.append(Vector2(x.origin.x, x.origin.z))
 		var mat: Material = _cow_mat if kind.begins_with("cow") else m
 		if kind == "apple":
-			if _apple_mat == null: _apple_mat = _shader(VILLAGE.replace("void vertex()", "global uniform float bloom;\nvoid vertex()").replace("\tpaint = pow(COLOR.rgb, vec3(2.2));", "\tpaint = pow(COLOR.rgb, vec3(2.2));" + APPLE).replace("//BLOSSOM", BLOSSOM).replace("float close = near_by", "float close = (1.0 - bloom) * near_by"))
+			if _apple_mat == null: _apple_mat = _shader(only(VILLAGE, []).replace("void vertex()", "global uniform float bloom;\nvoid vertex()").replace("\tpaint = pow(COLOR.rgb, vec3(2.2));", "\tpaint = pow(COLOR.rgb, vec3(2.2));" + APPLE).replace("//BLOSSOM", BLOSSOM).replace("float close = near_by", "float close = (1.0 - bloom) * near_by"))
 			if _apple_mat not in _house_mats: _house_mats.append(_apple_mat)
 			mat = _apple_mat
 		var fine := _fine()
