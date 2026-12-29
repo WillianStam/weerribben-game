@@ -1418,3 +1418,10 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - **Kielzog:** vlak achter de schroef is het water nu wit en vol belletjes, en het valt verderop uiteen in draden. Op open water is het minder bruin.
 - **"Ruimte!"** (rakelings langs vijf zeilboten) krijgt 170 in plaats van 130 seconden: de tijd die je kwijt bent hangt af van waar de zeilers toevallig varen, en dat was soms te krap.
 
+## Ronde 193: klinkers in het dorp, nieuwe plaatjes in het menu
+
+- **Klinkers:** straten en parkeerplaatsen waren egaal grijs asfalt. Nu liggen er klinkers in keperverband, met mos langs de rand. Verderop blijft alleen de kleur over, zodat het beeld rustig is.
+- **Taluds bij de bruggen** leken op een geschoren heg. Nu is het ruig gras dat langs de helling hangt.
+- **Plaatjes op de kaarten** van races, achtervolgingen en vrij varen zijn opnieuw gemaakt, met het water en de lucht van nu.
+- **Wachtrij voor de proef:** alle tests en klussen draaien nu in één rij (13 tegelijk). Dezelfde 140 en 146, in 7 in plaats van 17 minuten.
+

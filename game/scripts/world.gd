@@ -368,9 +368,27 @@ void fragment() {
 	float under = firm(q) * smoothstep(0.04, -0.14, d);
 	mud *= 1.0 - 0.45 * under;
 	vec3 c = mix(mud, grass, max(mass, smoothstep(0.1, 0.9, d + (mid - 0.5) * 1.2 + firm(q) * 1.9) * (1.0 - under)));
-	vec3 asphalt = vec3(0.128, 0.137, 0.154) * (0.80 + 0.4 * fine) * (0.86 + 0.28 * tiny) * (0.88 + 0.30 * smoothstep(0.35, 0.65, big));
+	vec3 asphalt = vec3(0.128, 0.137, 0.154);
 	float path = (1.0 - smoothstep(0.1, 0.7, road + (tiny - 0.5) * 0.5)) * step(0.0, d) * (1.0 - mass);
 	c = mix(c, vec3(0.27, 0.25, 0.20) * (0.7 + 0.6 * fine) * (0.75 + 0.5 * tiny), path);
+	if (road < 0.2) {
+		// Village streets are paved with bricks, laid in a herringbone; further off only their colour is left, in patches.
+		vec2 cell = w.xz / 0.115;
+		vec2 at_ = floor(cell);
+		vec2 in_ = cell - at_;
+		float k = mod(at_.x - at_.y, 4.0);
+		vec2 first = at_ - (k < 0.5 ? vec2(0.0) : k < 1.5 ? vec2(1.0, 0.0) : k < 2.5 ? vec2(0.0, 1.0) : vec2(0.0));
+		vec2 gap = min(in_, 1.0 - in_);
+		// No joint in the middle of a brick.
+		if (k < 0.5) gap.x = in_.x; else if (k < 1.5) gap.x = 1.0 - in_.x; else if (k < 2.5) gap.y = 1.0 - in_.y; else gap.y = in_.y;
+		float show = clamp(1.5 - length(fwidth(cell)) * 1.7, 0.0, 1.0);
+		float tone = fract(sin(dot(first, vec2(12.99, 78.23))) * 437.5);
+		vec3 brick = mix(vec3(0.245, 0.158, 0.122), vec3(0.182, 0.156, 0.148), mix(0.5, tone, show)) * (0.80 + 0.40 * big) * (0.84 + 0.32 * fine);
+		brick *= mix(1.0, 0.86 + 0.28 * fract(tone * 7.3), show) * mix(0.93, mix(0.42, 1.0, smoothstep(0.03, 0.11, min(gap.x, gap.y))), show);
+		// Sand and moss where nobody walks: along the edge.
+		brick = mix(brick, vec3(0.105, 0.115, 0.050), smoothstep(-0.9, -0.1, road) * smoothstep(0.40, 0.62, mid * 0.5 + fine * 0.5) * 0.6);
+		asphalt = brick;
+	}
 	c = mix(c, asphalt, (1.0 - smoothstep(-0.35, -0.05, road + (mid - 0.5) * 0.3)) * step(0.0, d));
 	// Snow: thick on the grass, trodden on the paths, with stalks and tufts sticking out.
 	float lies = mix(1.0, 0.55, max(path, 1.0 - smoothstep(-0.35, 0.3, road))) * smoothstep(0.0, 0.8, d + (mid - 0.5));
@@ -578,6 +596,8 @@ void vertex() {
 	own = MODEL_MATRIX[3].xz;
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	kind = int(COLOR.a * 25.5 + 0.5);
+	// The green slopes beside a bridge: grass, not a clipped hedge.
+	if (kind == 10 && (distance(COLOR.rgb, vec3(0.36, 0.50, 0.20)) < 0.012 || distance(COLOR.rgb, vec3(0.40, 0.55, 0.22)) < 0.012)) kind = 20;
 	paint = pow(COLOR.rgb, vec3(2.2));
 }
 void fragment() {
@@ -728,6 +748,22 @@ void fragment() {
 		float show = clamp(1.4 - f.x * 26.0, 0.0, 1.0);
 		float id = floor(UV.x / 0.075);
 		c *= mix(1.0, (0.82 + 0.36 * fract(sin(id * 12.99) * 437.5)) * mix(1.35, 1.0, step(0.14, fract(UV.x / 0.075))), show);
+	} else if (kind == 20) {
+		// Rough grass on a slope: long blades hanging down, with straw and weeds in patches.
+		float mid = texture(noise, place.xz * 0.23 + place.y * 0.11).r;
+		vec3 out_ = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+		// Along the slope and up it, so that the blades always hang down.
+		vec2 along = vec2(dot(place.xz, normalize(vec2(-out_.z, out_.x) + 0.0001)), place.y * 1.25);
+		along += (vec2(mid, soft) - 0.5) * 0.22;
+		float blade = texture(noise, mat2(vec2(0.96, 0.28), vec2(-0.28, 0.96)) * along * vec2(6.1, 2.7)).r * 0.55 + texture(noise, mat2(vec2(0.94, -0.34), vec2(0.34, 0.94)) * along * vec2(3.3, 1.9) + 0.4).r * 0.45;
+		float close = clamp(1.4 - length(VERTEX) * 0.035, 0.15, 1.0);
+		c = mix(vec3(0.080, 0.145, 0.030), vec3(0.205, 0.245, 0.070), smoothstep(0.32, 0.66, mid * 0.45 + texture(noise, along * vec2(0.31, 0.47)).r * 0.55));
+		c *= mix(1.0, 0.50 + 1.05 * smoothstep(0.30, 0.70, blade), close);
+		c = mix(c, vec3(0.055, 0.042, 0.022), smoothstep(0.5, -0.1, place.y) * 0.7);
+		if (fall > 0.0) c = mix(c, vec3(dot(c, vec3(0.45, 0.50, 0.05))) * vec3(1.35, 1.02, 0.42), 0.55 * fall);
+		NORMAL = normalize(NORMAL + vec3(blade - 0.5, 0.0, 0.5 - blade) * 0.5 * close);
+		rough = 1.0;
+		shine = 0.05;
 	} else if (kind == 10) {
 		// Clipped leaves: small lights and darks, softer further away.
 		vec3 q = place * 1.9;
