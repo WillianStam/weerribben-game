@@ -1393,3 +1393,28 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - De planken van het fierljeppen zijn verweerd hout; het was mahonie.
 - Riet vlak voor de camera duikt weg, zodat je je boot blijft zien.
 - `prizes.gd` faalde op dagen waarop de echte dagklus al eerder in de test gedaan was (zoals 28 december); de wachtrij wordt nu eerst geleegd.
+
+## Ronde 189: lichter riet, vrije teksten
+- Riet kostte op de drukste plekken een vijfde van het hele beeld. Dichtbij staat het nu in kwart-vakken (wat naast of achter je staat valt weg), alleen het dichtste kwart heeft alle sprietjes in de pluim, daarna een derde ervan, drie keer zo breed, uit dezelfde halmen. Vlak na de start in Belt van 616.000 naar 519.000 driehoeken, rietvaart in Giethoorn van 607.000 naar 477.000. Gras op afstand heeft rechte halmen.
+- Roepteksten blijven onder de grote tekst in het midden.
+- Losse schansen zijn van verweerd hout.
+
+## Ronde 190: het kerkje, wolken met krullen en schuim in de storm
+
+- **Het kerkje van Belt-Schutsloot** was kapot: in het 3D-register zitten losse stukken dak in de lucht, vlak bij het begin van de route. `mapdata/kerk.py` haalt dat gebouw uit het dorp en zet er een neer met dezelfde plattegrond en hoogte, naar de luchtfoto: schip, zijbeuk, portaal en een wit klokkentorentje, met glas in lood. Draaien na `village.py`, met de python van Blender. De andere gebouwen met veel losse binnenwanden langs de routes zijn nagekeken en in orde.
+- **Wolken** met gekrulde, scherpere randen: rechtop op een telefoon is de helft van het beeld lucht.
+- **Bomen:** bladgroepen die je precies van opzij ziet, werden lange groene sprieten. Die blijven nu weg; er zit genoeg blad achter.
+- **Storm:** witte koppen van gescheurd schuim op de golven, in plaats van egale lichte vlekken. Natte brugdekken glimmen minder.
+- **Trucs achter de boot:** de naam van de vorige truc maakt plaats voor de meetring, en de tekst ernaast is duidelijker.
+
+## Ronde 191: half zoveel rekenwerk per beeld, een echte brugbel
+
+- **Hoekpunten delen:** de dorpen, tuinplanten, wandelaars en alle in het spel gebouwde planten bewaarden elk hoekpunt drie tot zes keer. `mapdata/bundel.py` (de laatste stap na `village.py` en `kerk.py`) laat driehoeken hun hoekpunten delen, `Map.mesh()` leest dat. Per beeld van 956.000 naar 513.000 hoekpunten in Belt-Schutsloot, 892.000 naar 467.000 in Kalenberg en 559.000 naar 301.000 in Zwartsluis, met precies hetzelfde beeld. Uitgepakt gaat Zwartsluis van 83 naar 57 MB geheugen, en alle kaarten zijn ook als download kleiner. `quality.gd` bewaakt het.
+- **De bel bij de brug** zag eruit als een lampenkap: nu een bronzen scheepsbel met een touwtje, aan een arm met een schoor.
+- **'s Nachts** gloeien hortensia's en heggen niet meer in felle kleuren.
+
+## Ronde 192: wit schroefwater
+
+- **Kielzog:** vlak achter de schroef is het water nu wit en vol belletjes, en het valt verderop uiteen in draden. Op open water is het minder bruin.
+- **"Ruimte!"** (rakelings langs vijf zeilboten) krijgt 170 in plaats van 130 seconden: de tijd die je kwijt bent hangt af van waar de zeilers toevallig varen, en dat was soms te krap.
+

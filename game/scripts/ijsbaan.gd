@@ -141,6 +141,7 @@ func _build() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
 	m.shader.code = ICE
+	st.index()
 	_piece(st.commit(), m, 260.0, false)
 	_rim()
 	_poles()
@@ -199,6 +200,7 @@ func _rim() -> void:
 	st.generate_normals()
 	var m := _paint()
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	st.index()
 	_piece(st.commit(), m, 260.0, false)
 
 
@@ -229,6 +231,7 @@ func _poles() -> void:
 			c += 1
 			old = p
 	st.generate_normals()
+	st.index()
 	_piece(st.commit(), _paint(), 170.0)
 	_bulbs = ShaderMaterial.new()
 	_bulbs.shader = Shader.new()
@@ -275,6 +278,7 @@ func _stall() -> void:
 	Camping._box(st, b, Vector3(-2.0, 1.35, -0.12), Vector3(2.0, 2.6, -0.05), Color(0.13, 0.27, 0.46))
 	Camping._box(st, b, Vector3(-2.05, 2.6, -0.16), Vector3(2.05, 2.72, 0.06), Color(0.95, 0.96, 1.0))
 	st.generate_normals()
+	st.index()
 	_piece(st.commit(), _paint(), 230.0)
 	for w in [["Koek en zopie", t * Vector3(0, 2.93, -1.06), 0.0098, Color(0.62, 0.10, 0.07), 46], ["IJsclub\nDe Gladde Bocht", b * Vector3(0, 1.98, -0.14), 0.0072, Color(0.96, 0.95, 0.88), 60]]:
 		var word := Label3D.new()

@@ -26,6 +26,7 @@ static func make(list: Array, parks: Array) -> Node3D:
 			for c in tiles[key]: _chalet(st, c, mid, near)
 			st.generate_normals()
 			var n := MeshInstance3D.new()
+			st.index()
 			n.mesh = st.commit()
 			n.material_override = m
 			n.position = mid

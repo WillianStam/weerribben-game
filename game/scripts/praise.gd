@@ -11,6 +11,8 @@ var tall := false
 ## During a lesson the card is what counts.
 var quiet := false
 var danger := 0.0
+## 1: something else needs the middle of the screen now, the banner fades out of the way.
+var aside := 0.0
 var caught := false
 ## {at: Vector2 on the screen, seen, way, far, text} or empty.
 var pin := {}
@@ -89,7 +91,7 @@ func _draw() -> void:
 	if _age < LONG:
 		# Pops up too big, settles, and fades.
 		var k := 1.0 + 0.45 * exp(-9.0 * _age) * cos(_age * 16.0) - 0.9 * exp(-26.0 * _age)
-		var a := clampf((LONG - _age) * 4.0, 0.0, 1.0)
+		var a := clampf((LONG - _age) * 4.0, 0.0, 1.0) * (1.0 - aside)
 		var s := 58 if not tall else 50
 		var wide := minf(maxf(Look.big().get_string_size(tr(_title), HORIZONTAL_ALIGNMENT_LEFT, -1, s).x, Look.big().get_string_size(tr(_sub), HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x) + 90.0, size.x - 24.0)
 		draw_set_transform(Vector2(size.x * 0.5, _y() + 34.0), -0.025, Vector2.ONE * k)

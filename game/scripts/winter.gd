@@ -239,6 +239,7 @@ func _wreaths() -> void:
 		put.call([Vector3(0, -0.20, -0.10), Vector3(0.04 * s, -0.42, -0.06), Vector3(0.12 * s, -0.40, -0.06)], Color(0.66, 0.07, 0.08))
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
+	st.index()
 	many.mesh = st.commit()
 	many.instance_count = doors.size()
 	for i in doors.size(): many.set_instance_transform(i, Transform3D(Basis(Vector3.UP, doors[i][3]).scaled(Vector3.ONE * 1.25), Vector3(doors[i][0], doors[i][1], doors[i][2])))

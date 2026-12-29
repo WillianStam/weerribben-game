@@ -55,5 +55,13 @@ func _run() -> void:
 			var text := FileAccess.get_file_as_string("res://%s/%s" % [dir, n])
 			if "ensure_tangents=true" in text or dir != "models" and (".jpg" in n or ".webp" in n) and "compress/mode=0" in text: fat.append(n.trim_suffix(".import"))
 	check(fat.is_empty(), "niets onnodig zwaar ingepakt %s" % [fat])
+	# Triangles that do not share their corners cost the phone two to six times the work.
+	var loose := {}
+	for g in main.find_children("*", "GeometryInstance3D", true, false):
+		var m: Mesh = g.multimesh.mesh if g is MultiMeshInstance3D and g.multimesh else (g.mesh if g is MeshInstance3D else null)
+		if m == null or m is PrimitiveMesh: continue
+		for i in m.get_surface_count():
+			if m.surface_get_array_index_len(i) == 0 and m.surface_get_array_len(i) * (g.multimesh.instance_count if g is MultiMeshInstance3D else 1) > 20000: loose["%s %s v%d" % [g.get_parent().get_script().resource_path.get_file() if g.get_parent().get_script() else g.get_parent().get_parent().get_script().resource_path.get_file(), g.name, m.surface_get_array_len(i)]] = g.global_position
+	check(loose.is_empty(), "driehoeken delen hun hoekpunten %s" % loose)
 	print("KLAAR snelheid, fouten: ", bad)
 	quit()

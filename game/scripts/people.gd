@@ -184,16 +184,8 @@ func _bodies() -> Dictionary:
 	var out := {}
 	var at := 0
 	for h in j.meshes:
-		var n := int(h[3])
-		var arr := []
-		arr.resize(Mesh.ARRAY_MAX)
-		arr[Mesh.ARRAY_VERTEX] = raw.slice(at, at + n * 12).to_vector3_array()
-		arr[Mesh.ARRAY_NORMAL] = raw.slice(at + n * 12, at + n * 24).to_vector3_array()
-		arr[Mesh.ARRAY_TEX_UV] = raw.slice(at + n * 24, at + n * 32).to_vector2_array()
-		arr[Mesh.ARRAY_COLOR] = raw.slice(at + n * 32, at + n * 48).to_color_array()
-		at += n * 48
-		out[h[0]] = ArrayMesh.new()
-		out[h[0]].add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		out[h[0]] = Map.mesh(raw, at, h)
+		at += int(h[3]) * 48 + int(h[4]) * 4
 	return out
 
 

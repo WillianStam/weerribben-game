@@ -396,6 +396,7 @@ func _ready() -> void:
 	add_child(hud)
 	hud.build()
 	life.shout.panels = [hud.chores, hud.mini_button]
+	life.shout.words = [hud.labels.message, hud.labels.sub]
 	story = Story.new()
 	add_child(story)
 	story.setup(self)

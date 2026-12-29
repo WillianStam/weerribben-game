@@ -20,6 +20,8 @@ var _named := 0
 var voice: Node
 ## What stands on the glass and nobody shouts through.
 var panels: Array = []
+## The big words over the middle of the glass, and the line under them: a balloon waits below those.
+var words: Array = []
 
 
 func _ready() -> void:
@@ -89,6 +91,24 @@ func beside(l: Label3D, wide: float) -> float:
 	return (x - mid.x) / maxf(metre, 0.01)
 
 
+## How far a balloon has to come down, in metres, to stay clear of the big words.
+func under(l: Label3D, wide: float) -> float:
+	var cam := get_viewport().get_camera_3d()
+	if not cam or cam.is_position_behind(l.global_position): return 0.0
+	var mid := cam.unproject_position(l.global_position)
+	var metre := mid.distance_to(cam.unproject_position(l.global_position + cam.global_basis.x))
+	var half := 0.5 * wide * metre + 8.0
+	var high := 0.4 * l.scale.y * metre + 4.0
+	var y := mid.y
+	for w: Label in words:
+		if not w.is_visible_in_tree() or w.text == "": continue
+		var size := w.get_theme_font("font").get_multiline_string_size(tr(w.text), HORIZONTAL_ALIGNMENT_LEFT, -1, w.get_theme_font_size("font_size"))
+		var on: Rect2 = w.get_global_transform_with_canvas() * Rect2(Vector2((w.size.x - size.x) * 0.5, 0.0), size)
+		if mid.x + half < on.position.x or mid.x - half > on.end.x: continue
+		if y + high > on.position.y and y - high < on.end.y: y = on.end.y + high
+	return (y - mid.y) / maxf(metre, 0.01)
+
+
 func update(dt: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	for p in _pool:
@@ -101,5 +121,8 @@ func update(dt: float) -> void:
 		var small := 1.0
 		if cam: small = fit(p[0].get_meta("wide", 1.0), -cam.to_local(p[0].global_position).z)
 		p[0].scale = Vector3.ONE * minf(1.0, age * 7.0) * minf(small, p[0].get_meta("size", 1.0))
-		if cam: p[0].position += cam.global_basis.x * beside(p[0], p[0].get_meta("wide", 1.0) * p[0].scale.x)
+		if cam:
+			var wide: float = p[0].get_meta("wide", 1.0) * p[0].scale.x
+			p[0].position += cam.global_basis.x * beside(p[0], wide)
+			p[0].position -= cam.global_basis.y * under(p[0], wide)
 		p[0].modulate.a = clampf(p[1] * 3.0, 0.0, 1.0)

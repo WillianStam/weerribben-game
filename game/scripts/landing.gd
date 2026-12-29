@@ -35,6 +35,8 @@ func update(dt: float) -> void:
 		boat.verdict = ""
 	var want: bool = main.started and boat.airborne and boat.launched and (boat.trick != "" or boat.tricks_in_air > 0 or known < 4 and boat.room())
 	_show = move_toward(_show, 1.0 if want else 0.0, dt * (9.0 if want else 12.0))
+	# The banner of the jump before this one makes room for the dial.
+	main.hud.praise.aside = _show if main.started else 0.0
 	visible = main.started and (_show > 0.0 or _since < 1.3)
 	if not visible: return
 	var spot: Vector3 = main.boat_node.position + Vector3(0, 0.7, 0)
@@ -68,7 +70,7 @@ func _draw() -> void:
 			if boat.trick == "" and boat.tricks_in_air == 0: word = "Veeg!"
 			elif boat.trick == "": word = "Rond. Landen maar"
 			elif boat.at_water() < boat.turns - 1.0 + need: word = "Te laat..."
-			elif boat.room(): word = "Past. Nog een kan"
+			elif boat.room(): word = "Past. Kan nog eentje"
 			else: word = "Dit past"
 			if size.x > size.y: _text(word, _at + Vector2(r + 190, 10), 27, Color(Look.CREAM, a), 320.0)
 			else: _text(word, _at + Vector2(0, r + 44), 27, Color(Look.CREAM, a))

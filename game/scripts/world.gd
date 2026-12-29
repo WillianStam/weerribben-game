@@ -102,10 +102,13 @@ void sky() {
 	if (EYEDIR.y > 0.01) {
 		vec2 p = EYEDIR.xz / (EYEDIR.y + 0.18) * 0.16 + own.xy;
 		float n = texture(noise, p).r * 0.62 + texture(noise, p * 2.7 + 0.3).r * 0.38;
-		float m = smoothstep(0.50 - 0.28 * wet + own.z, 0.70 - 0.16 * wet + own.z, n) * smoothstep(0.02, 0.16, h);
+		// Frayed along the edge and curly within: upright on a phone half of the picture is sky.
+		float curl = texture(noise, p * 8.3 + n * 0.25).r * 0.65 + texture(noise, p * 19.0 - 0.2).r * 0.35 - 0.5;
+		n += curl * 0.30 * (1.0 - wet * 0.6);
+		float m = smoothstep(0.51 - 0.29 * wet + own.z, 0.66 - 0.12 * wet + own.z, n) * smoothstep(0.02, 0.16, h);
 		// Thin towards the sun and darker away from it, or the whole layer is one flat white.
 		float n2 = texture(noise, p + LIGHT0_DIRECTION.xz * 0.012).r * 0.62 + texture(noise, p * 2.7 + 0.3 + LIGHT0_DIRECTION.xz * 0.030).r * 0.38;
-		float side = clamp((n - n2) * 4.0, -0.40, 0.40) * (1.0 - wet);
+		float side = (clamp((n - curl * 0.30 - n2) * 4.0, -0.40, 0.40) + curl * 0.9) * (1.0 - wet);
 		c = mix(c, mix(cloud * vec3(0.78, 0.715, 0.75), cloud * 1.03, clamp(smoothstep(0.52, 0.72, n) * 0.75 + 0.25 + side, 0.0, 1.0)), m * mix(0.85, 0.35, stars) * mix(0.30, 1.0, heaps));
 	}
 	// Heaped clouds along the horizon, flat underneath: that is what a sky over this land looks like.
@@ -225,10 +228,17 @@ void fragment() {
 	float ice = snow * smoothstep(-1.9, -0.7, d + (foam_n - 0.5) * 2.4) * smoothstep(0.36, 0.44, texture(noise, w.xz * 0.8).r + 0.2 * smoothstep(-1.2, 0.0, d));
 	deep = mix(deep, vec3(0.50, 0.58, 0.64) * (0.75 + 0.5 * texture(noise, w.xz * 1.7).r), ice);
 	fres *= 1.0 - 0.75 * ice;
-	ALBEDO = mix(deep, vec3(0.80, 0.80, 0.72), max(foam, wet * open * smoothstep(0.66, 0.80, texture(noise, w.xz * vec2(0.16, 0.05) + t * 0.035).r + 0.25 * wave(w.xz, d)) * 0.42));
-	// White horses on open water in a storm.
-	float crest = wet * open * smoothstep(0.66, 0.80, texture(noise, w.xz * vec2(0.16, 0.05) + t * 0.035).r + 0.25 * wave(w.xz, d));
-	foam = max(foam, crest * 0.42);
+	// White horses on open water in a storm: on top of the rollers, torn to lace, with thin threads blown down the back.
+	float crest = 0.0;
+	if (wet * open > 0.0) {
+		float high_ = wave(w.xz, d);
+		float where_ = texture(noise, w.xz * vec2(0.16, 0.05) + t * 0.035).r;
+		float lace = texture(noise, w.xz * vec2(0.62, 0.85) + vec2(t * 0.03, high_ * 0.10)).r * 0.42 + texture(noise, w.xz * 2.1 - t * 0.02).r * 0.30 + texture(noise, w.zx * 6.7 + t * 0.03).r * 0.28;
+		float cap = smoothstep(0.58, 0.86, where_ + 0.30 * high_);
+		crest = wet * open * smoothstep(0.58 - 0.17 * cap, 0.80 - 0.18 * cap, lace) * smoothstep(0.0, 0.45, cap);
+	}
+	ALBEDO = mix(deep, vec3(0.80, 0.80, 0.72), max(foam, crest * 0.55));
+	foam = max(foam, crest * 0.55);
 	sky = max(mix(vec3(dot(sky, vec3(0.3, 0.55, 0.15))), sky, 1.45), 0.0) * vec3(0.90, 1.0, 1.0);
 	float found = 0.0; vec3 image = vec3(0.0);
 	//MIRROR_BODY
@@ -512,7 +522,11 @@ void fragment() {
 		float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 		float lies = smoothstep(-0.35, 0.55, up) * (stalk ? step(0.0, x) * 0.8 : smoothstep(0.40, 0.55, shoot / thick));
 		bare = mix(vec3(0.150, 0.110, 0.085) * own, vec3(0.62, 0.67, 0.76), lies);
-	} else if (c.a < 0.38) discard;
+	} else {
+		// Seen along its side a bunch squeezes together into a blade of grass: those stay away, there are plenty behind it.
+		float face = abs(dot(normalize(cross(dFdx(VERTEX), dFdy(VERTEX))), normalize(VERTEX)));
+		if (c.a < 0.38 + 1.4 * smoothstep(0.46, 0.20, face)) discard;
+	}
 	// Autumn: every tree its own colour, and some stay green a while longer.
 	if (fall > 0.0) {
 		float r = kin;
@@ -741,6 +755,8 @@ void fragment() {
 		NORMAL = normalize(NORMAL + vec3(leaf - 0.5, 0.5 - leaf, 0.2) * near * mix(1.2, 0.5, pale));
 		shine = 0.08;
 	}
+	// By moonlight a flower has hardly any colour.
+	if (lit > 1.5 && (kind == 10 || kind == 16)) c = mix(c, vec3(dot(c, vec3(0.35, 0.50, 0.15))) * vec3(0.80, 0.95, 1.10), 0.62);
 	if (kind == 0 && paint.r < 0.05 && paint.r > paint.b * 1.6) {
 		// Beams and posts: old oak, weathered grey on the outside and green just above the water.
 		vec3 out_ = abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -759,6 +775,9 @@ void fragment() {
 		// Wet thatch only gets darker, and tiles shine a little: a whole roof in the light looked like snow.
 		if (kind == 2) up *= 0.12;
 		else if (kind == 3) up *= 0.55;
+		// What lies flat holds the water in patches; all over it was one white sheet, like snow on every bridge.
+		float film = smoothstep(0.47, 0.62, texture(noise, place.xz * 0.37).r * 0.7 + texture(noise, place.xz * 1.9).r * 0.3);
+		up *= mix(1.0, 0.20 + 0.20 * film, smoothstep(0.75, 0.95, up));
 		rough = mix(rough, 0.35, wet * up);
 		shine = mix(shine, 0.5, wet * up);
 	}
@@ -843,9 +862,13 @@ void fragment() {
 	float closed = smoothstep(0.34, 0.66, n + 0.20 - UV.x * 0.9);
 	float edge = smoothstep(0.62, 0.90, side) * smoothstep(1.0, 0.93, side);
 	float core = smoothstep(0.42, 0.0, side) * (1.0 - UV.x);
-	float a = (edge * 0.75 + core * 0.95) * clamp(closed * (0.72 + 0.28 * small) + web * 0.24 * (1.0 - UV.x), 0.0, 1.0);
+	// Right behind the screw it is all air: white, full of bubbles, and it falls apart into threads.
+	float fresh = smoothstep(0.34, 0.02, UV.x) * min(power * 2.0, 1.0);
+	float bubbles = texture(noise, w.xz * 3.9 + small * 0.2).r;
+	closed = clamp(closed + fresh * 0.55 * smoothstep(0.30, 0.52, bubbles * 0.6 + small * 0.4), 0.0, 1.0);
+	float a = (edge * 0.75 + core * 0.95) * clamp(closed * (0.72 + 0.28 * mix(small, bubbles, 0.5)) + web * 0.24 * (1.0 - UV.x), 0.0, 1.0);
 	// The crest itself: water that stands up, white on top when it is a big one.
-	a = a * min(power * 2.6, 1.0) * pow(1.0 - UV.x, 1.3) * 0.85;
+	a = a * min(power * 2.6, 1.0) * pow(1.0 - UV.x, 1.3) * (0.85 + 0.12 * fresh);
 	a = max(a, smoothstep(0.30, 0.70, high) * smoothstep(0.72, 0.97, face) * smoothstep(0.34, 0.70, n) * 0.85);
 	a = max(a, smoothstep(0.10, 0.26, high) * smoothstep(0.86, 0.99, face) * smoothstep(0.40, 0.58, n) * 0.75);
 	float body = smoothstep(0.03, 0.30, high) * 0.72;
@@ -858,7 +881,8 @@ void fragment() {
 	deep += mix(vec3(0.05, 0.10, 0.05), vec3(0.05, 0.24, 0.21), open) * smoothstep(0.35, 1.0, face) * smoothstep(0.10, 0.45, high);
 	deep = mix(deep * light, mix(low, middle, 0.6) * 0.72, 0.05 + 0.30 * out_ + 0.32 * smoothstep(0.46, 0.70, small));
 	// Peat: churned up it is as brown as tea.
-	vec3 froth = mix(vec3(0.93, 0.92, 0.86), vec3(0.70, 0.56, 0.38), core * (0.06 + 0.34 * smoothstep(0.35, 0.80, big)));
+	vec3 froth = mix(vec3(0.93, 0.92, 0.86), vec3(0.70, 0.56, 0.38), core * (0.06 + 0.34 * smoothstep(0.35, 0.80, big)) * (1.0 - 0.75 * fresh) * (1.0 - 0.6 * open));
+	froth *= 0.88 + 0.24 * smoothstep(0.35, 0.65, bubbles);
 	// By night the peat does not show: it would look like mud.
 	froth = mix(vec3(0.80, 0.92, 1.05) * dot(froth, vec3(0.4, 0.45, 0.15)), froth, smoothstep(0.10, 0.35, dot(middle, vec3(0.33))));
 	froth *= clamp(0.30 + 1.3 * dot(middle, vec3(0.33)), 0.0, 1.0);
@@ -1304,6 +1328,7 @@ static func _boxes(list: Array) -> ArrayMesh:
 					st.set_color(b[2])
 					st.set_normal(turn * n)
 					st.add_vertex(b[0] + turn * ((n + u * c[0] + v * c[1]) * h))
+	st.index()
 	return st.commit()
 
 
@@ -1667,6 +1692,7 @@ func _crown(wide: float, high: float, rows := 5, seg := 9) -> ArrayMesh:
 					st.set_color(Color(tone, tone, tone * 0.92))
 					st.set_normal((v / Vector3(wide, high, wide) + Vector3(0, 0.35, 0)).normalized())
 					st.add_vertex(v)
+	st.index()
 	return st.commit()
 
 
@@ -1681,16 +1707,8 @@ func _village() -> void:
 	var loose := {}
 	var at := 0
 	for h in j.meshes:
-		var n := int(h[3])
-		var arr := []
-		arr.resize(Mesh.ARRAY_MAX)
-		arr[Mesh.ARRAY_VERTEX] = raw.slice(at, at + n * 12).to_vector3_array()
-		arr[Mesh.ARRAY_NORMAL] = raw.slice(at + n * 12, at + n * 24).to_vector3_array()
-		arr[Mesh.ARRAY_TEX_UV] = raw.slice(at + n * 24, at + n * 32).to_vector2_array()
-		arr[Mesh.ARRAY_COLOR] = raw.slice(at + n * 32, at + n * 48).to_color_array()
-		at += n * 48
-		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var mesh := Map.mesh(raw, at, h)
+		at += int(h[3]) * 48 + int(h[4]) * 4
 		if h[0] == "big" or h[0] == "small":
 			var node := add(self, mesh, m, Vector3(h[1], 0, h[2]))
 			if h[0] == "small":
@@ -1762,16 +1780,8 @@ static func _fine() -> Dictionary:
 		var raw := Map.unpack(FileAccess.get_file_as_bytes("res://figures/garden.bin"), int(j.size))
 		var at := 0
 		for h in j.meshes:
-			var n := int(h[3])
-			var arr := []
-			arr.resize(Mesh.ARRAY_MAX)
-			arr[Mesh.ARRAY_VERTEX] = raw.slice(at, at + n * 12).to_vector3_array()
-			arr[Mesh.ARRAY_NORMAL] = raw.slice(at + n * 12, at + n * 24).to_vector3_array()
-			arr[Mesh.ARRAY_TEX_UV] = raw.slice(at + n * 24, at + n * 32).to_vector2_array()
-			arr[Mesh.ARRAY_COLOR] = raw.slice(at + n * 32, at + n * 48).to_color_array()
-			at += n * 48
-			_finer[h[0]] = ArrayMesh.new()
-			_finer[h[0]].add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			_finer[h[0]] = Map.mesh(raw, at, h)
+			at += int(h[3]) * 48 + int(h[4]) * 4
 	return _finer
 
 
@@ -1828,6 +1838,7 @@ func _gardens(green: Dictionary, loose: Dictionary, m: Material) -> void:
 		var mat: Material = _cow_mat if kind.begins_with("cow") else m
 		if kind == "apple":
 			if _apple_mat == null: _apple_mat = _shader(VILLAGE.replace("void vertex()", "global uniform float bloom;\nvoid vertex()").replace("\tpaint = pow(COLOR.rgb, vec3(2.2));", "\tpaint = pow(COLOR.rgb, vec3(2.2));" + APPLE).replace("//BLOSSOM", BLOSSOM).replace("float close = near_by", "float close = (1.0 - bloom) * near_by"))
+			if _apple_mat not in _house_mats: _house_mats.append(_apple_mat)
 			mat = _apple_mat
 		var fine := _fine()
 		if not fine.has(kind):
@@ -1991,7 +2002,7 @@ func ramp(r: Dictionary, kind: int) -> Node3D:
 	tilt.position.y = Map.RAMP.h * 0.5 - 0.10
 	tilt.rotation.x = atan2(Map.RAMP.h, Map.RAMP.l)
 	n.add_child(tilt)
-	var wood := [material(Color(0.52, 0.38, 0.22)), material(Color(0.60, 0.46, 0.28)), material(Color(0.44, 0.32, 0.19))]
+	var wood := [material(Color(0.54, 0.47, 0.37)), material(Color(0.62, 0.55, 0.44)), material(Color(0.45, 0.38, 0.30))]
 	var long: float = Vector2(Map.RAMP.h, Map.RAMP.l).length()
 	if kind == 3:
 		var stripe := [material(Color(0.90, 0.14, 0.10), 0.2), material(Color(0.95, 0.94, 0.90), 0.2)]
@@ -2073,6 +2084,7 @@ func _back(half: float) -> ArrayMesh:
 			var q := i * (seg + 1) + k
 			for w in [q, q + 1, q + seg + 1, q + 1, q + seg + 2, q + seg + 1]: st.add_index(w)
 	st.generate_normals()
+	st.index()
 	return st.commit()
 
 
@@ -2097,6 +2109,7 @@ func _tufts(shoots: Array) -> ArrayMesh:
 				st.set_normal(norm)
 				st.set_uv(c[k][1])
 				st.add_vertex(c[k][0])
+	st.index()
 	return st.commit()
 
 

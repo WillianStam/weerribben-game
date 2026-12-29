@@ -25,6 +25,21 @@ static func unpack(data: PackedByteArray, size: int) -> PackedByteArray:
 	return data.decompress(size, FileAccess.COMPRESSION_ZSTD if data.slice(0, 4).hex_encode() == "28b52ffd" else FileAccess.COMPRESSION_DEFLATE)
 
 
+## One mesh from village.bin and the like, h: name, x, z, how many corners, how many numbers in the list of triangles.
+static func mesh(raw: PackedByteArray, at: int, h: Array) -> ArrayMesh:
+	var n := int(h[3])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = raw.slice(at, at + n * 12).to_vector3_array()
+	arr[Mesh.ARRAY_NORMAL] = raw.slice(at + n * 12, at + n * 24).to_vector3_array()
+	arr[Mesh.ARRAY_TEX_UV] = raw.slice(at + n * 24, at + n * 32).to_vector2_array()
+	arr[Mesh.ARRAY_COLOR] = raw.slice(at + n * 32, at + n * 48).to_color_array()
+	arr[Mesh.ARRAY_INDEX] = raw.slice(at + n * 48, at + n * 48 + int(h[4]) * 4).to_int32_array()
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return out
+
+
 const FILES := ["map.json", "tiles.bin", "cover.bin", "nav.bin", "village.json", "village.bin", "ground.jpg", "minimap.png"]
 ## The places you can sail. The first one is part of the game; the others are fetched when you go there.
 const PLACES := {"belt": {"name": "Belt-Schutsloot", "folder": "map"}, "giethoorn": {"name": "Giethoorn", "folder": "giethoorn", "files": FILES, "size": 4090},

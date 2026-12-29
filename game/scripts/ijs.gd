@@ -108,6 +108,7 @@ static func _plate() -> ArrayMesh:
 			st.set_normal((side + Vector3.UP * 0.6).normalized())
 			st.set_color(Color(0.56, 0.78, 0.92))
 			st.add_vertex(v)
+	st.index()
 	return st.commit()
 
 

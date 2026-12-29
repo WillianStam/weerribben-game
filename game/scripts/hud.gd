@@ -424,7 +424,7 @@ func _draw_thumbs() -> void:
 					thumbs.draw_string(_font, Vector2(box.position.x, box.get_center().y + i * 30 - 4), tr(words[i]), HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 25, Color(CREAM, a))
 		# Lying down it sits between the thumbs, just above the speed: the top is full of words already.
 		var y: float = labels.message.position.y + 130.0 if tall else dial.position.y - 22.0
-		var line := "Beide duimen tegelijk: springen" if not heat.visible and not praise.busy() else ""
+		var line := "Beide duimen tegelijk: springen" if not heat.visible and not praise.busy() and praise.aside < 0.1 else ""
 		thumbs.draw_string_outline(_font, Vector2(0, y), tr(line), HORIZONTAL_ALIGNMENT_CENTER, s.x, 28, 9, Color(INK, 0.75 * a))
 		thumbs.draw_string(_font, Vector2(0, y), tr(line), HORIZONTAL_ALIGNMENT_CENTER, s.x, 28, Color(1.0, 0.76, 0.32, a))
 	for f in _touches:

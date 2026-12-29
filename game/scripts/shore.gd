@@ -78,6 +78,7 @@ func setup() -> void:
 						st.set_uv(Vector2(m if q[0] == now else m - 5.0, q[0].y))
 						st.add_vertex(Vector3(q[0].x, q[1], q[0].z))
 				last = now
+	st.index()
 	mesh = st.commit()
 	var sh := Shader.new()
 	sh.code = CODE

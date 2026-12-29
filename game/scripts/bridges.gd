@@ -39,13 +39,18 @@ func setup(draws: Array, loose: Dictionary, paint: Material) -> void:
 			pole.rotation.y = atan2(d.x * s, d.y * s)
 			World.add(pole, World.cyl(0.09, 3.4), World.material(Color(0.30, 0.22, 0.15)), Vector3(0, 0.9, 0))
 			World.add(pole, World.box(0.80, 0.07, 0.07), World.material(Color(0.30, 0.22, 0.15)), Vector3(0.3, 2.5, 0))
+			var brace: Node3D = World.add(pole, World.box(0.42, 0.05, 0.05), World.material(Color(0.30, 0.22, 0.15)), Vector3(0.19, 2.36, 0))
+			brace.rotation.z = 0.75
+			World.add(pole, World.box(1.03, 0.58, 0.03), World.material(Color(0.93, 0.92, 0.86)), Vector3(0, 1.75, 0.08))
+			World.add(pole, World.box(1.06, 0.61, 0.03), World.material(Color(0.42, 0.33, 0.24)), Vector3(0, 1.75, 0.055))
 			World.add(pole, World.box(0.95, 0.50, 0.05), World.material(Color(0.12, 0.28, 0.60)), Vector3(0, 1.75, 0.10))
 			World.melt(pole)
 			var bell := Node3D.new()
 			pole.add_child(bell)
 			bell.position = Vector3(0.55, 2.44, 0)
-			World.add(bell, World.cyl(0.24, 0.40, 0.11), World.material(Color(0.95, 0.70, 0.16), 0.25), Vector3(0, -0.24, 0))
-			World.add(bell, World.cyl(0.05, 0.12), World.material(Color(0.2, 0.15, 0.1)), Vector3(0, -0.47, 0))
+			World.add(bell, _bronze(), World.material(Color(0.80, 0.56, 0.20), 0.22), Vector3(0, -0.06, 0))
+			World.add(bell, World.cyl(0.05, 0.10), World.material(Color(0.2, 0.15, 0.1)), Vector3(0, -0.47, 0))
+			World.add(bell, World.cyl(0.012, 0.45), World.material(Color(0.80, 0.74, 0.60)), Vector3(0, -0.72, 0))
 			var word := Label3D.new()
 			word.text = "BRUG: BEL!"
 			word.font = preload("res://scripts/look.gd").big()
@@ -57,6 +62,27 @@ func setup(draws: Array, loose: Dictionary, paint: Material) -> void:
 			one.bells.append({"p": q, "bell": bell, "swing": 0.0})
 		list.append(one)
 	_rng.randomize()
+
+
+## A ship's bell: a round shoulder, a slim waist and a lip that turns outwards.
+static func _bronze() -> Mesh:
+	var side := [Vector2(0.0, 0.0), Vector2(0.07, -0.01), Vector2(0.115, -0.05), Vector2(0.128, -0.13), Vector2(0.145, -0.24), Vector2(0.185, -0.33), Vector2(0.235, -0.385), Vector2(0.228, -0.41), Vector2(0.17, -0.37)]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in side.size():
+		var a: Vector2 = side[maxi(i - 1, 0)]
+		var c: Vector2 = side[mini(i + 1, side.size() - 1)]
+		var out := Vector2(a.y - c.y, c.x - a.x).normalized()
+		for k in 15:
+			var way := Vector3(cos(TAU * k / 14.0), 0, sin(TAU * k / 14.0))
+			st.set_normal(way * out.x + Vector3.UP * out.y)
+			st.add_vertex(way * side[i].x + Vector3.UP * side[i].y)
+	for i in side.size() - 1:
+		for k in 14:
+			var q := i * 15 + k
+			for n in [q, q + 1, q + 15, q + 1, q + 16, q + 15]: st.add_index(n)
+	st.index()
+	return st.commit()
 
 
 ## The grassy shoulders of the road bridges go round the corner to the abutment, with stones along the water.
@@ -91,6 +117,7 @@ func shoulders(paint: Material) -> void:
 				for i in 8:
 					var foot: Vector3 = ring.call(0.93, 0).lerp(ring.call(0.93, 6), 0.0) if i == 0 else ring.call(0.90 + rng.randf() * 0.08, mini(i, 6))
 					_stone(st, foot + side * t * rng.randf_range(-0.15, 0.25), rng.randf_range(0.20, 0.38), rng)
+		st.index()
 		var node := World.add(self, st.commit(), paint, Vector3(b[0], 0, b[1]))
 		node.visibility_range_end = 170.0
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
