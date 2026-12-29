@@ -1488,3 +1488,10 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 - De schans van Rinus was een vlakke rode plaat met losse gele streepjes: de puntzak stond binnenstebuiten en was dus onzichtbaar. Nu zeven planken met afgebladderde verf, een gele lijst met lampjes (een paar stuk), een blauw-witte puntzak met mayonaise, en letters met een schaduw (`schans_bord` in `make_models.py`).
 - **De kerstboom** was een stapel gladde kappen; nu twaalf kransen van echte takken met naaldpunten, sneeuw op de rug, lampjes aan de punten en een ster die je van alle kanten ziet (`kerstboom`).
 - **Fuiken:** tussen de palen hing een dichte bruine balk. Nu een doorhangend net met mazen en kurken, per fuik één stuk (`life.gd` `NET`), en palen met een natte voet.
+
+## Ronde 205: boeien, speeltuin en maanlicht
+- **Vaarwegboeien** waren gladde flessen. Nu een drijver met rubberring en algenrand, een open kooi met kleurplaten, hijsogen en een nummer (rood even, groen oneven, zoals het hoort), en bovenop een blok of een kegel.
+- **De speeltuin** in het dorp: het zand was wit uitgebeten en alles was van dunne buis. Nu bol zand binnen een rand van paaltjes, een houten schommel, een wipwap en een zandkasteel.
+- **Nacht:** meer maanlicht. Het deel van het beeld dat bijna zwart is, is gehalveerd; op een telefoon zag je de oever niet.
+- Het meetscript voor de tekentijd mat stiekem altijd Belt-Schutsloot. Nu echt de gevraagde plek en het gevraagde weer.
+
