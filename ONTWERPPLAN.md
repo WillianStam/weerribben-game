@@ -1447,3 +1447,8 @@ Weekend 14 van "Het vlot" maakt het jaar rond. Het is april.
 
 - **Verre bomen:** vanaf 80 meter werd elke boom een donkere, rafelige klont, terwijl de bomen dichtbij licht en vol blad zijn. Nu staat daar een foto van diezelfde boom (elzen en wilgen, van twee kanten, met blad en kaal) op een vlak dat naar je toe draait, met het licht om de kroon heen berekend. Kleur, herfst, bloesem en sneeuw zijn gelijk aan dichtbij. Twee driehoeken per boom in plaats van negentig, en drie tekenlagen worden er een (`blender/bomenfoto.gd` en `.py`).
 
+## Ronde 198: gras van sprietjes
+
+- **Gras:** van dichtbij krulde het als wormpjes, omdat het uit vervormde ruis bestond. Nu liggen er echte sprietjes, een geschilderd plaatje van 512 punten dat naadloos doorloopt (`blender/gras.py`), in twee lagen door elkaar zodat je geen patroon ziet. Ook op het randje achter de beschoeiing.
+- **Heggen:** kleinere blaadjes die elk hun eigen licht vangen, jonge scheuten bovenin, donker aan de voet, en lange zachte golven in de kleur.
+

@@ -294,6 +294,11 @@ shader_type spatial;
 global uniform float fall;
 global uniform float bloom;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D turf : repeat_enable, filter_linear_mipmap_anisotropic;
+// Blades of grass seen from above, two layers turned against each other in patches, so that no pattern shows. About 0.41 on average.
+float blades_at(vec2 q, float patch_) {
+	return mix(texture(turf, q * 0.62).r, texture(turf, mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80)) * q * 0.47).r, smoothstep(0.42, 0.58, patch_));
+}
 uniform sampler2D photo : source_color, filter_linear, repeat_disable;
 uniform sampler2D cover : filter_linear, repeat_disable;
 uniform float near_by = 1.0;
@@ -336,14 +341,12 @@ void fragment() {
 	vec3 stubble = mix(vec3(0.30, 0.25, 0.125), vec3(0.17, 0.225, 0.065), smoothstep(0.38, 0.62, mid * 0.7 + big * 0.3)) * mix(1.0, 0.72 + 0.5 * row, close);
 	grass = mix(grass, stubble, grows.a * 0.85);
 	grass = mix(grass, vec3(0.115, 0.120, 0.045), grows.r * 0.8 * (1.0 - mass));
-	grass *= (0.62 + 0.76 * fine) * (0.60 + 0.80 * tiny);
-	// Right next to the bank you see tufts: dark between them, light tips.
-	float tufts = near_by * clamp(1.25 - length(VERTEX) * 0.055, 0.0, 1.0);
+	// Right next to the bank you see the blades: dark between them, light tips.
+	float tufts = near_by * clamp(1.25 - length(VERTEX) * 0.045, 0.0, 1.0) * (1.0 - mass);
+	grass *= (0.62 + 0.76 * fine) * mix(0.60 + 0.80 * tiny, 1.0, tufts);
 	if (tufts > 0.0) {
-		// Two layers, each turned its own way and pulled askew: straight on, the noise repeats every hand's width like knitting.
-		vec2 g = w.xz + (vec2(fine, mid) - 0.5) * 0.5;
-		float blades = texture(noise, mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80)) * g * vec2(4.3, 7.1)).r * 0.55 + texture(noise, mat2(vec2(0.36, -0.93), vec2(0.93, 0.36)) * g * vec2(6.7, 3.3)).r * 0.45;
-		grass *= mix(vec3(1.0), mix(vec3(0.60, 0.62, 0.62), vec3(1.50, 1.30, 1.25), smoothstep(0.30, 0.70, blades)), tufts * (1.0 - mass));
+		float blades = blades_at(w.xz, mid);
+		grass *= mix(vec3(1.0), mix(vec3(0.42, 0.46, 0.50), vec3(2.05, 1.80, 1.55), blades), tufts);
 	}
 	// Real grass is never one green: straw and clover in patches, and not as loud as paint.
 	grass = mix(grass, vec3(dot(grass, vec3(0.30, 0.60, 0.10))) * mix(vec3(1.16, 1.02, 0.50), vec3(0.72, 1.08, 0.52), smoothstep(0.36, 0.62, mid * 0.6 + fine * 0.4)), 0.50 * (1.0 - fall) * (1.0 - bloom));
@@ -585,6 +588,11 @@ render_mode cull_disabled;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float lit = 0.0;
 uniform float near_by = 1.0;   // tufts and leaves close by; off on a slow phone
+uniform sampler2D turf : repeat_enable, filter_linear_mipmap_anisotropic;
+// Blades of grass seen from above, two layers turned against each other in patches, so that no pattern shows. About 0.41 on average.
+float blades_at(vec2 q, float patch_) {
+	return mix(texture(turf, q * 0.62).r, texture(turf, mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80)) * q * 0.47).r, smoothstep(0.42, 0.58, patch_));
+}
 global uniform float snow;
 global uniform float fall;
 global uniform float wet;
@@ -696,10 +704,9 @@ void fragment() {
 		c = paint * (0.72 + 0.56 * texture(noise, UV * 0.8).r);
 		if (paint.g > paint.r * 1.25 && paint.g > paint.b * 2.0) {
 			// The strip of grass behind the timber: the same tufts as on the land, see GROUND.
-			float tufts = near_by * clamp(1.25 - length(VERTEX) * 0.055, 0.0, 1.0);
-			vec2 g = place.xz + (vec2(texture(noise, place.xz * vec2(0.9, 0.55)).r, texture(noise, place.xz * 0.11).r) - 0.5) * 0.5;
-			float blades = texture(noise, mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80)) * g * vec2(4.3, 7.1)).r * 0.55 + texture(noise, mat2(vec2(0.36, -0.93), vec2(0.93, 0.36)) * g * vec2(6.7, 3.3)).r * 0.45;
-			c = c * mix(vec3(1.0), mix(vec3(0.60, 0.62, 0.62), vec3(1.40, 1.22, 1.20), smoothstep(0.30, 0.70, blades)), tufts);
+			float tufts = near_by * clamp(1.25 - length(VERTEX) * 0.045, 0.0, 1.0);
+			float blades = blades_at(place.xz, texture(noise, place.xz * 0.11).r);
+			c = c * mix(vec3(1.0), mix(vec3(0.42, 0.46, 0.50), vec3(1.95, 1.72, 1.50), blades), tufts);
 			c = mix(c, vec3(dot(c, vec3(0.30, 0.60, 0.10))) * vec3(0.92, 1.04, 0.52), 0.55 * (1.0 - fall));
 			c *= mix(vec3(1.0), vec3(1.05, 0.92, 1.0), smoothstep(0.35, 0.65, texture(noise, place.xz * 0.11).r));
 			c = mix(c, vec3(dot(c, vec3(0.45, 0.50, 0.05))) * vec3(1.35, 1.02, 0.42), 0.55 * fall);
@@ -840,14 +847,22 @@ void fragment() {
 			// Close by you see the leaves themselves: two layers, with the dark of the bush between them.
 			vec3 up_ = abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 			vec2 flat_ = up_.y > max(up_.x, up_.z) ? place.xz : (up_.x > up_.z ? place.zy : place.xy);
-			vec2 l0 = leaflet(flat_ * 9.0 + 0.37);
-			vec2 l1 = leaflet(flat_ * mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * 10.5);
+			vec2 l0 = leaflet(flat_ * 13.0 + 0.37);
+			vec2 l1 = leaflet(flat_ * mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * 14.5);
 			float clump = mix(0.55, 0.80, pale) + mix(0.85, 0.30, pale) * smoothstep(0.30, 0.70, leaf);
 			// Between blossom it is not dark but green, with light coming through.
-			vec3 detail = mix(paint * 0.30, paint * vec3(0.70, 0.66, 0.60), pale);
+			vec3 detail = mix(paint * 0.42, paint * vec3(0.70, 0.66, 0.60), pale);
 			detail = mix(detail, paint * vec3(0.90, 0.98, 0.95) * mix(l0.y * 0.85, 0.88, pale), l0.x);
 			detail = mix(detail, paint * vec3(1.12, 1.10, 0.95) * mix(l1.y * 1.25, 0.72 + 0.30 * l1.y, pale), l1.x * (1.0 - 0.25 * pale));
 			c = mix(c, detail * clump, close);
+			// Every leaf catches the light its own way.
+			NORMAL = normalize(NORMAL + (l1.x > 0.5 ? vec3(l1.y - 1.0, 1.0 - l1.y, 0.0) : vec3(1.0 - l0.y, l0.y - 1.0, 0.0)) * 0.55 * close * (1.0 - pale));
+		}
+		// Shoots of this year on top, where the shears came, and dusk at the foot. In long soft waves, not one flat wall.
+		if (UV.x > -2.0 && pale < 0.5) {
+			float wave = texture(noise, vec2(place.x + place.z, place.y * 0.6) * 0.16).r;
+			c *= mix(0.62, 1.0, smoothstep(0.0, 0.55, rest.y)) * (0.78 + 0.44 * wave);
+			c = mix(c, c * vec3(1.55, 1.30, 0.85), smoothstep(0.62, 1.15, rest.y + 0.5 * (wave - 0.5)) * (0.35 + 0.65 * leaf));
 		}
 		// A hedge stays green in autumn, but not the green of May.
 		if (fall > 0.0 && paint.g > paint.r * 1.08) c = mix(c, vec3(dot(c, vec3(0.40, 0.52, 0.08))) * vec3(1.18, 0.98, 0.40), (0.45 + 0.4 * (leaf - 0.5)) * fall);
@@ -1349,12 +1364,25 @@ static func cyl(r: float, h: float, top := -1.0) -> CylinderMesh:
 	return c
 
 
+## Blades of grass from above, painted by blender/gras.py.
+static var _turf: ImageTexture
+static func _blades() -> ImageTexture:
+	if _turf == null:
+		var im := Image.new()
+		im.load_webp_from_buffer(FileAccess.get_file_as_bytes("res://map/gras.bin"))
+		im.convert(Image.FORMAT_L8)
+		im.generate_mipmaps()
+		_turf = ImageTexture.create_from_image(im)
+	return _turf
+
+
 func _shader(code: String) -> ShaderMaterial:
 	var sh := Shader.new()
 	sh.code = code
 	var m := ShaderMaterial.new()
 	m.shader = sh
 	m.set_shader_parameter("noise", _noise)
+	if "turf" in code: m.set_shader_parameter("turf", _blades())
 	m.set_shader_parameter("ripples", _ripples)
 	m.set_shader_parameter("tiles", _tiles)
 	m.set_shader_parameter("area", _area)
